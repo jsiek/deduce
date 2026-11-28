@@ -1,0 +1,59 @@
+// similar_shadows.pf
+//
+// A word problem from a high school geometry course: a 6 ft post casts
+// a 4 ft shadow while a tree casts a 20 ft shadow. How tall is the
+// tree?
+//
+//          F
+//          |\
+//          | \
+//          |  \          C
+//          |   \         |\
+//          |    \        | \
+//          +-----+       +--+
+//          E     D       B   A
+//
+// The post BC and the tree EF stand straight up, so ∠B and ∠E are right
+// angles, and the sun's rays CA and FD make the same angle with the
+// ground, so ∠A ≅ ∠D.
+//
+//   Given: ∠B and ∠E are right angles, ∠A ≅ ∠D,
+//          AB = 4, BC = 6, and DE = 20.
+//   Prove: EF = 30.
+//
+//   Statements                         Reasons
+//   1. ∠A ≅ ∠D                         Given
+//   2. ∠B ≅ ∠E                         All right angles are congruent
+//   3. △ABC ~ △DEF                     AA Similarity (1, 2)
+//   4. DE · BC = EF · AB               Corresponding sides of similar
+//                                      triangles are proportional (3)
+//   5. 20 · 6 = 4 · EF                 Substitution (4)
+//   6. EF = 30                         Algebra (5)
+
+theorem tree_height: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
+  if right_angle(A, B, C) and right_angle(D, E, F) and angle_congruent(C, A, B, F, D, E)
+     and dist(A, B) = real(+4) and dist(B, C) = real(+6) and dist(D, E) = real(+20)
+  then dist(E, F) = real(+30)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
+  assume given
+  have step1: angle_congruent(C, A, B, F, D, E) by conjunct 2 of given   // Given
+  have step2: angle_congruent(A, B, C, D, E, F) by {
+    // All right angles are congruent
+    expand angle_congruent
+    transitive (expand right_angle in conjunct 0 of given)
+               (symmetric expand right_angle in conjunct 1 of given)
+  }
+  have step3: tri_similar(A, B, C, D, E, F) by {
+    // AA Similarity
+    have abc: triangle(A, B, C) by apply triangle_right to conjunct 0 of given
+    apply tri_similar_aa to abc, step1, step2
+  }
+  have step4: dist(D, E) * dist(B, C) = dist(E, F) * dist(A, B)
+    by conjunct 0 of apply tri_similar_parts to step3   // Corresponding sides
+  have step5: real(+20) * real(+6) = real(+4) * dist(E, F)
+    by replace real_mult_commute[dist(E, F), dist(A, B)]
+             | conjunct 3 of given | conjunct 4 of given | conjunct 5 of given
+       in step4   // Substitution
+  conclude dist(E, F) = real(+30) by algebra with step5   // Algebra
+end

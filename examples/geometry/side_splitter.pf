@@ -1,0 +1,48 @@
+// side_splitter.pf
+//
+// An exercise from a high school geometry course:
+//
+//   Given: D is between A and B, E is between A and C, DE ∥ BC,
+//          AD = 4, DB = 6, and AE = 6.
+//   Prove: EC = 9.
+//
+//                A
+//               / \
+//            4 /   \ 6
+//             /     \
+//          D +-------+ E
+//           /         \
+//        6 /           \ ?
+//         /             \
+//      B +---------------+ C
+//
+//   Statements                         Reasons
+//   1. DE ∥ BC                         Given
+//   2. AD · EC = AE · DB               Triangle Proportionality
+//                                      Theorem (1)
+//   3. 4 · EC = 6 · 6                  Substitution (2)
+//   4. EC = 9                          Algebra (3)
+//
+// The Triangle Proportionality Theorem says AD/DB = AE/EC; the library
+// states it cross-multiplied, as in step 2.
+
+theorem find_ec: all A:Point, B:Point, C:Point, D:Point, E:Point.
+  if triangle(A, B, C) and between(A, D, B) and between(A, E, C)
+     and parallel(line(D, E), line(B, C))
+     and dist(A, D) = real(+4) and dist(D, B) = real(+6) and dist(A, E) = real(+6)
+  then dist(E, C) = real(+9)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point, E:Point
+  assume given
+  have step1: parallel(line(D, E), line(B, C)) by conjunct 3 of given   // Given
+  have step2: dist(A, D) * dist(E, C) = dist(A, E) * dist(D, B) by {
+    // Triangle Proportionality Theorem
+    replace symmetric apply tri_proportionality[A, B, C, D, E]
+      to (conjunct 0 of given), (conjunct 1 of given), (conjunct 2 of given)
+    step1
+  }
+  have step3: real(+4) * dist(E, C) = real(+6) * real(+6)
+    by algebra with (replace conjunct 4 of given | conjunct 5 of given | conjunct 6 of given
+                     in step2)   // Substitution
+  conclude dist(E, C) = real(+9) by algebra with step3   // Algebra
+end

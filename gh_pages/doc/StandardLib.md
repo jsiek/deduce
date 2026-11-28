@@ -151,6 +151,19 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   any type that models `Field`, whose sides are equal as fractions when
   the denominators are nonzero, such as `x / y * y = x`.
 - ([`Set.thm`](../lib/Set.thm), [`Set.pf`](../lib/Set.pf)): Sets
+- ([`Similarity.thm`](../lib/Similarity.thm), [`Similarity.pf`](../lib/Similarity.pf)):
+  Similar triangles and right triangles, for coordinate geometry.
+  `tri_similar(A, B, C, D, E, F)` says that triangles ABC and DEF are
+  similar with A ↔ D, B ↔ E, C ↔ F: corresponding angles are
+  congruent, and DE = k · AB, EF = k · BC, FD = k · CA for a scale
+  factor k > 0. Theorems include the AA, SAS, and SSS similarity
+  theorems (`tri_similar_aa`, `tri_similar_sas`, `tri_similar_sss`),
+  corresponding parts of similar triangles (`tri_similar_parts`), the
+  Triangle Proportionality Theorem and its converse
+  (`tri_proportionality`), the Pythagorean Theorem and its converse
+  with lengths (`tri_pythagoras`, `tri_pythagoras_converse`), and the
+  altitude to the hypotenuse (`tri_right_altitude`,
+  `tri_geometric_mean`).
 - ([`Triangle.thm`](../lib/Triangle.thm), [`Triangle.pf`](../lib/Triangle.pf)):
   Triangles and congruence, for coordinate geometry.
   `triangle(A, B, C)` says that A, B, C are not collinear, and

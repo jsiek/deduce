@@ -1,0 +1,63 @@
+// pythagorean_converse.pf
+//
+// An exercise from a high school geometry course: is a triangle with
+// sides 5, 12, and 13 a right triangle?
+//
+//   Given: AC = 5, BC = 12, and AB = 13.
+//   Prove: ∠ACB is a right angle.
+//
+//      A
+//      |\
+//    5 | \ 13
+//      |  \
+//      +---+
+//      C 12 B
+//
+//   Statements                         Reasons
+//   1. AC = 5, BC = 12, AB = 13        Given
+//   2. A ≠ C and B ≠ C                 AC and BC are not zero (1)
+//   3. BC² + AC² = 144 + 25 = 169      Substitution (1)
+//   4. AB² = 169                       Substitution (1)
+//   5. BC² + AC² = AB²                 (3, 4)
+//   6. ∠ACB is a right angle           Converse of the Pythagorean
+//                                      Theorem (2, 5)
+
+theorem right_5_12_13: all A:Point, B:Point, C:Point.
+  if dist(A, C) = real(+5) and dist(B, C) = real(+12) and dist(A, B) = real(+13)
+  then right_angle(A, C, B)
+proof
+  arbitrary A:Point, B:Point, C:Point
+  assume given
+  have ac: dist(A, C) = real(+5) by conjunct 0 of given   // Given
+  have bc: dist(B, C) = real(+12) by conjunct 1 of given
+  have ab: dist(A, B) = real(+13) by conjunct 2 of given
+  have step2: not (A = C) and not (B = C) by {
+    // AC and BC are not zero
+    have a_ne_c: not (A = C) by {
+      assume e
+      have z: dist(A, C) = real(+0) by { replace e  point_dist_self[C] }
+      conclude false by algebra with z | ac
+    }
+    have b_ne_c: not (B = C) by {
+      assume e
+      have z: dist(B, C) = real(+0) by { replace e  point_dist_self[C] }
+      conclude false by algebra with z | bc
+    }
+    (a_ne_c, b_ne_c)
+  }
+  have step3: dist(B, C) ^ 2 + dist(A, C) ^ 2 = real(+169) by {
+    // Substitution
+    replace bc | ac
+    algebra
+  }
+  have step4: dist(A, B) ^ 2 = real(+169) by {
+    // Substitution
+    replace ab
+    algebra
+  }
+  have step5: dist(B, C) ^ 2 + dist(A, C) ^ 2 = dist(A, B) ^ 2 by {
+    replace step3 | step4.
+  }
+  // Converse of the Pythagorean Theorem
+  apply tri_pythagoras_converse to (conjunct 0 of step2), (conjunct 1 of step2), step5
+end
