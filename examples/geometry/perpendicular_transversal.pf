@@ -1,0 +1,64 @@
+// perpendicular_transversal.pf
+//
+// The Perpendicular Transversal Theorem of a high school geometry
+// course:
+//
+//   If a transversal is perpendicular to one of two parallel lines,
+//   then it is perpendicular to the other one too.
+//
+//   Given: AB ∥ CD; the transversal GC crosses AB at A and CD at C
+//          (A is between G and C, and B and D are on the same side
+//          of line AC); ∠GAB is a right angle.
+//   Prove: CA ⊥ CD.
+//
+//              G
+//              |
+//              A--------- B
+//              |
+//              |
+//              C--------- D
+//
+// The two-column proof:
+//
+//   Statements                       Reasons
+//   1. ∠GAB ≅ ∠ACD                   Corresponding Angles Postulate
+//   2. m∠GAB = 90°                   Def. of right angle (given)
+//   3. m∠ACD = 90°                   Def. of congruent angles (1, 2)
+//   4. ∠ACD is a right angle         Def. of right angle (3)
+//   5. CA ⊥ CD                       The sides of a right angle are
+//                                    perpendicular (4)
+
+theorem perpendicular_transversal: all G:Point, A:Point, B:Point, C:Point, D:Point.
+  if between(G, A, C) and same_side(B, D, line(A, C))
+     and parallel(line(A, B), line(C, D)) and right_angle(G, A, B)
+  then perpendicular(line(C, A), line(C, D))
+proof
+  arbitrary G:Point, A:Point, B:Point, C:Point, D:Point
+  assume given
+  have step1: angle_congruent(G, A, B, A, C, D) by {
+    // Corresponding Angles Postulate
+    replace symmetric apply line_parallel_corresponding[G, A, B, C, D]
+      to (conjunct 0 of given), (conjunct 1 of given)
+    conjunct 2 of given
+  }
+  have step2: m_angle(G, A, B) = deg(+90) by expand right_angle in conjunct 3 of given
+  have step3: m_angle(A, C, D) = deg(+90) by {
+    // Def. of congruent angles
+    replace symmetric expand angle_congruent in step1
+    step2
+  }
+  have step4: right_angle(A, C, D) by { expand right_angle  step3 }
+  // A and D are not C: A is between G and C, and D is off line AC.
+  have a_ne_c: not (A = C) by conjunct 1 of apply between_distinct to conjunct 0 of given
+  have d_ne_c: not (D = C) by {
+    assume e
+    have off: not on_line(D, line(A, C))
+      by conjunct 1 of apply line_same_side_off to conjunct 1 of given
+    apply off to (conclude on_line(D, line(A, C)) by { replace e  line_on_right[A, C] })
+  }
+  conclude perpendicular(line(C, A), line(C, D)) by {
+    // The sides of a right angle are perpendicular
+    replace symmetric apply angle_right_perpendicular[A, C, D] to a_ne_c, d_ne_c
+    step4
+  }
+end
