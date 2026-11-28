@@ -91,6 +91,16 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
 - ([`Nat.thm`](../lib/Nat.thm), [`Nat.pf`](../lib/Nat.pf)): Natural numbers
 - ([`Option.pf`](../lib/Option.pf)): Optional values
 - ([`Pair.pf`](../lib/Pair.pf)): Pairs
+- ([`Parallel.thm`](../lib/Parallel.thm), [`Parallel.pf`](../lib/Parallel.pf)):
+  Parallel lines cut by a transversal, for coordinate geometry. With
+  the transversal through A and C, the Same-Side Interior Angles
+  (`line_parallel_same_side`), Corresponding Angles
+  (`line_parallel_corresponding`), and Alternate Exterior Angles
+  (`line_parallel_alt_exterior`) theorems each say that AB ∥ CD
+  exactly when the angles are supplementary or congruent, so they
+  include their converses. Also the Parallel Postulate in Playfair's
+  form (`line_parallel_postulate`) and the Midsegment Theorem
+  (`tri_midsegment`).
 - ([`Point.thm`](../lib/Point.thm), [`Point.pf`](../lib/Point.pf)): Points
   of the plane, for coordinate geometry. `point(x, y)` is the point
   with `Real` coordinates `x` and `y`, read back with `xcoord` and
@@ -107,6 +117,19 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   endpoints, that A, B, C are collinear exactly when AB and AC
   have the same slope (`point_slope_collinear`), and that points C
   and D of line AB are collinear with A (`point_collinear_trans`).
+- ([`Quadrilateral.thm`](../lib/Quadrilateral.thm), [`Quadrilateral.pf`](../lib/Quadrilateral.pf)):
+  Quadrilaterals, for coordinate geometry. `quadrilateral(A, B, C, D)`
+  is a convex quadrilateral (for each side, the other two vertices are
+  on the same side of its line); `parallelogram`, `rectangle`,
+  `rhombus`, and `square` are the textbook classes. Theorems include
+  that the diagonals of a quadrilateral cross (`quad_diagonals`), the
+  properties of parallelograms (`parallelogram_opposite_sides`,
+  `parallelogram_opposite_angles`, `parallelogram_consecutive_angles`,
+  `parallelogram_diagonals`) and three ways to prove a quadrilateral
+  is one (`parallelogram_of_opposite_sides`,
+  `parallelogram_of_one_pair`, `parallelogram_of_diagonals`), and the
+  diagonals of rectangles, rhombuses, and squares
+  (`rectangle_diagonals`, `rhombus_diagonals`, `square_diagonals`).
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
   Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)
   and `rat(n)` for an integer, e.g. `frac(+3, 4) + rat(+1) = frac(+7, 4)`.
