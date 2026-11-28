@@ -583,6 +583,9 @@ class VarRef(Term):
     # overrides this to a no-op.
     if get_reduce_all() or _in_reduce_only(self.get_name()):
       name = self.get_name()
+      binding = env.dict.get(name)
+      if isinstance(binding, TermBinding) and binding.value:
+        return cast(Term, binding.defn)
       if get_dont_reduce_opaque() and name in env.dict.keys():
         binding = env.dict[name]
         if isinstance(binding, TermBinding) \
@@ -1277,7 +1280,12 @@ def do_function_call(loc: Meta, name: str, type_params: list[str],
         else:
           trm = cast(Term, subst_value)
           # A recursive function passed as an argument has no `typeof`.
-          env = env.define_term_var(loc, k, getattr(trm, 'typeof', None), trm)
+          # The arguments are reduced, so a reference returns them as
+          # they are: reducing a polynomial again at each reference made
+          # `algebra` superlinear (#1368). A variable may still stand
+          # for a function, so it is looked up.
+          env = env.define_term_var(loc, k, getattr(trm, 'typeof', None), trm,
+                                    value=not isinstance(trm, (VarRef, TermInst)))
 
       ret = body.reduce(env)
     else:

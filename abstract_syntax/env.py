@@ -47,7 +47,10 @@ class TermBinding(Binding):
   typ : Optional[Type]
   defn : Optional[Term | RecFun | GenRecFun | ViewRecFun] = None
   local : bool = False
-  
+  # `defn` is already reduced (a call's argument in full evaluation), so
+  # a reference to it needn't reduce it again (#1368).
+  value : bool = False
+
   def __str__(self) -> str:
     return str(self.typ) + (' = ' + str(self.defn) if self.defn else '')
 
@@ -125,6 +128,18 @@ class Env:
       self.dict: dict[str, object] = copy_dict(env)
     else:
       self.dict = {}
+    self._constructors: frozenset[str] | None = None
+
+  def constructors(self) -> frozenset[str]:
+    """The constructors of the unions in scope, computed once per
+    environment: scanning every binding for each `=` between
+    constructor terms made `algebra`'s evaluation slow (#1368)."""
+    if self._constructors is None:
+      self._constructors = frozenset(
+        constr.name for b in self.dict.values()
+        if isinstance(b, TypeBinding) and isinstance(b.defn, Union)
+        for constr in b.defn.alternatives)
+    return self._constructors
 
   def __str__(self) -> str:
     return ',\n'.join(['\t' + name2str(k) + ': ' + str(v) \
@@ -151,6 +166,9 @@ class Env:
   
   def _with_binding(self, name: str, binding: object) -> Env:
     new_env = Env(self.dict)
+    if not isinstance(binding, TypeBinding) \
+       and not isinstance(self.dict.get(name), TypeBinding):
+      new_env._constructors = self._constructors
     new_env.dict[name] = binding
     return new_env
 
@@ -294,10 +312,11 @@ class Env:
   
   def define_term_var(self, loc: Meta, name: str, typ: Type | None,
                       val: Term | RecFun | GenRecFun | ViewRecFun,
-                      visibility: str = 'public') -> Env:
+                      visibility: str = 'public', value: bool = False) -> Env:
     if val == None:
       internal_error(loc, 'None not allowed as value in define_term_var')
     return self._with_binding(name, TermBinding(loc, cast(Type, typ), cast(Term, val),
+                                                value=value,
                                                 module=self.get_current_module(),
                                                 visibility=visibility))
 

@@ -822,16 +822,7 @@ def ratToStr(t: Term) -> str | None:
   return 'rat(' + n + ')' if frac[1] == 1 else 'frac(' + n + ', ' + str(frac[1]) + ')'
 
 def is_constructor(constr_name: str, env: Env) -> bool:
-  for (name,binding) in env.dict.items():
-    if isinstance(binding, TypeBinding):
-      match binding.defn:
-        case Union(_, _, _, alts):
-          for constr in alts:
-            if constr.name == constr_name:
-              return True
-        case _:
-          continue
-  return False
+  return constr_name in env.constructors()
 
 def constructor_arity(constr_name: str | None, env: Env) -> int | None:
   """The number of parameters of the union constructor `constr_name`,

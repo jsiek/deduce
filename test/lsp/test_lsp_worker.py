@@ -82,18 +82,16 @@ def test_interrupt() -> None:
 
 # --- The server over stdio -------------------------------------------------
 
-# Checking the assert takes ~14 s; a variant differs only in a comment.
+# Checking the assert makes 2^21 calls, ~20 s; a variant differs only in a
+# comment. The calls do the work, not the size of the terms, which
+# evaluation handles quickly (#1368).
 _SLOW = """union N { z  s(N) }
-recursive add(N, N) -> N {
-  add(z, m) = m
-  add(s(n), m) = s(add(n, m))
-}
-recursive mul(N, N) -> N {
-  mul(z, m) = z
-  mul(s(n), m) = add(m, mul(n, m))
+recursive both(N) -> bool {
+  both(z) = true
+  both(s(n)) = if both(n) then both(n) else false
 }
 define ten : N = s(s(s(s(s(s(s(s(s(s(z))))))))))
-assert mul(mul(ten, ten), mul(ten, s(s(s(z))))) = mul(mul(ten, ten), mul(ten, s(s(s(z)))))
+assert both(s(s(s(s(s(s(s(s(s(s(s(ten))))))))))))
 """
 _FAST = "theorem t: true\nproof\n  ?\nend\n"
 
@@ -166,7 +164,7 @@ def test_a_burst_of_edits_publishes_one_check_of_the_final_text(client: _Client)
     assert len(published) == 1, published
     [diagnostic] = published[0]["params"]["diagnostics"]
     assert diagnostic["range"]["start"]["line"] == 2  # the `?` of _FAST
-    # Without interrupting the running check, this would take ~14 s.
+    # Without interrupting the running check, this would take ~20 s.
     assert time.monotonic() - start < 10
 
 
@@ -177,7 +175,7 @@ def test_cancel_request_interrupts_a_running_request(client: _Client) -> None:
         "textDocument": {"uri": client.uri, "version": 2},
         "contentChanges": [{"text": _SLOW + "// 2\n"}]})
     start = time.monotonic()
-    slow = client.symbols()  # checks the slow text: waits, then runs ~14 s
+    slow = client.symbols()  # checks the slow text: waits, then runs ~20 s
     time.sleep(1)
     client.send("$/cancelRequest", {"id": slow})
     response, _ = client.receive_response(slow)

@@ -1,0 +1,18 @@
+// A degree-4 identity in 8 variables by ring normalization (#1368): it
+// took 16.8 s, reducing each argument again at every reference to it,
+// and now takes about 2.6 s.
+import Real
+import Linear
+import Ring
+
+theorem frame8: all xa:Real, ya:Real, xb:Real, yb:Real, xc:Real, yc:Real, xd:Real, yd:Real.
+  ((xb - xa) * (xb - xa) + (yb - ya) * (yb - ya))
+  * ((xc - xa) * (xd - xa) + (yc - ya) * (yd - ya))
+  = ((xb - xa) * (xc - xa) + (yb - ya) * (yc - ya))
+    * ((xb - xa) * (xd - xa) + (yb - ya) * (yd - ya))
+  + ((xb - xa) * (yc - ya) - (yb - ya) * (xc - xa))
+    * ((xb - xa) * (yd - ya) - (yb - ya) * (xd - xa))
+proof
+  arbitrary xa:Real, ya:Real, xb:Real, yb:Real, xc:Real, yc:Real, xd:Real, yd:Real
+  algebra
+end
