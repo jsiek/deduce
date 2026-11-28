@@ -1,0 +1,27 @@
+// `conjunct 0 of h, r` is `(conjunct 0 of h), r`, not `conjunct 0 of
+// (h, r)` (#1339).
+
+theorem conj_then_comma: all P:bool, Q:bool, R:bool.
+  if P and Q then if R then P and R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h
+  assume r
+  conjunct 0 of h, r
+end
+
+theorem apply_to_conjunct_comma: all P:bool, Q:bool, R:bool.
+  if (if P and R then Q) and P and Q and R then Q
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h
+  apply conjunct 0 of h to conjunct 1 of h, conjunct 3 of h
+end
+
+theorem conjunct_of_instance: all P:bool, Q:bool.
+  if (all x:bool. P and Q) and P then Q and P
+proof
+  arbitrary P:bool, Q:bool
+  assume h
+  conjunct 1 of (conjunct 0 of h)[true], conjunct 1 of h
+end

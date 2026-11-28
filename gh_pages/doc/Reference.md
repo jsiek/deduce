@@ -739,7 +739,7 @@ end
 ## Comma (Logical And Introduction)
 
 ```deduce-grammar
-conclusion ::= proof "," proof
+proof ::= conclusion "," proof
 ```
 
 See the entry for [And](#and-logical-conjunction).
@@ -950,7 +950,7 @@ must be one of the following:
 ## Conjunct
 
 ```deduce-grammar
-conclusion ::= "conjunct" number "of" proof
+conclusion ::= "conjunct" number "of" conclusion
 ```
 
 A proof of the form
@@ -960,8 +960,11 @@ conjunct n of X
 ```
 
 is a proof of `Pn` so long as
-* `X` is a proof of `P1 and ... and Pk` and
-* 1 ≤ n ≤ k.
+* `X` is a proof of `P0 and ... and Pk` and
+* 0 ≤ n ≤ k.
+
+`X` does not extend past a comma: `conjunct 0 of h, r` is
+`(conjunct 0 of h), r`.
 
 Example:
 
@@ -2539,6 +2542,7 @@ See [Visibility](#visibility).
 
 ```deduce-grammar
 proof ::= conclusion
+proof ::= conclusion "," proof
 proof ::= proof_stmt proof?
 ```
 

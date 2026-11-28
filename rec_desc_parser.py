@@ -829,7 +829,9 @@ def parse_proof_hi() -> Proof:
     advance()
     consume_token('OF', 'keyword "of"', context='after index of "conjunct"')
 
-    subject = parse_proof()
+    # Not `parse_proof`, which reads a comma: `conjunct 0 of h, r` is
+    # `(conjunct 0 of h), r` (#1339).
+    subject = parse_proof_med()
     meta = meta_from_tokens(token,previous_token())
     return PAndElim(meta, index, subject)
 
