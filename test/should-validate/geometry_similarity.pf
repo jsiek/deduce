@@ -1,0 +1,262 @@
+// lib/Similarity.pf from a client's view: only its public names.
+
+import Similarity
+import Linear
+import Ring
+
+// The right triangle ABC, with legs 4 and 3 and the right angle at A.
+define A = point(real(+0), real(+0))
+define B = point(real(+4), real(+0))
+define C = point(real(+0), real(+3))
+
+// DEF is ABC moved by (1, 1) and scaled by 2.
+define D = point(real(+1), real(+1))
+define E = point(real(+9), real(+1))
+define F = point(real(+1), real(+7))
+
+// P and Q are the midpoints of DE and DF.
+define P = point(real(+5), real(+1))
+define Q = point(real(+1), real(+4))
+
+// The right triangle URV, with the right angle at R, and the foot O
+// of its altitude from R.
+define U = point(real(-4), real(+0))
+define V = point(real(+9), real(+0))
+define R = point(real(+0), real(+6))
+define O = point(real(+0), real(+0))
+
+/*
+  Lengths
+*/
+
+theorem AB_len: dist(A, B) = real(+4)
+proof
+  apply point_dist_unique[A, B, real(+4)]
+    to (conclude real(+0) ≤ real(+4) by algebra), (conclude real(+4) * real(+4) = dist2(A, B) by {
+         expand dist2 | A | B. })
+end
+
+theorem BC_len: dist(B, C) = real(+5)
+proof
+  apply point_dist_unique[B, C, real(+5)]
+    to (conclude real(+0) ≤ real(+5) by algebra), (conclude real(+5) * real(+5) = dist2(B, C) by {
+         expand dist2 | B | C. })
+end
+
+theorem CA_len: dist(C, A) = real(+3)
+proof
+  apply point_dist_unique[C, A, real(+3)]
+    to (conclude real(+0) ≤ real(+3) by algebra), (conclude real(+3) * real(+3) = dist2(C, A) by {
+         expand dist2 | C | A. })
+end
+
+theorem DE_len: dist(D, E) = real(+8)
+proof
+  apply point_dist_unique[D, E, real(+8)]
+    to (conclude real(+0) ≤ real(+8) by algebra), (conclude real(+8) * real(+8) = dist2(D, E) by {
+         expand dist2 | D | E. })
+end
+
+theorem EF_len: dist(E, F) = real(+10)
+proof
+  apply point_dist_unique[E, F, real(+10)]
+    to (conclude real(+0) ≤ real(+10) by algebra), (conclude real(+10) * real(+10) = dist2(E, F) by {
+         expand dist2 | E | F. })
+end
+
+theorem FD_len: dist(F, D) = real(+6)
+proof
+  apply point_dist_unique[F, D, real(+6)]
+    to (conclude real(+0) ≤ real(+6) by algebra), (conclude real(+6) * real(+6) = dist2(F, D) by {
+         expand dist2 | F | D. })
+end
+
+theorem ABC_triangle: triangle(A, B, C)
+proof
+  expand triangle | collinear | cross | A | B | C.
+end
+
+/*
+  Similar triangles
+*/
+
+theorem ABC_DEF: tri_similar(A, B, C, D, E, F)
+proof
+  apply tri_similar_sss[A, B, C, D, E, F, real(+2)]
+    to ABC_triangle, (conclude real(+0) < real(+2) by algebra),
+       (conclude dist(D, E) = real(+2) * dist(A, B) by algebra with DE_len | AB_len),
+       (conclude dist(E, F) = real(+2) * dist(B, C) by algebra with EF_len | BC_len),
+       (conclude dist(F, D) = real(+2) * dist(C, A) by algebra with FD_len | CA_len)
+end
+
+theorem ABC_DEF_parts: dist(D, E) * dist(B, C) = dist(E, F) * dist(A, B)
+  and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
+proof
+  have p: dist(D, E) * dist(B, C) = dist(E, F) * dist(A, B)
+          and dist(E, F) * dist(C, A) = dist(F, D) * dist(B, C)
+          and dist(F, D) * dist(A, B) = dist(D, E) * dist(C, A)
+          and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
+          and angle_congruent(B, C, A, E, F, D) by apply tri_similar_parts to ABC_DEF
+  ((conjunct 0 of p), (conjunct 3 of p), (conjunct 4 of p))
+end
+
+theorem ABC_DEF_aa: tri_similar(A, B, C, D, E, F)
+proof
+  apply tri_similar_aa to ABC_triangle, (conjunct 1 of ABC_DEF_parts), (conjunct 2 of ABC_DEF_parts)
+end
+
+theorem ABC_DEF_sas: tri_similar(A, B, C, D, E, F)
+proof
+  have ac: dist(A, C) = real(+3) by { replace point_dist_symmetric[A, C]  CA_len }
+  have df: dist(D, F) = real(+6) by { replace point_dist_symmetric[D, F]  FD_len }
+  apply tri_similar_sas[A, B, C, D, E, F, real(+2)]
+    to ABC_triangle, (conclude real(+0) < real(+2) by algebra),
+       (conclude dist(D, E) = real(+2) * dist(A, B) by algebra with DE_len | AB_len),
+       (conjunct 1 of ABC_DEF_parts),
+       (conclude dist(D, F) = real(+2) * dist(A, C) by algebra with df | ac)
+end
+
+theorem ABC_ABC: tri_similar(A, B, C, A, B, C)
+proof
+  apply tri_congruent_similar
+    to apply tri_sss to point_seg_congruent_refl[A, B], point_seg_congruent_refl[B, C],
+                        point_seg_congruent_refl[C, A]
+end
+
+theorem DEF_ABC: tri_similar(D, E, F, A, B, C)
+proof
+  apply tri_similar_symmetric to ABC_DEF
+end
+
+theorem DEF_DEF: tri_similar(D, E, F, D, E, F)
+proof
+  apply tri_similar_trans to DEF_ABC, ABC_DEF
+end
+
+/*
+  The Triangle Proportionality Theorem: PQ joins the midpoints of DE
+  and DF, so DP/PE = DQ/QF = 1 and PQ ∥ EF.
+*/
+
+theorem PQ_EF: parallel(line(P, Q), line(E, F))
+proof
+  have t: triangle(D, E, F) by { expand triangle | collinear | cross | D | E | F. }
+  have dpe: between(D, P, E) by { expand between | collinear | cross | dot | D | P | E. }
+  have dqf: between(D, Q, F) by { expand between | collinear | cross | dot | D | Q | F. }
+  have dp: dist(D, P) = real(+4)
+    by apply point_dist_unique[D, P, real(+4)]
+       to (conclude real(+0) ≤ real(+4) by algebra),
+          (conclude real(+4) * real(+4) = dist2(D, P) by { expand dist2 | D | P. })
+  have pe: dist(P, E) = real(+4)
+    by apply point_dist_unique[P, E, real(+4)]
+       to (conclude real(+0) ≤ real(+4) by algebra),
+          (conclude real(+4) * real(+4) = dist2(P, E) by { expand dist2 | P | E. })
+  have dq: dist(D, Q) = real(+3)
+    by apply point_dist_unique[D, Q, real(+3)]
+       to (conclude real(+0) ≤ real(+3) by algebra),
+          (conclude real(+3) * real(+3) = dist2(D, Q) by { expand dist2 | D | Q. })
+  have qf: dist(Q, F) = real(+3)
+    by apply point_dist_unique[Q, F, real(+3)]
+       to (conclude real(+0) ≤ real(+3) by algebra),
+          (conclude real(+3) * real(+3) = dist2(Q, F) by { expand dist2 | Q | F. })
+  replace apply tri_proportionality[D, E, F, P, Q] to t, dpe, dqf
+  replace dp | pe | dq | qf.
+end
+
+/*
+  The Pythagorean Theorem: 3² + 4² = 5²
+*/
+
+theorem B_ne_A: not (B = A)
+proof
+  assume e
+  have x: xcoord(B) = xcoord(A) by { replace e. }
+  expand B | A in x
+end
+
+theorem C_ne_A: not (C = A)
+proof
+  assume e
+  have y: ycoord(C) = ycoord(A) by { replace e. }
+  expand C | A in y
+end
+
+theorem A_right: right_angle(B, A, C)
+proof
+  replace apply angle_right_dot[B, A, C] to B_ne_A, C_ne_A
+  expand dot | A | B | C.
+end
+
+theorem pythagoras_345: dist(C, A) ^ 2 + dist(B, A) ^ 2 = dist(B, C) ^ 2
+proof
+  apply tri_pythagoras to A_right
+end
+
+theorem pythagoras_lengths: real(+3) ^ 2 + real(+4) ^ 2 = real(+5) ^ 2
+proof
+  replace symmetric CA_len | symmetric BC_len | symmetric AB_len | point_dist_symmetric[A, B]
+  pythagoras_345
+end
+
+// The converse: DEF has sides 6, 8, 10, so ∠EDF is right.
+theorem D_right: right_angle(E, D, F)
+proof
+  have ed: not (E = D) by {
+    assume e
+    have x: xcoord(E) = xcoord(D) by { replace e. }
+    expand E | D in x
+  }
+  have fd: not (F = D) by {
+    assume e
+    have y: ycoord(F) = ycoord(D) by { replace e. }
+    expand F | D in y
+  }
+  have sq: dist(F, D) ^ 2 + dist(E, D) ^ 2 = dist(E, F) ^ 2 by {
+    replace point_dist_symmetric[E, D] | FD_len | DE_len | EF_len
+    algebra
+  }
+  apply tri_pythagoras_converse to ed, fd, sq
+end
+
+/*
+  The altitude RO to the hypotenuse UV: RO² = UO · OV, 6² = 4 · 9.
+*/
+
+theorem altitude: tri_similar(U, R, V, U, O, R) and tri_similar(V, R, U, V, O, R)
+  and dist(R, O) ^ 2 = dist(U, O) * dist(O, V)
+proof
+  have uov: between(U, O, V) by { expand between | collinear | cross | dot | U | O | V. }
+  have ur: not (U = R) by {
+    assume e
+    have x: xcoord(U) = xcoord(R) by { replace e. }
+    expand U | R in x
+  }
+  have vr: not (V = R) by {
+    assume e
+    have x: xcoord(V) = xcoord(R) by { replace e. }
+    expand V | R in x
+  }
+  have ro: not (R = O) by {
+    assume e
+    have y: ycoord(R) = ycoord(O) by { replace e. }
+    expand R | O in y
+  }
+  have uo: not (U = O) by {
+    assume e
+    have x: xcoord(U) = xcoord(O) by { replace e. }
+    expand U | O in x
+  }
+  have r_right: right_angle(U, R, V) by {
+    replace apply angle_right_dot[U, R, V] to ur, vr
+    expand dot | U | R | V.
+  }
+  have o_right: right_angle(R, O, U) by {
+    replace apply angle_right_dot[R, O, U] to ro, uo
+    expand dot | R | O | U.
+  }
+  have s: tri_similar(U, R, V, U, O, R) and tri_similar(V, R, U, V, O, R)
+    by apply tri_right_altitude to r_right, uov, o_right
+  have g: dist(R, O) ^ 2 = dist(U, O) * dist(O, V)
+    by apply tri_geometric_mean to r_right, uov, o_right
+  ((conjunct 0 of s), (conjunct 1 of s), g)
+end
