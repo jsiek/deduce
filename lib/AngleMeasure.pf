@@ -15,7 +15,11 @@ module AngleMeasure
     when (BA · BC) |ED × EF| = |BA × BC| (ED · EF)
     (`angle_measure_eq`), which compares cosines without square roots,
     and they are equal when BA · BC = ED · EF and |BA × BC| = |ED × EF|
-    (`angle_measure_dot_cross`).
+    (`angle_measure_dot_cross`). If the dot and cross products of
+    angle DEF are a positive multiple of those of the square of angle
+    ABC, read as a complex number, then m∠DEF = 2 m∠ABC when
+    BA · BC ≥ 0, and 2 m∠ABC + m∠DEF = 360° when BA · BC ≤ 0
+    (`angle_measure_double`).
   * `angle_interior(D, A, B, C)`: D is in the interior of angle ABC: D
     is on the same side of line BA as C and on the same side of line
     BC as A (`same_side`, lib/Line.pf).
@@ -864,6 +868,108 @@ proof
         | apply meas_arg[dot(E, D, F), cross(E, D, F)] to conjunct 1 of h
   apply arg_eq_iff[dot(B, A, C), abs(cross(B, A, C)), dot(E, D, F), abs(cross(E, D, F))]
     to (apply abs_pos to conjunct 0 of h), (apply abs_pos to conjunct 1 of h)
+end
+
+// Doubling an angle of at most 90° squares the vector (x, y) as a
+// complex number.
+lemma meas_double: all x:Real, y:Real.
+  if real(+0) ≤ x and not (y = real(+0))
+  then meas(x, y) + meas(x, y) = meas(x * x - y * y, real(+2) * (x * y))
+proof
+  arbitrary x:Real, y:Real
+  assume h
+  have nz: not (y = real(+0)) by conjunct 1 of h
+  have yy: real(+0) < y * y by apply square_pos to nz
+  cases real_dichotomy[x, real(+0)]
+  case xn {
+    // x = 0: two right angles make a straight angle.
+    have x0: x = real(+0) by algebra with conjunct 0 of h
+    replace x0
+    have r: meas(real(+0), y) = deg(+90) by {
+      replace apply meas_arg[real(+0), y] to nz
+      apply arg_right to apply abs_pos to nz
+    }
+    have neg: real(+0) * real(+0) - y * y < real(+0) by algebra with yy
+    have s: meas(real(+0) * real(+0) - y * y, real(+2) * (real(+0) * y)) = deg(+180) by {
+      expand meas
+      replace apply eq_true to neg.
+    }
+    replace r | s.
+  }
+  case xp {
+    have p: real(+0) < x by algebra with conjunct 0 of h | xp
+    have c: real(+0) < y * (real(+2) * (x * y)) by {
+      have e: y * (real(+2) * (x * y)) = (real(+2) * x) * (y * y) by algebra
+      replace e
+      apply real_mult_pos to (conclude real(+0) < real(+2) * x by algebra with p), yy
+    }
+    have e1: x * x - y * y = x * x - y * y by .
+    have e2: x * y + y * x = real(+2) * (x * y) by algebra
+    apply meas_add[real(+1), x, y, x, y, x * x - y * y, real(+2) * (x * y)]
+      to c, c, real_zero_less_one, e1, e2
+  }
+end
+
+// If the dot and cross products of angle DEF are, up to the factor
+// s / t > 0, those of the square of angle ABC as a complex number, then
+// m∠DEF is twice m∠ABC when ∠ABC is at most 90°, and twice its
+// supplement when ∠ABC is at least 90°.
+theorem angle_measure_double: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point,
+    s:Real, t:Real.
+  if not collinear(A, B, C) and real(+0) < s and real(+0) < t
+     and s * (dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C)) = t * dot(E, D, F)
+     and s * (real(+2) * (dot(B, A, C) * cross(B, A, C))) = t * cross(E, D, F)
+  then (if real(+0) ≤ dot(B, A, C) then m_angle(A, B, C) + m_angle(A, B, C) = m_angle(D, E, F))
+   and (if dot(B, A, C) ≤ real(+0)
+        then m_angle(A, B, C) + m_angle(A, B, C) + m_angle(D, E, F) = deg(+360))
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, s:Real, t:Real
+  assume h
+  have nz: not (cross(B, A, C) = real(+0))
+    by replace collinear_vertex[A, B, C] in conjunct 0 of h
+  // m∠DEF is the measure of (x² - y², 2xy) for (x, y) = (BA · BC, BA × BC).
+  have def: m_angle(D, E, F)
+            = meas(dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                   real(+2) * (dot(B, A, C) * cross(B, A, C))) by {
+    expand m_angle
+    apply meas_scale[t, s, dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                     real(+2) * (dot(B, A, C) * cross(B, A, C)), dot(E, D, F), cross(E, D, F)]
+      to (conjunct 2 of h), (conjunct 1 of h),
+         (symmetric (conjunct 3 of h)), (symmetric (conjunct 4 of h))
+  }
+  have acute: if real(+0) ≤ dot(B, A, C)
+              then m_angle(A, B, C) + m_angle(A, B, C) = m_angle(D, E, F) by {
+    assume xn
+    replace def
+    expand m_angle
+    apply meas_double[dot(B, A, C), cross(B, A, C)] to xn, nz
+  }
+  have obtuse: if dot(B, A, C) ≤ real(+0)
+               then m_angle(A, B, C) + m_angle(A, B, C) + m_angle(D, E, F) = deg(+360) by {
+    assume xn
+    have nx: real(+0) ≤ - dot(B, A, C) by algebra with xn
+    have d: meas(- dot(B, A, C), cross(B, A, C)) + meas(- dot(B, A, C), cross(B, A, C))
+            = meas(dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                   - (real(+2) * (dot(B, A, C) * cross(B, A, C)))) by {
+      have e1: (- dot(B, A, C)) * (- dot(B, A, C)) - cross(B, A, C) * cross(B, A, C)
+               = dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C) by algebra
+      have e2: real(+2) * ((- dot(B, A, C)) * cross(B, A, C))
+               = - (real(+2) * (dot(B, A, C) * cross(B, A, C))) by algebra
+      replace symmetric e1 | symmetric e2
+      apply meas_double[- dot(B, A, C), cross(B, A, C)] to nx, nz
+    }
+    have sup: meas(dot(B, A, C), cross(B, A, C)) + meas(- dot(B, A, C), cross(B, A, C)) = deg(+180)
+      by apply meas_supplement[dot(B, A, C), cross(B, A, C)] to nz
+    have n: meas(dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                 - (real(+2) * (dot(B, A, C) * cross(B, A, C))))
+            = meas(dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                   real(+2) * (dot(B, A, C) * cross(B, A, C)))
+      by meas_neg[dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                  real(+2) * (dot(B, A, C) * cross(B, A, C))]
+    have abc: m_angle(A, B, C) = meas(dot(B, A, C), cross(B, A, C)) by { expand m_angle. }
+    algebra with abc | def | d | sup | n
+  }
+  (acute, obtuse)
 end
 
 /*

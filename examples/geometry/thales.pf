@@ -1,0 +1,50 @@
+// thales.pf
+//
+// An exercise from a high school geometry course: AB is a diameter of
+// a circle and C is another point of the circle. If m∠CAB = 35°, what
+// is m∠ABC?
+//
+//            C
+//          .-+-.
+//        /  / \  \
+//       |  /   \  |
+//       | /     \ |
+//       A----O----B
+//        \       /
+//         '-...-'
+//
+//   Given: AB is a diameter of circle c, C is on c (C ≠ A, C ≠ B),
+//          and m∠CAB = 35°.
+//   Prove: m∠ABC = 55°.
+//
+//   Statements                         Reasons
+//   1. ∠ACB is a right angle           An angle inscribed in a
+//                                      semicircle is right (Thales)
+//   2. △ACB is a triangle              A right angle is an angle of a
+//                                      triangle (1)
+//   3. m∠BAC + m∠ACB + m∠CBA = 180°    Triangle Angle Sum Theorem (2)
+//   4. m∠BAC = 35° and m∠ACB = 90°     Given; Def. of right angle (1)
+//   5. m∠ABC = 55°                     Algebra (3, 4)
+
+theorem thales_55: all c:Circle, A:Point, B:Point, C:Point.
+  if diameter(A, B, c) and on_circle(C, c) and not (C = A) and not (C = B)
+     and m_angle(C, A, B) = deg(+35)
+  then m_angle(A, B, C) = deg(+55)
+proof
+  arbitrary c:Circle, A:Point, B:Point, C:Point
+  assume given
+  have step1: right_angle(A, C, B)
+    by apply circle_thales[c, A, B, C]
+       to conjunct 0 of given, conjunct 1 of given, conjunct 2 of given, conjunct 3 of given
+  have step2: triangle(A, C, B) by apply triangle_right to step1
+  have step3: m_angle(B, A, C) + m_angle(A, C, B) + m_angle(C, B, A) = deg(+180)
+    by apply tri_angle_sum to step2   // Triangle Angle Sum Theorem
+  have step4: m_angle(B, A, C) = deg(+35) and m_angle(A, C, B) = deg(+90) by {
+    // Given; definition of right angle
+    have a: m_angle(B, A, C) = deg(+35)
+      by { replace angle_measure_symmetric[B, A, C]  conjunct 4 of given }
+    (a, expand right_angle in step1)
+  }
+  conclude m_angle(A, B, C) = deg(+55)
+    by algebra with step3 | step4 | angle_measure_symmetric[C, B, A]   // Algebra
+end
