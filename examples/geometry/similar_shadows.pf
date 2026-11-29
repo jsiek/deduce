@@ -51,9 +51,8 @@ proof
   }
   have step4: dist(D, E) * dist(B, C) = dist(E, F) * dist(A, B)
     by conjunct 0 of apply tri_similar_parts to step3   // Corresponding sides
-  have step5: real(+20) * real(+6) = real(+4) * dist(E, F)
-    by replace real_mult_commute[dist(E, F), dist(A, B)]
-             | conjunct 3 of given | conjunct 4 of given | conjunct 5 of given
+  have step5: real(+20) * real(+6) = dist(E, F) * real(+4)
+    by replace conjunct 3 of given | conjunct 4 of given | conjunct 5 of given
        in step4   // Substitution
   conclude dist(E, F) = real(+30) by algebra with step5   // Algebra
 end

@@ -613,7 +613,10 @@ def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
                ' >), its negation, or false, not\n\t' + str(goal))
 
   givens = env.local_proofs() + [check_proof(p, env) for p in proof.givens]
-  available = [c for g in givens for c in _conjuncts(g)]
+  available: list[Formula] = []
+  for c in (c for g in givens for c in _conjuncts(g)):
+    if c not in available:  # as `h` and `with h`
+      available.append(c)
   relations = [r for c in available if (r := _relation(c)) is not None]
   if target is not None:
     ty = target[1].typeof
@@ -734,20 +737,48 @@ def _atom_equations(proof: AlgebraGoal, sides: list[Term], env: Env,
     return []
   ring = _Reifier(subtract=True)
   classes: dict[frozenset[tuple[tuple[int, ...], Fraction]], list[Term]] = {}
+  def key(t: Term) -> frozenset[tuple[tuple[int, ...], Fraction]]:
+    return frozenset(_poly(ring.ring(t)).items())
+
   for t in lin.atoms:
-    classes.setdefault(frozenset(_poly(ring.ring(t)).items()), []).append(t)
+    classes.setdefault(key(t), []).append(t)
+  rep = {k: min(ts, key=lambda t: len(str(t))) for k, ts in classes.items()}
+  pairs = [(t, rep[k]) for k, ts in classes.items() for t in ts
+           if t is not rep[k]]
+  for t in lin.atoms:
+    # A product with one constant factor, such as `x * real(+4)` or
+    # `real(+2) * x * y`, is that constant times the product of the
+    # other factors, `real(+4) * x` and `real(+2) * (x * y)`, which
+    # `lin` reads as multiples of the atoms `x` and `x * y` (#1375,
+    # #1353).
+    fs = _product_factors(t)
+    lits = [f for f in fs if _literal(f) is not None]
+    rest = [f for f in fs if _literal(f) is None]
+    if len(lits) != 1 or not rest:
+      continue
+    op = cast(Call, t).rator
+    r = rest[0] if len(rest) == 1 else Call(t.location, t.typeof, op, rest)
+    r = rep.get(key(r), r)
+    scaled = Call(t.location, t.typeof, op, [lits[0], r])
+    if scaled != t:
+      pairs.append((t, scaled))
   eqs = []
-  for ts in classes.values():
-    r = min(ts, key=lambda t: len(str(t)))
-    for t in ts:
-      if t is not r:
-        eq = mkEqual(proof.location, t, r)
-        try:
-          if _check_ring(proof, eq, env, check_proof, merge=False) is None:
-            eqs.append(eq)
-        except UserError:
-          pass
+  for t, r in pairs:
+    eq = mkEqual(proof.location, t, r)
+    try:
+      if _check_ring(proof, eq, env, check_proof, merge=False) is None:
+        eqs.append(eq)
+    except UserError:
+      pass
   return sorted(eqs, key=lambda eq: -len(str(cast(Call, eq).args[0])))
+
+
+def _product_factors(t: Term) -> list[Term]:
+  """The factors of ``t``, through nested and flattened products."""
+  match _call(t):
+    case ('*', args) if all(a.typeof == t.typeof for a in args):
+      return [f for a in args for f in _product_factors(a)]
+  return [t]
 
 
 def _check_ring(proof: AlgebraGoal, goal: Formula, env: Env,
