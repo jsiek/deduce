@@ -811,8 +811,10 @@ def _check_ring(proof: AlgebraGoal, goal: Formula, env: Env,
     ring, theorem = True, 'ring_prove'
   elif 'semiring_prove' in proof.names and _has_model(proof, env, 'CommSemiring', ty):
     ring, theorem = False, 'semiring_prove'
-  elif 'semiring_prove' not in proof.names:
-    # As in a file checked without the prelude (#1377).
+  elif 'semiring_prove' not in proof.names \
+      and _has_model(proof, env, 'CommSemiring', ty):
+    # A ring type (its model is in lib/Algebra.pf) in a file that does
+    # not import lib/Ring.pf, as one checked without the prelude (#1377).
     return 'ring normalization needs lib/Ring.pf; add `import Ring`'
   else:
     return ''
