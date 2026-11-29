@@ -25,3 +25,15 @@ proof
   assume h
   conjunct 1 of (conjunct 0 of h)[true], conjunct 1 of h
 end
+
+// The forms that end a proof without a comma, such as `expand ... in`,
+// still come after `of`.
+fun both(P:bool, Q:bool) { P and Q }
+
+theorem conjunct_of_expand_in: all P:bool, Q:bool.
+  if both(P, Q) then Q
+proof
+  arbitrary P:bool, Q:bool
+  assume h
+  conjunct 1 of expand both in h
+end

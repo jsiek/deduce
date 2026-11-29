@@ -831,7 +831,7 @@ def parse_proof_hi() -> Proof:
 
     # Not `parse_proof`, which reads a comma: `conjunct 0 of h, r` is
     # `(conjunct 0 of h), r` (#1339).
-    subject = parse_proof_med()
+    subject = parse_conclusion()
     meta = meta_from_tokens(token,previous_token())
     return PAndElim(meta, index, subject)
 
@@ -1287,6 +1287,20 @@ def parse_proof(allow_missing: bool = True) -> Proof:
             raise ParseError(meta_from_tokens(current_token(), previous_token()), "Unexpected error while parsing:\n\t" \
               + str(e))
         return ret
+
+def parse_conclusion() -> Proof:
+    """A proof without proof statements before it or a comma after it,
+    as `conclusion` in Deduce.lark: `expand ... in p` and the other
+    forms `parse_proof_statement` concludes, or `parse_proof_med`."""
+    start_token = current_token()
+    proof_stmt, concluded = parse_proof_statement()
+    if concluded:
+        assert proof_stmt is not None
+        return proof_stmt
+    if proof_stmt:
+        raise ParseError(meta_from_tokens(start_token, previous_token()),
+                         'expected a conclusion, not a proof statement')
+    return parse_proof_med()
 
 def parse_finishing_proof() -> Proof:
     start_token = current_token()
