@@ -1,0 +1,368 @@
+// lib/Circle.pf and lib/InscribedAngle.pf from a client's view: only
+// their public names.
+
+import InscribedAngle
+import Linear
+import Ring
+
+// The circle K with center O and radius 5, and points of it.
+define O = point(real(+0), real(+0))
+define K = circle(O, real(+5))
+define A = point(real(+5), real(+0))
+define B = point(real(-5), real(+0))
+define D = point(real(+0), real(+5))
+define C = point(real(+3), real(+4))
+define F = point(real(+3), real(-4))
+define G = point(real(-3), real(+4))
+define H = point(real(-3), real(-4))
+define E = point(real(+4), real(+3))
+
+// P is where the tangents at A (x = 5) and at D (y = 5) meet, and M
+// is the midpoint of chord CF.
+define P = point(real(+5), real(+5))
+define M = point(real(+3), real(+0))
+
+/*
+  Points of the circle
+*/
+
+// A point at squared distance 25 from O is on K.
+theorem on_K_of: all X:Point. if real(+5) * real(+5) = dist2(O, X) then on_circle(X, K)
+proof
+  arbitrary X:Point
+  assume h
+  expand on_circle | K
+  apply point_dist_unique[O, X, real(+5)] to (conclude real(+0) ≤ real(+5) by algebra), h
+end
+
+theorem on_K: on_circle(A, K) and on_circle(B, K) and on_circle(C, K) and on_circle(D, K)
+  and on_circle(E, K) and on_circle(F, K) and on_circle(G, K) and on_circle(H, K)
+proof
+  ((apply on_K_of[A] to (conclude real(+5) * real(+5) = dist2(O, A) by { expand dist2 | O | A. })),
+   (apply on_K_of[B] to (conclude real(+5) * real(+5) = dist2(O, B) by { expand dist2 | O | B. })),
+   (apply on_K_of[C] to (conclude real(+5) * real(+5) = dist2(O, C) by { expand dist2 | O | C. })),
+   (apply on_K_of[D] to (conclude real(+5) * real(+5) = dist2(O, D) by { expand dist2 | O | D. })),
+   (apply on_K_of[E] to (conclude real(+5) * real(+5) = dist2(O, E) by { expand dist2 | O | E. })),
+   (apply on_K_of[F] to (conclude real(+5) * real(+5) = dist2(O, F) by { expand dist2 | O | F. })),
+   (apply on_K_of[G] to (conclude real(+5) * real(+5) = dist2(O, G) by { expand dist2 | O | G. })),
+   (apply on_K_of[H] to (conclude real(+5) * real(+5) = dist2(O, H) by { expand dist2 | O | H. })))
+end
+
+theorem K_center: center(K) = O
+proof
+  expand K.
+end
+
+theorem K_radius: real(+0) < radius(K)
+proof
+  expand K.
+end
+
+theorem M_inside: inside_circle(M, K)
+proof
+  have m: dist(O, M) = real(+3)
+    by apply point_dist_unique[O, M, real(+3)]
+       to (conclude real(+0) ≤ real(+3) by algebra),
+          (conclude real(+3) * real(+3) = dist2(O, M) by { expand dist2 | O | M. })
+  expand inside_circle | K
+  replace m.
+end
+
+theorem A_ne_B: not (A = B)
+proof
+  assume e
+  have x: xcoord(A) = xcoord(B) by { replace e. }
+  expand A | B in x
+end
+
+theorem A_ne_D: not (A = D)
+proof
+  assume e
+  have x: xcoord(A) = xcoord(D) by { replace e. }
+  expand A | D in x
+end
+
+theorem B_ne_D: not (B = D)
+proof
+  assume e
+  have x: xcoord(B) = xcoord(D) by { replace e. }
+  expand B | D in x
+end
+
+theorem C_ne_F: not (C = F)
+proof
+  assume e
+  have y: ycoord(C) = ycoord(F) by { replace e. }
+  expand C | F in y
+end
+
+theorem D_ne_P: not (D = P)
+proof
+  assume e
+  have x: xcoord(D) = xcoord(P) by { replace e. }
+  expand D | P in x
+end
+
+theorem A_ne_P: not (A = P)
+proof
+  assume e
+  have y: ycoord(A) = ycoord(P) by { replace e. }
+  expand A | P in y
+end
+
+theorem O_ne_D: not (O = D)
+proof
+  assume e
+  have y: ycoord(O) = ycoord(D) by { replace e. }
+  expand O | D in y
+end
+
+theorem O_ne_A: not (O = A)
+proof
+  assume e
+  have x: xcoord(O) = xcoord(A) by { replace e. }
+  expand O | A in x
+end
+
+theorem O_ne_M: not (O = M)
+proof
+  assume e
+  have x: xcoord(O) = xcoord(M) by { replace e. }
+  expand O | M in x
+end
+
+/*
+  Lines and circles
+*/
+
+theorem ABD_triangle: not collinear(A, B, D)
+proof
+  apply circle_not_collinear[A, B, D, K]
+    to conjunct 0 of on_K, conjunct 1 of on_K, conjunct 3 of on_K, A_ne_B, B_ne_D, A_ne_D
+end
+
+// Line AB (the x-axis) meets K only at A and B.
+theorem AB_meets: all X:Point. if on_line(X, line(A, B)) and on_circle(X, K) then X = A or X = B
+proof
+  arbitrary X:Point
+  assume h
+  cases apply circle_line_at_most_two[line(A, B), K, A, B, X]
+          to line_on_left[A, B], line_on_right[A, B], conjunct 0 of h,
+             conjunct 0 of on_K, conjunct 1 of on_K, conjunct 1 of h
+  case ab { conclude false by apply A_ne_B to ab }
+  case bx {
+    have xb: X = B by symmetric bx
+    conclude X = A or X = B by xb
+  }
+  case ax {
+    have xa: X = A by symmetric ax
+    conclude X = A or X = B by xa
+  }
+end
+
+/*
+  Tangents: y = 5 touches K at D, and x = 5 at A.
+*/
+
+theorem D_tangent: tangent_at(line(D, P), K, D)
+proof
+  have perp: perpendicular(line(D, P), line(center(K), D)) by {
+    replace K_center | apply line_perpendicular_seg_dot[D, P, O, D] to D_ne_P, O_ne_D
+    expand seg_dot | D | P | O.
+  }
+  apply circle_perpendicular_tangent[line(D, P), K, D]
+    to K_radius, conjunct 3 of on_K, line_on_left[D, P], perp
+end
+
+theorem A_tangent: tangent_at(line(A, P), K, A)
+proof
+  have perp: perpendicular(line(A, P), line(center(K), A)) by {
+    replace K_center | apply line_perpendicular_seg_dot[A, P, O, A] to A_ne_P, O_ne_A
+    expand seg_dot | A | P | O.
+  }
+  apply circle_perpendicular_tangent[line(A, P), K, A]
+    to K_radius, conjunct 0 of on_K, line_on_left[A, P], perp
+end
+
+theorem D_tangent_perp: perpendicular(line(D, P), line(center(K), D))
+proof
+  apply circle_tangent_perpendicular to K_radius, D_tangent
+end
+
+theorem tangent_lengths: dist(P, D) = dist(P, A)
+proof
+  apply tangent_segments_theorem[line(D, P), line(A, P), K, D, A, P]
+    to D_tangent, A_tangent, line_on_right[D, P], line_on_right[A, P]
+end
+
+theorem P_outside: outside_circle(P, K)
+proof
+  have pd: not (P = D) by { assume e  apply D_ne_P to symmetric e }
+  apply circle_tangent_outside[line(D, P), K, D, P] to D_tangent, line_on_right[D, P], pd
+end
+
+theorem DP_tangent_not_secant: tangent(line(D, P), K) and not secant(line(D, P), K)
+proof
+  have t: tangent(line(D, P), K) by {
+    expand tangent
+    choose D
+    D_tangent
+  }
+  (t, apply circle_tangent_not_secant to t)
+end
+
+theorem AB_secant: secant(line(A, B), K)
+proof
+  expand secant
+  choose A, B
+  conclude not (A = B) and on_line(A, line(A, B)) and on_line(B, line(A, B))
+           and on_circle(A, K) and on_circle(B, K)
+    by (A_ne_B, line_on_left[A, B], line_on_right[A, B], conjunct 0 of on_K, conjunct 1 of on_K)
+end
+
+/*
+  Chords: CF is vertical with midpoint M = (3, 0).
+*/
+
+theorem CF_chord: chord(C, F, K)
+proof
+  expand chord
+  (C_ne_F, conjunct 2 of on_K, conjunct 5 of on_K)
+end
+
+theorem CF_bisected: M = midpoint(C, F)
+proof
+  have on: on_line(M, line(C, F)) by {
+    replace apply line_on_collinear[C, F, M] to C_ne_F
+    expand collinear | cross | C | F | M.
+  }
+  have perp: perpendicular(line(center(K), M), line(C, F)) by {
+    replace K_center | apply line_perpendicular_seg_dot[O, M, C, F] to O_ne_M, C_ne_F
+    expand seg_dot | O | M | C | F.
+  }
+  apply circle_chord_perpendicular_bisect[K, C, F, M]
+    to CF_chord, on, (conclude not (center(K) = M) by { replace K_center  O_ne_M }), perp
+end
+
+theorem CF_midpoint_perp: perpendicular(line(center(K), midpoint(C, F)), line(C, F))
+proof
+  apply circle_chord_midpoint_perpendicular[K, C, F]
+    to CF_chord, (conclude not (center(K) = midpoint(C, F)) by {
+                    replace K_center | symmetric CF_bisected
+                    O_ne_M })
+end
+
+// CF and GH both have length 8, so they are both 3 from the center.
+theorem CF_GH: seg_congruent(center(K), midpoint(C, F), center(K), midpoint(G, H))
+proof
+  replace symmetric apply equidistant_chords_theorem[K, C, F, G, H]
+            to conjunct 2 of on_K, conjunct 5 of on_K, conjunct 6 of on_K, conjunct 7 of on_K
+  expand seg_congruent | dist2 | C | F | G | H.
+end
+
+// AB passes through the center, so it is a diameter.
+theorem AB_center: center(K) = midpoint(A, B)
+proof
+  have ch: chord(A, B, K) by { expand chord  (A_ne_B, conjunct 0 of on_K, conjunct 1 of on_K) }
+  have on: on_line(center(K), line(A, B)) by {
+    replace K_center | apply line_on_collinear[A, B, O] to A_ne_B
+    expand collinear | cross | A | B | O.
+  }
+  apply circle_chord_center to ch, on
+end
+
+/*
+  Angles: chord AD (x + y = 5) and the right central angle AOD.
+*/
+
+theorem AOD_right: m_angle(A, center(K), D) = deg(+90)
+proof
+  have a: not (A = O) by { assume e  apply O_ne_A to symmetric e }
+  have d: not (D = O) by { assume e  apply O_ne_D to symmetric e }
+  have r: right_angle(A, O, D) by {
+    replace apply angle_right_dot[A, O, D] to a, d
+    expand dot | O | A | D.
+  }
+  replace K_center
+  expand right_angle in r
+end
+
+theorem AD_chord: chord(A, D, K)
+proof
+  expand chord
+  (A_ne_D, conjunct 0 of on_K, conjunct 3 of on_K)
+end
+
+// B is on the same side of AD as O, so m∠ABD = ½ m∠AOD = 45°.
+theorem ABD_45: m_angle(A, B, D) = deg(+45)
+proof
+  have s: same_side(B, center(K), line(A, D)) by {
+    replace K_center | apply line_same_side_cross[A, D, B, O] to A_ne_D
+    expand cross | A | D | B | O.
+  }
+  have i: m_angle(A, B, D) = frac(+1, 2) * m_angle(A, center(K), D)
+    by apply inscribed_angle_theorem[K, A, D, B]
+       to AD_chord, conjunct 1 of on_K, (assume e  apply A_ne_B to symmetric e),
+          (assume e  apply B_ne_D to e), s
+  algebra with i | AOD_right
+end
+
+// E is on the other side, so m∠AED = 180° - 45° = 135°.
+theorem AED_135: m_angle(A, E, D) = deg(+135)
+proof
+  have s: opposite_sides(E, center(K), line(A, D)) by {
+    replace K_center | apply line_opposite_sides_cross[A, D, E, O] to A_ne_D
+    expand cross | A | D | E | O.
+  }
+  have i: m_angle(A, E, D) = deg(+180) - frac(+1, 2) * m_angle(A, center(K), D)
+    by apply inscribed_angle_theorem_opposite[K, A, D, E] to AD_chord, conjunct 4 of on_K, s
+  algebra with i | AOD_right
+end
+
+// B and F are on the same side of AD, so ∠ABD ≅ ∠AFD.
+theorem ABD_AFD: angle_congruent(A, B, D, A, F, D)
+proof
+  have s: same_side(B, F, line(A, D)) by {
+    replace apply line_same_side_cross[A, D, B, F] to A_ne_D
+    expand cross | A | D | B | F.
+  }
+  apply circle_inscribed_congruent[K, A, D, B, F]
+    to AD_chord, conjunct 1 of on_K, conjunct 5 of on_K, s
+end
+
+// Thales: ∠ACB is inscribed in a semicircle.
+theorem ACB_right: right_angle(A, C, B)
+proof
+  have d: diameter(A, B, K) by {
+    expand diameter | chord
+    have btw: between(A, center(K), B) by {
+      replace K_center
+      expand between | collinear | cross | dot | A | O | B.
+    }
+    ((A_ne_B, conjunct 0 of on_K, conjunct 1 of on_K),
+     conclude on_segment(center(K), A, B) by { expand on_segment  btw })
+  }
+  have ca: not (C = A) by {
+    assume e
+    have x: xcoord(C) = xcoord(A) by { replace e. }
+    expand C | A in x
+  }
+  have cb: not (C = B) by {
+    assume e
+    have x: xcoord(C) = xcoord(B) by { replace e. }
+    expand C | B in x
+  }
+  apply thales_theorem[K, A, B, C] to d, conjunct 2 of on_K, ca, cb
+end
+
+// ADBF is inscribed in K, so its angles at D and F are supplementary.
+theorem ADBF_cyclic: supplementary(m_angle(A, D, B), m_angle(A, F, B))
+proof
+  have ch: chord(A, B, K) by { expand chord  (A_ne_B, conjunct 0 of on_K, conjunct 1 of on_K) }
+  have o: opposite_sides(D, F, line(A, B)) by {
+    replace apply line_opposite_sides_cross[A, B, D, F] to A_ne_B
+    expand cross | A | B | D | F.
+  }
+  apply inscribed_quadrilateral_theorem[K, D, A, F, B]
+    to ch, conjunct 3 of on_K, conjunct 5 of on_K, o
+end

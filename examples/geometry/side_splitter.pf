@@ -36,8 +36,7 @@ proof
   assume given
   have step1: parallel(line(D, E), line(B, C)) by conjunct 3 of given   // Given
   have step2: dist(A, D) * dist(E, C) = dist(A, E) * dist(D, B) by {
-    // Triangle Proportionality Theorem
-    replace symmetric apply tri_proportionality[A, B, C, D, E]
+    replace symmetric apply triangle_proportionality_theorem[A, B, C, D, E]
       to (conjunct 0 of given), (conjunct 1 of given), (conjunct 2 of given)
     step1
   }

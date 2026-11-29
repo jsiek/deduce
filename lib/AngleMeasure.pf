@@ -15,7 +15,11 @@ module AngleMeasure
     when (BA · BC) |ED × EF| = |BA × BC| (ED · EF)
     (`angle_measure_eq`), which compares cosines without square roots,
     and they are equal when BA · BC = ED · EF and |BA × BC| = |ED × EF|
-    (`angle_measure_dot_cross`).
+    (`angle_measure_dot_cross`). If the dot and cross products of
+    angle DEF are a positive multiple of those of the square of angle
+    ABC, read as a complex number, then m∠DEF = 2 m∠ABC when
+    BA · BC ≥ 0, and 2 m∠ABC + m∠DEF = 360° when BA · BC ≤ 0
+    (`angle_measure_double`).
   * `angle_interior(D, A, B, C)`: D is in the interior of angle ABC: D
     is on the same side of line BA as C and on the same side of line
     BC as A (`same_side`, lib/Line.pf).
@@ -25,17 +29,17 @@ module AngleMeasure
 
   The postulates of a geometry course are theorems here:
 
-  * Protractor Postulate: `angle_protractor` (for 0° < r < 180° there
+  * Protractor Postulate: `protractor_postulate` (for 0° < r < 180° there
     is a ray BC on a given side of line BA with m∠ABC = r) and
-    `angle_protractor_unique` (there is only one such ray).
-  * Angle Addition Postulate: `angle_add`.
-  * Linear Pair Postulate: `angle_linear_pair`.
-  * Plane Separation Postulate: `line_plane_separation` and its
-    companions in lib/Line.pf, and `line_opposite_sides_between` here:
+    `protractor_postulate_unique` (there is only one such ray).
+  * Angle Addition Postulate: `angle_addition_postulate`.
+  * Linear Pair Postulate: `linear_pair_postulate`.
+  * Plane Separation Postulate: `plane_separation_postulate` and its
+    companions in lib/Line.pf, and `plane_separation_postulate_crossing` here:
     P and Q are on opposite sides of a line exactly when segment PQ
     meets it.
 
-  Theorems include the Vertical Angles Theorem (`angle_vertical`) and
+  Theorems include the Vertical Angles Theorem (`vertical_angles_theorem`) and
   that an angle is right exactly when its sides are perpendicular
   (`angle_right_perpendicular`).
 
@@ -588,7 +592,7 @@ end
 
 // The Plane Separation Postulate, part 2: P and Q are on opposite
 // sides of L exactly when segment PQ meets L.
-theorem line_opposite_sides_between: all P:Point, Q:Point, L:Line.
+theorem plane_separation_postulate_crossing: all P:Point, Q:Point, L:Line.
   if not on_line(P, L) and not on_line(Q, L)
   then opposite_sides(P, Q, L) = (some X:Point. on_line(X, L) and between(P, X, Q))
 proof
@@ -866,6 +870,108 @@ proof
     to (apply abs_pos to conjunct 0 of h), (apply abs_pos to conjunct 1 of h)
 end
 
+// Doubling an angle of at most 90° squares the vector (x, y) as a
+// complex number.
+lemma meas_double: all x:Real, y:Real.
+  if real(+0) ≤ x and not (y = real(+0))
+  then meas(x, y) + meas(x, y) = meas(x * x - y * y, real(+2) * (x * y))
+proof
+  arbitrary x:Real, y:Real
+  assume h
+  have nz: not (y = real(+0)) by conjunct 1 of h
+  have yy: real(+0) < y * y by apply square_pos to nz
+  cases real_dichotomy[x, real(+0)]
+  case xn {
+    // x = 0: two right angles make a straight angle.
+    have x0: x = real(+0) by algebra with conjunct 0 of h
+    replace x0
+    have r: meas(real(+0), y) = deg(+90) by {
+      replace apply meas_arg[real(+0), y] to nz
+      apply arg_right to apply abs_pos to nz
+    }
+    have neg: real(+0) * real(+0) - y * y < real(+0) by algebra with yy
+    have s: meas(real(+0) * real(+0) - y * y, real(+2) * (real(+0) * y)) = deg(+180) by {
+      expand meas
+      replace apply eq_true to neg.
+    }
+    replace r | s.
+  }
+  case xp {
+    have p: real(+0) < x by algebra with conjunct 0 of h | xp
+    have c: real(+0) < y * (real(+2) * (x * y)) by {
+      have e: y * (real(+2) * (x * y)) = (real(+2) * x) * (y * y) by algebra
+      replace e
+      apply real_mult_pos to (conclude real(+0) < real(+2) * x by algebra with p), yy
+    }
+    have e1: x * x - y * y = x * x - y * y by .
+    have e2: x * y + y * x = real(+2) * (x * y) by algebra
+    apply meas_add[real(+1), x, y, x, y, x * x - y * y, real(+2) * (x * y)]
+      to c, c, real_zero_less_one, e1, e2
+  }
+end
+
+// If the dot and cross products of angle DEF are, up to the factor
+// s / t > 0, those of the square of angle ABC as a complex number, then
+// m∠DEF is twice m∠ABC when ∠ABC is at most 90°, and twice its
+// supplement when ∠ABC is at least 90°.
+theorem angle_measure_double: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point,
+    s:Real, t:Real.
+  if not collinear(A, B, C) and real(+0) < s and real(+0) < t
+     and s * (dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C)) = t * dot(E, D, F)
+     and s * (real(+2) * (dot(B, A, C) * cross(B, A, C))) = t * cross(E, D, F)
+  then (if real(+0) ≤ dot(B, A, C) then m_angle(A, B, C) + m_angle(A, B, C) = m_angle(D, E, F))
+   and (if dot(B, A, C) ≤ real(+0)
+        then m_angle(A, B, C) + m_angle(A, B, C) + m_angle(D, E, F) = deg(+360))
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, s:Real, t:Real
+  assume h
+  have nz: not (cross(B, A, C) = real(+0))
+    by replace collinear_vertex[A, B, C] in conjunct 0 of h
+  // m∠DEF is the measure of (x² - y², 2xy) for (x, y) = (BA · BC, BA × BC).
+  have def: m_angle(D, E, F)
+            = meas(dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                   real(+2) * (dot(B, A, C) * cross(B, A, C))) by {
+    expand m_angle
+    apply meas_scale[t, s, dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                     real(+2) * (dot(B, A, C) * cross(B, A, C)), dot(E, D, F), cross(E, D, F)]
+      to (conjunct 2 of h), (conjunct 1 of h),
+         (symmetric (conjunct 3 of h)), (symmetric (conjunct 4 of h))
+  }
+  have acute: if real(+0) ≤ dot(B, A, C)
+              then m_angle(A, B, C) + m_angle(A, B, C) = m_angle(D, E, F) by {
+    assume xn
+    replace def
+    expand m_angle
+    apply meas_double[dot(B, A, C), cross(B, A, C)] to xn, nz
+  }
+  have obtuse: if dot(B, A, C) ≤ real(+0)
+               then m_angle(A, B, C) + m_angle(A, B, C) + m_angle(D, E, F) = deg(+360) by {
+    assume xn
+    have nx: real(+0) ≤ - dot(B, A, C) by algebra with xn
+    have d: meas(- dot(B, A, C), cross(B, A, C)) + meas(- dot(B, A, C), cross(B, A, C))
+            = meas(dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                   - (real(+2) * (dot(B, A, C) * cross(B, A, C)))) by {
+      have e1: (- dot(B, A, C)) * (- dot(B, A, C)) - cross(B, A, C) * cross(B, A, C)
+               = dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C) by algebra
+      have e2: real(+2) * ((- dot(B, A, C)) * cross(B, A, C))
+               = - (real(+2) * (dot(B, A, C) * cross(B, A, C))) by algebra
+      replace symmetric e1 | symmetric e2
+      apply meas_double[- dot(B, A, C), cross(B, A, C)] to nx, nz
+    }
+    have sup: meas(dot(B, A, C), cross(B, A, C)) + meas(- dot(B, A, C), cross(B, A, C)) = deg(+180)
+      by apply meas_supplement[dot(B, A, C), cross(B, A, C)] to nz
+    have n: meas(dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                 - (real(+2) * (dot(B, A, C) * cross(B, A, C))))
+            = meas(dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                   real(+2) * (dot(B, A, C) * cross(B, A, C)))
+      by meas_neg[dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
+                  real(+2) * (dot(B, A, C) * cross(B, A, C))]
+    have abc: m_angle(A, B, C) = meas(dot(B, A, C), cross(B, A, C)) by { expand m_angle. }
+    algebra with abc | def | d | sup | n
+  }
+  (acute, obtuse)
+end
+
 /*
   Angle addition and linear pairs
 */
@@ -891,7 +997,7 @@ end
 
 // The Angle Addition Postulate: if D is in the interior of angle ABC,
 // then m∠ABD + m∠DBC = m∠ABC.
-theorem angle_add: all A:Point, B:Point, C:Point, D:Point.
+theorem angle_addition_postulate: all A:Point, B:Point, C:Point, D:Point.
   if angle_interior(D, A, B, C)
   then m_angle(A, B, D) + m_angle(D, B, C) = m_angle(A, B, C)
 proof
@@ -935,7 +1041,7 @@ end
 
 // The Linear Pair Postulate: if B is between A and C and D is not on
 // line AC, then m∠ABD + m∠DBC = 180°.
-theorem angle_linear_pair: all A:Point, B:Point, C:Point, D:Point.
+theorem linear_pair_postulate: all A:Point, B:Point, C:Point, D:Point.
   if between(A, B, C) and not collinear(A, B, D)
   then m_angle(A, B, D) + m_angle(D, B, C) = deg(+180)
 proof
@@ -969,7 +1075,7 @@ end
 
 // The Vertical Angles Theorem: if lines AC and BD cross at E, then
 // angles AEB and CED are congruent.
-theorem angle_vertical: all A:Point, B:Point, C:Point, D:Point, E:Point.
+theorem vertical_angles_theorem: all A:Point, B:Point, C:Point, D:Point, E:Point.
   if between(A, E, C) and between(B, E, D) and not collinear(A, E, B)
   then m_angle(A, E, B) = m_angle(C, E, D)
 proof
@@ -989,9 +1095,9 @@ proof
     conclude false by apply (conjunct 2 of h) to aeb
   }
   have lp1: m_angle(A, E, B) + m_angle(B, E, C) = deg(+180)
-    by apply angle_linear_pair[A, E, C, B] to aec, conjunct 2 of h
+    by apply linear_pair_postulate[A, E, C, B] to aec, conjunct 2 of h
   have lp2: m_angle(B, E, C) + m_angle(C, E, D) = deg(+180)
-    by apply angle_linear_pair[B, E, D, C] to bed, nc
+    by apply linear_pair_postulate[B, E, D, C] to bed, nc
   algebra with lp1 | lp2
 end
 
@@ -1067,7 +1173,7 @@ end
 // The Protractor Postulate, part 1: for A ≠ B, a point H not on line
 // BA, and 0° < r < 180°, there is a point C on the same side of line
 // BA as H with m∠ABC = r ...
-theorem angle_protractor: all A:Point, B:Point, H:Point, r:Angle.
+theorem protractor_postulate: all A:Point, B:Point, H:Point, r:Angle.
   if not (A = B) and not on_line(H, line(B, A)) and deg(+0) < r and r < deg(+180)
   then some C:Point. same_side(C, H, line(B, A)) and m_angle(A, B, C) = r
 proof
@@ -1169,7 +1275,7 @@ end
 
 // ... and only one ray: if C and D are on the same side of line BA and
 // m∠ABC = m∠ABD, then D is on ray BC.
-theorem angle_protractor_unique: all A:Point, B:Point, C:Point, D:Point.
+theorem protractor_postulate_unique: all A:Point, B:Point, C:Point, D:Point.
   if not (A = B) and same_side(C, D, line(B, A)) and m_angle(A, B, C) = m_angle(A, B, D)
   then on_ray(D, B, C)
 proof

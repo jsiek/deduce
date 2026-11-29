@@ -52,9 +52,9 @@ proof
                               | symmetric point_collinear_rotate[A, E, B] in eab
   }
   have step1: m_angle(A, E, B) + m_angle(B, E, C) = deg(+180)
-    by apply angle_linear_pair[A, E, C, B] to aec, b_off       // Linear Pair Postulate
+    by apply linear_pair_postulate[A, E, C, B] to aec, b_off
   have step2: m_angle(B, E, C) + m_angle(C, E, D) = deg(+180)
-    by apply angle_linear_pair[B, E, D, C] to bed, c_off       // Linear Pair Postulate
+    by apply linear_pair_postulate[B, E, D, C] to bed, c_off
   have step3: m_angle(A, E, B) + m_angle(B, E, C) = m_angle(B, E, C) + m_angle(C, E, D)
     by algebra with step1 | step2                             // Substitution
   have step4: m_angle(A, E, B) = m_angle(C, E, D)

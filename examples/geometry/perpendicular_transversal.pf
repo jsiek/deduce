@@ -36,8 +36,7 @@ proof
   arbitrary G:Point, A:Point, B:Point, C:Point, D:Point
   assume given
   have step1: angle_congruent(G, A, B, A, C, D) by {
-    // Corresponding Angles Postulate
-    replace symmetric apply line_parallel_corresponding[G, A, B, C, D]
+    replace symmetric apply corresponding_angles_postulate[G, A, B, C, D]
       to (conjunct 0 of given), (conjunct 1 of given)
     conjunct 2 of given
   }

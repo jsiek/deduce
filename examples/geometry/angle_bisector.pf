@@ -30,7 +30,7 @@ proof
   have step1: angle_interior(D, A, B, C) and m_angle(A, B, D) = m_angle(D, B, C)
     by expand angle_bisects in conjunct 0 of given       // Def. of angle bisector
   have step2: m_angle(A, B, D) + m_angle(D, B, C) = m_angle(A, B, C)
-    by apply angle_add[A, B, C, D] to conjunct 0 of step1  // Angle Addition Postulate
+    by apply angle_addition_postulate[A, B, C, D] to conjunct 0 of step1
   have step3: m_angle(A, B, C) = deg(+70) by conjunct 1 of given  // Given
   have half: m_angle(A, B, D) = m_angle(D, B, C) by conjunct 1 of step1
   have step4: m_angle(A, B, D) + m_angle(A, B, D) = deg(+70)

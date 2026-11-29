@@ -1,0 +1,89 @@
+// chord_bisector.pf
+//
+// An exercise from a high school geometry course: a chord AB of a
+// circle with center O and radius 13 is 5 from the center. How long is
+// the chord?
+//
+//          .-''''''-.
+//        /            \
+//       |      O       |
+//       |      |5      |
+//       A------M-------B
+//        \            /
+//          '-......-'
+//
+//   Given: AB is a chord of the circle, M is on line AB, OM ⊥ AB,
+//          the radius is 13, and OM = 5.
+//   Prove: AB = 24.
+//
+//   Statements                         Reasons
+//   1. M is the midpoint of AB         A line through the center
+//                                      perpendicular to a chord
+//                                      bisects it
+//   2. M is between A and B            Def. of midpoint (1)
+//   3. ∠OMA is a right angle           Def. of perpendicular
+//   4. AM² + OM² = OA²                 Pythagorean Theorem (3)
+//   5. AM² = 13² - 5² = 144            Substitution (4)
+//   6. AM = 12                         Square root (5)
+//   7. MB = AM = 12                    Def. of midpoint (1)
+//   8. AB = AM + MB = 24               Segment Addition Postulate (2)
+
+theorem chord_24: all c:Circle, A:Point, B:Point, M:Point.
+  if chord(A, B, c) and on_line(M, line(A, B)) and perpendicular(line(center(c), M), line(A, B))
+     and radius(c) = real(+13) and dist(center(c), M) = real(+5)
+  then dist(A, B) = real(+24)
+proof
+  arbitrary c:Circle, A:Point, B:Point, M:Point
+  assume given
+  have ch: not (A = B) and on_circle(A, c) and on_circle(B, c) by expand chord in conjunct 0 of given
+  have om: dist(center(c), M) = real(+5) by conjunct 4 of given
+  have o: not (center(c) = M) by {
+    assume e
+    have z: dist(center(c), M) = real(+0) by { replace e  point_dist_self[M] }
+    conclude false by algebra with z | om
+  }
+  have step1: M = midpoint(A, B)
+    by apply circle_chord_perpendicular_bisect[c, A, B, M]
+       to conjunct 0 of given, conjunct 1 of given, o, conjunct 2 of given
+  have step2: between(A, M, B) by {
+    // Def. of midpoint
+    replace step1
+    apply between_midpoint to conjunct 0 of ch
+  }
+  have step3: right_angle(center(c), M, A) by {
+    // Def. of perpendicular
+    have a: not (A = M) by conjunct 0 of apply between_distinct to step2
+    have l: line(A, B) = line(M, A)
+      by apply line_unique[M, A, line(A, B)]
+         to (assume e  apply a to symmetric e), conjunct 1 of given, line_on_left[A, B]
+    replace apply angle_right_perpendicular[center(c), M, A] to o, a
+          | line_symmetric[M, center(c)] | symmetric l
+    conjunct 2 of given
+  }
+  have step4: dist(A, M) ^ 2 + dist(center(c), M) ^ 2 = dist(center(c), A) ^ 2
+    by apply pythagorean_theorem to step3
+  have step5: dist(A, M) ^ 2 = real(+144) by {
+    // Substitution
+    have oa: dist(center(c), A) = real(+13)
+      by transitive (expand on_circle in conjunct 1 of ch) (conjunct 3 of given)
+    have m2: dist(center(c), M) ^ 2 = real(+25) by { replace om  algebra }
+    have a2: dist(center(c), A) ^ 2 = real(+169) by { replace oa  algebra }
+    algebra with step4 | m2 | a2
+  }
+  have step6: dist(A, M) = real(+12) by {
+    // Square root
+    apply point_dist_unique[A, M, real(+12)]
+      to (conclude real(+0) ≤ real(+12) by algebra),
+         (conclude real(+12) * real(+12) = dist2(A, M)
+            by algebra with step5 | point_dist_square[A, M])
+  }
+  have step7: dist(M, B) = real(+12) by {
+    // Def. of midpoint
+    have d: dist(A, M) = dist(M, B)
+      by conjunct 1 of (replace seg_midpoint_iff[A, B, M] in step1)
+    transitive (symmetric d) step6
+  }
+  have step8: dist(A, M) + dist(M, B) = dist(A, B)
+    by apply segment_addition_postulate to step2
+  conclude dist(A, B) = real(+24) by algebra with step8 | step6 | step7
+end

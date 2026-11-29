@@ -15,19 +15,19 @@ module Between
     between B and C (`ray_opposite`).
   * `ruler(A, B, P)`: the coordinate of P on the ruler that puts A at 0
     and B at `dist(A, B)`. For points P and Q of line AB,
-    `dist(P, Q) = abs(ruler(A, B, P) - ruler(A, B, Q))` (`ruler_dist`),
-    and every real number is the coordinate of a point (`ruler_onto`):
+    `dist(P, Q) = abs(ruler(A, B, P) - ruler(A, B, Q))` (`ruler_postulate`),
+    and every real number is the coordinate of a point (`ruler_postulate_onto`):
     the Ruler Postulate.
 
-  The Segment Addition Postulate is `between_seg_add`: if B is between
-  A and C then AB + BC = AC. Its converse `between_seg_add_converse`
+  The Segment Addition Postulate is `segment_addition_postulate`: if B is between
+  A and C then AB + BC = AC. Its converse `segment_addition_postulate_converse`
   holds for all points, collinear or not, and `seg_add` combines the
   two: B is on segment AC exactly when AB + BC = AC.
 
   Other theorems: of three distinct collinear points exactly one is
   between the other two (`between_trichotomy`, `between_unique`);
   point plotting, for r ≥ 0 there is exactly one point P on ray AB
-  with AP = r (`ray_point_plotting`, `ray_dist_unique`); and the
+  with AP = r (`point_plotting_theorem`, `point_plotting_theorem_unique`); and the
   definition of midpoint, M is the midpoint of AB exactly when M is on
   segment AB and AM = MB (`seg_midpoint_iff`).
 */
@@ -363,7 +363,7 @@ end
 
 // The Segment Addition Postulate: if B is between A and C,
 // then AB + BC = AC.
-theorem between_seg_add: all A:Point, B:Point, C:Point.
+theorem segment_addition_postulate: all A:Point, B:Point, C:Point.
   if between(A, B, C) then dist(A, B) + dist(B, C) = dist(A, C)
 proof
   arbitrary A:Point, B:Point, C:Point
@@ -391,7 +391,7 @@ end
 
 // The converse holds for all points: if AB + BC = AC for B different
 // from A and C, then B is between A and C.
-theorem between_seg_add_converse: all A:Point, B:Point, C:Point.
+theorem segment_addition_postulate_converse: all A:Point, B:Point, C:Point.
   if not (A = B) and not (B = C) and dist(A, B) + dist(B, C) = dist(A, C)
   then between(A, B, C)
 proof
@@ -448,7 +448,7 @@ proof
     cases s2
     case ba { replace ba  algebra with point_dist_self[A] }
     case bc { replace bc  algebra with point_dist_self[C] }
-    case btw { apply between_seg_add[A, B, C] to btw }
+    case btw { apply segment_addition_postulate[A, B, C] to btw }
   }
   have bwd: if dist(A, B) + dist(B, C) = dist(A, C) then on_segment(B, A, C) by {
     assume sum
@@ -460,7 +460,7 @@ proof
           case true assume bc { bc }
           case false assume bc {
             have ab: not (A = B) by { assume e  apply ba to symmetric e }
-            apply between_seg_add_converse[A, B, C] to ab, bc, sum
+            apply segment_addition_postulate_converse[A, B, C] to ab, bc, sum
           }
         }
       }
@@ -680,7 +680,7 @@ end
 
 // The Ruler Postulate, part 1: the distance between two points of
 // line AB is the absolute value of the difference of their coordinates.
-theorem ruler_dist: all A:Point, B:Point, P:Point, Q:Point.
+theorem ruler_postulate: all A:Point, B:Point, P:Point, Q:Point.
   if not (A = B) and on_line(P, line(A, B)) and on_line(Q, line(A, B))
   then dist(P, Q) = abs(ruler(A, B, P) - ruler(A, B, Q))
 proof
@@ -715,7 +715,7 @@ end
 
 // The Ruler Postulate, part 2: every real number is the coordinate
 // of a point of line AB.
-theorem ruler_onto: all A:Point, B:Point, r:Real.
+theorem ruler_postulate_onto: all A:Point, B:Point, r:Real.
   if not (A = B)
   then some P:Point. on_line(P, line(A, B)) and ruler(A, B, P) = r
 proof
@@ -776,16 +776,16 @@ proof
     by replace apply ray_ruler[A, B, P] to ne in conjunct 1 of h
   have op: on_line(P, line(A, B)) by conjunct 0 of r
   have d: dist(A, P) = abs(ruler(A, B, A) - ruler(A, B, P))
-    by apply ruler_dist[A, B, A, P] to ne, line_on_left[A, B], op
+    by apply ruler_postulate[A, B, A, P] to ne, line_on_left[A, B], op
   have e: ruler(A, B, A) - ruler(A, B, P) = - ruler(A, B, P)
     by algebra with ruler_left[A, B]
   replace d | e | real_abs_neg
   apply real_abs_nonneg_eq to conjunct 1 of r
 end
 
-// Point plotting: for A ≠ B and r ≥ 0, there is a point P on ray AB
+// The Point Plotting Theorem: for A ≠ B and r ≥ 0, there is a point P on ray AB
 // with AP = r ...
-theorem ray_point_plotting: all A:Point, B:Point, r:Real.
+theorem point_plotting_theorem: all A:Point, B:Point, r:Real.
   if not (A = B) and real(+0) ≤ r
   then some P:Point. on_ray(P, A, B) and dist(A, P) = r
 proof
@@ -793,7 +793,7 @@ proof
   assume h
   have ne: not (A = B) by conjunct 0 of h
   have nn: real(+0) ≤ r by conjunct 1 of h
-  obtain P where hp from apply ruler_onto[A, B, r] to ne
+  obtain P where hp from apply ruler_postulate_onto[A, B, r] to ne
   choose P
   have op: on_line(P, line(A, B)) by conjunct 0 of hp
   have rp: ruler(A, B, P) = r by conjunct 1 of hp
@@ -806,7 +806,7 @@ proof
 end
 
 // ... and only one.
-theorem ray_dist_unique: all A:Point, B:Point, P:Point, Q:Point.
+theorem point_plotting_theorem_unique: all A:Point, B:Point, P:Point, Q:Point.
   if not (A = B) and on_ray(P, A, B) and on_ray(Q, A, B) and dist(A, P) = dist(A, Q)
   then P = Q
 proof
@@ -818,7 +818,7 @@ proof
   have dp: dist(A, P) = ruler(A, B, P) by apply ray_ruler_dist[A, B, P] to ne, rp
   have dq: dist(A, Q) = ruler(A, B, Q) by apply ray_ruler_dist[A, B, Q] to ne, rq
   have pq: dist(P, Q) = abs(ruler(A, B, P) - ruler(A, B, Q))
-    by apply ruler_dist[A, B, P, Q] to ne, (apply ray_on_line[A, B, P] to ne, rp),
+    by apply ruler_postulate[A, B, P, Q] to ne, (apply ray_on_line[A, B, P] to ne, rp),
                                           (apply ray_on_line[A, B, Q] to ne, rq)
   have e: ruler(A, B, P) - ruler(A, B, Q) = real(+0) by algebra with dp | dq
   have z: dist(P, Q) = real(+0) by {
@@ -871,14 +871,14 @@ proof
     case btw {
       have ab: not (A = B) by conjunct 2 of apply between_distinct[A, M, B] to btw
       have am: real(+2) * dist(A, M) = dist(A, B)
-        by algebra with d | apply between_seg_add[A, M, B] to btw
+        by algebra with d | apply segment_addition_postulate[A, M, B] to btw
       have bn: between(A, midpoint(A, B), B) by apply between_midpoint[A, B] to ab
       have an: real(+2) * dist(A, midpoint(A, B)) = dist(A, B)
-        by algebra with eq | apply between_seg_add[A, midpoint(A, B), B] to bn
+        by algebra with eq | apply segment_addition_postulate[A, midpoint(A, B), B] to bn
       have rm: on_ray(M, A, B) by { expand on_ray | on_segment  btw }
       have rn: on_ray(midpoint(A, B), A, B) by { expand on_ray | on_segment  bn }
       have same: dist(A, M) = dist(A, midpoint(A, B)) by algebra with am | an
-      apply ray_dist_unique[A, B, M, midpoint(A, B)] to ab, rm, rn, same
+      apply point_plotting_theorem_unique[A, B, M, midpoint(A, B)] to ab, rm, rn, same
     }
   }
   apply iff_equal to fwd, bwd

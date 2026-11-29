@@ -28,16 +28,20 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   computed from the coordinates; `angle_interior(D, A, B, C)`,
   `right_angle`, `angle_congruent`, `angle_bisects`, `complementary`,
   and `supplementary` are defined from it. Theorems include the
-  Protractor Postulate (`angle_protractor`, `angle_protractor_unique`),
-  the Angle Addition Postulate (`angle_add`), the Linear Pair
-  Postulate (`angle_linear_pair`), the Vertical Angles Theorem
-  (`angle_vertical`), that an angle is right exactly when its sides
+  Protractor Postulate (`protractor_postulate`, `protractor_postulate_unique`),
+  the Angle Addition Postulate (`angle_addition_postulate`), the Linear Pair
+  Postulate (`linear_pair_postulate`), the Vertical Angles Theorem
+  (`vertical_angles_theorem`), that an angle is right exactly when its sides
   are perpendicular (`angle_right_perpendicular`), that angles with
   the same dot product and cross products of the same absolute value
-  have equal measures (`angle_measure_dot_cross`), that a degenerate
+  have equal measures (`angle_measure_dot_cross`), doubling an angle
+  (`angle_measure_double`: if the dot and cross products of ∠DEF are a
+  positive multiple of those of the square of ∠ABC, read as a complex
+  number, then m∠DEF = 2 m∠ABC when ∠ABC is at most 90°, and twice its
+  supplement when it is at least 90°), that a degenerate
   angle measures 0° or 180° (`angle_measure_collinear`), and that P and Q
   are on opposite sides of a line exactly when segment PQ meets it
-  (`line_opposite_sides_between`). The measure rests on four
+  (`plane_separation_postulate_crossing`). The measure rests on four
   postulates about a private function `arg` (the angle of a vector),
   listed at the top of the file.
 - ([`Base.thm`](../lib/Base.thm), [`Base.pf`](../lib/Base.pf)): Base proofs about propositional and predicate logic
@@ -49,14 +53,42 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   segment AB or B is between A and P. `ruler(A, B, P)` is the
   coordinate of P on the ruler with A at 0 and B at `dist(A, B)`.
   Theorems include the Segment Addition Postulate and its converse
-  (`between_seg_add`, `between_seg_add_converse`, and `seg_add`: B is
+  (`segment_addition_postulate`, `segment_addition_postulate_converse`, and `seg_add`: B is
   on segment AC exactly when AB + BC = AC), the Ruler Postulate
-  (`ruler_dist`, `ruler_onto`), point plotting (`ray_point_plotting`,
-  `ray_dist_unique`), that exactly one of three distinct collinear
+  (`ruler_postulate`, `ruler_postulate_onto`), the Point Plotting Theorem (`point_plotting_theorem`,
+  `point_plotting_theorem_unique`), that exactly one of three distinct collinear
   points is between the other two (`between_trichotomy`,
   `between_unique`), opposite rays (`ray_opposite`), and the
   definition of midpoint (`seg_midpoint_iff`).
 - ([`BigO.thm`](../lib/BigO.thm), [`BigO.pf`](../lib/BigO.pf)): Big-O asymptotic analysis on `fn UInt -> UInt`
+- ([`Circle.thm`](../lib/Circle.thm), [`Circle.pf`](../lib/Circle.pf)):
+  Circles, for coordinate geometry. `circle(O, r)` is the circle with
+  center O and radius r (`center(c)`, `radius(c)`); `on_circle(P, c)`,
+  `inside_circle`, `outside_circle`, `chord(A, B, c)`,
+  `diameter(A, B, c)`, `tangent_at(L, c, P)` (P is the only point of
+  line L on c), `tangent(L, c)`, and `secant(L, c)` are defined from
+  it. Theorems include that a tangent is perpendicular to the radius
+  at the point of tangency and its converse
+  (`circle_tangent_perpendicular`, `circle_perpendicular_tangent`),
+  that the two tangent segments from a point are congruent
+  (`tangent_segments_theorem`), that a line through the center
+  perpendicular to a chord bisects it and its converse
+  (`circle_chord_perpendicular_bisect`,
+  `circle_chord_midpoint_perpendicular`), that chords are congruent
+  exactly when they are equidistant from the center
+  (`equidistant_chords_theorem`), and Thales' Theorem (`thales_theorem`).
+- ([`InscribedAngle.thm`](../lib/InscribedAngle.thm), [`InscribedAngle.pf`](../lib/InscribedAngle.pf)):
+  Angles in a circle. The Inscribed Angle Theorem: for a chord AB of a
+  circle with center O and a point C of the circle, m∠ACB = ½ m∠AOB
+  when C is on the same side of AB as O (or O is on AB)
+  (`inscribed_angle_theorem`), and m∠ACB = 180° - ½ m∠AOB when C and O
+  are on opposite sides (`inscribed_angle_theorem_opposite`). Also:
+  inscribed angles on the same side of a chord are congruent
+  (`circle_inscribed_congruent`), the opposite angles of an inscribed
+  quadrilateral are supplementary (`inscribed_quadrilateral_theorem`),
+  three distinct points of a circle are not collinear
+  (`circle_not_collinear`), and a line meets a circle in at most two
+  points (`circle_line_at_most_two`).
 - ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers
 - ([`Linear.thm`](../lib/Linear.thm), [`Linear.pf`](../lib/Linear.pf)): The
   certificates of the [`algebra`](./Reference.md#algebra-proof) tactic,
@@ -78,7 +110,7 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   when the slopes are equal or have product -1
   (`line_parallel_slope`, `line_perpendicular_slope`).
   `same_side(P, Q, L)` and `opposite_sides(P, Q, L)` give the Plane
-  Separation Postulate (`line_plane_separation`,
+  Separation Postulate (`plane_separation_postulate`,
   `line_same_side_trans`, `line_opposite_sides_trans`,
   `line_same_opposite_sides`), and every line is `line(A, B)` for
   some distinct A and B (`line_points`).
@@ -94,13 +126,13 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
 - ([`Parallel.thm`](../lib/Parallel.thm), [`Parallel.pf`](../lib/Parallel.pf)):
   Parallel lines cut by a transversal, for coordinate geometry. With
   the transversal through A and C, the Same-Side Interior Angles
-  (`line_parallel_same_side`), Corresponding Angles
-  (`line_parallel_corresponding`), and Alternate Exterior Angles
-  (`line_parallel_alt_exterior`) theorems each say that AB ∥ CD
+  (`same_side_interior_angles_theorem`), Corresponding Angles
+  (`corresponding_angles_postulate`), and Alternate Exterior Angles
+  (`alternate_exterior_angles_theorem`) theorems each say that AB ∥ CD
   exactly when the angles are supplementary or congruent, so they
   include their converses. Also the Parallel Postulate in Playfair's
-  form (`line_parallel_postulate`) and the Midsegment Theorem
-  (`tri_midsegment`).
+  form (`parallel_postulate`) and the Midsegment Theorem
+  (`triangle_midsegment_theorem`).
 - ([`Point.thm`](../lib/Point.thm), [`Point.pf`](../lib/Point.pf)): Points
   of the plane, for coordinate geometry. `point(x, y)` is the point
   with `Real` coordinates `x` and `y`, read back with `xcoord` and
@@ -157,27 +189,28 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   similar with A ↔ D, B ↔ E, C ↔ F: corresponding angles are
   congruent, and DE = k · AB, EF = k · BC, FD = k · CA for a scale
   factor k > 0. Theorems include the AA, SAS, and SSS similarity
-  theorems (`tri_similar_aa`, `tri_similar_sas`, `tri_similar_sss`),
+  theorems (`aa_similarity`, `sas_similarity`, `sss_similarity`),
   corresponding parts of similar triangles (`tri_similar_parts`), the
   Triangle Proportionality Theorem and its converse
-  (`tri_proportionality`), the Pythagorean Theorem and its converse
-  with lengths (`tri_pythagoras`, `tri_pythagoras_converse`), and the
-  altitude to the hypotenuse (`tri_right_altitude`,
-  `tri_geometric_mean`).
+  (`triangle_proportionality_theorem`), the Pythagorean Theorem and its converse
+  with lengths (`pythagorean_theorem`, `pythagorean_theorem_converse`), and, for the
+  altitude to the hypotenuse, the Right Triangle Similarity Theorem
+  (`right_triangle_similarity_theorem`) and the Geometric Mean Theorem
+  (`geometric_mean_theorem`).
 - ([`Triangle.thm`](../lib/Triangle.thm), [`Triangle.pf`](../lib/Triangle.pf)):
   Triangles and congruence, for coordinate geometry.
   `triangle(A, B, C)` says that A, B, C are not collinear, and
   `tri_congruent(A, B, C, D, E, F)` that triangles ABC and DEF are
   congruent with A ↔ D, B ↔ E, C ↔ F: their corresponding sides and
-  angles (∠CAB, ∠ABC, ∠BCA) are congruent, so CPCTC (`tri_cpctc`)
+  angles (∠CAB, ∠ABC, ∠BCA) are congruent, so CPCTC (`cpctc`)
   unfolds the definition. Theorems include SAS, SSS, ASA, AAS, and HL
-  (`tri_sas`, `tri_sss`, `tri_asa`, `tri_aas`, `tri_hl`), the
-  Isosceles Triangle Theorem and its converse (`tri_isosceles`,
-  `tri_isosceles_converse`), the Triangle Angle Sum Theorem
-  (`tri_angle_sum`), the Exterior Angle Theorem
-  (`tri_exterior_angle`), the Triangle Inequality (`tri_inequality`,
-  `tri_inequality_strict`), and the Alternate Interior Angles Theorem
-  and its converse (`line_parallel_alt_interior`). They are proved
+  (`sas_congruence`, `sss_congruence`, `asa_congruence`, `aas_congruence`, `hl_congruence`), the
+  Isosceles Triangle Theorem and its converse (`isosceles_triangle_theorem`,
+  `isosceles_triangle_theorem_converse`), the Triangle Angle Sum Theorem
+  (`triangle_angle_sum_theorem`), the Exterior Angle Theorem
+  (`exterior_angle_theorem`), the Triangle Inequality Theorem (`triangle_inequality_theorem`,
+  `triangle_inequality_theorem_strict`), and the Alternate Interior Angles Theorem
+  and its converse (`alternate_interior_angles_theorem`). They are proved
   from coordinates, with no new postulates.
 - ([`UInt.thm`](../lib/UInt.thm), [`UInt.pf`](../lib/UInt.pf)): Unsigned integers
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):

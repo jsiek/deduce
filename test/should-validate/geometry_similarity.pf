@@ -82,7 +82,7 @@ end
 
 theorem ABC_DEF: tri_similar(A, B, C, D, E, F)
 proof
-  apply tri_similar_sss[A, B, C, D, E, F, real(+2)]
+  apply sss_similarity[A, B, C, D, E, F, real(+2)]
     to ABC_triangle, (conclude real(+0) < real(+2) by algebra),
        (conclude dist(D, E) = real(+2) * dist(A, B) by algebra with DE_len | AB_len),
        (conclude dist(E, F) = real(+2) * dist(B, C) by algebra with EF_len | BC_len),
@@ -102,14 +102,14 @@ end
 
 theorem ABC_DEF_aa: tri_similar(A, B, C, D, E, F)
 proof
-  apply tri_similar_aa to ABC_triangle, (conjunct 1 of ABC_DEF_parts), (conjunct 2 of ABC_DEF_parts)
+  apply aa_similarity to ABC_triangle, (conjunct 1 of ABC_DEF_parts), (conjunct 2 of ABC_DEF_parts)
 end
 
 theorem ABC_DEF_sas: tri_similar(A, B, C, D, E, F)
 proof
   have ac: dist(A, C) = real(+3) by { replace point_dist_symmetric[A, C]  CA_len }
   have df: dist(D, F) = real(+6) by { replace point_dist_symmetric[D, F]  FD_len }
-  apply tri_similar_sas[A, B, C, D, E, F, real(+2)]
+  apply sas_similarity[A, B, C, D, E, F, real(+2)]
     to ABC_triangle, (conclude real(+0) < real(+2) by algebra),
        (conclude dist(D, E) = real(+2) * dist(A, B) by algebra with DE_len | AB_len),
        (conjunct 1 of ABC_DEF_parts),
@@ -119,7 +119,7 @@ end
 theorem ABC_ABC: tri_similar(A, B, C, A, B, C)
 proof
   apply tri_congruent_similar
-    to apply tri_sss to point_seg_congruent_refl[A, B], point_seg_congruent_refl[B, C],
+    to apply sss_congruence to point_seg_congruent_refl[A, B], point_seg_congruent_refl[B, C],
                         point_seg_congruent_refl[C, A]
 end
 
@@ -159,7 +159,7 @@ proof
     by apply point_dist_unique[Q, F, real(+3)]
        to (conclude real(+0) ≤ real(+3) by algebra),
           (conclude real(+3) * real(+3) = dist2(Q, F) by { expand dist2 | Q | F. })
-  replace apply tri_proportionality[D, E, F, P, Q] to t, dpe, dqf
+  replace apply triangle_proportionality_theorem[D, E, F, P, Q] to t, dpe, dqf
   replace dp | pe | dq | qf.
 end
 
@@ -189,7 +189,7 @@ end
 
 theorem pythagoras_345: dist(C, A) ^ 2 + dist(B, A) ^ 2 = dist(B, C) ^ 2
 proof
-  apply tri_pythagoras to A_right
+  apply pythagorean_theorem to A_right
 end
 
 theorem pythagoras_lengths: real(+3) ^ 2 + real(+4) ^ 2 = real(+5) ^ 2
@@ -215,7 +215,7 @@ proof
     replace point_dist_symmetric[E, D] | FD_len | DE_len | EF_len
     algebra
   }
-  apply tri_pythagoras_converse to ed, fd, sq
+  apply pythagorean_theorem_converse to ed, fd, sq
 end
 
 /*
@@ -255,8 +255,8 @@ proof
     expand dot | R | O | U.
   }
   have s: tri_similar(U, R, V, U, O, R) and tri_similar(V, R, U, V, O, R)
-    by apply tri_right_altitude to r_right, uov, o_right
+    by apply right_triangle_similarity_theorem to r_right, uov, o_right
   have g: dist(R, O) ^ 2 = dist(U, O) * dist(O, V)
-    by apply tri_geometric_mean to r_right, uov, o_right
+    by apply geometric_mean_theorem to r_right, uov, o_right
   ((conjunct 0 of s), (conjunct 1 of s), g)
 end

@@ -7,6 +7,27 @@
 * The third word is the second function or operator, if applicable.
 * The rest of the name is descriptive.
 
+### Geometry theorems with a textbook name
+
+In the geometry library (`Point.pf` through `InscribedAngle.pf`), a theorem
+that a high-school geometry textbook names (a theorem, postulate, corollary,
+or converse) uses that name, in lowercase snake_case, instead of the
+type-first convention: `vertical_angles_theorem`, `sas_congruence`,
+`cpctc`, `pythagorean_theorem_converse`, `parallel_postulate`. A two-column
+proof's "Reason" is then the theorem's own name, so there are no separate
+reason-name aliases.
+
+* The triangle congruence and similarity criteria are named after their
+  letters, whether the textbook calls them a postulate or a theorem:
+  `sss_congruence`, `sas_congruence`, `asa_congruence`, `aas_congruence`,
+  `hl_congruence`, `aa_similarity`, `sas_similarity`, `sss_similarity`.
+* A converse stated separately ends in `_converse`. When one theorem states
+  both directions as an equation, it takes the theorem's name.
+* A postulate split into parts adds a word for each later part:
+  `ruler_postulate` and `ruler_postulate_onto`.
+* Helper and coordinate lemmas follow the type-first convention above
+  (`point_dist2_dot`, `triangle_rotate`, `quad_rotate`).
+
 ## Module Files
 
 A module is the top-level file with the module's name (for example, `UInt.pf`).

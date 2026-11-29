@@ -42,14 +42,14 @@ proof
   have a_ne_c: not (A = C) by conjunct 4 of apply quad_distinct to quad
   have c_ne_a: not (C = A) by { assume e  apply a_ne_c to symmetric e }
   have step3: angle_congruent(B, A, C, D, C, A) by {
-    // Alternate Interior Angles Theorem, with transversal AC
-    replace symmetric apply line_parallel_alt_interior[A, B, C, D] to a_ne_c, step2
+    // With transversal AC
+    replace symmetric apply alternate_interior_angles_theorem[A, B, C, D] to a_ne_c, step2
     conjunct 0 of step1
   }
   have step4: angle_congruent(B, C, A, D, A, C) by {
-    // Alternate Interior Angles Theorem, with transversal CA
+    // With transversal CA
     have opp: opposite_sides(B, D, line(C, A)) by { replace symmetric line_symmetric[A, C]  step2 }
-    replace symmetric apply line_parallel_alt_interior[C, B, A, D] to c_ne_a, opp
+    replace symmetric apply alternate_interior_angles_theorem[C, B, A, D] to c_ne_a, opp
     replace symmetric line_symmetric[B, C] | symmetric line_symmetric[D, A]
     conjunct 1 of step1
   }
@@ -63,15 +63,14 @@ proof
       replace angle_measure_symmetric[A, C, B] | angle_measure_symmetric[C, A, D]
       expand angle_congruent in step4
     }
-    apply tri_asa[A, C, B, C, A, D] to acb, step3, step5, at_c
+    apply asa_congruence[A, C, B, C, A, D] to acb, step3, step5, at_c
   }
   have step7: seg_congruent(C, B, A, D) and seg_congruent(B, A, D, C) by {
-    // CPCTC
-    have cpctc: seg_congruent(A, C, C, A) and seg_congruent(C, B, A, D)
+    have parts: seg_congruent(A, C, C, A) and seg_congruent(C, B, A, D)
                 and seg_congruent(B, A, D, C) and angle_congruent(B, A, C, D, C, A)
                 and angle_congruent(A, C, B, C, A, D) and angle_congruent(C, B, A, A, D, C)
-      by apply tri_cpctc to step6
-    ((conjunct 1 of cpctc), (conjunct 2 of cpctc))
+      by apply cpctc to step6
+    ((conjunct 1 of parts), (conjunct 2 of parts))
   }
   conclude seg_congruent(A, B, C, D) and seg_congruent(B, C, D, A) by {
     expand seg_congruent
