@@ -1,0 +1,10 @@
+// #1377: without `import Ring` (as in a file checked without the
+// prelude), the error says that ring normalization needs lib/Ring.pf.
+
+import Real
+import Linear
+
+theorem sq: real(+6) ^ 2 + real(+8) ^ 2 = real(+10) ^ 2
+proof
+  algebra
+end

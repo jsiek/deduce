@@ -1,0 +1,4 @@
+./test/should-error/algebra_no_ring.pf:9.3-9.10: algebra could not prove
+	real(+6) ^ 2 + real(+8) ^ 2 = real(+10) ^ 2
+by a linear combination of the givens (there are none)
+ring normalization needs lib/Ring.pf; add `import Ring`
