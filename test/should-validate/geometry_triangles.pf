@@ -44,9 +44,9 @@ end
 
 theorem OXY_base_angles: m_angle(O, X, Y) = deg(+45)
 proof
-  have b: angle_congruent(O, X, Y, O, Y, X) by apply tri_isosceles to OXY_isosceles
+  have b: angle_congruent(O, X, Y, O, Y, X) by apply isosceles_triangle_theorem to OXY_isosceles
   have s: m_angle(Y, O, X) + m_angle(O, X, Y) + m_angle(X, Y, O) = deg(+180)
-    by apply tri_angle_sum to OXY_triangle
+    by apply triangle_angle_sum_theorem to OXY_triangle
   have r: m_angle(X, O, Y) = deg(+90) by expand right_angle in XOY_right
   algebra with expand angle_congruent in b | s | r | angle_measure_symmetric[Y, O, X]
              | angle_measure_symmetric[X, Y, O]
@@ -55,8 +55,8 @@ end
 // The converse of the Isosceles Triangle Theorem gives the sides back.
 theorem OXY_converse: seg_congruent(O, X, O, Y)
 proof
-  have b: angle_congruent(O, X, Y, O, Y, X) by apply tri_isosceles to OXY_isosceles
-  apply tri_isosceles_converse to OXY_triangle, b
+  have b: angle_congruent(O, X, Y, O, Y, X) by apply isosceles_triangle_theorem to OXY_isosceles
+  apply isosceles_triangle_theorem_converse to OXY_triangle, b
 end
 
 // Triangle PRQ, with P = (3, 0), R = (2, 0), Q = (3, 1), is a mirror
@@ -76,7 +76,7 @@ proof
             to (expand collinear | cross | Y | O | X.), (expand collinear | cross | Q | P | R.)
     expand dot | cross | O | X | Y | P | Q | R.
   }
-  apply tri_sas to OXY_triangle, ox, a, oy
+  apply sas_congruence to OXY_triangle, ox, a, oy
 end
 
 // SSS, ASA, and AAS give the same congruence.
@@ -84,38 +84,38 @@ theorem congruent_sss: tri_congruent(O, X, Y, P, R, Q)
 proof
   have c: seg_congruent(O, X, P, R) and seg_congruent(X, Y, R, Q) and seg_congruent(Y, O, Q, P)
     by { expand seg_congruent | dist2 | O | X | Y | P | Q | R. }
-  apply tri_sss to c
+  apply sss_congruence to c
 end
 
 theorem congruent_asa: tri_congruent(O, X, Y, P, R, Q)
 proof
-  apply tri_asa to OXY_triangle, (conjunct 3 of apply tri_cpctc to congruent_sss),
-                   (conjunct 0 of apply tri_cpctc to congruent_sss),
-                   (conjunct 4 of apply tri_cpctc to congruent_sss)
+  apply asa_congruence to OXY_triangle, (conjunct 3 of apply cpctc to congruent_sss),
+                   (conjunct 0 of apply cpctc to congruent_sss),
+                   (conjunct 4 of apply cpctc to congruent_sss)
 end
 
 theorem congruent_aas: tri_congruent(O, X, Y, P, R, Q)
 proof
-  apply tri_aas to OXY_triangle, (conjunct 3 of apply tri_cpctc to congruent_sss),
-                   (conjunct 4 of apply tri_cpctc to congruent_sss),
-                   (conjunct 1 of apply tri_cpctc to congruent_sss)
+  apply aas_congruence to OXY_triangle, (conjunct 3 of apply cpctc to congruent_sss),
+                   (conjunct 4 of apply cpctc to congruent_sss),
+                   (conjunct 1 of apply cpctc to congruent_sss)
 end
 
 // HL, with the right angles at O and P.
 theorem congruent_hl: tri_congruent(X, Y, O, R, Q, P)
 proof
   have a: m_angle(Y, O, X) = m_angle(Q, P, R)
-    by expand angle_congruent in conjunct 3 of apply tri_cpctc to congruent_sss
+    by expand angle_congruent in conjunct 3 of apply cpctc to congruent_sss
   have r2: right_angle(R, P, Q) by {
     expand right_angle
     replace angle_measure_symmetric[R, P, Q] | symmetric a | angle_measure_symmetric[Y, O, X]
     expand right_angle in XOY_right
   }
-  have hyp: seg_congruent(X, Y, R, Q) by conjunct 1 of apply tri_cpctc to congruent_sss
+  have hyp: seg_congruent(X, Y, R, Q) by conjunct 1 of apply cpctc to congruent_sss
   have leg: seg_congruent(X, O, R, P) by {
     expand seg_congruent | dist2 | O | X | P | R.
   }
-  apply tri_hl to XOY_right, r2, hyp, leg
+  apply hl_congruence to XOY_right, r2, hyp, leg
 end
 
 // The Exterior Angle Theorem: with W = (-1, 0), O is between W and X,
@@ -130,19 +130,19 @@ end
 theorem exterior: m_angle(Y, O, W) = deg(+90)
 proof
   have e: m_angle(Y, O, W) = m_angle(O, Y, X) + m_angle(Y, X, O)
-    by apply tri_exterior_angle[Y, X, O, W]
+    by apply exterior_angle_theorem[Y, X, O, W]
        to (replace triangle_rotate[O, X, Y] | triangle_rotate[X, Y, O] | triangle_swap[Y, O, X]
            in OXY_triangle), WOX_between
   have b: m_angle(O, X, Y) = deg(+45) by OXY_base_angles
   have b2: m_angle(O, Y, X) = m_angle(O, X, Y)
-    by symmetric (expand angle_congruent in apply tri_isosceles to OXY_isosceles)
+    by symmetric (expand angle_congruent in apply isosceles_triangle_theorem to OXY_isosceles)
   algebra with e | b | b2 | angle_measure_symmetric[Y, X, O]
 end
 
 // The Triangle Inequality: XY < XO + OY.
 theorem inequality: dist(X, Y) < dist(X, O) + dist(O, Y)
 proof
-  apply tri_inequality_strict
+  apply triangle_inequality_theorem_strict
     to replace triangle_swap[O, X, Y] | triangle_rotate[O, Y, X] | triangle_rotate[Y, X, O]
        in OXY_triangle
 end
@@ -173,6 +173,6 @@ proof
     replace apply line_parallel_seg_cross[O, X, Q, Y2] to ox, qy
     expand seg_cross | O | X | Q | Y2.
   }
-  replace symmetric apply line_parallel_alt_interior[O, X, Q, Y2] to oq, opp
+  replace symmetric apply alternate_interior_angles_theorem[O, X, Q, Y2] to oq, opp
   par
 end

@@ -29,17 +29,17 @@ module AngleMeasure
 
   The postulates of a geometry course are theorems here:
 
-  * Protractor Postulate: `angle_protractor` (for 0° < r < 180° there
+  * Protractor Postulate: `protractor_postulate` (for 0° < r < 180° there
     is a ray BC on a given side of line BA with m∠ABC = r) and
-    `angle_protractor_unique` (there is only one such ray).
-  * Angle Addition Postulate: `angle_add`.
-  * Linear Pair Postulate: `angle_linear_pair`.
-  * Plane Separation Postulate: `line_plane_separation` and its
-    companions in lib/Line.pf, and `line_opposite_sides_between` here:
+    `protractor_postulate_unique` (there is only one such ray).
+  * Angle Addition Postulate: `angle_addition_postulate`.
+  * Linear Pair Postulate: `linear_pair_postulate`.
+  * Plane Separation Postulate: `plane_separation_postulate` and its
+    companions in lib/Line.pf, and `plane_separation_postulate_crossing` here:
     P and Q are on opposite sides of a line exactly when segment PQ
     meets it.
 
-  Theorems include the Vertical Angles Theorem (`angle_vertical`) and
+  Theorems include the Vertical Angles Theorem (`vertical_angles_theorem`) and
   that an angle is right exactly when its sides are perpendicular
   (`angle_right_perpendicular`).
 
@@ -592,7 +592,7 @@ end
 
 // The Plane Separation Postulate, part 2: P and Q are on opposite
 // sides of L exactly when segment PQ meets L.
-theorem line_opposite_sides_between: all P:Point, Q:Point, L:Line.
+theorem plane_separation_postulate_crossing: all P:Point, Q:Point, L:Line.
   if not on_line(P, L) and not on_line(Q, L)
   then opposite_sides(P, Q, L) = (some X:Point. on_line(X, L) and between(P, X, Q))
 proof
@@ -997,7 +997,7 @@ end
 
 // The Angle Addition Postulate: if D is in the interior of angle ABC,
 // then m∠ABD + m∠DBC = m∠ABC.
-theorem angle_add: all A:Point, B:Point, C:Point, D:Point.
+theorem angle_addition_postulate: all A:Point, B:Point, C:Point, D:Point.
   if angle_interior(D, A, B, C)
   then m_angle(A, B, D) + m_angle(D, B, C) = m_angle(A, B, C)
 proof
@@ -1041,7 +1041,7 @@ end
 
 // The Linear Pair Postulate: if B is between A and C and D is not on
 // line AC, then m∠ABD + m∠DBC = 180°.
-theorem angle_linear_pair: all A:Point, B:Point, C:Point, D:Point.
+theorem linear_pair_postulate: all A:Point, B:Point, C:Point, D:Point.
   if between(A, B, C) and not collinear(A, B, D)
   then m_angle(A, B, D) + m_angle(D, B, C) = deg(+180)
 proof
@@ -1075,7 +1075,7 @@ end
 
 // The Vertical Angles Theorem: if lines AC and BD cross at E, then
 // angles AEB and CED are congruent.
-theorem angle_vertical: all A:Point, B:Point, C:Point, D:Point, E:Point.
+theorem vertical_angles_theorem: all A:Point, B:Point, C:Point, D:Point, E:Point.
   if between(A, E, C) and between(B, E, D) and not collinear(A, E, B)
   then m_angle(A, E, B) = m_angle(C, E, D)
 proof
@@ -1095,9 +1095,9 @@ proof
     conclude false by apply (conjunct 2 of h) to aeb
   }
   have lp1: m_angle(A, E, B) + m_angle(B, E, C) = deg(+180)
-    by apply angle_linear_pair[A, E, C, B] to aec, conjunct 2 of h
+    by apply linear_pair_postulate[A, E, C, B] to aec, conjunct 2 of h
   have lp2: m_angle(B, E, C) + m_angle(C, E, D) = deg(+180)
-    by apply angle_linear_pair[B, E, D, C] to bed, nc
+    by apply linear_pair_postulate[B, E, D, C] to bed, nc
   algebra with lp1 | lp2
 end
 
@@ -1173,7 +1173,7 @@ end
 // The Protractor Postulate, part 1: for A ≠ B, a point H not on line
 // BA, and 0° < r < 180°, there is a point C on the same side of line
 // BA as H with m∠ABC = r ...
-theorem angle_protractor: all A:Point, B:Point, H:Point, r:Angle.
+theorem protractor_postulate: all A:Point, B:Point, H:Point, r:Angle.
   if not (A = B) and not on_line(H, line(B, A)) and deg(+0) < r and r < deg(+180)
   then some C:Point. same_side(C, H, line(B, A)) and m_angle(A, B, C) = r
 proof
@@ -1275,7 +1275,7 @@ end
 
 // ... and only one ray: if C and D are on the same side of line BA and
 // m∠ABC = m∠ABD, then D is on ray BC.
-theorem angle_protractor_unique: all A:Point, B:Point, C:Point, D:Point.
+theorem protractor_postulate_unique: all A:Point, B:Point, C:Point, D:Point.
   if not (A = B) and same_side(C, D, line(B, A)) and m_angle(A, B, C) = m_angle(A, B, D)
   then on_ray(D, B, C)
 proof

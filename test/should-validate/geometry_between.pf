@@ -59,7 +59,7 @@ end
 // Segment addition: OM + MX = OX, so MX = 1.
 theorem dist_MX: dist(M, X) = real(+1)
 proof
-  have s: dist(O, M) + dist(M, X) = dist(O, X) by apply between_seg_add[O, M, X] to OMX
+  have s: dist(O, M) + dist(M, X) = dist(O, X) by apply segment_addition_postulate[O, M, X] to OMX
   algebra with s | dist_OX | dist_OM
 end
 
@@ -86,13 +86,13 @@ proof
   }
   have s: dist(O, M) + dist(M, X) = dist(O, X)
     by { replace dist_OM | dist_MX | dist_OX. }
-  apply between_seg_add_converse[O, M, X] to O_ne_M, ne2, s
+  apply segment_addition_postulate_converse[O, M, X] to O_ne_M, ne2, s
 end
 
 theorem seg_add_example: on_segment(M, O, X)
 proof
   replace seg_add[O, M, X]
-  apply between_seg_add[O, M, X] to OMX
+  apply segment_addition_postulate[O, M, X] to OMX
 end
 
 // The ruler on line OX: O is at 0, X at 2, and M at 1.
@@ -114,18 +114,18 @@ theorem ruler_dist_example: all P:Point, Q:Point.
 proof
   arbitrary P:Point, Q:Point
   assume h
-  apply ruler_dist[O, X, P, Q] to O_ne_X, (conjunct 0 of h), (conjunct 1 of h)
+  apply ruler_postulate[O, X, P, Q] to O_ne_X, (conjunct 0 of h), (conjunct 1 of h)
 end
 
 theorem ruler_onto_example: some P:Point. on_line(P, line(O, X)) and ruler(O, X, P) = real(+5)
 proof
-  apply ruler_onto[O, X, real(+5)] to O_ne_X
+  apply ruler_postulate_onto[O, X, real(+5)] to O_ne_X
 end
 
 // Point plotting: there is exactly one point on ray OX at distance 3 from O.
 theorem plot_example: some P:Point. on_ray(P, O, X) and dist(O, P) = real(+3)
 proof
-  apply ray_point_plotting[O, X, real(+3)] to O_ne_X, .
+  apply point_plotting_theorem[O, X, real(+3)] to O_ne_X, .
 end
 
 theorem plot_unique: all P:Point, Q:Point.
@@ -135,7 +135,7 @@ proof
   arbitrary P:Point, Q:Point
   assume h
   have e: dist(O, P) = dist(O, Q) by { replace conjunct 2 of h | conjunct 3 of h. }
-  apply ray_dist_unique[O, X, P, Q] to O_ne_X, (conjunct 0 of h), (conjunct 1 of h), e
+  apply point_plotting_theorem_unique[O, X, P, Q] to O_ne_X, (conjunct 0 of h), (conjunct 1 of h), e
 end
 
 // Rays OW and OX are opposite rays: together they make up line OW.

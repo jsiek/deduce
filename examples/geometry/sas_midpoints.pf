@@ -65,17 +65,16 @@ proof
       to point_seg_congruent_reverse[midpoint(B, C), B], point_midpoint_seg_congruent[B, C]
   }
   have step3: angle_congruent(A, M, B, D, M, C) by {
-    // Vertical Angles Theorem
     expand angle_congruent
-    apply angle_vertical[A, B, D, C, M] to amd, bmc, amb
+    apply vertical_angles_theorem[A, B, D, C, M] to amd, bmc, amb
   }
   have step4: tri_congruent(A, M, B, D, M, C) by {
     // SAS, with the angle at M
     have mba: triangle(M, B, A) by { expand triangle  replace symmetric point_collinear_rotate[A, M, B]  amb }
-    have sas: tri_congruent(M, B, A, M, C, D) by apply tri_sas to mba, step2, step3, step1
+    have sas: tri_congruent(M, B, A, M, C, D) by apply sas_congruence to mba, step2, step3, step1
     apply tri_congruent_rotate to apply tri_congruent_rotate to sas
   }
-  have step5: seg_congruent(B, A, C, D) by conjunct 2 of apply tri_cpctc to step4   // CPCTC
+  have step5: seg_congruent(B, A, C, D) by conjunct 2 of apply cpctc to step4
   conclude seg_congruent(A, B, D, C) by {
     expand seg_congruent
     replace point_dist2_symmetric[A, B] | point_dist2_symmetric[D, C]

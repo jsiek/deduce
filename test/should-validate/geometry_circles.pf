@@ -191,7 +191,7 @@ end
 
 theorem tangent_lengths: dist(P, D) = dist(P, A)
 proof
-  apply circle_tangent_segments[line(D, P), line(A, P), K, D, A, P]
+  apply tangent_segments_theorem[line(D, P), line(A, P), K, D, A, P]
     to D_tangent, A_tangent, line_on_right[D, P], line_on_right[A, P]
 end
 
@@ -255,7 +255,7 @@ end
 // CF and GH both have length 8, so they are both 3 from the center.
 theorem CF_GH: seg_congruent(center(K), midpoint(C, F), center(K), midpoint(G, H))
 proof
-  replace symmetric apply circle_chord_equidistant[K, C, F, G, H]
+  replace symmetric apply equidistant_chords_theorem[K, C, F, G, H]
             to conjunct 2 of on_K, conjunct 5 of on_K, conjunct 6 of on_K, conjunct 7 of on_K
   expand seg_congruent | dist2 | C | F | G | H.
 end
@@ -301,7 +301,7 @@ proof
     expand cross | A | D | B | O.
   }
   have i: m_angle(A, B, D) = frac(+1, 2) * m_angle(A, center(K), D)
-    by apply circle_inscribed_angle[K, A, D, B]
+    by apply inscribed_angle_theorem[K, A, D, B]
        to AD_chord, conjunct 1 of on_K, (assume e  apply A_ne_B to symmetric e),
           (assume e  apply B_ne_D to e), s
   algebra with i | AOD_right
@@ -315,7 +315,7 @@ proof
     expand cross | A | D | E | O.
   }
   have i: m_angle(A, E, D) = deg(+180) - frac(+1, 2) * m_angle(A, center(K), D)
-    by apply circle_inscribed_angle_opposite[K, A, D, E] to AD_chord, conjunct 4 of on_K, s
+    by apply inscribed_angle_theorem_opposite[K, A, D, E] to AD_chord, conjunct 4 of on_K, s
   algebra with i | AOD_right
 end
 
@@ -352,7 +352,7 @@ proof
     have x: xcoord(C) = xcoord(B) by { replace e. }
     expand C | B in x
   }
-  apply circle_thales[K, A, B, C] to d, conjunct 2 of on_K, ca, cb
+  apply thales_theorem[K, A, B, C] to d, conjunct 2 of on_K, ca, cb
 end
 
 // ADBF is inscribed in K, so its angles at D and F are supplementary.
@@ -363,5 +363,6 @@ proof
     replace apply line_opposite_sides_cross[A, B, D, F] to A_ne_B
     expand cross | A | B | D | F.
   }
-  apply circle_cyclic_quadrilateral[K, D, A, F, B] to ch, conjunct 3 of on_K, conjunct 5 of on_K, o
+  apply inscribed_quadrilateral_theorem[K, D, A, F, B]
+    to ch, conjunct 3 of on_K, conjunct 5 of on_K, o
 end

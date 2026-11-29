@@ -11,17 +11,17 @@ module Triangle
     CA ≅ FD) and so are the three pairs of corresponding angles
     (∠A ≅ ∠D, ∠B ≅ ∠E, ∠C ≅ ∠F, where ∠A is ∠CAB, ∠B is ∠ABC, and
     ∠C is ∠BCA). "Corresponding parts of congruent triangles are
-    congruent" (CPCTC) is `tri_cpctc`, which unfolds the definition.
+    congruent" (CPCTC) is `cpctc`, which unfolds the definition.
 
   The congruence postulates and theorems of a geometry course are
-  theorems here: SAS (`tri_sas`), SSS (`tri_sss`), ASA (`tri_asa`),
-  AAS (`tri_aas`), and HL (`tri_hl`). Other theorems: the Isosceles
-  Triangle Theorem and its converse (`tri_isosceles`,
-  `tri_isosceles_converse`), the Triangle Angle Sum Theorem
-  (`tri_angle_sum`), the Exterior Angle Theorem
-  (`tri_exterior_angle`), the Triangle Inequality (`tri_inequality`,
-  `tri_inequality_strict`), and the Alternate Interior Angles Theorem
-  and its converse (`line_parallel_alt_interior`).
+  theorems here: SAS (`sas_congruence`), SSS (`sss_congruence`), ASA (`asa_congruence`),
+  AAS (`aas_congruence`), and HL (`hl_congruence`). Other theorems: the Isosceles
+  Triangle Theorem and its converse (`isosceles_triangle_theorem`,
+  `isosceles_triangle_theorem_converse`), the Triangle Angle Sum Theorem
+  (`triangle_angle_sum_theorem`), the Exterior Angle Theorem
+  (`exterior_angle_theorem`), the Triangle Inequality (`triangle_inequality_theorem`,
+  `triangle_inequality_theorem_strict`), and the Alternate Interior Angles Theorem
+  and its converse (`alternate_interior_angles_theorem`).
 
   How they are proved: a triangle ABC is determined up to congruence
   by AB², AC², and the dot product AB · AC (`congruent_of_dot`), since
@@ -301,7 +301,7 @@ end
 */
 
 // CPCTC: corresponding parts of congruent triangles are congruent.
-theorem tri_cpctc: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
+theorem cpctc: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if tri_congruent(A, B, C, D, E, F)
   then seg_congruent(A, B, D, E) and seg_congruent(B, C, E, F) and seg_congruent(C, A, F, D)
    and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
@@ -388,7 +388,7 @@ end
 
 // The Side-Angle-Side Postulate: if AB ≅ DE, ∠A ≅ ∠D, and AC ≅ DF,
 // then △ABC ≅ △DEF.
-theorem tri_sas: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
+theorem sas_congruence: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if triangle(A, B, C) and seg_congruent(A, B, D, E) and angle_congruent(C, A, B, F, D, E)
      and seg_congruent(A, C, D, F)
   then tri_congruent(A, B, C, D, E, F)
@@ -418,7 +418,7 @@ end
 
 // The Side-Side-Side Postulate: if AB ≅ DE, BC ≅ EF, and CA ≅ FD,
 // then △ABC ≅ △DEF.
-theorem tri_sss: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
+theorem sss_congruence: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if seg_congruent(A, B, D, E) and seg_congruent(B, C, E, F) and seg_congruent(C, A, F, D)
   then tri_congruent(A, B, C, D, E, F)
 proof
@@ -436,7 +436,7 @@ end
 
 // The Angle-Side-Angle Postulate: if ∠A ≅ ∠D, AB ≅ DE, and ∠B ≅ ∠E,
 // then △ABC ≅ △DEF.
-theorem tri_asa: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
+theorem asa_congruence: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if triangle(A, B, C) and angle_congruent(C, A, B, F, D, E) and seg_congruent(A, B, D, E)
      and angle_congruent(A, B, C, D, E, F)
   then tri_congruent(A, B, C, D, E, F)
@@ -493,7 +493,7 @@ end
 */
 
 // The Triangle Angle Sum Theorem: m∠A + m∠B + m∠C = 180°.
-theorem tri_angle_sum: all A:Point, B:Point, C:Point.
+theorem triangle_angle_sum_theorem: all A:Point, B:Point, C:Point.
   if triangle(A, B, C)
   then m_angle(C, A, B) + m_angle(A, B, C) + m_angle(B, C, A) = deg(+180)
 proof
@@ -535,7 +535,7 @@ proof
     (qq, qq)
   }
   have add: m_angle(A, C, B) + m_angle(B, C, D) = m_angle(A, C, D)
-    by apply angle_add[A, C, D, B] to int
+    by apply angle_addition_postulate[A, C, D, B] to int
   // E, C, D are on a line, so ∠ECA and ∠ACD are a linear pair.
   have btw: between(E, C, D) by {
     have bc: cross(E, C, D) = real(+0) by { expand E | D | cross  algebra }
@@ -553,13 +553,13 @@ proof
     conclude false by apply q to (conclude cross(A, B, C) = real(+0) by algebra with z)
   }
   have lp: m_angle(E, C, A) + m_angle(A, C, D) = deg(+180)
-    by apply angle_linear_pair[E, C, D, A] to btw, ncol
+    by apply linear_pair_postulate[E, C, D, A] to btw, ncol
   algebra with alt1 | alt2 | add | lp | angle_measure_symmetric[B, C, A]
 end
 
 // The Exterior Angle Theorem: if D is on ray BC beyond C, then
 // m∠ACD = m∠A + m∠B.
-theorem tri_exterior_angle: all A:Point, B:Point, C:Point, D:Point.
+theorem exterior_angle_theorem: all A:Point, B:Point, C:Point, D:Point.
   if triangle(A, B, C) and between(B, C, D)
   then m_angle(A, C, D) = m_angle(C, A, B) + m_angle(A, B, C)
 proof
@@ -570,8 +570,8 @@ proof
     expand triangle in conjunct 0 of h
   }
   have lp: m_angle(B, C, A) + m_angle(A, C, D) = deg(+180)
-    by apply angle_linear_pair[B, C, D, A] to (conjunct 1 of h), nc
-  algebra with lp | apply tri_angle_sum to conjunct 0 of h
+    by apply linear_pair_postulate[B, C, D, A] to (conjunct 1 of h), nc
+  algebra with lp | apply triangle_angle_sum_theorem to conjunct 0 of h
 end
 
 /*
@@ -580,7 +580,7 @@ end
 
 // The Angle-Angle-Side Theorem: if ∠A ≅ ∠D, ∠B ≅ ∠E, and BC ≅ EF,
 // then △ABC ≅ △DEF.
-theorem tri_aas: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
+theorem aas_congruence: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if triangle(A, B, C) and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
      and seg_congruent(B, C, E, F)
   then tri_congruent(A, B, C, D, E, F)
@@ -594,10 +594,11 @@ proof
     have a: m_angle(C, A, B) = m_angle(F, D, E) by expand angle_congruent in conjunct 1 of h
     have b: m_angle(A, B, C) = m_angle(D, E, F) by expand angle_congruent in conjunct 2 of h
     expand angle_congruent
-    algebra with a | b | apply tri_angle_sum to t | apply tri_angle_sum to t2
+    algebra with a | b | apply triangle_angle_sum_theorem to t
+               | apply triangle_angle_sum_theorem to t2
   }
   have r: tri_congruent(B, C, A, E, F, D)
-    by apply tri_asa[B, C, A, E, F, D]
+    by apply asa_congruence[B, C, A, E, F, D]
        to (replace triangle_rotate[A, B, C] in t), (conjunct 2 of h), (conjunct 3 of h), c
   apply tri_congruent_rotate[C, A, B, F, D, E] to apply tri_congruent_rotate[B, C, A, E, F, D] to r
 end
@@ -617,7 +618,7 @@ end
 
 // The Hypotenuse-Leg Theorem: if ∠C and ∠F are right angles, AB ≅ DE,
 // and AC ≅ DF, then △ABC ≅ △DEF.
-theorem tri_hl: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
+theorem hl_congruence: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if right_angle(A, C, B) and right_angle(D, F, E) and seg_congruent(A, B, D, E)
      and seg_congruent(A, C, D, F)
   then tri_congruent(A, B, C, D, E, F)
@@ -651,7 +652,7 @@ proof
     replace point_dist2_symmetric[C, A] | point_dist2_symmetric[F, D]
     ac
   }
-  apply tri_sss to (conjunct 2 of h), bc, ca
+  apply sss_congruence to (conjunct 2 of h), bc, ca
 end
 
 /*
@@ -659,7 +660,7 @@ end
 */
 
 // The Isosceles Triangle Theorem: if AB ≅ AC, then ∠B ≅ ∠C.
-theorem tri_isosceles: all A:Point, B:Point, C:Point.
+theorem isosceles_triangle_theorem: all A:Point, B:Point, C:Point.
   if seg_congruent(A, B, A, C) then angle_congruent(A, B, C, A, C, B)
 proof
   arbitrary A:Point, B:Point, C:Point
@@ -670,12 +671,12 @@ proof
     symmetric (expand seg_congruent in h)
   }
   have cong: tri_congruent(A, B, C, A, C, B)
-    by apply tri_sss[A, B, C, A, C, B] to h, point_seg_congruent_reverse[B, C], ca
-  conjunct 4 of apply tri_cpctc to cong
+    by apply sss_congruence[A, B, C, A, C, B] to h, point_seg_congruent_reverse[B, C], ca
+  conjunct 4 of apply cpctc to cong
 end
 
 // Its converse: if ∠B ≅ ∠C, then AB ≅ AC.
-theorem tri_isosceles_converse: all A:Point, B:Point, C:Point.
+theorem isosceles_triangle_theorem_converse: all A:Point, B:Point, C:Point.
   if triangle(A, B, C) and angle_congruent(A, B, C, A, C, B) then seg_congruent(A, B, A, C)
 proof
   arbitrary A:Point, B:Point, C:Point
@@ -686,10 +687,10 @@ proof
     symmetric (expand angle_congruent in conjunct 1 of h)
   }
   have cong: tri_congruent(B, C, A, C, B, A)
-    by apply tri_asa[B, C, A, C, B, A]
+    by apply asa_congruence[B, C, A, C, B, A]
        to (replace triangle_rotate[A, B, C] in conjunct 0 of h), (conjunct 1 of h),
           point_seg_congruent_reverse[B, C], c
-  have ca: seg_congruent(C, A, B, A) by conjunct 1 of apply tri_cpctc to cong
+  have ca: seg_congruent(C, A, B, A) by conjunct 1 of apply cpctc to cong
   expand seg_congruent
   replace point_dist2_symmetric[A, B] | point_dist2_symmetric[A, C]
   symmetric (expand seg_congruent in ca)
@@ -794,8 +795,8 @@ proof
     to point_dist_nonneg[B, A], point_dist_nonneg[B, C], c, l
 end
 
-// The Triangle Inequality: AC ≤ AB + BC ...
-theorem tri_inequality: all A:Point, B:Point, C:Point.
+// The Triangle Inequality Theorem: AC ≤ AB + BC ...
+theorem triangle_inequality_theorem: all A:Point, B:Point, C:Point.
   dist(A, C) ≤ dist(A, B) + dist(B, C)
 proof
   arbitrary A:Point, B:Point, C:Point
@@ -803,7 +804,7 @@ proof
 end
 
 // ... and AC < AB + BC when A, B, C are the vertices of a triangle.
-theorem tri_inequality_strict: all A:Point, B:Point, C:Point.
+theorem triangle_inequality_theorem_strict: all A:Point, B:Point, C:Point.
   if triangle(A, B, C) then dist(A, C) < dist(A, B) + dist(B, C)
 proof
   arbitrary A:Point, B:Point, C:Point
@@ -897,7 +898,7 @@ end
 // The Alternate Interior Angles Theorem and its converse: if B and D
 // are on opposite sides of line AC, then AB ∥ CD exactly when
 // ∠BAC ≅ ∠DCA.
-theorem line_parallel_alt_interior: all A:Point, B:Point, C:Point, D:Point.
+theorem alternate_interior_angles_theorem: all A:Point, B:Point, C:Point, D:Point.
   if not (A = C) and opposite_sides(B, D, line(A, C))
   then parallel(line(A, B), line(C, D)) = angle_congruent(B, A, C, D, C, A)
 proof

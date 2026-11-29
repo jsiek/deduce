@@ -189,14 +189,14 @@ end
 // Corresponding angles: ∠GOX ≅ ∠OYS.
 theorem corresponding: angle_congruent(G, O, X, O, Y, S)
 proof
-  replace symmetric apply line_parallel_corresponding[G, O, X, Y, S] to GOY, XS_same_side
+  replace symmetric apply corresponding_angles_postulate[G, O, X, Y, S] to GOY, XS_same_side
   OX_YS
 end
 
 // Same-side interior angles: ∠XOY and ∠OYS are supplementary.
 theorem same_side_interior: supplementary(m_angle(X, O, Y), m_angle(O, Y, S))
 proof
-  replace symmetric apply line_parallel_same_side[O, X, Y, S] to O_ne_Y, XS_same_side
+  replace symmetric apply same_side_interior_angles_theorem[O, X, Y, S] to O_ne_Y, XS_same_side
   OX_YS
 end
 
@@ -213,7 +213,8 @@ proof
     replace apply line_parallel_seg_cross[O, X, Y, W] to ox, yw
     expand seg_cross | O | X | Y | W.
   }
-  replace symmetric apply line_parallel_alt_exterior[G, O, X, Y, W, H] to GOY, OYH, XW_opposite
+  replace symmetric apply alternate_exterior_angles_theorem[G, O, X, Y, W, H]
+    to GOY, OYH, XW_opposite
   par
 end
 
@@ -222,7 +223,7 @@ theorem unique_parallel: all M:Line. if on_line(Y, M) and parallel(line(O, X), M
 proof
   arbitrary M:Line
   assume h
-  apply (conjunct 1 of line_parallel_postulate[line(O, X), Y])
+  apply (conjunct 1 of parallel_postulate[line(O, X), Y])
     to (conjunct 0 of h), (conjunct 1 of h), line_on_left[Y, S], OX_YS
 end
 
@@ -231,5 +232,5 @@ theorem midsegment: parallel(line(midpoint(O, X), midpoint(O, Y)), line(X, Y))
                 and real(+2) * dist(midpoint(O, X), midpoint(O, Y)) = dist(X, Y)
 proof
   have xy: not (X = Y) by conjunct 5 of apply quad_distinct to OXSY_quad
-  apply tri_midsegment[O, X, Y] to xy
+  apply triangle_midsegment_theorem[O, X, Y] to xy
 end

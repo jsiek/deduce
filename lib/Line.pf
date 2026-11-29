@@ -19,7 +19,7 @@ module Line
     and dot products of the vectors from A to B and from C to D.
   * `same_side(P, Q, L)` and `opposite_sides(P, Q, L)`: P and Q are
     not on L and are on the same side, or on opposite sides, of L. The
-    Plane Separation Postulate is `line_plane_separation` (two points
+    Plane Separation Postulate is `plane_separation_postulate` (two points
     off L are on the same side or on opposite sides, not both) with
     `line_same_side_trans`, `line_opposite_sides_trans`, and
     `line_same_opposite_sides`; for line AB they are the signs of
@@ -436,7 +436,7 @@ end
 // The Plane Separation Postulate: a line L splits the points not on
 // it into two half-planes. Two such points are on the same side of L
 // or on opposite sides, but not both ...
-theorem line_plane_separation: all P:Point, Q:Point, L:Line.
+theorem plane_separation_postulate: all P:Point, Q:Point, L:Line.
   if not on_line(P, L) and not on_line(Q, L)
   then (same_side(P, Q, L) or opposite_sides(P, Q, L))
    and not (same_side(P, Q, L) and opposite_sides(P, Q, L))

@@ -58,6 +58,5 @@ proof
   have step5: dist(B, C) ^ 2 + dist(A, C) ^ 2 = dist(A, B) ^ 2 by {
     replace step3 | step4.
   }
-  // Converse of the Pythagorean Theorem
-  apply tri_pythagoras_converse to (conjunct 0 of step2), (conjunct 1 of step2), step5
+  apply pythagorean_theorem_converse to (conjunct 0 of step2), (conjunct 1 of step2), step5
 end
