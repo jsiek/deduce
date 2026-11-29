@@ -38,7 +38,7 @@ proof
   have r: radius(c) = real(+5) by conjunct 0 of given
   have pa: dist(P, A) = real(+12) by conjunct 3 of given
   have step1: dist(P, A) = dist(P, B)
-    by apply circle_tangent_segments[line(P, A), line(P, B), c, A, B, P]
+    by apply tangent_segments_theorem[line(P, A), line(P, B), c, A, B, P]
        to conjunct 1 of given, conjunct 2 of given, line_on_left[P, A], line_on_left[P, B]
   have step2: dist(P, B) = real(+12) by transitive (symmetric step1) pa   // Substitution
   have step3: perpendicular(line(P, A), line(center(c), A))
@@ -63,7 +63,7 @@ proof
     apply line_perpendicular_symmetric to step3
   }
   have step5: dist(P, A) ^ 2 + dist(center(c), A) ^ 2 = dist(center(c), P) ^ 2
-    by apply tri_pythagoras to step4   // Pythagorean Theorem
+    by apply pythagorean_theorem to step4
   have step6: dist(center(c), P) ^ 2 = real(+169) by {
     // Substitution
     replace symmetric step5 | pa | oa

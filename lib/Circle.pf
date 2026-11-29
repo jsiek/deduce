@@ -23,7 +23,7 @@ module Circle
     to a radius at its endpoint on the circle is a tangent
     (`circle_perpendicular_tangent`). The other points of a tangent are
     outside the circle (`circle_tangent_outside`), the two tangent
-    segments from a point are congruent (`circle_tangent_segments`),
+    segments from a point are congruent (`tangent_segments_theorem`),
     and a tangent is not a secant (`circle_tangent_not_secant`).
   * Chords: a line through the center perpendicular to a chord bisects
     it (`circle_chord_perpendicular_bisect`), the line from the center
@@ -31,11 +31,11 @@ module Circle
     (`circle_chord_midpoint_perpendicular`), a chord whose line passes
     through the center has the center as its midpoint
     (`circle_chord_center`), and two chords are congruent exactly when
-    they are equidistant from the center (`circle_chord_equidistant`;
+    they are equidistant from the center (`equidistant_chords_theorem`;
     the distance from the center to a chord is the distance to its
     midpoint).
   * Thales' Theorem: an angle inscribed in a semicircle is a right
-    angle (`circle_thales`).
+    angle (`thales_theorem`).
   * `circle_dist2_radius` and `circle_dist2_same`: the squared
     distance from the center to a point of the circle is r².
 
@@ -340,8 +340,9 @@ proof
   case gt { gt }
 end
 
-// The two tangent segments to a circle from a point are congruent.
-theorem circle_tangent_segments: all L:Line, M:Line, c:Circle, A:Point, B:Point, P:Point.
+// The Tangent Segments Theorem: the two tangent segments to a circle
+// from a point are congruent.
+theorem tangent_segments_theorem: all L:Line, M:Line, c:Circle, A:Point, B:Point, P:Point.
   if tangent_at(L, c, A) and tangent_at(M, c, B) and on_line(P, L) and on_line(P, M)
   then dist(P, A) = dist(P, B)
 proof
@@ -514,10 +515,11 @@ proof
   apply iff_equal to fwd, bwd
 end
 
-// In a circle, two chords are congruent exactly when they are
-// equidistant from the center (the distance from the center to a
-// chord is the distance to its midpoint).
-theorem circle_chord_equidistant: all c:Circle, A:Point, B:Point, C:Point, D:Point.
+// The Equidistant Chords Theorem and its converse: in a circle, two
+// chords are congruent exactly when they are equidistant from the
+// center (the distance from the center to a chord is the distance to
+// its midpoint).
+theorem equidistant_chords_theorem: all c:Circle, A:Point, B:Point, C:Point, D:Point.
   if on_circle(A, c) and on_circle(B, c) and on_circle(C, c) and on_circle(D, c)
   then seg_congruent(A, B, C, D)
      = seg_congruent(center(c), midpoint(A, B), center(c), midpoint(C, D))
@@ -534,7 +536,7 @@ proof
 end
 
 // Thales' Theorem: an angle inscribed in a semicircle is a right angle.
-theorem circle_thales: all c:Circle, A:Point, B:Point, C:Point.
+theorem thales_theorem: all c:Circle, A:Point, B:Point, C:Point.
   if diameter(A, B, c) and on_circle(C, c) and not (C = A) and not (C = B)
   then right_angle(A, C, B)
 proof

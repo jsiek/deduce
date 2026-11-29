@@ -25,9 +25,9 @@ proof
   have abc: between(A, B, C) by given
   have bcd: between(B, C, D) by given
   have step1: dist(A, B) + dist(B, C) = dist(A, C)
-    by apply between_seg_add[A, B, C] to abc     // Segment Addition Postulate
+    by apply segment_addition_postulate[A, B, C] to abc
   have step2: dist(B, C) + dist(C, D) = dist(B, D)
-    by apply between_seg_add[B, C, D] to bcd     // Segment Addition Postulate
+    by apply segment_addition_postulate[B, C, D] to bcd
   have step3: dist(A, B) = dist(C, D) by given   // Given
   conclude dist(A, C) = dist(B, D)
     by algebra with step1 | step2 | step3        // Substitution

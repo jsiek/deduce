@@ -61,7 +61,7 @@ proof
     conjunct 2 of given
   }
   have step4: dist(A, M) ^ 2 + dist(center(c), M) ^ 2 = dist(center(c), A) ^ 2
-    by apply tri_pythagoras to step3   // Pythagorean Theorem
+    by apply pythagorean_theorem to step3
   have step5: dist(A, M) ^ 2 = real(+144) by {
     // Substitution
     have oa: dist(center(c), A) = real(+13)
@@ -84,6 +84,6 @@ proof
     transitive (symmetric d) step6
   }
   have step8: dist(A, M) + dist(M, B) = dist(A, B)
-    by apply between_seg_add to step2   // Segment Addition Postulate
+    by apply segment_addition_postulate to step2
   conclude dist(A, B) = real(+24) by algebra with step8 | step6 | step7
 end

@@ -22,8 +22,8 @@
 //   5. ∠ABM ≅ ∠ACM                CPCTC (4)
 //   6. ∠ABC ≅ ∠ACB                M is on rays BC and CB (5)
 //
-// The library proves the theorem too, as `tri_isosceles`; this is the
-// textbook's proof of it.
+// The library proves the theorem too, as `isosceles_triangle_theorem`;
+// this is the textbook's proof of it.
 
 theorem isosceles_triangle: all A:Point, B:Point, C:Point.
   if triangle(A, B, C) and seg_congruent(A, B, A, C)
@@ -42,9 +42,9 @@ proof
   }
   have step3: seg_congruent(M, A, M, A) by point_seg_congruent_refl[M, A]   // Reflexive
   have step4: tri_congruent(A, B, M, A, C, M)
-    by apply tri_sss to (conjunct 1 of given), step2, step3               // SSS
+    by apply sss_congruence to (conjunct 1 of given), step2, step3
   have step5: angle_congruent(A, B, M, A, C, M)
-    by conjunct 4 of apply tri_cpctc to step4                           // CPCTC
+    by conjunct 4 of apply cpctc to step4
   // M is on ray BC and on ray CB, so ∠ABM is ∠ABC and ∠ACM is ∠ACB.
   have m_ne_b: not (M = B) by {
     assume e

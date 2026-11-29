@@ -471,7 +471,7 @@ proof
     replace line_symmetric[A, D]
     apply line_parallel_symmetric to conjunct 2 of h
   }
-  replace symmetric apply line_parallel_same_side[A, D, B, C] to ab, s
+  replace symmetric apply same_side_interior_angles_theorem[A, D, B, C] to ab, s
   p
 end
 
@@ -511,8 +511,8 @@ proof
   have ca: not (C = A) by { assume e  apply (conjunct 0 of h) to symmetric e }
   have opp: opposite_sides(B, D, line(C, A)) by replace line_symmetric[A, C] in conjunct 1 of h
   replace line_symmetric[B, C] | line_symmetric[D, A]
-  replace apply line_parallel_alt_interior[C, B, A, D] to ca, opp
-  conjunct 5 of apply tri_cpctc to conjunct 2 of h
+  replace apply alternate_interior_angles_theorem[C, B, A, D] to ca, opp
+  conjunct 5 of apply cpctc to conjunct 2 of h
 end
 
 // If both pairs of opposite sides of a quadrilateral are congruent,
@@ -527,14 +527,14 @@ proof
   have opp: opposite_sides(B, D, line(A, C)) by conjunct 0 of apply quad_diagonals to conjunct 0 of h
   // Diagonal AC: △ABC ≅ △CDA by SSS.
   have cong: tri_congruent(A, B, C, C, D, A)
-    by apply tri_sss[A, B, C, C, D, A]
+    by apply sss_congruence[A, B, C, C, D, A]
        to (conjunct 1 of h), (conjunct 2 of h), point_seg_congruent_reverse[C, A]
   // ∠BAC ≅ ∠DCA, so AB ∥ CD by alternate interior angles.
   have p1: parallel(line(A, B), line(C, D)) by {
-    replace apply line_parallel_alt_interior[A, B, C, D] to ac, opp
+    replace apply alternate_interior_angles_theorem[A, B, C, D] to ac, opp
     expand angle_congruent
     replace angle_measure_symmetric[B, A, C] | angle_measure_symmetric[D, C, A]
-    expand angle_congruent in conjunct 3 of apply tri_cpctc to cong
+    expand angle_congruent in conjunct 3 of apply cpctc to cong
   }
   have p2: parallel(line(B, C), line(D, A)) by apply parallel_of_congruent to ac, opp, cong
   expand parallelogram
@@ -554,14 +554,14 @@ proof
   // ∠BAC ≅ ∠DCA by alternate interior angles.
   have alt: angle_congruent(C, A, B, A, C, D) by {
     have a: angle_congruent(B, A, C, D, C, A)
-      by replace apply line_parallel_alt_interior[A, B, C, D] to ac, opp in conjunct 1 of h
+      by replace apply alternate_interior_angles_theorem[A, B, C, D] to ac, opp in conjunct 1 of h
     expand angle_congruent
     replace angle_measure_symmetric[C, A, B] | angle_measure_symmetric[A, C, D]
     expand angle_congruent in a
   }
   // Diagonal AC: △ABC ≅ △CDA by SAS.
   have cong: tri_congruent(A, B, C, C, D, A)
-    by apply tri_sas[A, B, C, C, D, A]
+    by apply sas_congruence[A, B, C, C, D, A]
        to (conjunct 0 of apply quad_triangles to conjunct 0 of h), (conjunct 2 of h), alt,
           point_seg_congruent_reverse[A, C]
   have p2: parallel(line(B, C), line(D, A)) by apply parallel_of_congruent to ac, opp, cong

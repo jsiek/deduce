@@ -45,9 +45,8 @@ proof
                (symmetric expand right_angle in conjunct 1 of given)
   }
   have step3: tri_similar(A, B, C, D, E, F) by {
-    // AA Similarity
     have abc: triangle(A, B, C) by apply triangle_right to conjunct 0 of given
-    apply tri_similar_aa to abc, step1, step2
+    apply aa_similarity to abc, step1, step2
   }
   have step4: dist(D, E) * dist(B, C) = dist(E, F) * dist(A, B)
     by conjunct 0 of apply tri_similar_parts to step3   // Corresponding sides

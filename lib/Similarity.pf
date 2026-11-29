@@ -13,20 +13,20 @@ module Similarity
     proportional, DE/AB = EF/BC = FD/CA, with the fractions
     cross-multiplied (DE · BC = EF · AB, and so on).
 
-  The similarity theorems of a geometry course: AA (`tri_similar_aa`),
-  SAS (`tri_similar_sas`), and SSS (`tri_similar_sss`). Congruent
+  The similarity theorems of a geometry course: AA (`aa_similarity`),
+  SAS (`sas_similarity`), and SSS (`sss_similarity`). Congruent
   triangles are similar (`tri_congruent_similar`), and similarity is
   symmetric and transitive (`tri_similar_symmetric`,
   `tri_similar_trans`). Other theorems: the Triangle Proportionality
-  Theorem and its converse (`tri_proportionality`: a line parallel to
+  Theorem and its converse (`triangle_proportionality_theorem`: a line parallel to
   one side of a triangle divides the other two sides proportionally),
-  the Pythagorean Theorem and its converse (`tri_pythagoras`,
-  `tri_pythagoras_converse`), with the lengths `dist` (the same
+  the Pythagorean Theorem and its converse (`pythagorean_theorem`,
+  `pythagorean_theorem_converse`), with the lengths `dist` (the same
   theorems with squared lengths `dist2` and a dot product are
   `point_pythagoras` and `point_pythagoras_converse` in lib/Point.pf),
   and, for the altitude CD to the hypotenuse of a right triangle ACB,
-  the two triangles it forms are similar to ACB (`tri_right_altitude`)
-  and CD² = AD · DB (`tri_geometric_mean`).
+  the two triangles it forms are similar to ACB (`right_triangle_similarity_theorem`)
+  and CD² = AD · DB (`geometric_mean_theorem`).
 
   How they are proved: the dilation with center A and scale factor
   k > 0 takes B and C to B' and C' on rays AB and AC, and triangle
@@ -259,7 +259,7 @@ proof
     ad
   }
   (sn, ad,
-   symmetric apply ray_dist_unique[A, B, dilate(A, B, dist(A, D) / dist(A, B)), D]
+   symmetric apply point_plotting_theorem_unique[A, B, dilate(A, B, dist(A, D) / dist(A, B)), D]
      to ab, r, (conjunct 1 of h), symmetric e)
 end
 
@@ -336,7 +336,7 @@ proof
            and angle_congruent(dilate(A, C, k), A, dilate(A, B, k), F, D, E)
            and angle_congruent(A, dilate(A, B, k), dilate(A, C, k), D, E, F)
            and angle_congruent(dilate(A, B, k), dilate(A, C, k), A, E, F, D)
-    by apply tri_cpctc to conjunct 2 of h
+    by apply cpctc to conjunct 2 of h
   have de: dist(D, E) = k * dist(A, B)
     by transitive (symmetric (replace point_seg_congruent_dist in conjunct 0 of cg)) (conjunct 1 of dl)
   have ef: dist(E, F) = k * dist(B, C)
@@ -360,7 +360,7 @@ end
 
 // The Side-Side-Side Similarity Theorem: if DE = k · AB, EF = k · BC,
 // and FD = k · CA for some k > 0, then △ABC ~ △DEF.
-theorem tri_similar_sss: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real.
+theorem sss_similarity: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real.
   if triangle(A, B, C) and real(+0) < k
      and dist(D, E) = k * dist(A, B) and dist(E, F) = k * dist(B, C) and dist(F, D) = k * dist(C, A)
   then tri_similar(A, B, C, D, E, F)
@@ -387,12 +387,13 @@ proof
     replace point_seg_congruent_dist
     transitive (conjunct 3 of dl) (symmetric conjunct 4 of h)
   }
-  apply similar_of_dilate to (conjunct 0 of h), (conjunct 1 of h), (apply tri_sss to s1, s2, s3)
+  apply similar_of_dilate to (conjunct 0 of h), (conjunct 1 of h),
+    (apply sss_congruence to s1, s2, s3)
 end
 
 // The Side-Angle-Side Similarity Theorem: if ∠A ≅ ∠D, DE = k · AB,
 // and DF = k · AC for some k > 0, then △ABC ~ △DEF.
-theorem tri_similar_sas: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real.
+theorem sas_similarity: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real.
   if triangle(A, B, C) and real(+0) < k
      and dist(D, E) = k * dist(A, B) and angle_congruent(C, A, B, F, D, E)
      and dist(D, F) = k * dist(A, C)
@@ -423,12 +424,12 @@ proof
     symmetric conjunct 4 of h
   }
   apply similar_of_dilate to (conjunct 0 of h), (conjunct 1 of h),
-    (apply tri_sas to (conjunct 0 of dl), s1, ga, s2)
+    (apply sas_congruence to (conjunct 0 of dl), s1, ga, s2)
 end
 
 // The Angle-Angle Similarity Postulate: if ∠A ≅ ∠D and ∠B ≅ ∠E, then
 // △ABC ~ △DEF.
-theorem tri_similar_aa: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
+theorem aa_similarity: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if triangle(A, B, C) and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
   then tri_similar(A, B, C, D, E, F)
 proof
@@ -478,7 +479,7 @@ proof
     transitive (symmetric expand angle_congruent in conjunct 5 of dl)
                (expand angle_congruent in conjunct 2 of h)
   }
-  apply similar_of_dilate to t, kp, (apply tri_asa to (conjunct 0 of dl), ga, s1, gb)
+  apply similar_of_dilate to t, kp, (apply asa_congruence to (conjunct 0 of dl), ga, s1, gb)
 end
 
 // Congruent triangles are similar, with scale factor 1.
@@ -489,7 +490,7 @@ proof
   assume h
   have cg: seg_congruent(A, B, D, E) and seg_congruent(B, C, E, F) and seg_congruent(C, A, F, D)
            and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-           and angle_congruent(B, C, A, E, F, D) by apply tri_cpctc to h
+           and angle_congruent(B, C, A, E, F, D) by apply cpctc to h
   have de: dist(A, B) = dist(D, E) by replace point_seg_congruent_dist in conjunct 0 of cg
   have ef: dist(B, C) = dist(E, F) by replace point_seg_congruent_dist in conjunct 1 of cg
   have fd: dist(C, A) = dist(F, D) by replace point_seg_congruent_dist in conjunct 2 of cg
@@ -568,7 +569,7 @@ end
 // The Triangle Proportionality Theorem and its converse: if D is
 // between A and B, and E is between A and C, then DE ∥ BC exactly when
 // AD/DB = AE/EC (cross-multiplied: AD · EC = AE · DB).
-theorem tri_proportionality: all A:Point, B:Point, C:Point, D:Point, E:Point.
+theorem triangle_proportionality_theorem: all A:Point, B:Point, C:Point, D:Point, E:Point.
   if triangle(A, B, C) and between(A, D, B) and between(A, E, C)
   then parallel(line(D, E), line(B, C)) = (dist(A, D) * dist(E, C) = dist(A, E) * dist(D, B))
 proof
@@ -603,8 +604,10 @@ proof
     algebra
   }
   // Segment addition: DB = AB - AD and EC = AC - AE.
-  have db: dist(D, B) = dist(A, B) - dist(A, D) by algebra with apply between_seg_add to adb
-  have ec: dist(E, C) = dist(A, C) - dist(A, E) by algebra with apply between_seg_add to aec
+  have db: dist(D, B) = dist(A, B) - dist(A, D)
+    by algebra with apply segment_addition_postulate to adb
+  have ec: dist(E, C) = dist(A, C) - dist(A, E)
+    by algebra with apply segment_addition_postulate to aec
   have pab: real(+0) < dist(A, B) by apply dist_pos to conjunct 0 of ds
   have pac: real(+0) < dist(A, C) by apply dist_pos to conjunct 2 of ds
   have abc: not (dist(A, B) * dist(A, C) = real(+0)) by {
@@ -646,7 +649,7 @@ end
 
 // The Pythagorean Theorem: if ∠C is a right angle, then
 // BC² + AC² = AB², that is, a² + b² = c².
-theorem tri_pythagoras: all A:Point, B:Point, C:Point.
+theorem pythagorean_theorem: all A:Point, B:Point, C:Point.
   if right_angle(A, C, B) then dist(B, C) ^ 2 + dist(A, C) ^ 2 = dist(A, B) ^ 2
 proof
   arbitrary A:Point, B:Point, C:Point
@@ -662,7 +665,7 @@ proof
 end
 
 // Its converse: if BC² + AC² = AB², then ∠C is a right angle.
-theorem tri_pythagoras_converse: all A:Point, B:Point, C:Point.
+theorem pythagorean_theorem_converse: all A:Point, B:Point, C:Point.
   if not (A = C) and not (B = C) and dist(B, C) ^ 2 + dist(A, C) ^ 2 = dist(A, B) ^ 2
   then right_angle(A, C, B)
 proof
@@ -680,10 +683,10 @@ end
   The altitude to the hypotenuse
 */
 
-// If ∠ACB is a right angle and CD is the altitude to the hypotenuse
-// AB, then the two triangles it forms are similar to the original
+// The Right Triangle Similarity Theorem: if ∠ACB is a right angle and
+// CD is the altitude to the hypotenuse AB, then the two triangles it forms are similar to the original
 // one: △ACB ~ △ADC and △BCA ~ △BDC.
-theorem tri_right_altitude: all A:Point, B:Point, C:Point, D:Point.
+theorem right_triangle_similarity_theorem: all A:Point, B:Point, C:Point, D:Point.
   if right_angle(A, C, B) and between(A, D, B) and right_angle(C, D, A)
   then tri_similar(A, C, B, A, D, C) and tri_similar(B, C, A, B, D, C)
 proof
@@ -702,7 +705,7 @@ proof
     expand right_angle in conjunct 2 of h
   }
   have lp: m_angle(A, D, C) + m_angle(C, D, B) = deg(+180)
-    by apply angle_linear_pair[A, D, B, C]
+    by apply linear_pair_postulate[A, D, B, C]
        to adb, (expand triangle in apply triangle_right to rda)
   // △ACB ~ △ADC, with the common angle A.
   have s1: tri_similar(A, C, B, A, D, C) by {
@@ -719,7 +722,7 @@ proof
       replace rc
       symmetric expand right_angle in rda
     }
-    apply tri_similar_aa to t, ga, gc
+    apply aa_similarity to t, ga, gc
   }
   // △BCA ~ △BDC, with the common angle B.
   have s2: tri_similar(B, C, A, B, D, C) by {
@@ -741,7 +744,7 @@ proof
       algebra with rc | lp | expand right_angle in rda
                   | angle_measure_symmetric[B, C, A] | angle_measure_symmetric[B, D, C]
     }
-    apply tri_similar_aa to t2, gb, gc
+    apply aa_similarity to t2, gb, gc
   }
   (s1, s2)
 end
@@ -749,14 +752,14 @@ end
 // The Geometric Mean (Altitude) Theorem: the altitude to the
 // hypotenuse is the geometric mean of the segments of the
 // hypotenuse, CD² = AD · DB.
-theorem tri_geometric_mean: all A:Point, B:Point, C:Point, D:Point.
+theorem geometric_mean_theorem: all A:Point, B:Point, C:Point, D:Point.
   if right_angle(A, C, B) and between(A, D, B) and right_angle(C, D, A)
   then dist(C, D) ^ 2 = dist(A, D) * dist(D, B)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
   have s: tri_similar(A, C, B, A, D, C) and tri_similar(B, C, A, B, D, C)
-    by apply tri_right_altitude to h
+    by apply right_triangle_similarity_theorem to h
   // AD/AC = DC/CB and BD/BC = DC/CA, by the two similarities.
   have e1: dist(A, D) * dist(C, B) = dist(D, C) * dist(A, C)
     by conjunct 0 of apply tri_similar_parts to conjunct 0 of s

@@ -80,7 +80,7 @@ end
 theorem XOD_45: m_angle(X, O, D) = deg(+45)
 proof
   have add: m_angle(X, O, D) + m_angle(D, O, Y) = m_angle(X, O, Y)
-    by apply angle_add[X, O, Y, D] to D_interior
+    by apply angle_addition_postulate[X, O, Y, D] to D_interior
   have r: m_angle(X, O, Y) = deg(+90) by expand right_angle in XOY_right
   algebra with add | r | XOD_DOY
 end
@@ -111,7 +111,7 @@ end
 theorem WOY_right: right_angle(W, O, Y)
 proof
   have lp: m_angle(W, O, Y) + m_angle(Y, O, X) = deg(+180)
-    by apply angle_linear_pair[W, O, X, Y] to WOX_between, WOY_not_collinear
+    by apply linear_pair_postulate[W, O, X, Y] to WOX_between, WOY_not_collinear
   have s: m_angle(Y, O, X) = m_angle(X, O, Y) by angle_measure_symmetric[Y, O, X]
   have r: m_angle(X, O, Y) = deg(+90) by expand right_angle in XOY_right
   expand right_angle
@@ -121,7 +121,7 @@ end
 theorem WOY_YOX_supplementary: supplementary(m_angle(W, O, Y), m_angle(Y, O, X))
 proof
   expand supplementary
-  apply angle_linear_pair[W, O, X, Y] to WOX_between, WOY_not_collinear
+  apply linear_pair_postulate[W, O, X, Y] to WOX_between, WOY_not_collinear
 end
 
 // Every measure is between 0° and 180°.
@@ -159,7 +159,7 @@ end
 
 theorem YZ_meets: some P:Point. on_line(P, line(O, X)) and between(Y, P, Z)
 proof
-  replace symmetric apply line_opposite_sides_between[Y, Z, line(O, X)] to Y_off, Z_off
+  replace symmetric apply plane_separation_postulate_crossing[Y, Z, line(O, X)] to Y_off, Z_off
   YZ_opposite
 end
 
@@ -167,7 +167,7 @@ theorem YZ_not_same: not same_side(Y, Z, line(O, X))
 proof
   assume s
   have sep: not (same_side(Y, Z, line(O, X)) and opposite_sides(Y, Z, line(O, X)))
-    by conjunct 1 of apply line_plane_separation[Y, Z, line(O, X)] to Y_off, Z_off
+    by conjunct 1 of apply plane_separation_postulate[Y, Z, line(O, X)] to Y_off, Z_off
   apply sep to s, YZ_opposite
 end
 
@@ -186,7 +186,7 @@ end
 // and it is the only one.
 theorem protractor_30: some C:Point. same_side(C, Y, line(O, X)) and m_angle(X, O, C) = deg(+30)
 proof
-  apply angle_protractor[X, O, Y, deg(+30)] to X_ne_O, Y_off, ., .
+  apply protractor_postulate[X, O, Y, deg(+30)] to X_ne_O, Y_off, ., .
 end
 
 theorem protractor_30_unique: all C:Point, C2:Point.
@@ -203,7 +203,7 @@ proof
   }
   have m: m_angle(X, O, C) = m_angle(X, O, C2)
     by { replace conjunct 1 of h | conjunct 3 of h. }
-  apply angle_protractor_unique[X, O, C, C2]
+  apply protractor_postulate_unique[X, O, C, C2]
     to X_ne_O, s, m
 end
 
@@ -218,5 +218,5 @@ theorem XOY_WOZ: m_angle(X, O, Y) = m_angle(W, O, Z)
 proof
   have nc: not collinear(X, O, Y) by { expand collinear | cross | X | O | Y. }
   have xow: between(X, O, W) by { replace between_symmetric[X, O, W]  WOX_between }
-  apply angle_vertical[X, Y, W, Z, O] to xow, YOZ_between, nc
+  apply vertical_angles_theorem[X, Y, W, Z, O] to xow, YOZ_between, nc
 end

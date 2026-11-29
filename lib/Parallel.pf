@@ -7,16 +7,16 @@ module Parallel
   Each angle theorem below comes with its converse, stated as one
   equation between "AB ∥ CD" and a statement about angles:
 
-  * Alternate Interior Angles (`line_parallel_alt_interior`, in
+  * Alternate Interior Angles (`alternate_interior_angles_theorem`, in
     lib/Triangle.pf): if B and D are on opposite sides of line AC, then
     AB ∥ CD exactly when ∠BAC ≅ ∠DCA.
-  * Same-Side Interior Angles (`line_parallel_same_side`): if B and D
+  * Same-Side Interior Angles (`same_side_interior_angles_theorem`): if B and D
     are on the same side of line AC, then AB ∥ CD exactly when ∠BAC
     and ∠ACD are supplementary.
-  * Corresponding Angles (`line_parallel_corresponding`): if A is
+  * Corresponding Angles (`corresponding_angles_postulate`): if A is
     between G and C, and B and D are on the same side of line AC, then
     AB ∥ CD exactly when ∠GAB ≅ ∠ACD.
-  * Alternate Exterior Angles (`line_parallel_alt_exterior`): if A is
+  * Alternate Exterior Angles (`alternate_exterior_angles_theorem`): if A is
     between G and C, C is between A and H, and B and D are on opposite
     sides of line AC, then AB ∥ CD exactly when ∠GAB ≅ ∠HCD.
 
@@ -29,9 +29,9 @@ module Parallel
                  H
 
   Also here: the Parallel Postulate in Playfair's form
-  (`line_parallel_postulate`: through a point there is exactly one
+  (`parallel_postulate`: through a point there is exactly one
   line parallel to a given line) and the Midsegment Theorem
-  (`tri_midsegment`). Parallel lines are transitive
+  (`triangle_midsegment_theorem`). Parallel lines are transitive
   (`line_parallel_trans`), and two lines perpendicular to the same line
   are parallel (`line_perpendicular_parallel`); both are in
   lib/Line.pf.
@@ -81,7 +81,7 @@ end
 // The Same-Side Interior Angles Theorem and its converse: if B and D
 // are on the same side of line AC, then AB ∥ CD exactly when ∠BAC and
 // ∠ACD are supplementary.
-theorem line_parallel_same_side: all A:Point, B:Point, C:Point, D:Point.
+theorem same_side_interior_angles_theorem: all A:Point, B:Point, C:Point, D:Point.
   if not (A = C) and same_side(B, D, line(A, C))
   then parallel(line(A, B), line(C, D)) = supplementary(m_angle(B, A, C), m_angle(A, C, D))
 proof
@@ -123,7 +123,7 @@ proof
     algebra with s
   }
   have alt: parallel(line(A, B), line(C, E)) = angle_congruent(B, A, C, E, C, A)
-    by apply line_parallel_alt_interior[A, B, C, E] to ac, opp
+    by apply alternate_interior_angles_theorem[A, B, C, E] to ac, opp
   // ∠DCA and ∠ACE are a linear pair.
   have ndca: not collinear(D, C, A) by {
     have e: cross(D, C, A) = - cross(A, C, D) by { expand cross  algebra }
@@ -133,7 +133,7 @@ proof
     apply nd to (conclude cross(A, C, D) = real(+0) by algebra with z)
   }
   have lp: m_angle(D, C, A) + m_angle(A, C, E) = deg(+180)
-    by apply angle_linear_pair[D, C, E, A] to dce, ndca
+    by apply linear_pair_postulate[D, C, E, A] to dce, ndca
   replace symmetric l | alt
   expand angle_congruent | supplementary
   have fwd: if m_angle(B, A, C) = m_angle(E, C, A)
@@ -152,7 +152,7 @@ end
 // The Corresponding Angles Postulate and its converse: if A is between
 // G and C, and B and D are on the same side of line AC, then AB ∥ CD
 // exactly when ∠GAB ≅ ∠ACD.
-theorem line_parallel_corresponding: all G:Point, A:Point, B:Point, C:Point, D:Point.
+theorem corresponding_angles_postulate: all G:Point, A:Point, B:Point, C:Point, D:Point.
   if between(G, A, C) and same_side(B, D, line(A, C))
   then parallel(line(A, B), line(C, D)) = angle_congruent(G, A, B, A, C, D)
 proof
@@ -163,9 +163,9 @@ proof
     by apply off_line to ac, conjunct 0 of apply line_same_side_off to conjunct 1 of h
   // ∠GAB and ∠BAC are a linear pair.
   have lp: m_angle(G, A, B) + m_angle(B, A, C) = deg(+180)
-    by apply angle_linear_pair[G, A, C, B]
+    by apply linear_pair_postulate[G, A, C, B]
        to (conjunct 0 of h), (apply not_collinear_extend to (conjunct 0 of h), nb)
-  replace apply line_parallel_same_side[A, B, C, D] to ac, conjunct 1 of h
+  replace apply same_side_interior_angles_theorem[A, B, C, D] to ac, conjunct 1 of h
   expand supplementary | angle_congruent
   have fwd: if m_angle(B, A, C) + m_angle(A, C, D) = deg(+180)
             then m_angle(G, A, B) = m_angle(A, C, D) by { assume e  algebra with e | lp }
@@ -177,7 +177,7 @@ end
 // The Alternate Exterior Angles Theorem and its converse: if A is
 // between G and C, C is between A and H, and B and D are on opposite
 // sides of line AC, then AB ∥ CD exactly when ∠GAB ≅ ∠HCD.
-theorem line_parallel_alt_exterior: all G:Point, A:Point, B:Point, C:Point, D:Point, H:Point.
+theorem alternate_exterior_angles_theorem: all G:Point, A:Point, B:Point, C:Point, D:Point, H:Point.
   if between(G, A, C) and between(A, C, H) and opposite_sides(B, D, line(A, C))
   then parallel(line(A, B), line(C, D)) = angle_congruent(G, A, B, H, C, D)
 proof
@@ -190,11 +190,11 @@ proof
   have nd: not collinear(A, C, D) by apply off_line to ac, conjunct 1 of off
   // Linear pairs at A and at C.
   have lp1: m_angle(G, A, B) + m_angle(B, A, C) = deg(+180)
-    by apply angle_linear_pair[G, A, C, B]
+    by apply linear_pair_postulate[G, A, C, B]
        to (conjunct 0 of h), (apply not_collinear_extend to (conjunct 0 of h), nb)
   have lp2: m_angle(A, C, D) + m_angle(D, C, H) = deg(+180)
-    by apply angle_linear_pair[A, C, H, D] to (conjunct 1 of h), nd
-  replace apply line_parallel_alt_interior[A, B, C, D] to ac, conjunct 2 of h
+    by apply linear_pair_postulate[A, C, H, D] to (conjunct 1 of h), nd
+  replace apply alternate_interior_angles_theorem[A, B, C, D] to ac, conjunct 2 of h
   expand angle_congruent
   have fwd: if m_angle(B, A, C) = m_angle(D, C, A) then m_angle(G, A, B) = m_angle(H, C, D) by {
     assume e
@@ -210,7 +210,7 @@ end
 // The Parallel Postulate (Playfair's form): through a point P there is
 // exactly one line parallel to a line L. (When P is not on L, as in
 // the textbook, that line is not L; when P is on L, it is L itself.)
-theorem line_parallel_postulate: all L:Line, P:Point.
+theorem parallel_postulate: all L:Line, P:Point.
   (some M:Line. on_line(P, M) and parallel(L, M))
   and (all M:Line, N:Line.
          if on_line(P, M) and parallel(L, M) and on_line(P, N) and parallel(L, N) then M = N)
@@ -247,7 +247,7 @@ end
 
 // The Midsegment Theorem: the segment joining the midpoints of two
 // sides of a triangle is parallel to the third side and half as long.
-theorem tri_midsegment: all A:Point, B:Point, C:Point.
+theorem triangle_midsegment_theorem: all A:Point, B:Point, C:Point.
   if not (B = C)
   then parallel(line(midpoint(A, B), midpoint(A, C)), line(B, C))
    and real(+2) * dist(midpoint(A, B), midpoint(A, C)) = dist(B, C)

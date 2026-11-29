@@ -35,13 +35,13 @@ proof
   have a: m_angle(C, A, B) = deg(+50) by given
   have b: m_angle(A, B, C) = deg(+60) by given
   have step1: m_angle(C, A, B) + m_angle(A, B, C) + m_angle(B, C, A) = deg(+180)
-    by apply tri_angle_sum to t                                     // Triangle Angle Sum Theorem
+    by apply triangle_angle_sum_theorem to t
   have step2: deg(+50) + deg(+60) + m_angle(A, C, B) = deg(+180)
     by replace a | b | angle_measure_symmetric[B, C, A] in step1     // Substitution
   have step3: m_angle(A, C, B) = deg(+70)
     by algebra with step2                                           // Subtraction
   have step4: m_angle(A, C, D) = m_angle(C, A, B) + m_angle(A, B, C)
-    by apply tri_exterior_angle to t, (conjunct 1 of given)         // Exterior Angle Theorem
+    by apply exterior_angle_theorem to t, (conjunct 1 of given)
   have step5: m_angle(A, C, D) = deg(+110)
     by replace a | b in step4                                       // Substitution
   (step3, step5)
