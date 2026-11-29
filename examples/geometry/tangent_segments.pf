@@ -1,0 +1,80 @@
+// tangent_segments.pf
+//
+// An exercise from a high school geometry course: from a point P, two
+// lines are tangent to a circle with center O and radius 5, at A and
+// at B. If PA = 12, how long are PB and OP?
+//
+//              A
+//            .-+---___
+//          /   |      ---___
+//         |    O ------------- P
+//          \   |      ___---
+//            '-+---```
+//              B
+//
+//   Given: the radius is 5, PA is tangent to the circle at A, PB is
+//          tangent to the circle at B, and PA = 12.
+//   Prove: PB = 12 and OP = 13.
+//
+//   Statements                         Reasons
+//   1. PA = PB                         Two tangent segments from a
+//                                      point are congruent
+//   2. PB = 12                         Substitution (1)
+//   3. PA ⊥ OA                         A tangent is perpendicular to
+//                                      the radius at the point of
+//                                      tangency
+//   4. ∠OAP is a right angle           Def. of perpendicular (3)
+//   5. PA² + OA² = OP²                 Pythagorean Theorem (4)
+//   6. OP² = 12² + 5² = 169            Substitution (5)
+//   7. OP = 13                         Square root (6)
+
+theorem tangent_13: all c:Circle, A:Point, B:Point, P:Point.
+  if radius(c) = real(+5) and tangent_at(line(P, A), c, A) and tangent_at(line(P, B), c, B)
+     and dist(P, A) = real(+12)
+  then dist(P, B) = real(+12) and dist(center(c), P) = real(+13)
+proof
+  arbitrary c:Circle, A:Point, B:Point, P:Point
+  assume given
+  have r: radius(c) = real(+5) by conjunct 0 of given
+  have pa: dist(P, A) = real(+12) by conjunct 3 of given
+  have step1: dist(P, A) = dist(P, B)
+    by apply circle_tangent_segments[line(P, A), line(P, B), c, A, B, P]
+       to conjunct 1 of given, conjunct 2 of given, line_on_left[P, A], line_on_left[P, B]
+  have step2: dist(P, B) = real(+12) by transitive (symmetric step1) pa   // Substitution
+  have step3: perpendicular(line(P, A), line(center(c), A))
+    by apply circle_tangent_perpendicular[line(P, A), c, A]
+       to (conclude real(+0) < radius(c) by { replace r. }), conjunct 1 of given
+  have oa: dist(center(c), A) = real(+5)
+    by transitive (expand on_circle in conjunct 1 of (expand tangent_at in conjunct 1 of given)) r
+  have step4: right_angle(center(c), A, P) by {
+    // Def. of perpendicular
+    have o: not (center(c) = A) by {
+      assume e
+      have z: dist(center(c), A) = real(+0) by { replace e  point_dist_self[A] }
+      conclude false by algebra with z | oa
+    }
+    have p: not (P = A) by {
+      assume e
+      have z: dist(P, A) = real(+0) by { replace e  point_dist_self[A] }
+      conclude false by algebra with z | pa
+    }
+    replace apply angle_right_perpendicular[center(c), A, P] to o, p
+          | line_symmetric[A, center(c)] | line_symmetric[A, P]
+    apply line_perpendicular_symmetric to step3
+  }
+  have step5: dist(P, A) ^ 2 + dist(center(c), A) ^ 2 = dist(center(c), P) ^ 2
+    by apply tri_pythagoras to step4   // Pythagorean Theorem
+  have step6: dist(center(c), P) ^ 2 = real(+169) by {
+    // Substitution
+    replace symmetric step5 | pa | oa
+    algebra
+  }
+  have step7: dist(center(c), P) = real(+13) by {
+    // Square root
+    apply point_dist_unique[center(c), P, real(+13)]
+      to (conclude real(+0) ≤ real(+13) by algebra),
+         (conclude real(+13) * real(+13) = dist2(center(c), P)
+            by algebra with step6 | point_dist_square[center(c), P])
+  }
+  (step2, step7)
+end

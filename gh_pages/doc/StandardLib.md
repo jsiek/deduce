@@ -34,7 +34,11 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   (`angle_vertical`), that an angle is right exactly when its sides
   are perpendicular (`angle_right_perpendicular`), that angles with
   the same dot product and cross products of the same absolute value
-  have equal measures (`angle_measure_dot_cross`), that a degenerate
+  have equal measures (`angle_measure_dot_cross`), doubling an angle
+  (`angle_measure_double`: if the dot and cross products of ∠DEF are a
+  positive multiple of those of the square of ∠ABC, read as a complex
+  number, then m∠DEF = 2 m∠ABC when ∠ABC is at most 90°, and twice its
+  supplement when it is at least 90°), that a degenerate
   angle measures 0° or 180° (`angle_measure_collinear`), and that P and Q
   are on opposite sides of a line exactly when segment PQ meets it
   (`line_opposite_sides_between`). The measure rests on four
@@ -57,6 +61,34 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   `between_unique`), opposite rays (`ray_opposite`), and the
   definition of midpoint (`seg_midpoint_iff`).
 - ([`BigO.thm`](../lib/BigO.thm), [`BigO.pf`](../lib/BigO.pf)): Big-O asymptotic analysis on `fn UInt -> UInt`
+- ([`Circle.thm`](../lib/Circle.thm), [`Circle.pf`](../lib/Circle.pf)):
+  Circles, for coordinate geometry. `circle(O, r)` is the circle with
+  center O and radius r (`center(c)`, `radius(c)`); `on_circle(P, c)`,
+  `inside_circle`, `outside_circle`, `chord(A, B, c)`,
+  `diameter(A, B, c)`, `tangent_at(L, c, P)` (P is the only point of
+  line L on c), `tangent(L, c)`, and `secant(L, c)` are defined from
+  it. Theorems include that a tangent is perpendicular to the radius
+  at the point of tangency and its converse
+  (`circle_tangent_perpendicular`, `circle_perpendicular_tangent`),
+  that the two tangent segments from a point are congruent
+  (`circle_tangent_segments`), that a line through the center
+  perpendicular to a chord bisects it and its converse
+  (`circle_chord_perpendicular_bisect`,
+  `circle_chord_midpoint_perpendicular`), that chords are congruent
+  exactly when they are equidistant from the center
+  (`circle_chord_equidistant`), and Thales' Theorem (`circle_thales`).
+- ([`InscribedAngle.thm`](../lib/InscribedAngle.thm), [`InscribedAngle.pf`](../lib/InscribedAngle.pf)):
+  Angles in a circle. The Inscribed Angle Theorem: for a chord AB of a
+  circle with center O and a point C of the circle, m∠ACB = ½ m∠AOB
+  when C is on the same side of AB as O (or O is on AB)
+  (`circle_inscribed_angle`), and m∠ACB = 180° - ½ m∠AOB when C and O
+  are on opposite sides (`circle_inscribed_angle_opposite`). Also:
+  inscribed angles on the same side of a chord are congruent
+  (`circle_inscribed_congruent`), the opposite angles of an inscribed
+  quadrilateral are supplementary (`circle_cyclic_quadrilateral`),
+  three distinct points of a circle are not collinear
+  (`circle_not_collinear`), and a line meets a circle in at most two
+  points (`circle_line_at_most_two`).
 - ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers
 - ([`Linear.thm`](../lib/Linear.thm), [`Linear.pf`](../lib/Linear.pf)): The
   certificates of the [`algebra`](./Reference.md#algebra-proof) tactic,
