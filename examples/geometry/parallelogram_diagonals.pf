@@ -71,7 +71,7 @@ proof
   (ab_dc, ad_bc)
 end
 
-theorem parallelogram_diagonals: all a:Real, b:Real, c:Real, A:Point, B:Point, C:Point, D:Point.
+theorem diagonals_bisect: all a:Real, b:Real, c:Real, A:Point, B:Point, C:Point, D:Point.
   if A = point(real(+0), real(+0)) and B = point(a, real(+0))
      and C = point(a + b, c) and D = point(b, c)
   then midpoint(A, C) = midpoint(B, D)
