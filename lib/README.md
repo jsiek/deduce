@@ -9,7 +9,8 @@
 
 ### Geometry theorems with a textbook name
 
-In the geometry library (`Point.pf` through `InscribedAngle.pf`), a theorem
+In the geometry library (`Point.pf` through `InscribedAngle.pf`, and
+`Trapezoid.pf`, `Proportion.pf`, `CircleSegments.pf`, `Arc.pf`), a theorem
 that a high-school geometry textbook names (a theorem, postulate, corollary,
 or converse) uses that name, in lowercase snake_case, instead of the
 type-first convention: `vertical_angles_theorem`, `sas_congruence`,

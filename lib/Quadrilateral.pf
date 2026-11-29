@@ -9,7 +9,8 @@ module Quadrilateral
     (`quad_distinct`), any three of them form a triangle
     (`quad_triangles`), and its diagonals cross: B and D are on
     opposite sides of line AC, and A and C on opposite sides of line BD
-    (`quad_diagonals`). `quad_ccw` gives a quadrilateral from
+    (`quad_diagonals`). Its four turns ABC, BCD, CDA, DAB have the same
+    sign (`quad_cross`). `quad_ccw` gives a quadrilateral from
     coordinates: the vertices go counterclockwise.
   * `parallelogram(A, B, C, D)`: a quadrilateral whose opposite sides
     are parallel, AB ∥ CD and BC ∥ DA.
@@ -31,15 +32,25 @@ module Quadrilateral
   Rectangles and rhombuses are parallelograms
   (`rectangle_parallelogram`, `rhombus_parallelogram`); the diagonals of
   a rectangle are congruent (`rectangle_diagonals`), those of a rhombus
-  are perpendicular (`rhombus_diagonals`), and those of a square are
-  both (`square_diagonals`).
+  are perpendicular (`rhombus_diagonals`) and bisect its angles
+  (`rhombus_diagonals_bisect_angles`), and those of a square are both
+  congruent and perpendicular (`square_diagonals`). Conversely, a
+  parallelogram is a rectangle if it has one right angle
+  (`rectangle_of_right_angle`) or congruent diagonals
+  (`rectangle_of_diagonals`), and a rhombus if its diagonals are
+  perpendicular (`rhombus_of_diagonals`). Trapezoids are in
+  lib/Trapezoid.pf.
 
   How they are proved: in a parallelogram C = B + D - A in coordinates
   (`parallelogram_vec`), which gives the sides, angles, and diagonals.
   The two converses about sides follow the textbook: draw diagonal AC,
   prove triangles ABC and CDA congruent (SSS, or SAS with alternate
   interior angles), and use alternate interior angles to get the
-  parallel sides.
+  parallel sides. So does the angle bisector of a rhombus (SSS on
+  triangles ABC and ADC). A right angle at A gives the other three from
+  consecutive and opposite angles; congruent diagonals give a right
+  angle because AC² = BD² + 4 AD · AB, and perpendicular diagonals give
+  a rhombus because AC · BD = AD² - AB².
 */
 
 import Base
@@ -145,7 +156,7 @@ end
 
 // The four turns ABC, BCD, CDA, DAB of a quadrilateral have the same
 // sign.
-lemma quad_cross: all A:Point, B:Point, C:Point, D:Point.
+theorem quad_cross: all A:Point, B:Point, C:Point, D:Point.
   if quadrilateral(A, B, C, D)
   then real(+0) < cross(A, B, C) * cross(B, C, D)
    and real(+0) < cross(A, B, C) * cross(C, D, A)
@@ -719,3 +730,151 @@ proof
   assume h
   ((apply rectangle_diagonals to conjunct 0 of h), (apply rhombus_diagonals to conjunct 1 of h))
 end
+
+/*
+  Proving that a parallelogram is a rectangle or a rhombus
+*/
+
+// A parallelogram with one right angle is a rectangle: consecutive
+// angles are supplementary, and opposite angles are congruent.
+theorem rectangle_of_right_angle: all A:Point, B:Point, C:Point, D:Point.
+  if parallelogram(A, B, C, D) and right_angle(D, A, B) then rectangle(A, B, C, D)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have q: quadrilateral(A, B, C, D) by conjunct 0 of expand parallelogram in conjunct 0 of h
+  have ra: m_angle(D, A, B) = deg(+90) by expand right_angle in conjunct 1 of h
+  have s: m_angle(D, A, B) + m_angle(A, B, C) = deg(+180)
+    by expand supplementary in apply parallelogram_consecutive_angles to conjunct 0 of h
+  have o: angle_congruent(D, A, B, B, C, D) and angle_congruent(A, B, C, C, D, A)
+    by apply parallelogram_opposite_angles to conjunct 0 of h
+  have o1: m_angle(D, A, B) = m_angle(B, C, D) by expand angle_congruent in conjunct 0 of o
+  have o2: m_angle(A, B, C) = m_angle(C, D, A) by expand angle_congruent in conjunct 1 of o
+  expand rectangle | right_angle
+  (q, ra, (conclude m_angle(A, B, C) = deg(+90) by algebra with ra | s),
+   (conclude m_angle(B, C, D) = deg(+90) by algebra with ra | o1),
+   (conclude m_angle(C, D, A) = deg(+90) by algebra with ra | s | o2))
+end
+
+// A parallelogram with congruent diagonals is a rectangle.
+theorem rectangle_of_diagonals: all A:Point, B:Point, C:Point, D:Point.
+  if parallelogram(A, B, C, D) and seg_congruent(A, C, B, D) then rectangle(A, B, C, D)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have v: xcoord(C) = xcoord(B) + xcoord(D) - xcoord(A)
+          and ycoord(C) = ycoord(B) + ycoord(D) - ycoord(A)
+    by apply parallelogram_vec to conjunct 0 of h
+  // AC² = BD² + 4 AD · AB.
+  have ac: dist2(A, C) = dist2(B, D) + real(+4) * dot(A, D, B) by {
+    expand dist2 | dot
+    replace conjunct 0 of v | conjunct 1 of v
+    algebra
+  }
+  have s: dist2(A, C) = dist2(B, D) by expand seg_congruent in conjunct 1 of h
+  have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
+           and not (A = C) and not (B = D)
+    by apply quad_distinct to conjunct 0 of expand parallelogram in conjunct 0 of h
+  have ba: not (B = A) by { assume e  apply (conjunct 0 of ds) to symmetric e }
+  apply rectangle_of_right_angle to (conjunct 0 of h), (conclude right_angle(D, A, B) by {
+    replace apply angle_right_dot[D, A, B] to conjunct 3 of ds, ba
+    algebra with ac | s
+  })
+end
+
+// A parallelogram with perpendicular diagonals is a rhombus.
+theorem rhombus_of_diagonals: all A:Point, B:Point, C:Point, D:Point.
+  if parallelogram(A, B, C, D) and perpendicular(line(A, C), line(B, D)) then rhombus(A, B, C, D)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have v: xcoord(C) = xcoord(B) + xcoord(D) - xcoord(A)
+          and ycoord(C) = ycoord(B) + ycoord(D) - ycoord(A)
+    by apply parallelogram_vec to conjunct 0 of h
+  have q: quadrilateral(A, B, C, D) by conjunct 0 of expand parallelogram in conjunct 0 of h
+  have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
+           and not (A = C) and not (B = D) by apply quad_distinct to q
+  // AC · BD = AD² - AB².
+  have e: seg_dot(A, C, B, D) = dist2(D, A) - dist2(A, B) by {
+    expand seg_dot | dist2
+    replace conjunct 0 of v | conjunct 1 of v
+    algebra
+  }
+  have z: seg_dot(A, C, B, D) = real(+0)
+    by replace apply line_perpendicular_seg_dot[A, C, B, D] to (conjunct 4 of ds), (conjunct 5 of ds)
+       in conjunct 1 of h
+  have o: seg_congruent(A, B, C, D) and seg_congruent(B, C, D, A)
+    by apply parallelogram_opposite_sides to conjunct 0 of h
+  have o1: dist2(A, B) = dist2(C, D) by expand seg_congruent in conjunct 0 of o
+  have o2: dist2(B, C) = dist2(D, A) by expand seg_congruent in conjunct 1 of o
+  expand rhombus | seg_congruent
+  (q, (conclude dist2(A, B) = dist2(B, C) by algebra with e | z | o2),
+   (conclude dist2(B, C) = dist2(C, D) by algebra with e | z | o1 | o2),
+   (conclude dist2(C, D) = dist2(D, A) by algebra with e | z | o1))
+end
+
+// A rhombus listed from B instead of A.
+theorem rhombus_rotate: all A:Point, B:Point, C:Point, D:Point.
+  if rhombus(A, B, C, D) then rhombus(B, C, D, A)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  expand rhombus | seg_congruent
+  assume h
+  have q: quadrilateral(B, C, D, A) by replace quad_rotate[A, B, C, D] in conjunct 0 of h
+  (q, (conjunct 2 of h), (conjunct 3 of h),
+   (conclude dist2(D, A) = dist2(A, B) by algebra with conjunct 1 of h | conjunct 2 of h | conjunct 3 of h))
+end
+
+// The diagonal AC of a rhombus bisects the angle DAB.
+lemma rhombus_bisects: all A:Point, B:Point, C:Point, D:Point.
+  if rhombus(A, B, C, D) then angle_bisects(C, D, A, B)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have hr: quadrilateral(A, B, C, D) and dist2(A, B) = dist2(B, C) and dist2(B, C) = dist2(C, D)
+           and dist2(C, D) = dist2(D, A) by expand rhombus | seg_congruent in h
+  have hq: same_side(C, D, line(A, B)) and same_side(D, A, line(B, C))
+           and same_side(A, B, line(C, D)) and same_side(B, C, line(D, A))
+    by expand quadrilateral in conjunct 0 of hr
+  // C is inside the angle DAB.
+  have i: angle_interior(C, D, A, B) by {
+    expand angle_interior
+    replace line_symmetric[A, D] | line_same_side_symmetric[C, B, line(D, A)]
+    (conjunct 3 of hq, conjunct 0 of hq)
+  }
+  // △ABC ≅ △ADC by SSS.
+  have cong: tri_congruent(A, B, C, A, D, C) by {
+    have s1: seg_congruent(A, B, A, D) by {
+      expand seg_congruent
+      algebra with conjunct 1 of hr | conjunct 2 of hr | conjunct 3 of hr | point_dist2_symmetric[D, A]
+    }
+    have s2: seg_congruent(B, C, D, C) by {
+      expand seg_congruent
+      algebra with conjunct 2 of hr | point_dist2_symmetric[C, D]
+    }
+    apply sss_congruence[A, B, C, A, D, C] to s1, s2, point_seg_congruent_refl[C, A]
+  }
+  have m: m_angle(D, A, C) = m_angle(C, A, B) by {
+    replace angle_measure_symmetric[D, A, C]
+    symmetric expand angle_congruent in conjunct 3 of apply cpctc to cong
+  }
+  expand angle_bisects
+  (i, m)
+end
+
+// The diagonals of a rhombus bisect its angles: AC bisects the angles
+// at A and C, and BD those at B and D.
+theorem rhombus_diagonals_bisect_angles: all A:Point, B:Point, C:Point, D:Point.
+  if rhombus(A, B, C, D)
+  then angle_bisects(C, D, A, B) and angle_bisects(D, A, B, C)
+   and angle_bisects(A, B, C, D) and angle_bisects(B, C, D, A)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have h2: rhombus(B, C, D, A) by apply rhombus_rotate to h
+  have h3: rhombus(C, D, A, B) by apply rhombus_rotate to h2
+  have h4: rhombus(D, A, B, C) by apply rhombus_rotate to h3
+  ((apply rhombus_bisects to h), (apply rhombus_bisects to h2),
+   (apply rhombus_bisects to h3), (apply rhombus_bisects to h4))
+end
+

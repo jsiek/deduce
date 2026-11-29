@@ -32,9 +32,10 @@ module Parallel
   (`parallel_postulate`: through a point there is exactly one
   line parallel to a given line) and the Midsegment Theorem
   (`triangle_midsegment_theorem`). Parallel lines are transitive
-  (`line_parallel_trans`), and two lines perpendicular to the same line
-  are parallel (`line_perpendicular_parallel`); both are in
-  lib/Line.pf.
+  (`line_parallel_trans`), two lines perpendicular to the same line are
+  parallel (`line_perpendicular_parallel`), and a line perpendicular to
+  one of two parallel lines is perpendicular to the other
+  (`perpendicular_transversal_theorem`); all three are in lib/Line.pf.
 
   How they are proved: same-side interior angles from alternate
   interior angles, by extending DC through C to a point E (so ∠ACE and

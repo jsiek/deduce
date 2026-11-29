@@ -19,9 +19,10 @@ module Circle
   Theorems:
 
   * Tangents: a tangent is perpendicular to the radius at the point of
-    tangency (`circle_tangent_perpendicular`), and a line perpendicular
-    to a radius at its endpoint on the circle is a tangent
-    (`circle_perpendicular_tangent`). The other points of a tangent are
+    tangency (`circle_tangent_perpendicular`; in coordinates,
+    `circle_tangent_dot`: PO · PX = 0 for each point X of the tangent
+    at P), and a line perpendicular to a radius at its endpoint on the
+    circle is a tangent (`circle_perpendicular_tangent`). The other points of a tangent are
     outside the circle (`circle_tangent_outside`), the two tangent
     segments from a point are congruent (`tangent_segments_theorem`),
     and a tangent is not a secant (`circle_tangent_not_secant`).
@@ -35,19 +36,24 @@ module Circle
     the distance from the center to a chord is the distance to its
     midpoint).
   * Thales' Theorem: an angle inscribed in a semicircle is a right
-    angle (`thales_theorem`).
+    angle (`thales_theorem`), and conversely, if ∠ACB is a right angle,
+    then C is on the circle with diameter AB
+    (`thales_theorem_converse`).
   * `circle_dist2_radius` and `circle_dist2_same`: the squared
     distance from the center to a point of the circle is r².
 
   The Inscribed Angle Theorem and the other theorems about angles in a
-  circle are in lib/InscribedAngle.pf.
+  circle are in lib/InscribedAngle.pf and lib/Arc.pf, and the segments
+  of chords, secants, and tangents (the power of a point) in
+  lib/CircleSegments.pf.
 
   How they are proved: from coordinates. A point Q of the tangent at P
   satisfies OQ² = OP² + PQ², because PO · PQ = 0; and PO · PQ = 0
   because otherwise line PQ meets the circle again, at
   P + (2 PO · PQ / PQ²)(Q - P). For a chord AB with midpoint M,
   2 OM · AB = OB² - OA² = 0, and 4 OM² = 2 OA² + 2 OB² - AB²
-  (Apollonius). Thales: CA · CB = MC² - MA² for the midpoint M of AB.
+  (Apollonius). Thales and its converse: CA · CB = MC² - MA² for the
+  midpoint M of AB.
 */
 
 import Base
@@ -194,7 +200,7 @@ proof
 end
 
 // The radius OP is perpendicular to every segment PX of the tangent at P.
-lemma tangent_dot: all L:Line, c:Circle, P:Point, X:Point.
+theorem circle_tangent_dot: all L:Line, c:Circle, P:Point, X:Point.
   if tangent_at(L, c, P) and on_line(X, L) then dot(P, center(c), X) = real(+0)
 proof
   arbitrary L:Line, c:Circle, P:Point, X:Point
@@ -259,7 +265,7 @@ proof
   have pq: not (P = Q) by { assume e  apply (conjunct 0 of hq) to symmetric e }
   have l: L = line(P, Q) by apply line_unique[P, Q, L] to pq, conjunct 0 of t, conjunct 1 of hq
   have d: dot(P, center(c), Q) = real(+0)
-    by apply tangent_dot[L, c, P, Q] to conjunct 1 of h, conjunct 1 of hq
+    by apply circle_tangent_dot[L, c, P, Q] to conjunct 1 of h, conjunct 1 of hq
   have sd: seg_dot(P, Q, center(c), P) = - dot(P, center(c), Q) by { expand seg_dot | dot  algebra }
   replace l | apply line_perpendicular_seg_dot[P, Q, center(c), P] to pq, op | sd
   algebra with d
@@ -324,7 +330,7 @@ proof
   have pc: on_circle(P, c) by conjunct 1 of (expand tangent_at in conjunct 0 of h)
   have py: dist2(center(c), X) = dist2(P, center(c)) + dist2(P, X)
     by apply point_pythagoras[P, center(c), X]
-       to apply tangent_dot[L, c, P, X] to conjunct 0 of h, conjunct 1 of h
+       to apply circle_tangent_dot[L, c, P, X] to conjunct 0 of h, conjunct 1 of h
   have pxn: not (P = X) by { assume e  apply (conjunct 2 of h) to symmetric e }
   have px: real(+0) < dist2(P, X) by apply point_dist2_pos[P, X] to pxn
   have r2: dist2(center(c), P) = radius(c) * radius(c) by apply circle_dist2_radius to pc
@@ -352,10 +358,10 @@ proof
   have tb: on_circle(B, c) by conjunct 1 of (expand tangent_at in conjunct 1 of h)
   have pa: dist2(center(c), P) = dist2(A, center(c)) + dist2(A, P)
     by apply point_pythagoras[A, center(c), P]
-       to apply tangent_dot[L, c, A, P] to conjunct 0 of h, conjunct 2 of h
+       to apply circle_tangent_dot[L, c, A, P] to conjunct 0 of h, conjunct 2 of h
   have pb: dist2(center(c), P) = dist2(B, center(c)) + dist2(B, P)
     by apply point_pythagoras[B, center(c), P]
-       to apply tangent_dot[M, c, B, P] to conjunct 1 of h, conjunct 3 of h
+       to apply circle_tangent_dot[M, c, B, P] to conjunct 1 of h, conjunct 3 of h
   have same: dist2(center(c), A) = dist2(center(c), B) by apply circle_dist2_same to ta, tb
   have e: dist2(P, A) = dist2(P, B)
     by algebra with pa | pb | same | point_dist2_symmetric[A, center(c)]
@@ -535,6 +541,31 @@ proof
        (apply circle_dist2_radius to conjunct 2 of h), (apply circle_dist2_radius to conjunct 3 of h)
 end
 
+// The center of a circle is the midpoint of each diameter.
+lemma diameter_midpoint: all c:Circle, A:Point, B:Point.
+  if diameter(A, B, c) then center(c) = midpoint(A, B)
+proof
+  arbitrary c:Circle, A:Point, B:Point
+  assume h
+  have dm: chord(A, B, c) and on_segment(center(c), A, B) by expand diameter in h
+  have ch: not (A = B) and on_circle(A, c) and on_circle(B, c) by expand chord in conjunct 0 of dm
+  replace seg_midpoint_iff[A, B, center(c)]
+  have e: dist(A, center(c)) = dist(center(c), B) by {
+    replace point_dist_symmetric[A, center(c)]
+    transitive (expand on_circle in conjunct 1 of ch) (symmetric expand on_circle in conjunct 2 of ch)
+  }
+  (conjunct 1 of dm, e)
+end
+
+// For the midpoint M of AB: CA · CB = MC² - MA².
+lemma dot_midpoint: all A:Point, B:Point, C:Point.
+  dot(C, A, B) = dist2(midpoint(A, B), C) - dist2(midpoint(A, B), A)
+proof
+  arbitrary A:Point, B:Point, C:Point
+  expand dot | dist2 | midpoint
+  algebra
+end
+
 // Thales' Theorem: an angle inscribed in a semicircle is a right angle.
 theorem thales_theorem: all c:Circle, A:Point, B:Point, C:Point.
   if diameter(A, B, c) and on_circle(C, c) and not (C = A) and not (C = B)
@@ -542,24 +573,37 @@ theorem thales_theorem: all c:Circle, A:Point, B:Point, C:Point.
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point
   assume h
-  have dm: chord(A, B, c) and on_segment(center(c), A, B) by expand diameter in conjunct 0 of h
-  have ch: not (A = B) and on_circle(A, c) and on_circle(B, c) by expand chord in conjunct 0 of dm
-  // The center is the midpoint of the diameter.
-  have m: center(c) = midpoint(A, B) by {
-    replace seg_midpoint_iff[A, B, center(c)]
-    have e: dist(A, center(c)) = dist(center(c), B) by {
-      replace point_dist_symmetric[A, center(c)]
-      transitive (expand on_circle in conjunct 1 of ch) (symmetric expand on_circle in conjunct 2 of ch)
-    }
-    (conjunct 1 of dm, e)
-  }
+  have m: center(c) = midpoint(A, B) by apply diameter_midpoint to conjunct 0 of h
+  have ch: not (A = B) and on_circle(A, c) and on_circle(B, c)
+    by expand chord in conjunct 0 of expand diameter in conjunct 0 of h
   have ac: not (A = C) by { assume e  apply (conjunct 2 of h) to symmetric e }
   have bc: not (B = C) by { assume e  apply (conjunct 3 of h) to symmetric e }
-  // CA · CB = MC² - MA² for the midpoint M of AB.
-  have d: dot(C, A, B) = dist2(midpoint(A, B), C) - dist2(midpoint(A, B), A)
-    by { expand dot | dist2 | midpoint  algebra }
   have same: dist2(center(c), C) = dist2(center(c), A)
     by apply circle_dist2_same to conjunct 1 of h, conjunct 1 of ch
-  replace apply angle_right_dot[A, C, B] to ac, bc | d | symmetric m
+  replace apply angle_right_dot[A, C, B] to ac, bc | dot_midpoint[A, B, C] | symmetric m
   algebra with same
 end
+
+// The converse of Thales' Theorem: if angle ACB is a right angle, then C
+// is on the circle with diameter AB.
+theorem thales_theorem_converse: all c:Circle, A:Point, B:Point, C:Point.
+  if diameter(A, B, c) and not (C = A) and not (C = B) and right_angle(A, C, B)
+  then on_circle(C, c)
+proof
+  arbitrary c:Circle, A:Point, B:Point, C:Point
+  assume h
+  have m: center(c) = midpoint(A, B) by apply diameter_midpoint to conjunct 0 of h
+  have ch: not (A = B) and on_circle(A, c) and on_circle(B, c)
+    by expand chord in conjunct 0 of expand diameter in conjunct 0 of h
+  have ac: not (A = C) by { assume e  apply (conjunct 1 of h) to symmetric e }
+  have bc: not (B = C) by { assume e  apply (conjunct 2 of h) to symmetric e }
+  // CA · CB = 0 = MC² - MA².
+  have z: dot(C, A, B) = real(+0)
+    by replace apply angle_right_dot[A, C, B] to ac, bc in conjunct 3 of h
+  have same: dist2(center(c), C) = dist2(center(c), A) by {
+    replace m
+    algebra with z | dot_midpoint[A, B, C]
+  }
+  apply on_circle_of_dist2[A, C, c] to conjunct 1 of ch, same
+end
+

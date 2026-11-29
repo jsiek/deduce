@@ -1,0 +1,39 @@
+// intersecting_chords.pf
+//
+// An exercise from a high school geometry course: chords AB and CD of
+// a circle meet at E. If AE = 4, EB = 6, and CE = 3, how long is ED?
+//
+//          .-''''''-.
+//        /   C        \
+//       |     \        |
+//       A------E-------B
+//       |        \     |
+//        \         D  /
+//          '-......-'
+//
+//   Given: A, B, C, D are on circle c, E is between A and B and between
+//          C and D, AE = 4, EB = 6, and CE = 3.
+//   Prove: ED = 8.
+//
+//   Statements                         Reasons
+//   1. AE · EB = CE · ED               Segments of Chords Theorem
+//   2. 24 = 3 · ED                     Substitution (1)
+//   3. ED = 8                          Division (2)
+
+theorem chords_8: all c:Circle, A:Point, B:Point, C:Point, D:Point, E:Point.
+  if on_circle(A, c) and on_circle(B, c) and on_circle(C, c) and on_circle(D, c)
+     and between(A, E, B) and between(C, E, D)
+     and dist(A, E) = real(+4) and dist(E, B) = real(+6) and dist(C, E) = real(+3)
+  then dist(E, D) = real(+8)
+proof
+  arbitrary c:Circle, A:Point, B:Point, C:Point, D:Point, E:Point
+  assume given
+  have step1: dist(A, E) * dist(E, B) = dist(C, E) * dist(E, D)
+    by apply segments_of_chords_theorem[c, A, B, C, D, E]
+       to conjunct 0 of given, conjunct 1 of given, conjunct 2 of given, conjunct 3 of given,
+          conjunct 4 of given, conjunct 5 of given
+  // Substitution: auto-rules multiply out 4 · 6.
+  have step2: real(+24) = real(+3) * dist(E, D)
+    by replace conjunct 6 of given | conjunct 7 of given | conjunct 8 of given in step1
+  conclude dist(E, D) = real(+8) by algebra with step2      // Division
+end
