@@ -271,6 +271,7 @@ operator_name: OPERATOR -> identifier
     | proof "|" proof_list                         -> push
 
 ?proof: conclusion                                 -> single_proof
+    | conclusion "," proof                         -> tuple
     | proof_stmt proof?                            -> push_proof
 
 // Used in positions where the recursive-descent parser silently
@@ -284,10 +285,10 @@ operator_name: OPERATOR -> identifier
     |                                              -> implicit_hole_proof
 
 ?conclusion: "conclude" term reason                      -> annot
-    | proof "," proof                                    -> tuple
     | "apply" proof "to" proof                           -> modus_ponens
     | "contradict" proof                                 -> contradict
-    | "conjunct" INT "of" proof                          -> conjunct
+    // `conjunct 0 of h, r` is `(conjunct 0 of h), r` (#1339).
+    | "conjunct" INT "of" conclusion                     -> conjunct
     | "cases" proof case_list                            -> cases
     | "induction" type induction_case_list                     -> induction
     | "rule" "induction" IDENT rule_induction_case_list        -> rule_induction

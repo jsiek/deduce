@@ -50,6 +50,7 @@ SUBSET_RULES = {
     "iff_term",
     "logical_term",
     "multiplicative_term",
+    "proof",
     "proof_stmt",
     "statement",
     "type",
