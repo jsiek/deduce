@@ -591,6 +591,10 @@ def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
   that are equal polynomials (``_atom_equations``)."""
   loc = proof.location
   goal = remove_mark(goal)
+  if isinstance(goal, Bool) and goal.value is True:
+    # As an equation that the auto rules reduced, `x - x = real(+0)`
+    # after `replace` (#1384).
+    return
   ring_note = _check_ring(proof, goal, env, check_proof, merge)
   if ring_note is None:
     return

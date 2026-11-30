@@ -191,7 +191,8 @@ conclusion ::= "algebra" optional_proof_list
 
 The proof `algebra` proves an equation whose two sides are equal as
 polynomials, or a linear equation or inequality that follows from the
-givens.
+givens. It also proves a goal that Deduce's automatic rewriting has
+already reduced to `true`, such as `x - x = real(+0)` after `replace`.
 
 **Polynomial identities.** If the goal is an equation `a = b` and the
 two sides are equal after multiplying out, collecting like terms, and

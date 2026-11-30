@@ -92,3 +92,13 @@ proof
   assume h
   algebra
 end
+
+// #1384: a goal that the auto rules reduced to `true`, here
+// `x - x = real(+0)` after `replace h`.
+theorem algebra_goal_true: all x:Real, y:Real. if y = x then x - y = real(+0)
+proof
+  arbitrary x:Real, y:Real
+  assume h
+  replace h
+  algebra
+end
