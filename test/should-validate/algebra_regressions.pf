@@ -60,3 +60,35 @@ proof
   have hz: z = real(+0) by conjunct 1 of h
   algebra with replace hz in nary_product[x, y, z]
 end
+
+// #1379: the product `real(+2) * real(+2)` that ring normalization
+// reassociates folds to `real(+2 * +2)`, which is computed to the goal's
+// `real(+4)` now that the conclusion's constants are literals.
+theorem nested_literal_product: all x:Real, y:Real.
+  x * (real(+2) * (real(+2) * y)) = real(+4) * x * y
+proof
+  arbitrary x:Real, y:Real
+  algebra
+end
+
+theorem one_two_product: all x:Real, y:Real.
+  x * y + y * x = real(+1) * (real(+2) * (x * y))
+proof
+  arbitrary x:Real, y:Real
+  algebra
+end
+
+// #1379: in the linear mode, a power of a literal is a constant.
+theorem literal_power: all x:Real. if x + real(+5) ^ 2 = real(+30) then x = real(+5)
+proof
+  arbitrary x:Real
+  assume h
+  algebra
+end
+
+theorem literal_power_le: all x:Real. if x ≤ real(+2) ^ 3 then x < real(+9)
+proof
+  arbitrary x:Real
+  assume h
+  algebra
+end

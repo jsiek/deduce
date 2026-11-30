@@ -53,7 +53,6 @@ from abstract_syntax import (
     mkIntLit, mkUIntLit, natToInt, Numeral, remove_mark, rewrite_aux,
     set_dont_reduce_opaque, set_reduce_only, set_unfold_depth, uintToInt,
 )
-from abstract_syntax.literals import _mk_uint_from_int
 from checker_concepts import find_model
 from error import UserError, user_error
 from flags import record_implicit_use
@@ -480,11 +479,10 @@ class _Builder:
     return Call(self.loc, None, self.var(name), list(args))
 
   def uint(self, n: int) -> Term:
-    # A binary UInt value, not a literal `fromNat(lit(n))` (a unary Nat
-    # inside, as deep as its value).
-    t = _mk_uint_from_int(self.loc, n, None, self.env)
-    assert t is not None
-    return t
+    # A literal, as the goal's, so that the same auto rules for literals
+    # apply to both: `+5 - +7` to `-2` (#1358), `real(+2 * +2)` to
+    # `real(+4)` (#1379).
+    return self._resolve(mkUIntLit(self.loc, n))
 
   def nat(self, n: int) -> Term:
     # A raw numeral (not a `lit`), so that the patterns of lib/Linear.pf
@@ -533,20 +531,11 @@ class _Builder:
         return self.call('rvar', self.nat(i))
       case ('zero' | 'one' as c,):
         return self.var('r' + c)
-      case ('neg', ('const', n, t)):
+      case ('const', n, t):
         # A literal, as written (or built), so that the auto rules for
-        # Int literals take `- pos(3)` to the goal's `-3`, `negsuc(2)`.
-        return self.call('rneg', self.call(
-            'rconst', t if t is not None
-            else self._resolve(mkUIntLit(self.loc, n))))
-      case ('neg', ('frac', n, d)):
-        # Literals, so that the auto rules take `- frac(+1, 3)` to the
-        # goal's `frac(-1, 3)`.
-        return self.call('rneg', self.call(
-            'rfrac', self._resolve(mkUIntLit(self.loc, n)),
-            self._resolve(mkUIntLit(self.loc, d))))
-      case ('const', n, _):
-        return self.call('rconst', self.uint(n))
+        # literals take `- pos(3)` to the goal's `-3`, `negsuc(2)`, and
+        # `- frac(+1, 3)` to `frac(-1, 3)`.
+        return self.call('rconst', t if t is not None else self.uint(n))
       case ('pow', a, _, t):
         return self.call('rpow', self.rexpr(a), t)
       case ('frac', n, d):
@@ -733,7 +722,7 @@ def _atom_equations(proof: AlgebraGoal, sides: list[Term], env: Env,
   lin = _Reifier()
   for s in sides:
     lin.lin(s)
-  if len(lin.atoms) < 2:
+  if not lin.atoms:
     return []
   ring = _Reifier(subtract=True)
   classes: dict[frozenset[tuple[tuple[int, ...], Fraction]], list[Term]] = {}
@@ -745,7 +734,15 @@ def _atom_equations(proof: AlgebraGoal, sides: list[Term], env: Env,
   rep = {k: min(ts, key=lambda t: len(str(t))) for k, ts in classes.items()}
   pairs = [(t, rep[k]) for k, ts in classes.items() for t in ts
            if t is not rep[k]]
+  bld = _Builder(proof.location, proof.names, env)
   for t in lin.atoms:
+    # A constant, such as `real(+5) ^ 2`, is the literal `real(+25)`
+    # (#1379).
+    k = key(t)
+    if all(m == () for m, _ in k) and (lit := _int_literal(t, sum(
+        (c for _, c in k), Fraction(0)), bld)) is not None:
+      pairs.append((t, lit))
+      continue
     # A product with one constant factor, such as `x * real(+4)` or
     # `real(+2) * x * y`, is that constant times the product of the
     # other factors, `real(+4) * x` and `real(+2) * (x * y)`, which
@@ -773,6 +770,22 @@ def _atom_equations(proof: AlgebraGoal, sides: list[Term], env: Env,
   return sorted(eqs, key=lambda eq: -len(str(cast(Call, eq).args[0])))
 
 
+def _int_literal(t: Term, q: Fraction, bld: _Builder) -> Term | None:
+  """The literal for the integer ``q`` at the type of the literal
+  `real(n)` or `rat(n)` in ``t``, with that literal's operator."""
+  if q.denominator != 1:
+    return None
+  match _call(t):
+    case ('real' | 'rat', [n]) if _int_value(n) is not None:
+      c = cast(Call, t)
+      return Call(c.location, c.typeof, c.rator, [bld._resolve(mkIntLit(
+          c.location, abs(q.numerator), 'PLUS' if q >= 0 else 'MINUS'))])
+  for s in t._children():
+    if isinstance(s, Term) and (lit := _int_literal(s, q, bld)) is not None:
+      return lit
+  return None
+
+
 def _product_factors(t: Term) -> list[Term]:
   """The factors of ``t``, through nested and flattened products."""
   match _call(t):
@@ -798,6 +811,11 @@ def _check_ring(proof: AlgebraGoal, goal: Formula, env: Env,
     ring, theorem = True, 'ring_prove'
   elif 'semiring_prove' in proof.names and _has_model(proof, env, 'CommSemiring', ty):
     ring, theorem = False, 'semiring_prove'
+  elif 'semiring_prove' not in proof.names \
+      and _has_model(proof, env, 'CommSemiring', ty):
+    # A ring type (its model is in lib/Algebra.pf) in a file that does
+    # not import lib/Ring.pf, as one checked without the prelude (#1377).
+    return 'ring normalization needs lib/Ring.pf; add `import Ring`'
   else:
     return ''
   field = ring and 'field_prove' in proof.names \
@@ -935,9 +953,9 @@ def _mixed_ops(t: AST) -> list[Term]:
 
 def _same(a: Term, b: Term) -> bool:
   """Whether ``a`` and ``b`` are equal, comparing UInt numerals by value:
-  the instance's positive constants are binary UInt values, the goal's
-  literals `fromNat(lit(n))`, with a unary Nat as deep as its value
-  (too deep for `==`)."""
+  a numeral may be a binary UInt value (as reduction computes them) or
+  a literal `fromNat(lit(n))`, whose unary Nat `==` compares as deep as
+  its value."""
   if isUInt(a) and isUInt(b):
     return cast(int, uintToInt(a)) == cast(int, uintToInt(b))
   match a, b:

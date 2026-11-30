@@ -1,0 +1,12 @@
+// #1377: without `import Ring`, an equation at a type that does not
+// model CommSemiring (Angle) gets no hint to import Ring, which would
+// not help (Codex's review of #1383).
+
+import Angle
+import Linear
+
+theorem a: all x:Angle. x + x = x
+proof
+  arbitrary x:Angle
+  algebra
+end

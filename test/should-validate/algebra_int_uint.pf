@@ -23,3 +23,11 @@ proof
   arbitrary x:Int
   algebra
 end
+
+// #1358: a constant subexpression of UInt literals, `5 - 7`, is computed
+// to `-2` in both the goal and the conclusion.
+theorem int_uint_const_sub: all x:Int. x + (5 - 7) = x - 2
+proof
+  arbitrary x:Int
+  algebra
+end
