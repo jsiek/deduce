@@ -44,6 +44,16 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   (`plane_separation_postulate_crossing`). The measure rests on four
   postulates about a private function `arg` (the angle of a vector),
   listed at the top of the file.
+- ([`Arc.thm`](../lib/Arc.thm), [`Arc.pf`](../lib/Arc.pf)): Arcs and
+  the angles they measure. `arc_measure(A, B, P, c)` is the measure of
+  the arc AB of circle c that does not contain the point P of c: the
+  central angle m∠AOB, or 360° - m∠AOB when P and the center O are on
+  opposite sides of AB. Theorems: an inscribed angle is half its
+  intercepted arc (`inscribed_angle_theorem_arc`), the angle between a
+  tangent and a chord is half the central angle of its intercepted arc
+  (`tangent_chord_angle_theorem`, `tangent_chord_angle_theorem_same_side`),
+  and the angle between two chords that meet inside a circle is half
+  the sum of the intercepted arcs (`angles_inside_the_circle_theorem`).
 - ([`Base.thm`](../lib/Base.thm), [`Base.pf`](../lib/Base.pf)): Base proofs about propositional and predicate logic
 - ([`Between.thm`](../lib/Between.thm), [`Between.pf`](../lib/Between.pf)):
   Betweenness, segments, rays, and the ruler, for coordinate geometry.
@@ -76,7 +86,16 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   (`circle_chord_perpendicular_bisect`,
   `circle_chord_midpoint_perpendicular`), that chords are congruent
   exactly when they are equidistant from the center
-  (`equidistant_chords_theorem`), and Thales' Theorem (`thales_theorem`).
+  (`equidistant_chords_theorem`), and Thales' Theorem and its converse
+  (`thales_theorem`, `thales_theorem_converse`).
+- ([`CircleSegments.thm`](../lib/CircleSegments.thm), [`CircleSegments.pf`](../lib/CircleSegments.pf)):
+  Segments of chords, secants, and tangents. The power of a point: if a
+  line through E meets a circle with center O and radius r at A and B,
+  then EA · EB = |EO² - r²| (`circle_secant_power`). Hence the Segments
+  of Chords Theorem (AE · EB = CE · ED, `segments_of_chords_theorem`),
+  the Segments of Secants Theorem (`segments_of_secants_theorem`), and
+  the Segments of Secants and Tangents Theorem (EA² = EC · ED,
+  `segments_of_secants_and_tangents_theorem`).
 - ([`InscribedAngle.thm`](../lib/InscribedAngle.thm), [`InscribedAngle.pf`](../lib/InscribedAngle.pf)):
   Angles in a circle. The Inscribed Angle Theorem: for a chord AB of a
   circle with center O and a point C of the circle, m∠ACB = ½ m∠AOB
@@ -108,7 +127,8 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   and CD, are zero (`line_parallel_seg_cross`,
   `line_perpendicular_seg_dot`), or, for lines that are not vertical,
   when the slopes are equal or have product -1
-  (`line_parallel_slope`, `line_perpendicular_slope`).
+  (`line_parallel_slope`, `line_perpendicular_slope`), and the
+  Perpendicular Transversal Theorem (`perpendicular_transversal_theorem`).
   `same_side(P, Q, L)` and `opposite_sides(P, Q, L)` give the Plane
   Separation Postulate (`plane_separation_postulate`,
   `line_same_side_trans`, `line_opposite_sides_trans`,
@@ -149,6 +169,12 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   endpoints, that A, B, C are collinear exactly when AB and AC
   have the same slope (`point_slope_collinear`), and that points C
   and D of line AB are collinear with A (`point_collinear_trans`).
+- ([`Proportion.thm`](../lib/Proportion.thm), [`Proportion.pf`](../lib/Proportion.pf)):
+  Proportional segments in triangles: the Angle Bisector Theorem (if D
+  is on BC and ray AD bisects ∠BAC, then BD · AC = DC · AB,
+  `angle_bisector_theorem`) and the Geometric Mean (Leg) Theorem (in a
+  right triangle with altitude CD to the hypotenuse AB, AC² = AD · AB
+  and BC² = BD · AB, `geometric_mean_leg_theorem`).
 - ([`Quadrilateral.thm`](../lib/Quadrilateral.thm), [`Quadrilateral.pf`](../lib/Quadrilateral.pf)):
   Quadrilaterals, for coordinate geometry. `quadrilateral(A, B, C, D)`
   is a convex quadrilateral (for each side, the other two vertices are
@@ -159,9 +185,12 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   `parallelogram_opposite_angles`, `parallelogram_consecutive_angles`,
   `parallelogram_diagonals`) and three ways to prove a quadrilateral
   is one (`parallelogram_of_opposite_sides`,
-  `parallelogram_of_one_pair`, `parallelogram_of_diagonals`), and the
+  `parallelogram_of_one_pair`, `parallelogram_of_diagonals`), the
   diagonals of rectangles, rhombuses, and squares
-  (`rectangle_diagonals`, `rhombus_diagonals`, `square_diagonals`).
+  (`rectangle_diagonals`, `rhombus_diagonals`, `square_diagonals`,
+  `rhombus_diagonals_bisect_angles`), and when a parallelogram is a
+  rectangle (`rectangle_of_right_angle`, `rectangle_of_diagonals`) or a
+  rhombus (`rhombus_of_diagonals`).
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
   Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)
   and `rat(n)` for an integer, e.g. `frac(+3, 4) + rat(+1) = frac(+7, 4)`.
@@ -212,6 +241,17 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   `triangle_inequality_theorem_strict`), and the Alternate Interior Angles Theorem
   and its converse (`alternate_interior_angles_theorem`). They are proved
   from coordinates, with no new postulates.
+- ([`Trapezoid.thm`](../lib/Trapezoid.thm), [`Trapezoid.pf`](../lib/Trapezoid.pf)):
+  Trapezoids, for coordinate geometry. `trapezoid(A, B, C, D)` is a
+  quadrilateral with exactly one pair of parallel sides, the bases AB
+  and CD (so a parallelogram is not a trapezoid), and
+  `isosceles_trapezoid(A, B, C, D)` one whose legs BC and DA are
+  congruent. Theorems: the Isosceles Trapezoid Base Angles Theorem
+  (`isosceles_trapezoid_base_angles_theorem`), the Isosceles Trapezoid
+  Diagonals Theorem (`isosceles_trapezoid_diagonals_theorem`), and the
+  Trapezoid Midsegment Theorem (the segment joining the midpoints of the
+  legs is parallel to the bases and half their sum,
+  `trapezoid_midsegment_theorem`).
 - ([`UInt.thm`](../lib/UInt.thm), [`UInt.pf`](../lib/UInt.pf)): Unsigned integers
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):
   The concept `WellFounded` of well-founded orders, whose `<` admits

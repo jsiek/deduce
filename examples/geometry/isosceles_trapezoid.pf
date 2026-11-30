@@ -1,0 +1,60 @@
+// isosceles_trapezoid.pf
+//
+// An exercise from a high school geometry course: ABCD is an isosceles
+// trapezoid with bases AB and CD, and m∠DAB = 70°. Find m∠ABC and
+// m∠BCD.
+//
+//              D-------C
+//             /         \
+//            /           \
+//           A-------------B
+//
+//   Given: ABCD is an isosceles trapezoid with bases AB and CD (legs
+//          BC ≅ DA), and m∠DAB = 70°.
+//   Prove: m∠ABC = 70° and m∠BCD = 110°.
+//
+//   Statements                             Reasons
+//   1. ∠DAB ≅ ∠ABC                         Isosceles Trapezoid Base
+//                                          Angles Theorem
+//   2. m∠ABC = 70°                         Def. of congruent angles (1),
+//                                          Given
+//   3. AB ∥ CD                             Def. of trapezoid
+//   4. ∠ABC and ∠BCD are supplementary     Same-Side Interior Angles
+//                                          Theorem (3)
+//   5. m∠BCD = 110°                        Def. of supplementary (2, 4)
+
+theorem trapezoid_110: all A:Point, B:Point, C:Point, D:Point.
+  if isosceles_trapezoid(A, B, C, D) and m_angle(D, A, B) = deg(+70)
+  then m_angle(A, B, C) = deg(+70) and m_angle(B, C, D) = deg(+110)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume given
+  have step1: angle_congruent(D, A, B, A, B, C)
+    by conjunct 0 of apply isosceles_trapezoid_base_angles_theorem to conjunct 0 of given
+  have step2: m_angle(A, B, C) = deg(+70) by {
+    // Def. of congruent angles
+    replace symmetric expand angle_congruent in step1
+    conjunct 1 of given
+  }
+  have t: quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
+          and not parallel(line(B, C), line(D, A))
+    by expand trapezoid in conjunct 0 of expand isosceles_trapezoid in conjunct 0 of given
+  have step3: parallel(line(A, B), line(C, D)) by conjunct 1 of t    // Def. of trapezoid
+  have step4: supplementary(m_angle(A, B, C), m_angle(B, C, D)) by {
+    // Same-Side Interior Angles Theorem, with transversal BC
+    have bc: not (B = C) by conjunct 1 of apply quad_distinct to conjunct 0 of t
+    have s: same_side(A, D, line(B, C)) by {
+      replace line_same_side_symmetric[A, D, line(B, C)]
+      conjunct 1 of expand quadrilateral in conjunct 0 of t
+    }
+    replace symmetric apply same_side_interior_angles_theorem[B, A, C, D] to bc, s
+          | line_symmetric[B, A]
+    step3
+  }
+  have step5: m_angle(B, C, D) = deg(+110) by {
+    // Def. of supplementary
+    have e: m_angle(A, B, C) + m_angle(B, C, D) = deg(+180) by expand supplementary in step4
+    algebra with e | step2
+  }
+  (step2, step5)
+end

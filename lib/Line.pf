@@ -14,7 +14,9 @@ module Line
     and `seg_dot(A, B, C, D) = 0` (`line_parallel_seg_cross`,
     `line_perpendicular_seg_dot`), and for lines that are not
     vertical, they are "equal slopes" and "slopes with product -1"
-    (`line_parallel_slope`, `line_perpendicular_slope`).
+    (`line_parallel_slope`, `line_perpendicular_slope`). A line
+    perpendicular to one of two parallel lines is perpendicular to the
+    other (`perpendicular_transversal_theorem`).
   * `seg_cross(A, B, C, D)` and `seg_dot(A, B, C, D)` are the cross
     and dot products of the vectors from A to B and from C to D.
   * `same_side(P, Q, L)` and `opposite_sides(P, Q, L)`: P and Q are
@@ -682,6 +684,32 @@ proof
       have lx: dx(L) = - (dy(L) * m) by algebra
       have mx: dx(M) = - (dy(M) * m) by algebra
       replace lx | mx
+      algebra
+    }
+  }
+end
+
+// The Perpendicular Transversal Theorem: a line perpendicular to one of
+// two parallel lines is perpendicular to the other one too.
+theorem perpendicular_transversal_theorem: all L:Line, M:Line, N:Line.
+  if parallel(L, M) and perpendicular(N, L) then perpendicular(N, M)
+proof
+  arbitrary L:Line, M:Line, N:Line
+  expand parallel | perpendicular
+  switch L {
+    case vertical(c) {
+      replace dx_vertical | dy_vertical
+      assume h
+      have mx: dx(M) = real(+0) by algebra
+      have ny: dy(N) = real(+0) by algebra
+      replace mx | ny.
+    }
+    case sloped(m, b) {
+      replace dx_sloped | dy_sloped
+      assume h
+      have my: dy(M) = m * dx(M) by algebra
+      have nx: dx(N) = - (dy(N) * m) by algebra
+      replace my | nx
       algebra
     }
   }

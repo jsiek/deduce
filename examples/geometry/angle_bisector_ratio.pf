@@ -1,0 +1,48 @@
+// angle_bisector_ratio.pf
+//
+// An exercise from a high school geometry course: in triangle ABC,
+// AB = 10, AC = 8, and BC = 9. The bisector of angle BAC meets BC at D.
+// How long is BD?
+//
+//              A
+//             /|\
+//         10 / | \ 8
+//           /  |  \
+//          B---D---C
+//              9
+//
+//   Given: ray AD bisects ∠BAC, D is between B and C, AB = 10,
+//          AC = 8, and BC = 9.
+//   Prove: BD = 5.
+//
+//   Statements                         Reasons
+//   1. BD · AC = DC · AB               Angle Bisector Theorem
+//   2. 8 BD = 10 DC                    Substitution (1)
+//   3. BD + DC = BC                    Segment Addition Postulate
+//   4. BD + DC = 9                     Substitution (3)
+//   5. BD = 5                          Algebra (2, 4)
+
+theorem bisector_5: all A:Point, B:Point, C:Point, D:Point.
+  if angle_bisects(D, B, A, C) and between(B, D, C)
+     and dist(A, B) = real(+10) and dist(A, C) = real(+8) and dist(B, C) = real(+9)
+  then dist(B, D) = real(+5)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume given
+  have step1: dist(B, D) * dist(A, C) = dist(D, C) * dist(A, B)
+    by apply angle_bisector_theorem to conjunct 1 of given, conjunct 0 of given
+  have step2: real(+8) * dist(B, D) = real(+10) * dist(D, C) by {
+    // Substitution
+    have s: dist(B, D) * real(+8) = dist(D, C) * real(+10)
+      by replace conjunct 3 of given | conjunct 2 of given in step1
+    algebra with s
+  }
+  have step3: dist(B, D) + dist(D, C) = dist(B, C)
+    by apply segment_addition_postulate to conjunct 1 of given
+  have step4: dist(B, D) + dist(D, C) = real(+9) by {
+    // Substitution
+    replace symmetric conjunct 4 of given
+    step3
+  }
+  conclude dist(B, D) = real(+5) by algebra with step2 | step4    // Algebra
+end

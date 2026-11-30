@@ -1,0 +1,509 @@
+// lib/Line.pf (the Perpendicular Transversal Theorem), lib/Quadrilateral.pf
+// (rectangles and rhombuses from parallelograms), lib/Trapezoid.pf,
+// lib/Proportion.pf, lib/Circle.pf (the converse of Thales),
+// lib/CircleSegments.pf, and lib/Arc.pf from a client's view: only their
+// public names, on small integer coordinates.
+
+import Base
+import Trapezoid
+import Proportion
+import CircleSegments
+import Arc
+import Linear
+import Ring
+
+/*
+  The Perpendicular Transversal Theorem: y = 0 ∥ y = 2, and x = 0 is
+  perpendicular to both.
+*/
+
+define O = point(real(+0), real(+0))
+define X = point(real(+3), real(+0))
+define S = point(real(+3), real(+2))
+define Y = point(real(+0), real(+2))
+
+theorem O_ne_X: not (O = X)
+proof
+  assume e
+  have x: xcoord(O) = xcoord(X) by { replace e. }
+  expand O | X in x
+end
+
+theorem Y_ne_S: not (Y = S)
+proof
+  assume e
+  have x: xcoord(Y) = xcoord(S) by { replace e. }
+  expand Y | S in x
+end
+
+theorem O_ne_Y: not (O = Y)
+proof
+  assume e
+  have y: ycoord(O) = ycoord(Y) by { replace e. }
+  expand O | Y in y
+end
+
+theorem transversal: perpendicular(line(O, Y), line(Y, S))
+proof
+  have par: parallel(line(O, X), line(Y, S)) by {
+    replace apply line_parallel_seg_cross[O, X, Y, S] to O_ne_X, Y_ne_S
+    expand seg_cross | O | X | Y | S.
+  }
+  have perp: perpendicular(line(O, Y), line(O, X)) by {
+    replace apply line_perpendicular_seg_dot[O, Y, O, X] to O_ne_Y, O_ne_X
+    expand seg_dot | O | X | Y.
+  }
+  apply perpendicular_transversal_theorem[line(O, X), line(Y, S), line(O, Y)] to par, perp
+end
+
+/*
+  Rectangles and rhombuses from parallelograms
+*/
+
+theorem OXSY_quad: quadrilateral(O, X, S, Y)
+proof
+  have c1: real(+0) < cross(O, X, S) by { expand cross | O | X | S. }
+  have c2: real(+0) < cross(X, S, Y) by { expand cross | X | S | Y. }
+  have c3: real(+0) < cross(S, Y, O) by { expand cross | S | Y | O. }
+  have c4: real(+0) < cross(Y, O, X) by { expand cross | Y | O | X. }
+  apply quad_ccw to c1, c2, c3, c4
+end
+
+theorem OXSY_parallelogram: parallelogram(O, X, S, Y)
+proof
+  have m: midpoint(O, S) = midpoint(X, Y) by { expand midpoint | O | X | S | Y. }
+  apply parallelogram_of_diagonals to OXSY_quad, m
+end
+
+// One right angle at O makes OXSY a rectangle.
+theorem OXSY_rectangle: rectangle(O, X, S, Y)
+proof
+  have xo: not (X = O) by { assume e  apply O_ne_X to symmetric e }
+  have yo: not (Y = O) by { assume e  apply O_ne_Y to symmetric e }
+  have r: right_angle(Y, O, X) by {
+    replace apply angle_right_dot[Y, O, X] to yo, xo
+    expand dot | Y | O | X.
+  }
+  apply rectangle_of_right_angle to OXSY_parallelogram, r
+end
+
+// So do its congruent diagonals (both of length √13).
+theorem OXSY_rectangle2: rectangle(O, X, S, Y)
+proof
+  have d: seg_congruent(O, S, X, Y) by { expand seg_congruent | dist2 | O | X | S | Y. }
+  apply rectangle_of_diagonals to OXSY_parallelogram, d
+end
+
+// PQRT has sides of length 5 and perpendicular diagonals PR and QT.
+define P = point(real(+0), real(+0))
+define Q = point(real(+5), real(+0))
+define R = point(real(+8), real(+4))
+define T = point(real(+3), real(+4))
+
+theorem PQRT_parallelogram: parallelogram(P, Q, R, T)
+proof
+  have c1: real(+0) < cross(P, Q, R) by { expand cross | P | Q | R. }
+  have c2: real(+0) < cross(Q, R, T) by { expand cross | Q | R | T. }
+  have c3: real(+0) < cross(R, T, P) by { expand cross | R | T | P. }
+  have c4: real(+0) < cross(T, P, Q) by { expand cross | T | P | Q. }
+  have m: midpoint(P, R) = midpoint(Q, T) by { expand midpoint | P | Q | R | T. }
+  apply parallelogram_of_diagonals to (apply quad_ccw to c1, c2, c3, c4), m
+end
+
+theorem PQRT_rhombus: rhombus(P, Q, R, T)
+proof
+  have pr: not (P = R) by {
+    assume e
+    have x: xcoord(P) = xcoord(R) by { replace e. }
+    expand P | R in x
+  }
+  have qt: not (Q = T) by {
+    assume e
+    have x: xcoord(Q) = xcoord(T) by { replace e. }
+    expand Q | T in x
+  }
+  have perp: perpendicular(line(P, R), line(Q, T)) by {
+    replace apply line_perpendicular_seg_dot[P, R, Q, T] to pr, qt
+    expand seg_dot | P | Q | R | T.
+  }
+  apply rhombus_of_diagonals to PQRT_parallelogram, perp
+end
+
+// Diagonal PR bisects the angle TPQ, and QT bisects the angle PQR.
+theorem PQRT_bisected: angle_bisects(R, T, P, Q) and angle_bisects(T, P, Q, R)
+proof
+  have b: angle_bisects(R, T, P, Q) and angle_bisects(T, P, Q, R)
+          and angle_bisects(P, Q, R, T) and angle_bisects(Q, R, T, P)
+    by apply rhombus_diagonals_bisect_angles to PQRT_rhombus
+  (conjunct 0 of b, conjunct 1 of b)
+end
+
+/*
+  The isosceles trapezoid ABCD with bases AB = 6 and CD = 2.
+*/
+
+define A = point(real(+0), real(+0))
+define B = point(real(+6), real(+0))
+define C = point(real(+4), real(+2))
+define D = point(real(+2), real(+2))
+
+theorem ABCD_isosceles_trapezoid: isosceles_trapezoid(A, B, C, D)
+proof
+  have c1: real(+0) < cross(A, B, C) by { expand cross | A | B | C. }
+  have c2: real(+0) < cross(B, C, D) by { expand cross | B | C | D. }
+  have c3: real(+0) < cross(C, D, A) by { expand cross | C | D | A. }
+  have c4: real(+0) < cross(D, A, B) by { expand cross | D | A | B. }
+  have q: quadrilateral(A, B, C, D) by apply quad_ccw to c1, c2, c3, c4
+  have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
+           and not (A = C) and not (B = D) by apply quad_distinct to q
+  have par: parallel(line(A, B), line(C, D)) by {
+    replace apply line_parallel_seg_cross[A, B, C, D] to conjunct 0 of ds, conjunct 2 of ds
+    expand seg_cross | A | B | C | D.
+  }
+  have np: not parallel(line(B, C), line(D, A)) by {
+    replace apply line_parallel_seg_cross[B, C, D, A] to conjunct 1 of ds, conjunct 3 of ds
+    expand seg_cross | A | B | C | D.
+  }
+  have legs: seg_congruent(B, C, D, A) by { expand seg_congruent | dist2 | A | B | C | D. }
+  have t: trapezoid(A, B, C, D) by { expand trapezoid  (q, par, np) }
+  expand isosceles_trapezoid
+  (t, legs)
+end
+
+theorem ABCD_base_angles: angle_congruent(D, A, B, A, B, C) and angle_congruent(B, C, D, C, D, A)
+proof
+  apply isosceles_trapezoid_base_angles_theorem to ABCD_isosceles_trapezoid
+end
+
+theorem ABCD_diagonals: seg_congruent(A, C, B, D)
+proof
+  apply isosceles_trapezoid_diagonals_theorem to ABCD_isosceles_trapezoid
+end
+
+// The midsegment from (1, 1) to (5, 1) has length 4 = (6 + 2) / 2.
+theorem ABCD_midsegment: dist(midpoint(A, D), midpoint(B, C)) = real(+4)
+proof
+  have m: parallel(line(midpoint(A, D), midpoint(B, C)), line(A, B))
+          and parallel(line(midpoint(A, D), midpoint(B, C)), line(C, D))
+          and real(+2) * dist(midpoint(A, D), midpoint(B, C)) = dist(A, B) + dist(C, D)
+    by apply trapezoid_midsegment_theorem
+       to conjunct 0 of expand isosceles_trapezoid in ABCD_isosceles_trapezoid
+  have ab: dist(A, B) = real(+6)
+    by apply point_dist_unique[A, B, real(+6)]
+       to (conclude real(+0) ≤ real(+6) by algebra),
+          (conclude real(+6) * real(+6) = dist2(A, B) by { expand dist2 | A | B. })
+  have cd: dist(C, D) = real(+2)
+    by apply point_dist_unique[C, D, real(+2)]
+       to (conclude real(+0) ≤ real(+2) by algebra),
+          (conclude real(+2) * real(+2) = dist2(C, D) by { expand dist2 | C | D. })
+  algebra with conjunct 2 of m | ab | cd
+end
+
+/*
+  The Angle Bisector Theorem in the isosceles triangle EFG (EF = EG = 5),
+  where the bisector of angle FEG meets FG at its midpoint H = (4, 2).
+*/
+
+define E = point(real(+0), real(+0))
+define F = point(real(+3), real(+4))
+define G = point(real(+5), real(+0))
+define H = point(real(+4), real(+2))
+
+theorem EH_bisects: angle_bisects(H, F, E, G)
+proof
+  have ef: not (E = F) by {
+    assume e
+    have x: xcoord(E) = xcoord(F) by { replace e. }
+    expand E | F in x
+  }
+  have eg: not (E = G) by {
+    assume e
+    have x: xcoord(E) = xcoord(G) by { replace e. }
+    expand E | G in x
+  }
+  have i: angle_interior(H, F, E, G) by {
+    expand angle_interior
+    replace apply line_same_side_cross[E, F, H, G] to ef
+          | apply line_same_side_cross[E, G, H, F] to eg
+    expand cross | E | F | G | H.
+  }
+  have m: m_angle(F, E, H) = m_angle(H, E, G) by {
+    have d: dot(E, F, H) = dot(E, H, G) by { expand dot | E | F | G | H. }
+    have c: cross(E, F, H) = cross(E, H, G) by { expand cross | E | F | G | H. }
+    apply angle_measure_dot_cross[F, E, H, H, E, G] to d, (conclude abs(cross(E, F, H)) = abs(cross(E, H, G)) by { replace c. })
+  }
+  expand angle_bisects
+  (i, m)
+end
+
+theorem EFG_ratio: dist(F, H) * dist(E, G) = dist(H, G) * dist(E, F)
+proof
+  have b: between(F, H, G) by { expand between | collinear | cross | dot | F | G | H. }
+  apply angle_bisector_theorem to b, EH_bisects
+end
+
+/*
+  The Geometric Mean (Leg) Theorem: the right triangle IJK with right
+  angle K = (1, 2), hypotenuse IJ on the x-axis, and altitude KL.
+*/
+
+define I = point(real(+0), real(+0))
+define J = point(real(+5), real(+0))
+define Kp = point(real(+1), real(+2))
+define L = point(real(+1), real(+0))
+
+theorem IJK_legs: dist(I, Kp) ^ 2 = dist(I, L) * dist(I, J) and dist(J, Kp) ^ 2 = dist(J, L) * dist(I, J)
+proof
+  have ik: not (I = Kp) by {
+    assume e
+    have x: xcoord(I) = xcoord(Kp) by { replace e. }
+    expand I | Kp in x
+  }
+  have jk: not (J = Kp) by {
+    assume e
+    have x: xcoord(J) = xcoord(Kp) by { replace e. }
+    expand J | Kp in x
+  }
+  have kl: not (Kp = L) by {
+    assume e
+    have y: ycoord(Kp) = ycoord(L) by { replace e. }
+    expand Kp | L in y
+  }
+  have il: not (I = L) by {
+    assume e
+    have x: xcoord(I) = xcoord(L) by { replace e. }
+    expand I | L in x
+  }
+  have r1: right_angle(I, Kp, J) by {
+    replace apply angle_right_dot[I, Kp, J] to ik, jk
+    expand dot | I | J | Kp.
+  }
+  have r2: right_angle(Kp, L, I) by {
+    replace apply angle_right_dot[Kp, L, I] to kl, il
+    expand dot | I | Kp | L.
+  }
+  have b: between(I, L, J) by { expand between | collinear | cross | dot | I | J | L. }
+  apply geometric_mean_leg_theorem to r1, b, r2
+end
+
+/*
+  The circle Kc with center O and radius 5
+*/
+
+define Kc = circle(O, real(+5))
+define A5 = point(real(+5), real(+0))
+define B5 = point(real(-5), real(+0))
+define C5 = point(real(+3), real(+4))
+define D5 = point(real(+0), real(+5))
+define E5 = point(real(+4), real(+3))
+define F5 = point(real(+3), real(-4))
+define M = point(real(+3), real(+0))
+define P5 = point(real(+5), real(+5))
+define Q5 = point(real(+5), real(-5))
+define W = point(real(+10), real(+0))
+
+theorem on_Kc_of: all Z:Point. if real(+5) * real(+5) = dist2(O, Z) then on_circle(Z, Kc)
+proof
+  arbitrary Z:Point
+  assume h
+  expand on_circle | Kc
+  apply point_dist_unique[O, Z, real(+5)] to (conclude real(+0) ≤ real(+5) by algebra), h
+end
+
+theorem on_Kc: on_circle(A5, Kc) and on_circle(B5, Kc) and on_circle(C5, Kc) and on_circle(D5, Kc)
+  and on_circle(E5, Kc) and on_circle(F5, Kc)
+proof
+  ((apply on_Kc_of[A5] to (conclude real(+5) * real(+5) = dist2(O, A5) by { expand dist2 | O | A5. })),
+   (apply on_Kc_of[B5] to (conclude real(+5) * real(+5) = dist2(O, B5) by { expand dist2 | O | B5. })),
+   (apply on_Kc_of[C5] to (conclude real(+5) * real(+5) = dist2(O, C5) by { expand dist2 | O | C5. })),
+   (apply on_Kc_of[D5] to (conclude real(+5) * real(+5) = dist2(O, D5) by { expand dist2 | O | D5. })),
+   (apply on_Kc_of[E5] to (conclude real(+5) * real(+5) = dist2(O, E5) by { expand dist2 | O | E5. })),
+   (apply on_Kc_of[F5] to (conclude real(+5) * real(+5) = dist2(O, F5) by { expand dist2 | O | F5. })))
+end
+
+theorem Kc_center: center(Kc) = O
+proof
+  expand Kc.
+end
+
+theorem A5_ne_B5: not (A5 = B5)
+proof
+  assume e
+  have x: xcoord(A5) = xcoord(B5) by { replace e. }
+  expand A5 | B5 in x
+end
+
+theorem A5_ne_D5: not (A5 = D5)
+proof
+  assume e
+  have x: xcoord(A5) = xcoord(D5) by { replace e. }
+  expand A5 | D5 in x
+end
+
+theorem A5_ne_P5: not (A5 = P5)
+proof
+  assume e
+  have y: ycoord(A5) = ycoord(P5) by { replace e. }
+  expand A5 | P5 in y
+end
+
+// The tangent x = 5 at A5.
+theorem A5_tangent: tangent_at(line(A5, P5), Kc, A5)
+proof
+  have oa: not (O = A5) by {
+    assume e
+    have x: xcoord(O) = xcoord(A5) by { replace e. }
+    expand O | A5 in x
+  }
+  have perp: perpendicular(line(A5, P5), line(center(Kc), A5)) by {
+    replace Kc_center | apply line_perpendicular_seg_dot[A5, P5, O, A5] to A5_ne_P5, oa
+    expand seg_dot | A5 | P5 | O.
+  }
+  apply circle_perpendicular_tangent[line(A5, P5), Kc, A5]
+    to (conclude real(+0) < radius(Kc) by { expand Kc. }), conjunct 0 of on_Kc, line_on_left[A5, P5],
+       perp
+end
+
+// The converse of Thales: ∠A5 C5 B5 is right, so C5 is on the circle
+// with diameter A5 B5.
+theorem C5_on: on_circle(C5, Kc)
+proof
+  have d: diameter(A5, B5, Kc) by {
+    expand diameter | chord
+    have btw: between(A5, center(Kc), B5) by {
+      replace Kc_center
+      expand between | collinear | cross | dot | A5 | O | B5.
+    }
+    ((A5_ne_B5, conjunct 0 of on_Kc, conjunct 1 of on_Kc),
+     conclude on_segment(center(Kc), A5, B5) by { expand on_segment  btw })
+  }
+  have ca: not (C5 = A5) by {
+    assume e
+    have x: xcoord(C5) = xcoord(A5) by { replace e. }
+    expand C5 | A5 in x
+  }
+  have cb: not (C5 = B5) by {
+    assume e
+    have x: xcoord(C5) = xcoord(B5) by { replace e. }
+    expand C5 | B5 in x
+  }
+  have r: right_angle(A5, C5, B5) by {
+    replace apply angle_right_dot[A5, C5, B5]
+              to (assume e  apply ca to symmetric e), (assume e  apply cb to symmetric e)
+    expand dot | A5 | B5 | C5.
+  }
+  apply thales_theorem_converse[Kc, A5, B5, C5] to d, ca, cb, r
+end
+
+// Chords A5 B5 and C5 F5 meet at M = (3, 0): 2 · 8 = 4 · 4.
+theorem chords: dist(A5, M) * dist(M, B5) = dist(C5, M) * dist(M, F5)
+proof
+  have b1: between(A5, M, B5) by { expand between | collinear | cross | dot | A5 | B5 | M. }
+  have b2: between(C5, M, F5) by { expand between | collinear | cross | dot | C5 | F5 | M. }
+  apply segments_of_chords_theorem[Kc, A5, B5, C5, F5, M]
+    to conjunct 0 of on_Kc, conjunct 1 of on_Kc, conjunct 2 of on_Kc, conjunct 5 of on_Kc, b1, b2
+end
+
+// Secants from W = (10, 0): W A5 · W B5 = 5 · 15 = W E5 · W D5.
+theorem secants: dist(W, A5) * dist(W, B5) = dist(W, E5) * dist(W, D5)
+proof
+  have b1: between(W, A5, B5) by { expand between | collinear | cross | dot | W | A5 | B5. }
+  have b2: between(W, E5, D5) by { expand between | collinear | cross | dot | W | E5 | D5. }
+  apply segments_of_secants_theorem[Kc, A5, B5, E5, D5, W]
+    to conjunct 0 of on_Kc, conjunct 1 of on_Kc, conjunct 4 of on_Kc, conjunct 3 of on_Kc, b1, b2
+end
+
+// The tangent P5 A5 and the secant P5 C5 B5: P5 A5² = P5 C5 · P5 B5.
+theorem tangent_secant: dist(P5, A5) ^ 2 = dist(P5, C5) * dist(P5, B5)
+proof
+  have b: between(P5, C5, B5) by { expand between | collinear | cross | dot | P5 | C5 | B5. }
+  apply segments_of_secants_and_tangents_theorem[line(A5, P5), Kc, A5, C5, B5, P5]
+    to A5_tangent, line_on_right[A5, P5], conjunct 2 of on_Kc, conjunct 1 of on_Kc, b
+end
+
+theorem AOD_right: m_angle(A5, center(Kc), D5) = deg(+90)
+proof
+  have a: not (A5 = O) by {
+    assume e
+    have x: xcoord(A5) = xcoord(O) by { replace e. }
+    expand A5 | O in x
+  }
+  have d: not (D5 = O) by {
+    assume e
+    have y: ycoord(D5) = ycoord(O) by { replace e. }
+    expand D5 | O in y
+  }
+  have r: right_angle(A5, O, D5) by {
+    replace apply angle_right_dot[A5, O, D5] to a, d
+    expand dot | O | A5 | D5.
+  }
+  replace Kc_center
+  expand right_angle in r
+end
+
+// The tangent-chord angle at A5 with chord A5 D5: 45° toward P5, and
+// 135° toward Q5.
+theorem tangent_chord_45: m_angle(P5, A5, D5) = deg(+45)
+proof
+  have o: opposite_sides(P5, center(Kc), line(A5, D5)) by {
+    replace Kc_center | apply line_opposite_sides_cross[A5, D5, P5, O] to A5_ne_D5
+    expand cross | A5 | D5 | P5 | O.
+  }
+  have m: m_angle(P5, A5, D5) = frac(+1, 2) * m_angle(A5, center(Kc), D5)
+    by apply tangent_chord_angle_theorem[line(A5, P5), Kc, A5, D5, P5]
+       to A5_tangent, conjunct 3 of on_Kc, (assume e  apply A5_ne_D5 to symmetric e),
+          line_on_right[A5, P5], (assume e  apply A5_ne_P5 to symmetric e), o
+  algebra with m | AOD_right
+end
+
+theorem tangent_chord_135: m_angle(Q5, A5, D5) = deg(+135)
+proof
+  have q: on_line(Q5, line(A5, P5)) by {
+    replace apply line_on_collinear[A5, P5, Q5] to A5_ne_P5
+    expand collinear | cross | A5 | P5 | Q5.
+  }
+  have s: same_side(Q5, center(Kc), line(A5, D5)) by {
+    replace Kc_center | apply line_same_side_cross[A5, D5, Q5, O] to A5_ne_D5
+    expand cross | A5 | D5 | Q5 | O.
+  }
+  have m: m_angle(Q5, A5, D5) = deg(+180) - frac(+1, 2) * m_angle(A5, center(Kc), D5)
+    by apply tangent_chord_angle_theorem_same_side[line(A5, P5), Kc, A5, D5, Q5]
+       to A5_tangent, conjunct 3 of on_Kc, (assume e  apply A5_ne_D5 to symmetric e), q, s
+  algebra with m | AOD_right
+end
+
+// The inscribed angle A5 B5 D5 is half the arc A5 D5, which is 90°.
+theorem arc_AD: m_angle(A5, B5, D5) = frac(+1, 2) * arc_measure(A5, D5, B5, Kc)
+proof
+  have ch: chord(A5, D5, Kc) by { expand chord  (A5_ne_D5, conjunct 0 of on_Kc, conjunct 3 of on_Kc) }
+  have bd: not (B5 = D5) by {
+    assume e
+    have x: xcoord(B5) = xcoord(D5) by { replace e. }
+    expand B5 | D5 in x
+  }
+  apply inscribed_angle_theorem_arc[Kc, A5, D5, B5]
+    to ch, conjunct 1 of on_Kc, (assume e  apply A5_ne_B5 to symmetric e), bd
+end
+
+theorem arc_AD_90: arc_measure(A5, D5, B5, Kc) = deg(+90)
+proof
+  have n: not opposite_sides(B5, center(Kc), line(A5, D5)) by {
+    replace Kc_center | apply line_opposite_sides_cross[A5, D5, B5, O] to A5_ne_D5
+    expand cross | A5 | D5 | B5 | O.
+  }
+  expand arc_measure
+  replace apply eq_false to n
+  AOD_right
+end
+
+// Chords A5 B5 and C5 F5 meet at M: m∠A5 M C5 is half the sum of the
+// arcs A5 C5 and B5 F5.
+theorem inside_angle:
+  m_angle(A5, M, C5) = frac(+1, 2) * (arc_measure(A5, C5, B5, Kc) + arc_measure(B5, F5, C5, Kc))
+proof
+  have b1: between(A5, M, B5) by { expand between | collinear | cross | dot | A5 | B5 | M. }
+  have b2: between(C5, M, F5) by { expand between | collinear | cross | dot | C5 | F5 | M. }
+  have n: not collinear(A5, M, C5) by { expand collinear | cross | A5 | M | C5. }
+  apply angles_inside_the_circle_theorem[Kc, A5, B5, C5, F5, M]
+    to conjunct 0 of on_Kc, conjunct 1 of on_Kc, conjunct 2 of on_Kc, conjunct 5 of on_Kc, b1, b2, n
+end
