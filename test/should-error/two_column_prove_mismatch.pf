@@ -1,0 +1,8 @@
+// A Prove: that is not the goal (#1194).
+theorem t: all P:bool, Q:bool. if P and Q then Q and P
+proof
+  arbitrary P:bool, Q:bool
+  assume given
+  Prove: P
+  1. P        by given
+end

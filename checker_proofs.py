@@ -13,13 +13,14 @@ File charter:
 """
 
 import dataclasses
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable, Optional, TypeAlias, cast
 
 from lark.tree import Meta
 
 from abstract_syntax import (
-    distinct_operations,
+    distinct_operations, goal_errors, row_errors,
     All, AllElim, AllElimTypes, AllIntro, And, ApplyDefsFact, ConceptMemberProof,
     ApplyDefsGoal, Bool, BoolType, Call, Cases,
     AlgebraGoal, Constructor, Env, EvaluateFact, EvaluateGoal, Formula,
@@ -101,10 +102,13 @@ name_id = 0
 # ``check_proof_of`` without dragging an extra parameter through 50+
 # recursive call sites.
 
-def _try_check_proof_of(pf: Proof, frm: CheckedFormula, env: Env) -> None:
+def _try_check_proof_of(pf: Proof, frm: CheckedFormula, env: Env,
+                        label: str = '_') -> None:
   """Call ``check_proof_of`` and, when an error sink is active, catch
   any raised exception, append it to the sink, and return normally so
-  the surrounding sibling loop continues.
+  the surrounding sibling loop continues. When ``pf`` is the reason of
+  row N of a two-column proof (``label`` is N), the error begins with
+  "row N: ".
 
   Use this only at sibling-independent recursion sites (PTuple
   conjuncts, switch / induction / cases arms). At sequential sites a
@@ -112,7 +116,8 @@ def _try_check_proof_of(pf: Proof, frm: CheckedFormula, env: Env) -> None:
   a plain ``check_proof_of`` call there.
   """
   try:
-    check_proof_of(pf, frm, env)
+    with row_errors(label):
+      check_proof_of(pf, frm, env)
   except Diagnostic as e:
     sink = get_active_sink()
     if sink is None:
@@ -177,9 +182,11 @@ def _check_proof_recall(proof: PRecall, env: Env) -> CheckedFormula:
         results.append(new_fact)
     else:
         with distinct_operations([new_fact, *(b.formula for (_, b) in env.shown_proofs())]):
-          user_error(loc, 'Could not find a proof of\n\t' + str(new_fact) \
-                + '\nin the current scope\n' \
-                + style.orange('Givens:') + '\n' + env.proofs_str())
+          user_error(loc, ('Given: ' + str(new_fact) + '\nis not one of the givens in scope\n'
+                           if proof.header else
+                           'Could not find a proof of\n\t' + str(new_fact)
+                           + '\nin the current scope\n')
+                     + style.orange('Givens:') + '\n' + env.proofs_str())
   if len(results) > 1:
       return And(loc, BoolType(loc), results)
   if len(results) == 1:
@@ -442,7 +449,7 @@ def _check_proof_let(proof: PLet, env: Env) -> CheckedFormula:
       proved_formula = check_proof(proof.because, env)
       user_error(loc, "\nhave " + proof.label + ':\n\t' + str(proved_formula))
     case _:
-      _try_check_proof_of(proof.because, new_frm, env)
+      _try_check_proof_of(proof.because, new_frm, env, proof.label)
       body_env = env.declare_local_proof_var(loc, proof.label,
                                              remove_mark(new_frm))
       return check_proof(proof.body, body_env)
@@ -1928,11 +1935,15 @@ def _check_proof_of_let(proof: PLet, formula: CheckedFormula, env: Env) -> None:
       proved_formula = check_proof(proof.because, env)
       warning(loc, "\nhave " + base_name(proof.label) + ':\n\t' + str(proved_formula))
     case _:
-      _try_check_proof_of(proof.because, new_frm, env)
+      _try_check_proof_of(proof.because, new_frm, env, proof.label)
       proved_formula = remove_mark(new_frm)
   record_step(proof, env, formula=proved_formula)
   body_env = env.declare_local_proof_var(loc, proof.label, proved_formula)
-  _try_check_proof_of(proof.body, formula, body_env)
+  if proof.concludes():
+    with goal_errors('row ' + base_name(proof.label) + ': ' + str(proved_formula), formula):
+      check_proof_of(proof.body, formula, body_env)
+  else:
+    _try_check_proof_of(proof.body, formula, body_env)
 
 def _check_proof_of_annot(proof: PAnnot, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
@@ -1946,8 +1957,10 @@ def _check_proof_of_annot(proof: PAnnot, formula: CheckedFormula, env: Env) -> N
       record_step(proof, env, formula=new_claim)
       claim_red = new_claim.reduce(env)
       formula_red = formula.reduce(env)
-      _check_implies(env, loc, remove_mark(claim_red).reduce(env),
-                     remove_mark(formula_red).reduce(env))
+      with goal_errors('Prove: ' + str(new_claim), formula) if proof.header \
+           else nullcontext():
+        _check_implies(env, loc, remove_mark(claim_red).reduce(env),
+                       remove_mark(formula_red).reduce(env))
       _try_check_proof_of(proof.body, claim_red, env)
 
 def _check_proof_of_tuple(proof: PTuple, formula: CheckedFormula, env: Env) -> None:

@@ -1,0 +1,37 @@
+<div class="two-column-proof">
+<h4>Theorem and_swap</h4>
+<p>Given: P and Q</p>
+<p>Prove: Q and P</p>
+<table>
+<tr><th>Statement</th><th>Reason</th></tr>
+<tr><td style="padding-left:0.0em">1. P</td><td>given</td></tr>
+<tr><td style="padding-left:0.0em">2. Q</td><td>given</td></tr>
+<tr><td style="padding-left:0.0em">3. Q and P</td><td>2, 1</td></tr>
+</table>
+</div>
+
+<div class="two-column-proof">
+<h4>Theorem or_swap</h4>
+<p>Given: (P or Q) and R</p>
+<p>Prove: (Q or P) and R</p>
+<table>
+<tr><th>Statement</th><th>Reason</th></tr>
+<tr><td style="padding-left:0.0em">pq: P or Q</td><td>pqr</td></tr>
+<tr><td style="padding-left:0.0em">qp: Q or P</td><td>cases pq case p { apply qp_of_p to p } case q { q }</td></tr>
+<tr><td style="padding-left:1.5em">qp_of_p: if P then Q or P</td><td>p</td></tr>
+<tr><td style="padding-left:3.0em">assume p</td><td></td></tr>
+<tr><td style="padding-left:0.0em">r: R</td><td>pqr</td></tr>
+<tr><td style="padding-left:0.0em">(Q or P) and R</td><td>qp, r</td></tr>
+</table>
+</div>
+
+<div class="two-column-proof">
+<h4>Theorem nested_if</h4>
+<p>Given: P and Q, R</p>
+<p>Prove: P and R</p>
+<table>
+<tr><th>Statement</th><th>Reason</th></tr>
+<tr><td style="padding-left:0.0em">P and R</td><td>h, r</td></tr>
+</table>
+</div>
+test/should-validate/two_column_render.pf is valid

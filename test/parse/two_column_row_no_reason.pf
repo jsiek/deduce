@@ -1,0 +1,7 @@
+// A row of a two-column proof needs a reason (#1194).
+theorem t: all P:bool. if P then P
+proof
+  arbitrary P:bool
+  assume p: P
+  1. P
+end

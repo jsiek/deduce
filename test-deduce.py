@@ -94,6 +94,7 @@ import contextlib
 import io
 import multiprocessing as mp
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -150,6 +151,7 @@ from flags import (
 
 sys.setrecursionlimit(RECURSION_LIMIT)
 from lsp.library import check_file, reset_prelude_cache
+from two_column import render as render_two_column
 import parser as _equiv_lark_parser
 import rec_desc_parser as _equiv_rd_parser
 
@@ -368,6 +370,9 @@ PARSER_ROUND_TRIP_FILES = (
     # `m∠ABC`, `△ABC`, degree literals `90°`, and the operators
     # ≅ ∼ ∥ ⊥ with their ASCII spellings.
     "./test/should-validate/geometry_notation.pf",
+    # Two-column proofs (#1194): `Given:`, `Prove:`, rows `N. P by r`,
+    # row references `N`, nested in `have` and `cases`.
+    "./test/should-validate/two_column.pf",
     # Broaden coverage to additional small files that already
     # round-trip cleanly under today's pretty-printer. Each one
     # exercises a distinct surface construct so a regression in
@@ -1623,6 +1628,20 @@ def run_cli_test() -> list[tuple[str, str, str]]:
             f"exit {verbose_cp.returncode}\nstderr: {verbose_cp.stderr[:500]}\n"
             f"stdout: {verbose_cp.stdout[-500:]}",
         ))
+    # `--two-column [html]` prints each theorem as a two-column proof (#1194).
+    render_path = "test/should-validate/two_column_render.pf"
+    for mode, suffix in (([], ".two-column"), (["html"], ".two-column.html")):
+        render_cp = subprocess.run(
+            [sys.executable, "deduce.py", "--no-stdlib", "--suppress-theorems",
+             "--two-column", *mode, render_path],
+            capture_output=True, text=True,
+        )
+        diff = _diff_against_fixture(render_path + suffix, render_cp.stdout)
+        if render_cp.returncode != 0 or diff is not None:
+            failures.append((
+                "deduce.py --two-column " + " ".join(mode), "cli",
+                f"exit {render_cp.returncode}\n{diff or render_cp.stdout[-500:]}",
+            ))
     help_cp = subprocess.run(
         [sys.executable, "deduce.py", "--help"],
         capture_output=True, text=True,
@@ -1977,6 +1996,28 @@ def run_imperative_regression() -> list[tuple[str, str, str]]:
     return failures
 
 
+# A row `N. statement by reason` of a two-column proof (#1194).
+_ROW_NUMBER_LINE = re.compile(r'^\s*(\d+)\.\s', re.M)
+
+
+def _worker_example(task: tuple[str, bool]) -> tuple[str, bool, str, str]:
+    """``_worker_prelude``, plus: the two-column proofs of the example
+    render back in the same shape, the rows numbered as in the source and
+    in the same order (#1194)."""
+    f, recursive_descent = task
+    set_recursive_descent(recursive_descent)
+    result = check_file(f, prelude=_WORKER_PRELUDE)
+    if not result.ok or result.ast is None:
+        return (f, False, "recursive-descent", result.error_message or "")
+    with open(f, encoding="utf-8") as src:
+        written = _ROW_NUMBER_LINE.findall(src.read())
+    rendered = _ROW_NUMBER_LINE.findall(render_two_column(result.ast))
+    if written != rendered:
+        return (f, False, "two-column",
+                f"rows {written} render as {rendered}")
+    return (f, True, "recursive-descent", "")
+
+
 def run_examples_parallel(workers: int) -> list[tuple[str, str, str]]:
     """``examples/**/*.pf`` × RD parser only.
 
@@ -1988,7 +2029,7 @@ def run_examples_parallel(workers: int) -> list[tuple[str, str, str]]:
     files = list_pf_recursive(EXAMPLES_DIR)
     tasks = shard([(f, True) for f in files])
     failures: list[tuple[str, str, str]] = []
-    for f, ok, label, msg in _map_or_serial(workers, _worker_prelude, tasks, 4):
+    for f, ok, label, msg in _map_or_serial(workers, _worker_example, tasks, 4):
         if not ok:
             failures.append((f, label, msg))
     return failures

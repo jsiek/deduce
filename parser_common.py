@@ -6,7 +6,7 @@
 # imperative syntax behind the same flag. This module is the single
 # home for that shared state so the two parsers cannot drift apart.
 
-from lark import Lark
+from lark import Lark, Token
 from lark.tree import Meta
 
 from error import ParseError
@@ -42,9 +42,28 @@ def make_lark_parser(lalr: bool) -> Lark:
     grammar = open(lark_file, encoding="utf-8").read()
     if lalr:
         return Lark(grammar, start='program', parser='lalr',
-                    debug=True, propagate_positions=True)
+                    debug=True, propagate_positions=True,
+                    lexer_callbacks={'ROW_NUMBER': trim_row_number})
     return Lark(grammar, start='program',
                 debug=True, propagate_positions=True)
+
+
+def trim_row_number(token: Token) -> Token:
+    """A ROW_NUMBER token (`4.` starting a line) also matches the
+    whitespace before it, back to the end of the previous token; start
+    it at the number instead."""
+    number = token.lstrip()
+    space = token[:len(token) - len(number)]
+    assert token.line is not None and token.column is not None \
+        and token.start_pos is not None
+    last_newline = space.rfind('\n')
+    return Token('ROW_NUMBER', number,
+                 start_pos=token.start_pos + len(space),
+                 line=token.line + space.count('\n'),
+                 column=len(space) - last_newline if last_newline >= 0
+                        else token.column + len(space),
+                 end_line=token.end_line, end_column=token.end_column,
+                 end_pos=token.end_pos)
 
 
 experimental_imperative_enabled = False

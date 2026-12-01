@@ -1,0 +1,7 @@
+// A two-column proof needs at least one numbered row (#1194).
+theorem t: all P:bool. if P then P
+proof
+  arbitrary P:bool
+  assume p: P
+  Prove: P
+end

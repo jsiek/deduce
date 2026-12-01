@@ -15,6 +15,7 @@ from flags import (
 )
 from abstract_syntax import print_theorems
 from postulate_report import format_report, has_statement
+from two_column import render as render_two_column
 from lsp.library import check_file
 from signal import signal, SIGINT
 import sys
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
 
 traceback_flag = False
 suppress_theorems = False
+two_column: Optional[str] = None  # None, 'text' or 'html'
 
 def handle_sigint(signal: int, stack_frame: Optional[FrameType]) -> None:
     print('SIGINT caught, exiting...')
@@ -56,6 +58,9 @@ def deduce_file(filename: str, error_expected: bool,
         if not suppress_theorems:
             assert result.ast is not None
             print_theorems(filename, result.ast)
+        if two_column is not None:
+            assert result.ast is not None
+            print(render_two_column(result.ast, html=two_column == 'html'), end='')
         if get_postulate_report():
             assert result.ast is not None
             if postulates_of is not None and not has_statement(result.ast, postulates_of):
@@ -168,6 +173,9 @@ Options:
   --trace <function>        trace calls to <function> (may be repeated)
   --traceback               include the Python traceback on error
   --suppress-theorems       do not write .thm files
+  --two-column [html]       after checking, print each theorem's proof as
+                            a two-column (Statement | Reason) table, in
+                            plain text or HTML
   --postulates              after checking, list the postulates (types,
                             constants, and axioms) each file depends on,
                             following uses through imports; re-checks
@@ -274,6 +282,12 @@ if __name__ == "__main__":
             add_stdlib = False
         elif argument == '--suppress-theorems':
             suppress_theorems = True
+        elif argument == '--two-column':
+            if i + 1 < len(sys.argv) and sys.argv[i+1] == 'html':
+              two_column = 'html'
+              already_processed_next = True
+            else:
+              two_column = 'text'
         elif argument == '--postulates':
             set_postulate_report(True)
         elif argument == '--postulates-of' and i + 1 < len(sys.argv):

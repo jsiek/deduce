@@ -1,0 +1,42 @@
+// The two-column renderer (#1194): `deduce.py --two-column` prints the
+// tables in two_column_render.pf.two-column, and `--two-column html` the
+// ones in two_column_render.pf.two-column.html (test-deduce.py --cli).
+
+// A two-column proof renders back in the same shape.
+theorem and_swap: all P:bool, Q:bool. if P and Q then Q and P
+proof
+  arbitrary P:bool, Q:bool
+  assume given
+  Given: P and Q
+  Prove: Q and P
+  1. P        by given
+  2. Q        by given
+  3. Q and P  by (2, 1)
+end
+
+// An ordinary proof: each `have` is a row, a reason with steps of its
+// own is a nested table, and the header comes from the theorem.
+theorem or_swap: all P:bool, Q:bool, R:bool. if (P or Q) and R then (Q or P) and R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume pqr
+  have pq: P or Q by pqr
+  have qp: Q or P by {
+    have qp_of_p: if P then Q or P by { assume p  p }
+    cases pq
+    case p { apply qp_of_p to p }
+    case q { q }
+  }
+  have r: R by pqr
+  conclude (Q or P) and R by (qp, r)
+end
+
+// Each `assume` at the top takes one premise into Given, so nested
+// implications keep their inner premise (here R).
+theorem nested_if: all P:bool, Q:bool, R:bool. if P and Q then if R then P and R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h
+  assume r
+  conclude P and R by (h, r)
+end

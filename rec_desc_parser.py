@@ -30,7 +30,7 @@ from abstract_syntax import (
     TAnnote, TLet, Term, TermInst,
     Theorem, Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, ViewDecl, AssocType, ConceptDecl, ConceptMember, ConceptMemberProof, ConceptRef, ModelDecl, PModel, WhereClause,
     build_equations_proof, list_of_and, list_of_or, extract_tuple,
-    listToNodeList, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkUIntLit, remove_mark,
+    listToNodeList, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkUIntLit, remove_mark,
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
@@ -40,7 +40,7 @@ from edit_distance import closest_keyword, edit_distance
 from parser_common import (
     experimental_imperative_keywords, get_experimental_imperative_enabled,
     make_lark_parser, require_experimental_imperative,
-    set_experimental_imperative,
+    set_experimental_imperative, trim_row_number,
 )
 # Re-exported so ``rec_desc_parser.<name>`` stays a valid module attribute
 # for the callers (LSP, declarations, tests) that reach through the active
@@ -149,6 +149,8 @@ def parse(program_text: str,
           # See ``experimental_imperative_keywords``: with the flag off,
           # this word is an ordinary identifier, matching the LALR parser.
           token = Token.new_borrow_pos('IDENT', token.value, token)
+        elif token.type == 'ROW_NUMBER':
+          token = trim_row_number(token)
         token_list.append(token)
     except exceptions.UnexpectedCharacters as e:
       raise lark_unexpected_chars_to_parse_error(e, get_filename())
@@ -849,6 +851,11 @@ def parse_proof_hi() -> Proof:
     advance()
     return PTrue(meta_from_tokens(token, token))
 
+  elif token.type == 'INT':
+    # A reference to a row of a two-column proof.
+    advance()
+    return PVar(meta_from_tokens(token, token), token.value)
+
   elif token.type == 'EQUATIONS':
     advance()
     first = parse_equation()
@@ -1262,7 +1269,39 @@ def parse_have() -> Proof:
     because = parse_reason()
     return PLet(meta_from_tokens(token, previous_token()), label, proved, because, None)
 
+def parse_two_column() -> Proof:
+    """A two-column proof (#1194):
+    ["Given" ":" term_list] ["Prove" ":" term] (ROW_NUMBER term reason)+"""
+    given = prove = None
+    if current_token().type == 'GIVEN':
+      start = current_token()
+      advance()
+      consume_token('COLON', '":"', context='after "Given"')
+      facts = parse_nonempty_term_list()
+      given = (meta_from_tokens(start, previous_token()), facts)
+    if current_token().type == 'PROVE':
+      start = current_token()
+      advance()
+      consume_token('COLON', '":"', context='after "Prove"')
+      goal = parse_term()
+      prove = (meta_from_tokens(start, previous_token()), goal)
+    rows = []
+    while not end_of_file() and current_token().type == 'ROW_NUMBER':
+      start = current_token()
+      advance()
+      stmt = parse_term()
+      reason = parse_reason()
+      rows.append((meta_from_tokens(start, previous_token()),
+                   start.value[:-1], stmt, reason))
+    if not rows:
+      raise ParseError(meta_from_tokens(current_token(), current_token()),
+                       'expected a numbered row, such as\n\t1. P by reason\nnot\n\t'
+                       + quote(current_token().value))
+    return mkTwoColumn(given, prove, rows)
+
 def parse_proof(allow_missing: bool = True) -> Proof:
+    if not end_of_file() and current_token().type in ('GIVEN', 'PROVE', 'ROW_NUMBER'):
+      return parse_two_column()
     proof_stmt, concluded = parse_proof_statement()
     if concluded:
         return proof_stmt

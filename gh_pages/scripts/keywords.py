@@ -21,6 +21,7 @@ known_tokens = {
     '_CONGRUENT': 'operator',   # ≅
     '_CONGRUENT_ASCII': 'operator', # ~= (ASCII synonym for ≅)
     'DEGREES': 'prim',          # 90°
+    'ROW_NUMBER': 'prim',       # 4. numbers a row of a two-column proof (#1194)
     '_PARALLEL': 'operator',    # ∥
     '_PARALLEL_ASCII': 'operator', # || (ASCII synonym for ∥)
     '_PERPENDICULAR': 'operator', # ⊥
@@ -80,6 +81,7 @@ known_tokens = {
     'FUN': 'keyword',
     'HIDING': 'keyword',
     'GENERIC': 'keyword',
+    'GIVEN': 'keyword',         # Given: in a two-column proof (#1194)
     'GHOST': 'keyword',
     'HASH': 'operator',
     'HAVE': 'keyword',
@@ -127,6 +129,7 @@ known_tokens = {
     'PRIVATE': 'keyword',
     'PROC': 'keyword',
     'PROOF': 'keyword',
+    'PROVE': 'keyword',         # Prove: in a two-column proof (#1194)
     'PUBLIC': 'keyword',
     'QMARK': 'operator',
     'RBRACE': 'operator',

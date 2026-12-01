@@ -71,6 +71,11 @@ ANGLE_FIGURE: /∠([^\W\d_λ₀₁₂₃₄₅₆₇₈₉][₀₁₂₃₄₅�
 ANGLE_MEASURE.2: /m∠([^\W\d_λ₀₁₂₃₄₅₆₇₈₉][₀₁₂₃₄₅₆₇₈₉']*)*/
 TRIANGLE_FIGURE: /△([^\W\d_λ₀₁₂₃₄₅₆₇₈₉][₀₁₂₃₄₅₆₇₈₉']*)*/
 DEGREES.2: /[0-9]+°/
+// `4.` at the start of a line numbers a row of a two-column proof (#1194).
+// The token also takes the whitespace before it, back to the end of the
+// previous token, so that it only matches at the start of a line (`x = 1.`
+// is still INT followed by DOT); `parser_common` trims that whitespace.
+ROW_NUMBER.2: /[ \t\f\r]*\n[ \t\f\r\n]*[0-9]+\./
 
 ?term:  iff_term
 
@@ -311,6 +316,18 @@ operator_name: OPERATOR -> identifier
 ?proof: conclusion                                 -> single_proof
     | conclusion "," proof                         -> tuple
     | proof_stmt proof?                            -> push_proof
+    | two_column
+
+// A two-column proof (#1194): an optional `Given:` that restates givens
+// in scope, an optional `Prove:` that states the goal, and numbered rows
+// `4. statement by reason`. A reason cites row 4 as `4`.
+?two_column: "Given" ":" ne_term_list two_column_body -> two_column_given
+    | two_column_body
+?two_column_body: "Prove" ":" term row_list         -> two_column_prove
+    | row_list                                     -> two_column_rows
+?row_list: row                                     -> single
+    | row row_list                                 -> push
+row: ROW_NUMBER term reason
 
 // Used in positions where the recursive-descent parser silently
 // fills an implicit hole when no proof is written (e.g. the body
@@ -349,6 +366,7 @@ operator_name: OPERATOR -> identifier
     | atomic_proof
 
 ?atomic_proof: IDENT                                              -> proof_var
+    | INT                                                -> row_ref
     | "."                                                -> true_proof
     | NAMED_HOLE                                      -> named_hole_proof
     | "?"                                                -> hole_proof
