@@ -471,6 +471,9 @@ def lark_unexpected_chars_to_parse_error(exc: object, filename: str) -> 'ParseEr
            "or, equivalently,\n"
            "\tλx{ ... }\n"
            "e.g. `filter(xs, fun x { x % 2 = 0 })`.")
+  elif char == '°':
+    msg = ("'°' goes right after a number, as in `90°`, which means `deg(+90)`.\n"
+           "For any other number of degrees, write `deg(x)`.")
   else:
     msg = (f"unexpected character {char!r} in input "
            "(no terminal matches it in the current parser context)")

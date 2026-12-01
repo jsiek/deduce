@@ -237,16 +237,17 @@ def format_alternatives(alternatives: set[str]) -> str:
 # the chain.
 #
 # INTENTIONALLY_UNDOCUMENTED lists operators Deduce.lark defines for a rule but
-# that the table cannot list. Only ``|`` (the ASCII alias for ∪) qualifies: it
-# is the Markdown table's own column separator, and ``\|`` would render with a
-# stray backslash under the site's ``markdown`` renderer, so it is documented
-# in prose below the table instead. Every other alias -- including ``&`` (∩),
+# that the table cannot list: the ASCII aliases containing ``|`` (``|`` for ∪,
+# ``||`` for ∥, ``_|_`` for ⊥). ``|`` is the Markdown table's own column
+# separator, and ``\|`` would render with a stray backslash under the site's
+# ``markdown`` renderer, so they are documented in prose below the table. Every other alias -- including ``&`` (∩),
 # which a code span renders correctly -- is listed at its level.
 INTENTIONALLY_UNDOCUMENTED: dict[str, set[str]] = {
     "additive_term": {"|"},
+    "comparison_term": {"||", "_|_"},
 }
 
-TERMINAL_RE = re.compile(r'^\s*(_[A-Z0-9_]+)\s*:\s*"([^"]*)"\s*$')
+TERMINAL_RE = re.compile(r'^\s*(_[A-Z0-9_]+)(?:\.\d+)?\s*:\s*"([^"]*)"\s*$')
 BARE_RULE_RE = re.compile(r"^[a-z_][A-Za-z0-9_]*$")
 ARROW_RE = re.compile(r"\s*->\s*\w+\s*$")
 LITERAL_RE = re.compile(r'"([^"]*)"')

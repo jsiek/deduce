@@ -28,13 +28,13 @@
 
 theorem find_ec: all A:Point, B:Point, C:Point, D:Point, E:Point.
   if triangle(A, B, C) and between(A, D, B) and between(A, E, C)
-     and parallel(line(D, E), line(B, C))
+     and line(D, E) ∥ line(B, C)
      and dist(A, D) = real(+4) and dist(D, B) = real(+6) and dist(A, E) = real(+6)
   then dist(E, C) = real(+9)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point
   assume given
-  have step1: parallel(line(D, E), line(B, C)) by conjunct 3 of given   // Given
+  have step1: line(D, E) ∥ line(B, C) by conjunct 3 of given   // Given
   have step2: dist(A, D) * dist(E, C) = dist(A, E) * dist(D, B) by {
     replace symmetric apply triangle_proportionality_theorem[A, B, C, D, E]
       to (conjunct 0 of given), (conjunct 1 of given), (conjunct 2 of given)

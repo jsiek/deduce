@@ -46,7 +46,7 @@ theorem angles_inside_the_circle_theorem:
   all c:Circle, A:Point, B:Point, C:Point, D:Point, E:Point.
   if on_circle(A, c) and on_circle(B, c) and on_circle(C, c) and on_circle(D, c)
      and between(A, E, B) and between(C, E, D) and not collinear(A, E, C)
-  then m_angle(A, E, C) = frac(+1, 2) * (arc_measure(A, C, B, c) + arc_measure(B, D, C, c))
+  then m∠AEC = frac(+1, 2) * (arc_measure(A, C, B, c) + arc_measure(B, D, C, c))
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point, D:Point, E:Point
   assume h
@@ -90,23 +90,23 @@ proof
   have ba: not (B = A) by { assume e  apply (conjunct 2 of d1) to symmetric e }
   have bea: between(B, E, A) by { replace symmetric between_symmetric[A, E, B]  conjunct 4 of h }
   // ∠AEC is an exterior angle of triangle CBE.
-  have ext: m_angle(C, E, A) = m_angle(E, C, B) + m_angle(C, B, E)
+  have ext: m∠CEA = m∠ECB + m∠CBE
     by apply exterior_angle_theorem[C, B, E, A] to t, bea
-  have r1: m_angle(E, C, B) = m_angle(D, C, B)
+  have r1: m∠ECB = m∠DCB
     by apply angle_measure_ray[D, C, B, E]
        to (conclude not (D = C) by { assume e  apply (conjunct 2 of d2) to symmetric e }),
           (conclude not (E = C) by { assume e  apply (conjunct 0 of d2) to symmetric e }),
           (conclude on_ray(E, C, D) by { expand on_ray | on_segment  conjunct 5 of h })
-  have r2: m_angle(E, B, C) = m_angle(A, B, C)
+  have r2: m∠EBC = m∠ABC
     by apply angle_measure_ray[A, B, C, E]
        to (conjunct 2 of d1), (conjunct 1 of d1),
           (conclude on_ray(E, B, A) by { expand on_ray | on_segment  bea })
   // Two inscribed angles.
-  have ma: m_angle(A, B, C) = frac(+1, 2) * arc_measure(A, C, B, c)
+  have ma: m∠ABC = frac(+1, 2) * arc_measure(A, C, B, c)
     by apply inscribed_angle_theorem_arc[c, A, C, B]
        to (conclude chord(A, C, c) by { expand chord  (ac, conjunct 0 of h, conjunct 2 of h) }),
           conjunct 1 of h, ba, bc
-  have mc: m_angle(B, C, D) = frac(+1, 2) * arc_measure(B, D, C, c)
+  have mc: m∠BCD = frac(+1, 2) * arc_measure(B, D, C, c)
     by apply inscribed_angle_theorem_arc[c, B, D, C]
        to (conclude chord(B, D, c) by { expand chord  (bd, conjunct 1 of h, conjunct 3 of h) }),
           conjunct 2 of h, cb, conjunct 2 of d2
@@ -127,7 +127,7 @@ theorem angles_outside_the_circle_theorem:
   all c:Circle, A:Point, B:Point, C:Point, D:Point, E:Point.
   if on_circle(A, c) and on_circle(B, c) and on_circle(C, c) and on_circle(D, c)
      and between(E, A, B) and between(E, C, D) and not collinear(A, E, C)
-  then m_angle(A, E, C) = frac(+1, 2) * (arc_measure(B, D, A, c) - arc_measure(A, C, D, c))
+  then m∠AEC = frac(+1, 2) * (arc_measure(B, D, A, c) - arc_measure(A, C, D, c))
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point, D:Point, E:Point
   assume h
@@ -170,10 +170,10 @@ proof
       apply on_ec[A] to eda
     })
   }
-  have ext: m_angle(D, A, B) = m_angle(A, D, E) + m_angle(D, E, A)
+  have ext: m∠DAB = m∠ADE + m∠DEA
     by apply exterior_angle_theorem[D, E, A, B] to (conclude triangle(D, E, A) by { expand triangle  nda }),
          conjunct 4 of h
-  have r1: m_angle(C, D, A) = m_angle(E, D, A)
+  have r1: m∠CDA = m∠EDA
     by apply angle_measure_ray[E, D, A, C]
        to (conclude not (E = D) by conjunct 2 of d2),
           (conclude not (C = D) by conjunct 1 of d2),
@@ -181,19 +181,19 @@ proof
              expand on_ray | on_segment
              replace symmetric between_symmetric[E, C, D]
              conjunct 5 of h })
-  have r2: m_angle(C, E, A) = m_angle(D, E, A)
+  have r2: m∠CEA = m∠DEA
     by apply angle_measure_ray[D, E, A, C]
        to (conclude not (D = E) by { assume e  apply (conjunct 2 of d2) to symmetric e }),
           (conclude not (C = E) by { assume e  apply (conjunct 0 of d2) to symmetric e }),
           (conclude on_ray(C, E, D) by { expand on_ray | on_segment  conjunct 5 of h })
-  have mb: m_angle(D, A, B) = frac(+1, 2) * arc_measure(D, B, A, c)
+  have mb: m∠DAB = frac(+1, 2) * arc_measure(D, B, A, c)
     by apply inscribed_angle_theorem_arc[c, D, B, A]
        to (conclude chord(D, B, c) by {
              expand chord
              ((conclude not (D = B) by { assume e  apply bd to symmetric e }),
               conjunct 3 of h, conjunct 1 of h) }),
           conjunct 0 of h, ad, conjunct 1 of d1
-  have md: m_angle(A, D, C) = frac(+1, 2) * arc_measure(A, C, D, c)
+  have md: m∠ADC = frac(+1, 2) * arc_measure(A, C, D, c)
     by apply inscribed_angle_theorem_arc[c, A, C, D]
        to (conclude chord(A, C, c) by { expand chord  (ac, conjunct 0 of h, conjunct 2 of h) }),
           conjunct 3 of h, (conclude not (D = A) by { assume e  apply ad to symmetric e }),
@@ -212,7 +212,7 @@ theorem angles_outside_the_circle_theorem_secant_tangent:
   all L:Line, c:Circle, A:Point, C:Point, D:Point, E:Point.
   if tangent_at(L, c, A) and on_line(E, L) and not (E = A)
      and on_circle(C, c) and on_circle(D, c) and between(E, C, D)
-  then m_angle(A, E, C) = frac(+1, 2) * (arc_measure(A, D, C, c) - arc_measure(A, C, D, c))
+  then m∠AEC = frac(+1, 2) * (arc_measure(A, D, C, c) - arc_measure(A, C, D, c))
 proof
   arbitrary L:Line, c:Circle, A:Point, C:Point, D:Point, E:Point
   assume h
@@ -247,10 +247,10 @@ proof
       replace point_collinear_rotate[A, E, C] | symmetric e
       ecd })
   }
-  have ext: m_angle(A, C, D) = m_angle(C, A, E) + m_angle(A, E, C)
+  have ext: m∠ACD = m∠CAE + m∠AEC
     by apply exterior_angle_theorem[A, E, C, D] to (conclude triangle(A, E, C) by { expand triangle  nc }),
          conjunct 5 of h
-  have mc: m_angle(A, C, D) = frac(+1, 2) * arc_measure(A, D, C, c)
+  have mc: m∠ACD = frac(+1, 2) * arc_measure(A, D, C, c)
     by apply inscribed_angle_theorem_arc[c, A, D, C]
        to (conclude chord(A, D, c) by {
              expand chord
@@ -276,7 +276,7 @@ proof
     conclude on_line(C, line(A, C)) and between(D, C, E)
       by (line_on_right[A, C], (replace between_symmetric[E, C, D] in conjunct 5 of h))
   }
-  have ma: m_angle(E, A, C) = frac(+1, 2) * arc_measure(A, C, D, c)
+  have ma: m∠EAC = frac(+1, 2) * arc_measure(A, C, D, c)
     by apply tangent_chord_angle_theorem_arc[L, c, A, C, E, D]
        to conjunct 0 of h,
           (conclude chord(A, C, c) by { expand chord  (ac, conjunct 1 of tan, conjunct 3 of h) }),
@@ -295,7 +295,7 @@ theorem angles_outside_the_circle_theorem_two_tangents:
      and on_line(E, L) and on_line(E, M)
      and on_circle(P, c) and opposite_sides(P, E, line(A, B))
      and on_circle(Q, c) and same_side(Q, E, line(A, B))
-  then m_angle(A, E, B) = frac(+1, 2) * (arc_measure(A, B, Q, c) - arc_measure(A, B, P, c))
+  then m∠AEB = frac(+1, 2) * (arc_measure(A, B, Q, c) - arc_measure(A, B, P, c))
 proof
   arbitrary L:Line, M:Line, c:Circle, A:Point, B:Point, E:Point, P:Point, Q:Point
   assume h
@@ -326,18 +326,18 @@ proof
       z })
   }
   have ba: not (B = A) by { assume e  apply (conjunct 2 of h) to symmetric e }
-  have ma: m_angle(E, A, B) = frac(+1, 2) * arc_measure(A, B, P, c)
+  have ma: m∠EAB = frac(+1, 2) * arc_measure(A, B, P, c)
     by apply tangent_chord_angle_theorem_arc[L, c, A, B, E, P]
        to conjunct 0 of h,
           (conclude chord(A, B, c) by { expand chord  (conjunct 2 of h, conjunct 1 of ta, conjunct 1 of tb) }),
           conjunct 3 of h, ea, conjunct 5 of h, conjunct 6 of h
-  have mb: m_angle(E, B, A) = frac(+1, 2) * arc_measure(B, A, P, c)
+  have mb: m∠EBA = frac(+1, 2) * arc_measure(B, A, P, c)
     by apply tangent_chord_angle_theorem_arc[M, c, B, A, E, P]
        to conjunct 1 of h,
           (conclude chord(B, A, c) by { expand chord  (ba, conjunct 1 of tb, conjunct 1 of ta) }),
           conjunct 4 of h, eb, conjunct 5 of h,
           (replace line_symmetric[A, B] in conjunct 6 of h)
-  have two: arc_measure(A, B, P, c) + arc_measure(A, B, Q, c) = deg(+360)
+  have two: arc_measure(A, B, P, c) + arc_measure(A, B, Q, c) = 360°
     by apply arc_measure_opposite[c, A, B, P, Q]
        to (conclude chord(A, B, c) by { expand chord  (conjunct 2 of h, conjunct 1 of ta, conjunct 1 of tb) }),
           (conclude opposite_sides(P, Q, line(A, B)) by {

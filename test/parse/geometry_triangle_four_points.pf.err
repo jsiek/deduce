@@ -1,0 +1,10 @@
+./test/parse/geometry_triangle_four_points.pf:2.1-2.17: while parsing
+	proof_stmt ::= "define" identifier "=" term
+
+
+define t = △ABCD
+           ^^^^^
+
+./test/parse/geometry_triangle_four_points.pf:2.12-2.17: △ needs three point names right after it, with no spaces, as in △ABC, not
+	△ABCD
+Each name is one letter, maybe followed by primes or subscript digits; for other names write tri(P, Q, R).

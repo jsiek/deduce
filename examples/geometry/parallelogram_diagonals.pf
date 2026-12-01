@@ -26,7 +26,7 @@ theorem parallelogram_sides: all a:Real, b:Real, c:Real, A:Point, B:Point, C:Poi
   if A = point(real(+0), real(+0)) and B = point(a, real(+0))
      and C = point(a + b, c) and D = point(b, c)
      and not (a = real(+0)) and not (c = real(+0))
-  then parallel(line(A, B), line(D, C)) and parallel(line(A, D), line(B, C))
+  then line(A, B) ∥ line(D, C) and line(A, D) ∥ line(B, C)
 proof
   arbitrary a:Real, b:Real, c:Real, A:Point, B:Point, C:Point, D:Point
   assume given
@@ -57,12 +57,12 @@ proof
     have bc: ycoord(B) = ycoord(C) by { replace e. }
     apply (conjunct 5 of given) to symmetric (replace b_def | c_def in bc)
   }
-  have ab_dc: parallel(line(A, B), line(D, C)) by {
+  have ab_dc: line(A, B) ∥ line(D, C) by {
     replace apply line_parallel_seg_cross[A, B, D, C] to a_ne_b, d_ne_c
     replace a_def | b_def | c_def | d_def
     expand seg_cross.
   }
-  have ad_bc: parallel(line(A, D), line(B, C)) by {
+  have ad_bc: line(A, D) ∥ line(B, C) by {
     replace apply line_parallel_seg_cross[A, D, B, C] to a_ne_d, b_ne_c
     replace a_def | b_def | c_def | d_def
     expand seg_cross

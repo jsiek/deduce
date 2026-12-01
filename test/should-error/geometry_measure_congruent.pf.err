@@ -1,0 +1,7 @@
+./test/should-error/geometry_measure_congruent.pf:5.50-5.63: could not find a match for function call:
+	m∠ABC ≅ m∠CBA
+argument types: Angle, Angle
+expected return type: bool
+overloads:
+	(fn (Segment, Segment) -> bool)   <-- result type matches, but argument types don't
+	(fn (AngleFigure, AngleFigure) -> bool)   <-- result type matches, but argument types don't

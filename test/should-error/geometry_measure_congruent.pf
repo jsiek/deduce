@@ -1,0 +1,8 @@
+// ≅ is for figures, not measures (#1193): angles are congruent,
+// ∠ABC ≅ ∠DEF, while their measures are equal, m∠ABC = m∠DEF.
+import AngleMeasure
+
+theorem measures: all A:Point, B:Point, C:Point. m∠ABC ≅ m∠CBA
+proof
+  ?
+end

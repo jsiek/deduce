@@ -166,7 +166,7 @@ end
 
 theorem D_tangent: tangent_at(line(D, P), K, D)
 proof
-  have perp: perpendicular(line(D, P), line(center(K), D)) by {
+  have perp: line(D, P) ⊥ line(center(K), D) by {
     replace K_center | apply line_perpendicular_seg_dot[D, P, O, D] to D_ne_P, O_ne_D
     expand seg_dot | D | P | O.
   }
@@ -176,7 +176,7 @@ end
 
 theorem A_tangent: tangent_at(line(A, P), K, A)
 proof
-  have perp: perpendicular(line(A, P), line(center(K), A)) by {
+  have perp: line(A, P) ⊥ line(center(K), A) by {
     replace K_center | apply line_perpendicular_seg_dot[A, P, O, A] to A_ne_P, O_ne_A
     expand seg_dot | A | P | O.
   }
@@ -184,7 +184,7 @@ proof
     to K_radius, conjunct 0 of on_K, line_on_left[A, P], perp
 end
 
-theorem D_tangent_perp: perpendicular(line(D, P), line(center(K), D))
+theorem D_tangent_perp: line(D, P) ⊥ line(center(K), D)
 proof
   apply circle_tangent_perpendicular to K_radius, D_tangent
 end
@@ -236,7 +236,7 @@ proof
     replace apply line_on_collinear[C, F, M] to C_ne_F
     expand collinear | cross | C | F | M.
   }
-  have perp: perpendicular(line(center(K), M), line(C, F)) by {
+  have perp: line(center(K), M) ⊥ line(C, F) by {
     replace K_center | apply line_perpendicular_seg_dot[O, M, C, F] to O_ne_M, C_ne_F
     expand seg_dot | O | M | C | F.
   }
@@ -244,7 +244,7 @@ proof
     to CF_chord, on, (conclude not (center(K) = M) by { replace K_center  O_ne_M }), perp
 end
 
-theorem CF_midpoint_perp: perpendicular(line(center(K), midpoint(C, F)), line(C, F))
+theorem CF_midpoint_perp: line(center(K), midpoint(C, F)) ⊥ line(C, F)
 proof
   apply circle_chord_midpoint_perpendicular[K, C, F]
     to CF_chord, (conclude not (center(K) = midpoint(C, F)) by {
@@ -253,11 +253,11 @@ proof
 end
 
 // CF and GH both have length 8, so they are both 3 from the center.
-theorem CF_GH: seg_congruent(center(K), midpoint(C, F), center(K), midpoint(G, H))
+theorem CF_GH: seg(center(K), midpoint(C, F)) ≅ seg(center(K), midpoint(G, H))
 proof
   replace symmetric apply equidistant_chords_theorem[K, C, F, G, H]
             to conjunct 2 of on_K, conjunct 5 of on_K, conjunct 6 of on_K, conjunct 7 of on_K
-  expand seg_congruent | dist2 | C | F | G | H.
+  expand operator ≅ | dist2 | C | F | G | H.
 end
 
 // AB passes through the center, so it is a diameter.
@@ -275,7 +275,7 @@ end
   Angles: chord AD (x + y = 5) and the right central angle AOD.
 */
 
-theorem AOD_right: m_angle(A, center(K), D) = deg(+90)
+theorem AOD_right: m_angle(A, center(K), D) = 90°
 proof
   have a: not (A = O) by { assume e  apply O_ne_A to symmetric e }
   have d: not (D = O) by { assume e  apply O_ne_D to symmetric e }
@@ -294,13 +294,13 @@ proof
 end
 
 // B is on the same side of AD as O, so m∠ABD = ½ m∠AOD = 45°.
-theorem ABD_45: m_angle(A, B, D) = deg(+45)
+theorem ABD_45: m∠ABD = 45°
 proof
   have s: same_side(B, center(K), line(A, D)) by {
     replace K_center | apply line_same_side_cross[A, D, B, O] to A_ne_D
     expand cross | A | D | B | O.
   }
-  have i: m_angle(A, B, D) = frac(+1, 2) * m_angle(A, center(K), D)
+  have i: m∠ABD = frac(+1, 2) * m_angle(A, center(K), D)
     by apply inscribed_angle_theorem[K, A, D, B]
        to AD_chord, conjunct 1 of on_K, (assume e  apply A_ne_B to symmetric e),
           (assume e  apply B_ne_D to e), s
@@ -308,19 +308,19 @@ proof
 end
 
 // E is on the other side, so m∠AED = 180° - 45° = 135°.
-theorem AED_135: m_angle(A, E, D) = deg(+135)
+theorem AED_135: m∠AED = 135°
 proof
   have s: opposite_sides(E, center(K), line(A, D)) by {
     replace K_center | apply line_opposite_sides_cross[A, D, E, O] to A_ne_D
     expand cross | A | D | E | O.
   }
-  have i: m_angle(A, E, D) = deg(+180) - frac(+1, 2) * m_angle(A, center(K), D)
+  have i: m∠AED = 180° - frac(+1, 2) * m_angle(A, center(K), D)
     by apply inscribed_angle_theorem_opposite[K, A, D, E] to AD_chord, conjunct 4 of on_K, s
   algebra with i | AOD_right
 end
 
 // B and F are on the same side of AD, so ∠ABD ≅ ∠AFD.
-theorem ABD_AFD: angle_congruent(A, B, D, A, F, D)
+theorem ABD_AFD: ∠ABD ≅ ∠AFD
 proof
   have s: same_side(B, F, line(A, D)) by {
     replace apply line_same_side_cross[A, D, B, F] to A_ne_D
@@ -356,7 +356,7 @@ proof
 end
 
 // ADBF is inscribed in K, so its angles at D and F are supplementary.
-theorem ADBF_cyclic: supplementary(m_angle(A, D, B), m_angle(A, F, B))
+theorem ADBF_cyclic: supplementary(m∠ADB, m∠AFB)
 proof
   have ch: chord(A, B, K) by { expand chord  (A_ne_B, conjunct 0 of on_K, conjunct 1 of on_K) }
   have o: opposite_sides(D, F, line(A, B)) by {

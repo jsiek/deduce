@@ -31,8 +31,8 @@ theorem midpoint_hypotenuse: all a:Real, b:Real, A:Point, B:Point, C:Point.
   if C = point(real(+0), real(+0))
      and A = point(a, real(+0))
      and B = point(real(+0), b)
-  then seg_congruent(midpoint(A, B), A, midpoint(A, B), C)
-   and seg_congruent(midpoint(A, B), B, midpoint(A, B), C)
+  then seg(midpoint(A, B), A) ≅ seg(midpoint(A, B), C)
+   and seg(midpoint(A, B), B) ≅ seg(midpoint(A, B), C)
 proof
   arbitrary a:Real, b:Real, A:Point, B:Point, C:Point
   assume given
@@ -67,6 +67,6 @@ proof
     algebra
   }
   // Definition of congruent segments
-  expand seg_congruent
+  expand operator ≅
   replace step2 | step3 | step4.
 end

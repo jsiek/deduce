@@ -1,0 +1,3 @@
+// An angle needs three points, with the vertex in the middle (#1193).
+// The parser should say so rather than report a type error later.
+define a = ∠AB

@@ -24,15 +24,15 @@ define Y = point(real(+0), real(+3))
 define Z = point(real(+3), real(+3))
 
 theorem congruence_properties:
-  seg_congruent(O, X, O, X) and seg_congruent(O, Y, O, X)
-  and angle_congruent(X, O, Y, X, O, Y) and angle_congruent(X, O, Y, Y, O, X)
-  and tri_congruent(O, X, Y, O, X, Y) and tri_similar(O, X, Y, O, X, Y)
+  seg(O, X) ≅ seg(O, X) and seg(O, Y) ≅ seg(O, X)
+  and ∠XOY ≅ ∠XOY and ∠XOY ≅ ∠YOX
+  and △OXY ≅ △OXY and △OXY ∼ △OXY
 proof
-  have ox_oy: seg_congruent(O, X, O, Y) by { expand seg_congruent | dist2 | O | X | Y. }
-  have oy_ox: seg_congruent(O, Y, O, X)
+  have ox_oy: seg(O, X) ≅ seg(O, Y) by { expand operator ≅ | dist2 | O | X | Y. }
+  have oy_ox: seg(O, Y) ≅ seg(O, X)
     by apply symmetric_property_of_segment_congruence to ox_oy
-  have oy_zx: seg_congruent(O, Y, Z, X) by {
-    have ox_zx: seg_congruent(O, X, Z, X) by { expand seg_congruent | dist2 | O | X | Z. }
+  have oy_zx: seg(O, Y) ≅ seg(Z, X) by {
+    have ox_zx: seg(O, X) ≅ seg(Z, X) by { expand operator ≅ | dist2 | O | X | Z. }
     apply transitive_property_of_segment_congruence to oy_ox, ox_zx
   }
   (reflexive_property_of_segment_congruence[O, X], oy_ox,
@@ -42,20 +42,20 @@ proof
 end
 
 // △OXY ≅ △ZYX (by SSS), so △ZYX ≅ △OXY, and △OXY ≅ △OXY by transitivity.
-theorem triangle_properties: tri_congruent(Z, Y, X, O, X, Y) and tri_congruent(O, X, Y, O, X, Y)
+theorem triangle_properties: △ZYX ≅ △OXY and △OXY ≅ △OXY
 proof
-  have t: tri_congruent(O, X, Y, Z, Y, X) by {
-    have a: seg_congruent(O, X, Z, Y) by { expand seg_congruent | dist2 | O | X | Y | Z. }
-    have b: seg_congruent(X, Y, Y, X) by point_seg_congruent_reverse[X, Y]
-    have c: seg_congruent(Y, O, X, Z) by { expand seg_congruent | dist2 | O | X | Y | Z. }
+  have t: △OXY ≅ △ZYX by {
+    have a: seg(O, X) ≅ seg(Z, Y) by { expand operator ≅ | dist2 | O | X | Y | Z. }
+    have b: seg(X, Y) ≅ seg(Y, X) by point_seg_congruent_reverse[X, Y]
+    have c: seg(Y, O) ≅ seg(X, Z) by { expand operator ≅ | dist2 | O | X | Y | Z. }
     apply sss_congruence to a, b, c
   }
-  have s: tri_congruent(Z, Y, X, O, X, Y) by apply symmetric_property_of_triangle_congruence to t
+  have s: △ZYX ≅ △OXY by apply symmetric_property_of_triangle_congruence to t
   (s, apply transitive_property_of_triangle_congruence to t, s)
 end
 
 theorem angle_properties: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if angle_congruent(A, B, C, D, E, F) then angle_congruent(D, E, F, C, B, A)
+  if ∠ABC ≅ ∠DEF then ∠DEF ≅ ∠CBA
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
@@ -63,7 +63,7 @@ proof
     to (apply symmetric_property_of_angle_congruence to h), angle_congruent_reverse[A, B, C]
 end
 
-theorem degrees_90: degrees(deg(+90) + deg(+45)) = real(+135)
+theorem degrees_90: degrees(90° + 45°) = real(+135)
 proof
   .
 end
@@ -73,16 +73,15 @@ end
 */
 
 theorem vertical_pair: all A:Point, B:Point, C:Point, D:Point, E:Point.
-  if vertical_angles(A, B, C, D, E) then angle_congruent(A, E, B, C, E, D)
+  if vertical_angles(A, B, C, D, E) then ∠AEB ≅ ∠CED
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point
   assume h
-  expand angle_congruent
   apply vertical_angles_theorem to expand vertical_angles in h
 end
 
 theorem linear_pair_supplementary: all A:Point, B:Point, C:Point, D:Point.
-  if linear_pair(A, B, C, D) then supplementary(m_angle(A, B, D), m_angle(D, B, C))
+  if linear_pair(A, B, C, D) then supplementary(m∠ABD, m∠DBC)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
@@ -91,8 +90,8 @@ proof
 end
 
 theorem corresponding_parallel: all G:Point, A:Point, B:Point, C:Point, D:Point.
-  if corresponding_angles(G, A, B, C, D) and angle_congruent(G, A, B, A, C, D)
-  then parallel(line(A, B), line(C, D))
+  if corresponding_angles(G, A, B, C, D) and ∠GAB ≅ ∠ACD
+  then line(A, B) ∥ line(C, D)
 proof
   arbitrary G:Point, A:Point, B:Point, C:Point, D:Point
   assume h
@@ -113,8 +112,8 @@ proof
 end
 
 theorem exterior_def: all G:Point, A:Point, B:Point, H:Point, C:Point, D:Point.
-  if alternate_exterior_angles(G, A, B, H, C, D) and angle_congruent(G, A, B, H, C, D)
-  then parallel(line(A, B), line(C, D))
+  if alternate_exterior_angles(G, A, B, H, C, D) and ∠GAB ≅ ∠HCD
+  then line(A, B) ∥ line(C, D)
 proof
   arbitrary G:Point, A:Point, B:Point, H:Point, C:Point, D:Point
   assume h
@@ -152,17 +151,17 @@ proof
   have c4: real(+0) < cross(K4, K1, K2) by { expand cross | K4 | K1 | K2. }
   have q: quadrilateral(K1, K2, K3, K4) by apply quad_ccw to c1, c2, c3, c4
   expand kite
-  (q, (conclude seg_congruent(K1, K2, K1, K4) by { expand seg_congruent | dist2 | K1 | K2 | K4. }),
-   (conclude seg_congruent(K3, K2, K3, K4) by { expand seg_congruent | dist2 | K2 | K3 | K4. }),
-   (conclude not seg_congruent(K1, K2, K3, K2) by { expand seg_congruent | dist2 | K1 | K2 | K3. }))
+  (q, (conclude seg(K1, K2) ≅ seg(K1, K4) by { expand operator ≅ | dist2 | K1 | K2 | K4. }),
+   (conclude seg(K3, K2) ≅ seg(K3, K4) by { expand operator ≅ | dist2 | K2 | K3 | K4. }),
+   (conclude not (seg(K1, K2) ≅ seg(K3, K2)) by { expand operator ≅ | dist2 | K1 | K2 | K3. }))
 end
 
-theorem K_diagonals: perpendicular(line(K1, K3), line(K2, K4))
+theorem K_diagonals: line(K1, K3) ⊥ line(K2, K4)
 proof
   apply kite_diagonals_theorem to K_kite
 end
 
-theorem K_angles: angle_congruent(K1, K2, K3, K1, K4, K3) and not angle_congruent(K4, K1, K2, K2, K3, K4)
+theorem K_angles: angle(K1, K2, K3) ≅ angle(K1, K4, K3) and not (angle(K4, K1, K2) ≅ angle(K2, K3, K4))
 proof
   apply kite_opposite_angles_theorem to K_kite
 end
@@ -186,11 +185,11 @@ proof
   have q: quadrilateral(A, B, C, D) by apply quad_ccw to c1, c2, c3, c4
   have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
            and not (A = C) and not (B = D) by apply quad_distinct to q
-  have par: parallel(line(A, B), line(C, D)) by {
+  have par: line(A, B) ∥ line(C, D) by {
     replace apply line_parallel_seg_cross[A, B, C, D] to conjunct 0 of ds, conjunct 2 of ds
     expand seg_cross | A | B | C | D.
   }
-  have np: not parallel(line(B, C), line(D, A)) by {
+  have np: not (line(B, C) ∥ line(D, A)) by {
     replace apply line_parallel_seg_cross[B, C, D, A] to conjunct 1 of ds, conjunct 3 of ds
     expand seg_cross | A | B | C | D.
   }
@@ -200,19 +199,19 @@ end
 
 theorem ABCD_by_diagonals: isosceles_trapezoid(A, B, C, D)
 proof
-  have d: seg_congruent(A, C, B, D) by { expand seg_congruent | dist2 | A | B | C | D. }
+  have d: seg(A, C) ≅ seg(B, D) by { expand operator ≅ | dist2 | A | B | C | D. }
   apply isosceles_trapezoid_diagonals_theorem_converse to ABCD_trapezoid, d
 end
 
 theorem ABCD_by_base_angles: isosceles_trapezoid(A, B, C, D)
 proof
-  have a: angle_congruent(D, A, B, A, B, C) by {
+  have a: ∠DAB ≅ ∠ABC by {
     have d: dot(A, D, B) = dot(B, A, C) by { expand dot | A | B | C | D. }
     have c: abs(cross(A, D, B)) = abs(cross(B, A, C)) by {
       have e: cross(A, D, B) = cross(B, A, C) by { expand cross | A | B | C | D. }
       replace e.
     }
-    expand angle_congruent
+    expand operator ≅
     apply angle_measure_dot_cross[D, A, B, A, B, C] to d, c
   }
   apply isosceles_trapezoid_base_angles_theorem_converse to ABCD_trapezoid, a
@@ -325,12 +324,12 @@ proof
   }
   ((apply circle_perpendicular_tangent[line(A5, P5), Kc, A5]
       to r, conjunct 0 of on_Kc, line_on_left[A5, P5],
-         (conclude perpendicular(line(A5, P5), line(center(Kc), A5)) by {
+         (conclude line(A5, P5) ⊥ line(center(Kc), A5) by {
             replace Kc_center | apply line_perpendicular_seg_dot[A5, P5, O, A5] to ap, oa
             expand seg_dot | A5 | P5 | O. })),
    (apply circle_perpendicular_tangent[line(D5, P5), Kc, D5]
       to r, conjunct 3 of on_Kc, line_on_left[D5, P5],
-         (conclude perpendicular(line(D5, P5), line(center(Kc), D5)) by {
+         (conclude line(D5, P5) ⊥ line(center(Kc), D5) by {
             replace Kc_center | apply line_perpendicular_seg_dot[D5, P5, O, D5] to dp, od
             expand seg_dot | D5 | P5 | O. })))
 end
@@ -349,12 +348,12 @@ end
 
 // The chords A5 D5 and B5 G5 have length √50, so their central angles
 // are congruent, and so are their minor arcs.
-theorem congruent_chords: angle_congruent(A5, center(Kc), D5, B5, center(Kc), G5)
+theorem congruent_chords: angle(A5, center(Kc), D5) ≅ angle(B5, center(Kc), G5)
   and arc_measure(A5, D5, B5, Kc) = arc_measure(B5, G5, A5, Kc)
 proof
   have c1: chord(A5, D5, Kc) by { expand chord  (A5_ne_D5, conjunct 0 of on_Kc, conjunct 3 of on_Kc) }
   have c2: chord(B5, G5, Kc) by { expand chord  (B5_ne_G5, conjunct 1 of on_Kc, conjunct 5 of on_Kc) }
-  have s: seg_congruent(A5, D5, B5, G5) by { expand seg_congruent | dist2 | A5 | B5 | D5 | G5. }
+  have s: seg(A5, D5) ≅ seg(B5, G5) by { expand operator ≅ | dist2 | A5 | B5 | D5 | G5. }
   have n1: not opposite_sides(B5, center(Kc), line(A5, D5)) by {
     replace Kc_center | apply line_opposite_sides_cross[A5, D5, B5, O] to A5_ne_D5
     expand cross | A5 | D5 | B5 | O.
@@ -445,7 +444,7 @@ proof
   }
   have no: not opposite_sides(D5, center(Kc), line(A5, B5))
     by { assume o  apply (conjunct 1 of apply line_opposite_sides_off to o) to on }
-  have m: arc_measure(A5, B5, D5, Kc) = deg(+180) by {
+  have m: arc_measure(A5, B5, D5, Kc) = 180° by {
     expand arc_measure
     replace apply eq_false to no
     apply angle_measure_straight to btw

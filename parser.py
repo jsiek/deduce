@@ -21,7 +21,7 @@ from abstract_syntax import (
     SwitchCase, SwitchProof, SwitchProofCase, TAnnote, TLet, TermInst,
     Theorem, Trace, TypeAlias, TypeInst, TypeType, Union, Var,
     ViewDecl, build_equations_proof, list_of_and, list_of_or,
-    extract_tuple, listToNodeList, mkIntLit,
+    extract_tuple, listToNodeList, mkDegrees, mkGeometryFigure, mkIntLit,
     mkLitNat, mkUIntLit, remove_mark,
 )
 import re
@@ -198,6 +198,7 @@ infix_ops = {'add', 'sub', 'nat_sub', 'o_sub', 'mul', 'div', 'mod', 'circ', 'pow
              'less', 'greater', 'less_equal', 'greater_equal',
              'subset_equal', 'union_op', 'intersect', 'membership',
              'approx_equal', 'approx_less_equal',
+             'congruent', 'similar', 'parallel', 'perpendicular',
              'multiset_sum',
              'append'}
 
@@ -213,6 +214,8 @@ operator_symbol = {'add': '+', 'sub': '-', 'mul': '*', 'div': '/', 'circ': '∘'
                    'less': '<', 'greater': '>',
                    'less_equal': '≤', 'greater_equal': '≥',
                    'approx_less_equal': '≲', 'approx_equal': '≈',
+                   'congruent': '≅', 'similar': '∼',
+                   'parallel': '∥', 'perpendicular': '⊥',
                    'subset_equal': '⊆', 'union_op': '∪', 'intersect': '∩',
                    'membership': '∈', 'multiset_sum': '⨄', 'append': '++'}
 
@@ -733,6 +736,13 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         return '≲'
     elif e.data == 'identifier_o_sub':
         return '⊝'
+    elif e.data in ('identifier_congruent', 'identifier_similar',
+                    'identifier_parallel', 'identifier_perpendicular'):
+        return operator_symbol[e.data.removeprefix('identifier_')]
+    elif e.data == 'degrees':
+        return mkDegrees(e.meta, _token_text(e, 0))
+    elif e.data == 'geometry_figure':
+        return mkGeometryFigure(e.meta, _token_text(e, 0))
     elif e.data == 'true_literal':
         return Bool(e.meta, None, True)
     elif e.data == 'false_literal':

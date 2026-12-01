@@ -30,7 +30,7 @@ from abstract_syntax import (
     TAnnote, TLet, Term, TermInst,
     Theorem, Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, ViewDecl, AssocType, ConceptDecl, ConceptMember, ConceptMemberProof, ConceptRef, ModelDecl, PModel, WhereClause,
     build_equations_proof, list_of_and, list_of_or, extract_tuple,
-    listToNodeList, mkIntLit, mkLitNat, mkUIntLit, remove_mark,
+    listToNodeList, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkUIntLit, remove_mark,
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
@@ -53,7 +53,8 @@ from parser_common import set_filename as set_filename
 expt_operators = { '^' }
 mult_operators = {'*', '/', '%', '∘', '.o.'}
 add_operators = {'+', '-', '∸', '.-.', '∪', '|', '∩', '&', '⨄', '.+.', '++', '⊝', '~-' }
-compare_operators = {'<', '>', '≤', '<=', '≥', '>=', '⊆', '(=', '∈', 'in', '≲', '<~', '≈', '~~'}
+compare_operators = {'<', '>', '≤', '<=', '≥', '>=', '⊆', '(=', '∈', 'in', '≲', '<~', '≈', '~~',
+                     '≅', '~=', '∼', '~', '∥', '||', '⊥', '_|_'}
 equal_operators = {'=', '≠', '/='}
 iff_operators = {'iff', "<=>", "⇔"}
 
@@ -67,6 +68,7 @@ operator_names = (expt_operators | mult_operators | add_operators
 to_unicode = {'.o.': '∘', '|': '∪', '&': '∩', '.+.': '⨄', '.-.': '∸',
               '<=': '≤', '>=': '≥', '/=': '≠',
               '~~': '≈', '<~': '≲', '~-': '⊝',
+              '~=': '≅', '~': '∼', '||': '∥', '_|_': '⊥',
               '(=': '⊆', 'in': '∈', '.0.': '∅', '<=>': '⇔', 'iff': '⇔'}
 
 
@@ -297,6 +299,14 @@ def parse_term_hi() -> Term:
     advance()
     meta = meta_from_tokens(token,token)
     return mkLitNat(meta, int(token.value[1:]))
+
+  elif token.type == 'DEGREES':
+    advance()
+    return mkDegrees(meta_from_tokens(token, token), token.value)
+
+  elif token.type in ('ANGLE_FIGURE', 'ANGLE_MEASURE', 'TRIANGLE_FIGURE'):
+    advance()
+    return mkGeometryFigure(meta_from_tokens(token, token), token.value)
 
   elif token.type == 'PLUS':
     advance()

@@ -1,0 +1,85 @@
+// The geometry notation of #1193: ∠ABC, m∠ABC, △ABC, 90°, and the
+// operators ≅, ∼, ∥, ⊥ with their ASCII spellings ~=, ~, ||, _|_.
+
+import Similarity
+
+// Each notation means the function call it stands for.
+theorem notation_means_call: all A:Point, B:Point, C:Point.
+  ∠ABC = angle(A, B, C) and m∠ABC = m_angle(A, B, C) and △ABC = tri(A, B, C)
+  and 90° = deg(+90) and 0° = deg(+0)
+proof
+  arbitrary A:Point, B:Point, C:Point
+  .
+end
+
+// Point names may have primes and subscript digits.
+theorem primes_and_subscripts: all A':Point, B₁:Point, C'':Point.
+  ∠A'B₁C'' = angle(A', B₁, C'') and △A'B₁C'' = tri(A', B₁, C'')
+proof
+  arbitrary A':Point, B₁:Point, C'':Point
+  .
+end
+
+// ≅ is overloaded for segments, angles, and triangles.
+theorem congruent_segments: all A:Point, B:Point. seg(A, B) ≅ seg(B, A)
+proof
+  arbitrary A:Point, B:Point
+  expand operator ≅
+  point_dist2_symmetric[A, B]
+end
+
+theorem congruent_angles: all A:Point, B:Point, C:Point. ∠ABC ≅ ∠CBA
+proof
+  arbitrary A:Point, B:Point, C:Point
+  expand operator ≅
+  angle_measure_symmetric[A, B, C]
+end
+
+theorem congruent_triangles: all A:Point, B:Point, C:Point. △ABC ≅ △ABC
+proof
+  arbitrary A:Point, B:Point, C:Point
+  reflexive_property_of_triangle_congruence[A, B, C]
+end
+
+theorem similar_triangles: all A:Point, B:Point, C:Point. △ABC ∼ △ABC
+proof
+  arbitrary A:Point, B:Point, C:Point
+  reflexive_property_of_triangle_similarity[A, B, C]
+end
+
+theorem parallel_and_perpendicular: all L:Line, M:Line, N:Line.
+  if L ∥ M and N ⊥ L then N ⊥ M
+proof
+  arbitrary L:Line, M:Line, N:Line
+  assume h
+  apply perpendicular_transversal_theorem to h
+end
+
+// The ASCII spellings mean the same operators.
+theorem ascii_spellings: all A:Point, B:Point, C:Point, L:Line, M:Line, N:Line.
+  (if seg(A, B) ~= seg(A, C) then ∠ABC ~= ∠ACB)
+  and △ABC ~ △ABC
+  and (if L || M and N _|_ L then N _|_ M)
+proof
+  arbitrary A:Point, B:Point, C:Point, L:Line, M:Line, N:Line
+  isosceles_triangle_theorem[A, B, C],
+  reflexive_property_of_triangle_similarity[A, B, C],
+  perpendicular_transversal_theorem[L, M, N]
+end
+
+// Degrees work with angle arithmetic.
+theorem degrees_add: all A:Point, B:Point, C:Point, D:Point.
+  if m∠ABC = 35° and m∠CBD = 55° then m∠ABC + m∠CBD = 90°
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  algebra with h
+end
+
+// For points whose names are not single letters, call the function.
+theorem longer_names: all P1:Point, P2:Point, P3:Point.
+  angle(P1, P2, P3) ≅ angle(P3, P2, P1)
+proof
+  arbitrary P1:Point, P2:Point, P3:Point
+  angle_congruent_reverse[P1, P2, P3]
+end

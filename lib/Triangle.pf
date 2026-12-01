@@ -5,7 +5,7 @@ module Triangle
 
   * `triangle(A, B, C)`: A, B, C are the vertices of a triangle, that
     is, they are not collinear.
-  * `tri_congruent(A, B, C, D, E, F)`: triangles ABC and DEF are
+  * `△ABC ≅ △DEF`: triangles ABC and DEF are
     congruent with the correspondence A ↔ D, B ↔ E, C ↔ F: the three
     pairs of corresponding sides are congruent (AB ≅ DE, BC ≅ EF,
     CA ≅ FD) and so are the three pairs of corresponding angles
@@ -46,11 +46,18 @@ import Ring
 // A, B, C are the vertices of a triangle.
 fun triangle(A : Point, B : Point, C : Point) { not collinear(A, B, C) }
 
-// Triangles ABC and DEF are congruent, with A ↔ D, B ↔ E, C ↔ F.
-fun tri_congruent(A : Point, B : Point, C : Point, D : Point, E : Point, F : Point) {
-  seg_congruent(A, B, D, E) and seg_congruent(B, C, E, F) and seg_congruent(C, A, F, D)
-  and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-  and angle_congruent(B, C, A, E, F, D)
+// Triangle ABC as a figure: △ABC.
+union Triangle {
+  tri(Point, Point, Point)
+}
+
+// Triangles ABC and DEF are congruent, with A ↔ D, B ↔ E, C ↔ F:
+// △ABC ≅ △DEF.
+fun operator ≅(s : Triangle, t : Triangle) {
+  switch s { case tri(A, B, C) { switch t { case tri(D, E, F) {
+    seg(A, B) ≅ seg(D, E) and seg(B, C) ≅ seg(E, F) and seg(C, A) ≅ seg(F, D)
+    and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF and ∠BCA ≅ ∠EFD
+  } } } }
 }
 
 /*
@@ -287,12 +294,12 @@ end
 // The angles of a triangle measure strictly between 0° and 180°, so an
 // angle congruent to one of them is the angle of a triangle too.
 lemma triangle_of_angle: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if not collinear(A, B, C) and m_angle(A, B, C) = m_angle(D, E, F)
+  if not collinear(A, B, C) and m∠ABC = m∠DEF
   then not collinear(D, E, F)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
-  have s: deg(+0) < m_angle(A, B, C) and m_angle(A, B, C) < deg(+180)
+  have s: 0° < m∠ABC and m∠ABC < 180°
     by apply angle_measure_strict to conjunct 0 of h
   assume c
   cases apply angle_measure_collinear[D, E, F] to c
@@ -306,22 +313,22 @@ end
 
 // CPCTC: corresponding parts of congruent triangles are congruent.
 theorem cpctc: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if tri_congruent(A, B, C, D, E, F)
-  then seg_congruent(A, B, D, E) and seg_congruent(B, C, E, F) and seg_congruent(C, A, F, D)
-   and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-   and angle_congruent(B, C, A, E, F, D)
+  if △ABC ≅ △DEF
+  then seg(A, B) ≅ seg(D, E) and seg(B, C) ≅ seg(E, F) and seg(C, A) ≅ seg(F, D)
+   and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+   and ∠BCA ≅ ∠EFD
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
-  expand tri_congruent in h
+  expand operator ≅ in h
 end
 
 // Listing the vertices from B instead of A.
 theorem tri_congruent_rotate: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if tri_congruent(A, B, C, D, E, F) then tri_congruent(B, C, A, E, F, D)
+  if △ABC ≅ △DEF then △BCA ≅ △EFD
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
-  expand tri_congruent
+  expand operator ≅
   assume h
   ((conjunct 1 of h), (conjunct 2 of h), (conjunct 0 of h),
    (conjunct 4 of h), (conjunct 5 of h), (conjunct 3 of h))
@@ -329,19 +336,19 @@ end
 
 // The Reflexive Property of Triangle Congruence: △ABC ≅ △ABC.
 theorem reflexive_property_of_triangle_congruence: all A:Point, B:Point, C:Point.
-  tri_congruent(A, B, C, A, B, C)
+  △ABC ≅ △ABC
 proof
   arbitrary A:Point, B:Point, C:Point
-  expand tri_congruent | seg_congruent | angle_congruent.
+  expand operator ≅ | operator ≅.
 end
 
 // The Symmetric Property of Triangle Congruence.
 theorem symmetric_property_of_triangle_congruence: all A:Point, B:Point, C:Point,
     D:Point, E:Point, F:Point.
-  if tri_congruent(A, B, C, D, E, F) then tri_congruent(D, E, F, A, B, C)
+  if △ABC ≅ △DEF then △DEF ≅ △ABC
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
-  expand tri_congruent
+  expand operator ≅
   assume h
   ((apply symmetric_property_of_segment_congruence to conjunct 0 of h),
    (apply symmetric_property_of_segment_congruence to conjunct 1 of h),
@@ -354,18 +361,18 @@ end
 // The Transitive Property of Triangle Congruence.
 theorem transitive_property_of_triangle_congruence: all A:Point, B:Point, C:Point,
     D:Point, E:Point, F:Point, G:Point, H:Point, I:Point.
-  if tri_congruent(A, B, C, D, E, F) and tri_congruent(D, E, F, G, H, I)
-  then tri_congruent(A, B, C, G, H, I)
+  if △ABC ≅ △DEF and △DEF ≅ △GHI
+  then △ABC ≅ △GHI
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, G:Point, H:Point, I:Point
   assume h
-  have p: seg_congruent(A, B, D, E) and seg_congruent(B, C, E, F) and seg_congruent(C, A, F, D)
-          and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-          and angle_congruent(B, C, A, E, F, D) by apply cpctc to conjunct 0 of h
-  have q: seg_congruent(D, E, G, H) and seg_congruent(E, F, H, I) and seg_congruent(F, D, I, G)
-          and angle_congruent(F, D, E, I, G, H) and angle_congruent(D, E, F, G, H, I)
-          and angle_congruent(E, F, D, H, I, G) by apply cpctc to conjunct 1 of h
-  expand tri_congruent
+  have p: seg(A, B) ≅ seg(D, E) and seg(B, C) ≅ seg(E, F) and seg(C, A) ≅ seg(F, D)
+          and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+          and ∠BCA ≅ ∠EFD by apply cpctc to conjunct 0 of h
+  have q: seg(D, E) ≅ seg(G, H) and seg(E, F) ≅ seg(H, I) and seg(F, D) ≅ seg(I, G)
+          and ∠FDE ≅ ∠IGH and ∠DEF ≅ ∠GHI
+          and ∠EFD ≅ ∠HIG by apply cpctc to conjunct 1 of h
+  expand operator ≅
   ((apply transitive_property_of_segment_congruence to conjunct 0 of p, conjunct 0 of q),
    (apply transitive_property_of_segment_congruence to conjunct 1 of p, conjunct 1 of q),
    (apply transitive_property_of_segment_congruence to conjunct 2 of p, conjunct 2 of q),
@@ -377,7 +384,7 @@ end
 // A triangle is determined up to congruence by AB², AC², and AB · AC.
 lemma congruent_of_dot: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if dist2(A, B) = dist2(D, E) and dist2(A, C) = dist2(D, F) and dot(A, B, C) = dot(D, E, F)
-  then tri_congruent(A, B, C, D, E, F)
+  then △ABC ≅ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
@@ -392,24 +399,24 @@ proof
       by algebra with e | lagrange[D, E, F]
     apply abs_eq_of_square to sq
   }
-  expand tri_congruent | seg_congruent | angle_congruent
+  expand operator ≅ | operator ≅
   have bc: dist2(B, C) = dist2(E, F) by {
     replace point_dist2_dot[A, B, C] | point_dist2_dot[D, E, F] | l | m | p.
   }
   have ca: dist2(C, A) = dist2(F, D) by {
     replace point_dist2_symmetric[C, A] | point_dist2_symmetric[F, D]  m
   }
-  have ang_a: m_angle(C, A, B) = m_angle(F, D, E) by {
+  have ang_a: m∠CAB = m∠FDE by {
     apply angle_measure_dot_cross[C, A, B, F, D, E]
       to (replace dot_a[A, B, C] | dot_a[D, E, F]  p),
          (replace cross_a[A, B, C] | cross_a[D, E, F] | real_abs_neg  q)
   }
-  have ang_b: m_angle(A, B, C) = m_angle(D, E, F) by {
+  have ang_b: m∠ABC = m∠DEF by {
     apply angle_measure_dot_cross[A, B, C, D, E, F]
       to (replace dot_b[A, B, C] | dot_b[D, E, F] | l | p.),
          (replace cross_b[A, B, C] | cross_b[D, E, F] | real_abs_neg  q)
   }
-  have ang_c: m_angle(B, C, A) = m_angle(E, F, D) by {
+  have ang_c: m∠BCA = m∠EFD by {
     apply angle_measure_dot_cross[B, C, A, E, F, D]
       to (replace dot_c[A, B, C] | dot_c[D, E, F] | m | p.),
          (replace cross_c[A, B, C] | cross_c[D, E, F] | real_abs_neg  q)
@@ -420,7 +427,7 @@ end
 // The angle at A, in coordinates: congruent angles at A and D have
 // equal cosines.
 lemma angle_a_cos: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if triangle(A, B, C) and angle_congruent(C, A, B, F, D, E)
+  if triangle(A, B, C) and ∠CAB ≅ ∠FDE
   then triangle(D, E, F)
    and dot(A, B, C) * abs(cross(D, E, F)) = abs(cross(A, B, C)) * dot(D, E, F)
 proof
@@ -428,7 +435,7 @@ proof
   assume h
   have nc: not collinear(C, A, B)
     by { replace point_collinear_rotate[C, A, B]  expand triangle in conjunct 0 of h }
-  have ang: m_angle(C, A, B) = m_angle(F, D, E) by expand angle_congruent in conjunct 1 of h
+  have ang: m∠CAB = m∠FDE by expand operator ≅ in conjunct 1 of h
   have nd: not collinear(F, D, E) by apply triangle_of_angle to nc, ang
   have t: triangle(D, E, F) by { expand triangle  replace symmetric point_collinear_rotate[F, D, E]  nd }
   have e: dot(A, C, B) * abs(cross(D, F, E)) = abs(cross(A, C, B)) * dot(D, F, E)
@@ -440,14 +447,14 @@ end
 // The Side-Angle-Side Postulate: if AB ≅ DE, ∠A ≅ ∠D, and AC ≅ DF,
 // then △ABC ≅ △DEF.
 theorem sas_congruence: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if triangle(A, B, C) and seg_congruent(A, B, D, E) and angle_congruent(C, A, B, F, D, E)
-     and seg_congruent(A, C, D, F)
-  then tri_congruent(A, B, C, D, E, F)
+  if triangle(A, B, C) and seg(A, B) ≅ seg(D, E) and ∠CAB ≅ ∠FDE
+     and seg(A, C) ≅ seg(D, F)
+  then △ABC ≅ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
-  have l: dist2(A, B) = dist2(D, E) by expand seg_congruent in conjunct 1 of h
-  have m: dist2(A, C) = dist2(D, F) by expand seg_congruent in conjunct 3 of h
+  have l: dist2(A, B) = dist2(D, E) by expand operator ≅ in conjunct 1 of h
+  have m: dist2(A, C) = dist2(D, F) by expand operator ≅ in conjunct 3 of h
   have ac: triangle(D, E, F)
            and dot(A, B, C) * abs(cross(D, E, F)) = abs(cross(A, B, C)) * dot(D, E, F)
     by apply angle_a_cos to (conjunct 0 of h), (conjunct 2 of h)
@@ -470,12 +477,13 @@ end
 // The Side-Side-Side Postulate: if AB ≅ DE, BC ≅ EF, and CA ≅ FD,
 // then △ABC ≅ △DEF.
 theorem sss_congruence: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if seg_congruent(A, B, D, E) and seg_congruent(B, C, E, F) and seg_congruent(C, A, F, D)
-  then tri_congruent(A, B, C, D, E, F)
+  if seg(A, B) ≅ seg(D, E) and seg(B, C) ≅ seg(E, F) and seg(C, A) ≅ seg(F, D)
+  then △ABC ≅ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
-  expand seg_congruent
-  assume h
+  assume h0
+  have h: dist2(A, B) = dist2(D, E) and dist2(B, C) = dist2(E, F) and dist2(C, A) = dist2(F, D)
+    by expand operator ≅ in h0
   have l: dist2(A, B) = dist2(D, E) by conjunct 0 of h
   have m: dist2(A, C) = dist2(D, F)
     by { replace point_dist2_symmetric[A, C] | point_dist2_symmetric[D, F]  conjunct 2 of h }
@@ -488,14 +496,14 @@ end
 // The Angle-Side-Angle Postulate: if ∠A ≅ ∠D, AB ≅ DE, and ∠B ≅ ∠E,
 // then △ABC ≅ △DEF.
 theorem asa_congruence: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if triangle(A, B, C) and angle_congruent(C, A, B, F, D, E) and seg_congruent(A, B, D, E)
-     and angle_congruent(A, B, C, D, E, F)
-  then tri_congruent(A, B, C, D, E, F)
+  if triangle(A, B, C) and ∠CAB ≅ ∠FDE and seg(A, B) ≅ seg(D, E)
+     and ∠ABC ≅ ∠DEF
+  then △ABC ≅ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
   have t: triangle(A, B, C) by conjunct 0 of h
-  have l: dist2(A, B) = dist2(D, E) by expand seg_congruent in conjunct 2 of h
+  have l: dist2(A, B) = dist2(D, E) by expand operator ≅ in conjunct 2 of h
   have ac: triangle(D, E, F)
            and dot(A, B, C) * abs(cross(D, E, F)) = abs(cross(A, B, C)) * dot(D, E, F)
     by apply angle_a_cos to t, conjunct 1 of h
@@ -507,7 +515,7 @@ proof
     have ne: not collinear(D, E, F) by expand triangle in t2
     have e: dot(B, A, C) * abs(cross(E, D, F)) = abs(cross(B, A, C)) * dot(E, D, F)
       by replace apply angle_measure_eq[A, B, C, D, E, F] to nb, ne
-         in expand angle_congruent in conjunct 3 of h
+         in expand operator ≅ in conjunct 3 of h
     replace dot_b[A, B, C] | dot_b[D, E, F] | cross_b[A, B, C] | cross_b[D, E, F]
           | real_abs_neg | symmetric l in e
   }
@@ -546,7 +554,7 @@ end
 // The Triangle Angle Sum Theorem: m∠A + m∠B + m∠C = 180°.
 theorem triangle_angle_sum_theorem: all A:Point, B:Point, C:Point.
   if triangle(A, B, C)
-  then m_angle(C, A, B) + m_angle(A, B, C) + m_angle(B, C, A) = deg(+180)
+  then m∠CAB + m∠ABC + m∠BCA = 180°
 proof
   arbitrary A:Point, B:Point, C:Point
   assume t
@@ -556,12 +564,12 @@ proof
   define D = point(xcoord(C) + (xcoord(B) - xcoord(A)), ycoord(C) + (ycoord(B) - ycoord(A)))
   define E = point(xcoord(C) - (xcoord(B) - xcoord(A)), ycoord(C) - (ycoord(B) - ycoord(A)))
   // Alternate interior angles: ∠ECA ≅ ∠CAB and ∠BCD ≅ ∠ABC.
-  have alt1: m_angle(E, C, A) = m_angle(C, A, B) by {
+  have alt1: m∠ECA = m∠CAB by {
     have d: dot(C, E, A) = dot(A, C, B) by { expand E | dot  algebra }
     have c: cross(C, E, A) = - cross(A, C, B) by { expand E | cross  algebra }
     apply angle_measure_dot_cross[E, C, A, C, A, B] to d, (replace c | real_abs_neg.)
   }
-  have alt2: m_angle(B, C, D) = m_angle(A, B, C) by {
+  have alt2: m∠BCD = m∠ABC by {
     have d: dot(C, B, D) = dot(B, A, C) by { expand D | dot  algebra }
     have c: cross(C, B, D) = - cross(B, A, C) by { expand D | cross  algebra }
     apply angle_measure_dot_cross[B, C, D, A, B, C] to d, (replace c | real_abs_neg.)
@@ -585,7 +593,7 @@ proof
     have qq: real(+0) < cross(A, B, C) * cross(A, B, C) by apply square_pos to q
     (qq, qq)
   }
-  have add: m_angle(A, C, B) + m_angle(B, C, D) = m_angle(A, C, D)
+  have add: m∠ACB + m∠BCD = m∠ACD
     by apply angle_addition_postulate[A, C, D, B] to int
   // E, C, D are on a line, so ∠ECA and ∠ACD are a linear pair.
   have btw: between(E, C, D) by {
@@ -603,7 +611,7 @@ proof
     assume z
     conclude false by apply q to (conclude cross(A, B, C) = real(+0) by algebra with z)
   }
-  have lp: m_angle(E, C, A) + m_angle(A, C, D) = deg(+180)
+  have lp: m∠ECA + m∠ACD = 180°
     by apply linear_pair_postulate[E, C, D, A] to btw, ncol
   algebra with alt1 | alt2 | add | lp | angle_measure_symmetric[B, C, A]
 end
@@ -612,7 +620,7 @@ end
 // m∠ACD = m∠A + m∠B.
 theorem exterior_angle_theorem: all A:Point, B:Point, C:Point, D:Point.
   if triangle(A, B, C) and between(B, C, D)
-  then m_angle(A, C, D) = m_angle(C, A, B) + m_angle(A, B, C)
+  then m∠ACD = m∠CAB + m∠ABC
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
@@ -620,7 +628,7 @@ proof
     replace symmetric point_collinear_rotate[A, B, C]
     expand triangle in conjunct 0 of h
   }
-  have lp: m_angle(B, C, A) + m_angle(A, C, D) = deg(+180)
+  have lp: m∠BCA + m∠ACD = 180°
     by apply linear_pair_postulate[B, C, D, A] to (conjunct 1 of h), nc
   algebra with lp | apply triangle_angle_sum_theorem to conjunct 0 of h
 end
@@ -632,23 +640,23 @@ end
 // The Angle-Angle-Side Theorem: if ∠A ≅ ∠D, ∠B ≅ ∠E, and BC ≅ EF,
 // then △ABC ≅ △DEF.
 theorem aas_congruence: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if triangle(A, B, C) and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-     and seg_congruent(B, C, E, F)
-  then tri_congruent(A, B, C, D, E, F)
+  if triangle(A, B, C) and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+     and seg(B, C) ≅ seg(E, F)
+  then △ABC ≅ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
   have t: triangle(A, B, C) by conjunct 0 of h
   have t2: triangle(D, E, F) by conjunct 0 of apply angle_a_cos to t, (conjunct 1 of h)
   // The third angles are congruent, by the angle sum.
-  have c: angle_congruent(B, C, A, E, F, D) by {
-    have a: m_angle(C, A, B) = m_angle(F, D, E) by expand angle_congruent in conjunct 1 of h
-    have b: m_angle(A, B, C) = m_angle(D, E, F) by expand angle_congruent in conjunct 2 of h
-    expand angle_congruent
+  have c: ∠BCA ≅ ∠EFD by {
+    have a: m∠CAB = m∠FDE by expand operator ≅ in conjunct 1 of h
+    have b: m∠ABC = m∠DEF by expand operator ≅ in conjunct 2 of h
+    expand operator ≅
     algebra with a | b | apply triangle_angle_sum_theorem to t
                | apply triangle_angle_sum_theorem to t2
   }
-  have r: tri_congruent(B, C, A, E, F, D)
+  have r: △BCA ≅ △EFD
     by apply asa_congruence[B, C, A, E, F, D]
        to (replace triangle_rotate[A, B, C] in t), (conjunct 2 of h), (conjunct 3 of h), c
   apply tri_congruent_rotate[C, A, B, F, D, E] to apply tri_congruent_rotate[B, C, A, E, F, D] to r
@@ -670,16 +678,16 @@ end
 // The Hypotenuse-Leg Theorem: if ∠C and ∠F are right angles, AB ≅ DE,
 // and AC ≅ DF, then △ABC ≅ △DEF.
 theorem hl_congruence: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if right_angle(A, C, B) and right_angle(D, F, E) and seg_congruent(A, B, D, E)
-     and seg_congruent(A, C, D, F)
-  then tri_congruent(A, B, C, D, E, F)
+  if right_angle(A, C, B) and right_angle(D, F, E) and seg(A, B) ≅ seg(D, E)
+     and seg(A, C) ≅ seg(D, F)
+  then △ABC ≅ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
   have r1: right_angle(A, C, B) by conjunct 0 of h
   have r2: right_angle(D, F, E) by conjunct 1 of h
-  have ab: dist2(A, B) = dist2(D, E) by expand seg_congruent in conjunct 2 of h
-  have ac: dist2(A, C) = dist2(D, F) by expand seg_congruent in conjunct 3 of h
+  have ab: dist2(A, B) = dist2(D, E) by expand operator ≅ in conjunct 2 of h
+  have ac: dist2(A, C) = dist2(D, F) by expand operator ≅ in conjunct 3 of h
   // The Pythagorean theorem gives the other legs.
   have d1: not (A = C) and not (C = B) and not (A = B)
     by apply triangle_distinct to apply triangle_right to r1
@@ -693,13 +701,13 @@ proof
   have p2: dist2(D, E) = dist2(F, D) + dist2(F, E)
     by apply point_pythagoras[F, D, E]
        to replace apply angle_right_dot[D, F, E] to (conjunct 0 of d2), bc2 in r2
-  have bc: seg_congruent(B, C, E, F) by {
-    expand seg_congruent
+  have bc: seg(B, C) ≅ seg(E, F) by {
+    expand operator ≅
     algebra with ab | ac | p1 | p2 | point_dist2_symmetric[C, A] | point_dist2_symmetric[F, D]
                 | point_dist2_symmetric[C, B] | point_dist2_symmetric[F, E]
   }
-  have ca: seg_congruent(C, A, F, D) by {
-    expand seg_congruent
+  have ca: seg(C, A) ≅ seg(F, D) by {
+    expand operator ≅
     replace point_dist2_symmetric[C, A] | point_dist2_symmetric[F, D]
     ac
   }
@@ -712,39 +720,39 @@ end
 
 // The Isosceles Triangle Theorem: if AB ≅ AC, then ∠B ≅ ∠C.
 theorem isosceles_triangle_theorem: all A:Point, B:Point, C:Point.
-  if seg_congruent(A, B, A, C) then angle_congruent(A, B, C, A, C, B)
+  if seg(A, B) ≅ seg(A, C) then ∠ABC ≅ ∠ACB
 proof
   arbitrary A:Point, B:Point, C:Point
   assume h
-  have ca: seg_congruent(C, A, B, A) by {
-    expand seg_congruent
+  have ca: seg(C, A) ≅ seg(B, A) by {
+    expand operator ≅
     replace point_dist2_symmetric[C, A] | point_dist2_symmetric[B, A]
-    symmetric (expand seg_congruent in h)
+    symmetric (expand operator ≅ in h)
   }
-  have cong: tri_congruent(A, B, C, A, C, B)
+  have cong: △ABC ≅ △ACB
     by apply sss_congruence[A, B, C, A, C, B] to h, point_seg_congruent_reverse[B, C], ca
   conjunct 4 of apply cpctc to cong
 end
 
 // Its converse: if ∠B ≅ ∠C, then AB ≅ AC.
 theorem isosceles_triangle_theorem_converse: all A:Point, B:Point, C:Point.
-  if triangle(A, B, C) and angle_congruent(A, B, C, A, C, B) then seg_congruent(A, B, A, C)
+  if triangle(A, B, C) and ∠ABC ≅ ∠ACB then seg(A, B) ≅ seg(A, C)
 proof
   arbitrary A:Point, B:Point, C:Point
   assume h
-  have c: angle_congruent(B, C, A, C, B, A) by {
-    expand angle_congruent
+  have c: ∠BCA ≅ ∠CBA by {
+    expand operator ≅
     replace angle_measure_symmetric[B, C, A] | angle_measure_symmetric[C, B, A]
-    symmetric (expand angle_congruent in conjunct 1 of h)
+    symmetric (expand operator ≅ in conjunct 1 of h)
   }
-  have cong: tri_congruent(B, C, A, C, B, A)
+  have cong: △BCA ≅ △CBA
     by apply asa_congruence[B, C, A, C, B, A]
        to (replace triangle_rotate[A, B, C] in conjunct 0 of h), (conjunct 1 of h),
           point_seg_congruent_reverse[B, C], c
-  have ca: seg_congruent(C, A, B, A) by conjunct 1 of apply cpctc to cong
-  expand seg_congruent
+  have ca: seg(C, A) ≅ seg(B, A) by conjunct 1 of apply cpctc to cong
+  expand operator ≅
   replace point_dist2_symmetric[A, B] | point_dist2_symmetric[A, C]
-  symmetric (expand seg_congruent in ca)
+  symmetric (expand operator ≅ in ca)
 end
 
 /*
@@ -951,7 +959,7 @@ end
 // ∠BAC ≅ ∠DCA.
 theorem alternate_interior_angles_theorem: all A:Point, B:Point, C:Point, D:Point.
   if not (A = C) and opposite_sides(B, D, line(A, C))
-  then parallel(line(A, B), line(C, D)) = angle_congruent(B, A, C, D, C, A)
+  then (line(A, B) ∥ line(C, D)) = (∠BAC ≅ ∠DCA)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
@@ -992,7 +1000,7 @@ proof
     apply nq2 to (conclude cross(C, D, A) = real(+0) by algebra with z)
   }
   have nz: not (dist2(A, C) = real(+0)) by { replace point_dist2_zero[A, C]  conjunct 0 of h }
-  expand angle_congruent
+  expand operator ≅
   replace apply angle_measure_eq[B, A, C, D, C, A] to n1, n2
         | apply same_sign_abs[dot(A, B, C), cross(A, B, C), dot(C, D, A), cross(C, D, A)] to same
         | apply line_parallel_seg_cross[A, B, C, D] to ab, cd

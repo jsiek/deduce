@@ -30,52 +30,52 @@
 // (`parallelogram_opposite_sides` in lib/Quadrilateral.pf).
 
 theorem opposite_sides_congruent: all A:Point, B:Point, C:Point, D:Point.
-  if parallelogram(A, B, C, D) then seg_congruent(A, B, C, D) and seg_congruent(B, C, D, A)
+  if parallelogram(A, B, C, D) then seg(A, B) ≅ seg(C, D) and seg(B, C) ≅ seg(D, A)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume given
   have quad: quadrilateral(A, B, C, D) by conjunct 0 of expand parallelogram in given
-  have step1: parallel(line(A, B), line(C, D)) and parallel(line(B, C), line(D, A))
+  have step1: line(A, B) ∥ line(C, D) and line(B, C) ∥ line(D, A)
     by { expand parallelogram in given }   // Def. of parallelogram
   have step2: opposite_sides(B, D, line(A, C))
     by conjunct 0 of apply quad_diagonals to quad   // The diagonals cross
   have a_ne_c: not (A = C) by conjunct 4 of apply quad_distinct to quad
   have c_ne_a: not (C = A) by { assume e  apply a_ne_c to symmetric e }
-  have step3: angle_congruent(B, A, C, D, C, A) by {
+  have step3: ∠BAC ≅ ∠DCA by {
     // With transversal AC
     replace symmetric apply alternate_interior_angles_theorem[A, B, C, D] to a_ne_c, step2
     conjunct 0 of step1
   }
-  have step4: angle_congruent(B, C, A, D, A, C) by {
+  have step4: ∠BCA ≅ ∠DAC by {
     // With transversal CA
     have opp: opposite_sides(B, D, line(C, A)) by { replace symmetric line_symmetric[A, C]  step2 }
     replace symmetric apply alternate_interior_angles_theorem[C, B, A, D] to c_ne_a, opp
     replace symmetric line_symmetric[B, C] | symmetric line_symmetric[D, A]
     conjunct 1 of step1
   }
-  have step5: seg_congruent(A, C, C, A) by point_seg_congruent_reverse[A, C]   // Reflexive property
-  have step6: tri_congruent(A, C, B, C, A, D) by {
+  have step5: seg(A, C) ≅ seg(C, A) by point_seg_congruent_reverse[A, C]   // Reflexive property
+  have step6: △ACB ≅ △CAD by {
     // ASA, with the side AC between the angles at A and C
     have acb: triangle(A, C, B)
       by replace triangle_swap[A, B, C] in conjunct 0 of apply quad_triangles to quad
-    have at_c: angle_congruent(A, C, B, C, A, D) by {
-      expand angle_congruent
+    have at_c: ∠ACB ≅ ∠CAD by {
+      expand operator ≅
       replace angle_measure_symmetric[A, C, B] | angle_measure_symmetric[C, A, D]
-      expand angle_congruent in step4
+      expand operator ≅ in step4
     }
     apply asa_congruence[A, C, B, C, A, D] to acb, step3, step5, at_c
   }
-  have step7: seg_congruent(C, B, A, D) and seg_congruent(B, A, D, C) by {
-    have parts: seg_congruent(A, C, C, A) and seg_congruent(C, B, A, D)
-                and seg_congruent(B, A, D, C) and angle_congruent(B, A, C, D, C, A)
-                and angle_congruent(A, C, B, C, A, D) and angle_congruent(C, B, A, A, D, C)
+  have step7: seg(C, B) ≅ seg(A, D) and seg(B, A) ≅ seg(D, C) by {
+    have parts: seg(A, C) ≅ seg(C, A) and seg(C, B) ≅ seg(A, D)
+                and seg(B, A) ≅ seg(D, C) and ∠BAC ≅ ∠DCA
+                and ∠ACB ≅ ∠CAD and ∠CBA ≅ ∠ADC
       by apply cpctc to step6
     ((conjunct 1 of parts), (conjunct 2 of parts))
   }
-  conclude seg_congruent(A, B, C, D) and seg_congruent(B, C, D, A) by {
-    expand seg_congruent
+  conclude seg(A, B) ≅ seg(C, D) and seg(B, C) ≅ seg(D, A) by {
+    expand operator ≅
     replace point_dist2_symmetric[A, B] | point_dist2_symmetric[C, D]
           | point_dist2_symmetric[B, C] | point_dist2_symmetric[D, A]
-    expand seg_congruent in step7
+    expand operator ≅ in step7
   }
 end

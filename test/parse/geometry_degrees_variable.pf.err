@@ -1,0 +1,6 @@
+
+
+define d = x°
+            ^
+./test/parse/geometry_degrees_variable.pf:3.13-3.14: '°' goes right after a number, as in `90°`, which means `deg(+90)`.
+For any other number of degrees, write `deg(x)`.

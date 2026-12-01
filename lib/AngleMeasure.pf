@@ -3,8 +3,8 @@ module AngleMeasure
 /*
   Angle measure, for coordinate geometry (#1191).
 
-  * `m_angle(A, B, C)`: the measure of angle ABC, an `Angle` (lib/Angle.pf)
-    between deg(+0) and deg(+180) (`angle_measure_range`). It is
+  * `m∠ABC` (or `m∠ABC`): the measure of angle ABC, an
+    `Angle` (lib/Angle.pf) between 0° and 180° (`angle_measure_range`). It is
     symmetric in A and C (`angle_measure_symmetric`), does not change
     when A moves along ray BA (`angle_measure_ray`), is strictly
     between 0° and 180° when A, B, C are not collinear
@@ -23,7 +23,10 @@ module AngleMeasure
   * `angle_interior(D, A, B, C)`: D is in the interior of angle ABC: D
     is on the same side of line BA as C and on the same side of line
     BC as A (`same_side`, lib/Line.pf).
-  * `right_angle(A, B, C)`, `angle_congruent(A, B, C, D, E, F)`,
+  * `∠ABC` (or `angle(A, B, C)`): angle ABC as a figure, an
+    `AngleFigure`. Angles are congruent, `∠ABC ≅ ∠DEF`, when their
+    measures are equal.
+  * `right_angle(A, B, C)`,
     `angle_bisects(D, A, B, C)` (ray BD bisects angle ABC), and
     `complementary(a, b)` and `supplementary(a, b)` for measures.
   * `linear_pair(A, B, C, D)` (angles ABD and DBC are a linear pair)
@@ -89,11 +92,11 @@ private postulate arg_add: all x1:Real, y1:Real, x2:Real, y2:Real.
 
 // The angles of (x, y) and (-x, y) are supplementary.
 private postulate arg_supplement: all x:Real, y:Real.
-  if real(+0) < y then arg(x, y) + arg(- x, y) = deg(+180)
+  if real(+0) < y then arg(x, y) + arg(- x, y) = 180°
 
 // Every angle strictly between 0° and 180° is the angle of a vector.
 private postulate arg_onto: all r:Angle.
-  if deg(+0) < r and r < deg(+180)
+  if 0° < r and r < 180°
   then some x:Real, y:Real. real(+0) < y and arg(x, y) = r
 
 /*
@@ -177,20 +180,20 @@ proof
   apply iff_equal to fwd, bwd
 end
 
-lemma arg_right: all y:Real. if real(+0) < y then arg(real(+0), y) = deg(+90)
+lemma arg_right: all y:Real. if real(+0) < y then arg(real(+0), y) = 90°
 proof
   arbitrary y:Real
   assume ypos
-  have s: arg(real(+0), y) + arg(real(+0), y) = deg(+180)
+  have s: arg(real(+0), y) + arg(real(+0), y) = 180°
     by apply arg_supplement[real(+0), y] to ypos
   algebra with s
 end
 
-lemma arg_pos: all x:Real, y:Real. if real(+0) < y then deg(+0) < arg(x, y)
+lemma arg_pos: all x:Real, y:Real. if real(+0) < y then 0° < arg(x, y)
 proof
   arbitrary x:Real, y:Real
   assume ypos
-  have r: arg(real(+0), real(+1)) = deg(+90) by apply arg_right to real_zero_less_one
+  have r: arg(real(+0), real(+1)) = 90° by apply arg_right to real_zero_less_one
   cases real_trichotomy[x, real(+0)]
   case lt0 {
     // (x, y) is counterclockwise from (0, 1).
@@ -202,7 +205,7 @@ proof
   }
   case eq0 {
     replace eq0
-    have a: arg(real(+0), y) = deg(+90) by apply arg_right to ypos
+    have a: arg(real(+0), y) = 90° by apply arg_right to ypos
     algebra with a
   }
   case p {
@@ -218,7 +221,7 @@ proof
   }
 end
 
-lemma arg_less_180: all x:Real, y:Real. if real(+0) < y then arg(x, y) < deg(+180)
+lemma arg_less_180: all x:Real, y:Real. if real(+0) < y then arg(x, y) < 180°
 proof
   arbitrary x:Real, y:Real
   assume ypos
@@ -231,7 +234,7 @@ end
 */
 
 private fun meas(x : Real, y : Real) {
-  if y = real(+0) then (if x < real(+0) then deg(+180) else deg(+0))
+  if y = real(+0) then (if x < real(+0) then 180° else 0°)
   else arg(x, abs(y))
 }
 
@@ -275,7 +278,7 @@ proof
   replace neg_eq_zero[y] | real_abs_neg[y].
 end
 
-lemma meas_range: all x:Real, y:Real. deg(+0) ≤ meas(x, y) and meas(x, y) ≤ deg(+180)
+lemma meas_range: all x:Real, y:Real. 0° ≤ meas(x, y) and meas(x, y) ≤ 180°
 proof
   arbitrary x:Real, y:Real
   switch y = real(+0) {
@@ -287,17 +290,17 @@ proof
     case false assume nz {
       replace apply meas_arg[x, y] to nz
       have p: real(+0) < abs(y) by apply abs_pos to nz
-      have a: deg(+0) < arg(x, abs(y)) by apply arg_pos[x, abs(y)] to p
-      have b: arg(x, abs(y)) < deg(+180) by apply arg_less_180[x, abs(y)] to p
-      have a2: deg(+0) ≤ arg(x, abs(y)) by algebra with a
-      have b2: arg(x, abs(y)) ≤ deg(+180) by algebra with b
+      have a: 0° < arg(x, abs(y)) by apply arg_pos[x, abs(y)] to p
+      have b: arg(x, abs(y)) < 180° by apply arg_less_180[x, abs(y)] to p
+      have a2: 0° ≤ arg(x, abs(y)) by algebra with a
+      have b2: arg(x, abs(y)) ≤ 180° by algebra with b
       (a2, b2)
     }
   }
 end
 
 lemma meas_strict: all x:Real, y:Real.
-  if not (y = real(+0)) then deg(+0) < meas(x, y) and meas(x, y) < deg(+180)
+  if not (y = real(+0)) then 0° < meas(x, y) and meas(x, y) < 180°
 proof
   arbitrary x:Real, y:Real
   assume nz
@@ -307,7 +310,7 @@ proof
 end
 
 lemma meas_supplement: all x:Real, y:Real.
-  if not (y = real(+0)) then meas(x, y) + meas(- x, y) = deg(+180)
+  if not (y = real(+0)) then meas(x, y) + meas(- x, y) = 180°
 proof
   arbitrary x:Real, y:Real
   assume nz
@@ -707,16 +710,21 @@ fun angle_interior(D : Point, A : Point, B : Point, C : Point) {
 }
 
 // Angle ABC is a right angle.
-fun right_angle(A : Point, B : Point, C : Point) { m_angle(A, B, C) = deg(+90) }
+fun right_angle(A : Point, B : Point, C : Point) { m∠ABC = 90° }
 
-// Angles ABC and DEF are congruent.
-fun angle_congruent(A : Point, B : Point, C : Point, D : Point, E : Point, F : Point) {
-  m_angle(A, B, C) = m_angle(D, E, F)
+// Angle ABC as a figure: ∠ABC. (Its measure, m∠ABC, is an `Angle`.)
+union AngleFigure {
+  angle(Point, Point, Point)
+}
+
+// Angles ABC and DEF are congruent: ∠ABC ≅ ∠DEF.
+fun operator ≅(a : AngleFigure, b : AngleFigure) {
+  switch a { case angle(A, B, C) { switch b { case angle(D, E, F) { m∠ABC = m∠DEF } } } }
 }
 
 // Ray BD bisects angle ABC.
 fun angle_bisects(D : Point, A : Point, B : Point, C : Point) {
-  angle_interior(D, A, B, C) and m_angle(A, B, D) = m_angle(D, B, C)
+  angle_interior(D, A, B, C) and m∠ABD = m∠DBC
 }
 
 // Angles ABD and DBC are a linear pair: B is between A and C, and D is
@@ -731,12 +739,12 @@ fun vertical_angles(A : Point, B : Point, C : Point, D : Point, E : Point) {
   between(A, E, C) and between(B, E, D) and not collinear(A, E, B)
 }
 
-fun complementary(a : Angle, b : Angle) { a + b = deg(+90) }
+fun complementary(a : Angle, b : Angle) { a + b = 90° }
 
-fun supplementary(a : Angle, b : Angle) { a + b = deg(+180) }
+fun supplementary(a : Angle, b : Angle) { a + b = 180° }
 
 theorem angle_measure_symmetric: all A:Point, B:Point, C:Point.
-  m_angle(A, B, C) = m_angle(C, B, A)
+  m∠ABC = m∠CBA
 proof
   arbitrary A:Point, B:Point, C:Point
   expand m_angle
@@ -747,28 +755,28 @@ end
 // The Reflexive Property of Angle Congruence: ∠ABC ≅ ∠ABC. (Why the
 // properties of congruence are not auto rules: lib/Point.pf.)
 theorem reflexive_property_of_angle_congruence: all A:Point, B:Point, C:Point.
-  angle_congruent(A, B, C, A, B, C)
+  ∠ABC ≅ ∠ABC
 proof
   arbitrary A:Point, B:Point, C:Point
-  expand angle_congruent.
+  expand operator ≅.
 end
 
 // ∠ABC ≅ ∠CBA.
 theorem angle_congruent_reverse: all A:Point, B:Point, C:Point.
-  angle_congruent(A, B, C, C, B, A)
+  ∠ABC ≅ ∠CBA
 proof
   arbitrary A:Point, B:Point, C:Point
-  expand angle_congruent
+  expand operator ≅
   angle_measure_symmetric[A, B, C]
 end
 
 // The Symmetric Property of Angle Congruence.
 theorem symmetric_property_of_angle_congruence: all A:Point, B:Point, C:Point,
     D:Point, E:Point, F:Point.
-  if angle_congruent(A, B, C, D, E, F) then angle_congruent(D, E, F, A, B, C)
+  if ∠ABC ≅ ∠DEF then ∠DEF ≅ ∠ABC
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
-  expand angle_congruent
+  expand operator ≅
   assume e
   symmetric e
 end
@@ -776,17 +784,17 @@ end
 // The Transitive Property of Angle Congruence.
 theorem transitive_property_of_angle_congruence: all A:Point, B:Point, C:Point,
     D:Point, E:Point, F:Point, G:Point, H:Point, I:Point.
-  if angle_congruent(A, B, C, D, E, F) and angle_congruent(D, E, F, G, H, I)
-  then angle_congruent(A, B, C, G, H, I)
+  if ∠ABC ≅ ∠DEF and ∠DEF ≅ ∠GHI
+  then ∠ABC ≅ ∠GHI
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, G:Point, H:Point, I:Point
-  expand angle_congruent
+  expand operator ≅
   assume prem
   transitive (conjunct 0 of prem) (conjunct 1 of prem)
 end
 
 theorem angle_measure_range: all A:Point, B:Point, C:Point.
-  deg(+0) ≤ m_angle(A, B, C) and m_angle(A, B, C) ≤ deg(+180)
+  0° ≤ m∠ABC and m∠ABC ≤ 180°
 proof
   arbitrary A:Point, B:Point, C:Point
   expand m_angle
@@ -795,7 +803,7 @@ end
 
 theorem angle_measure_strict: all A:Point, B:Point, C:Point.
   if not collinear(A, B, C)
-  then deg(+0) < m_angle(A, B, C) and m_angle(A, B, C) < deg(+180)
+  then 0° < m∠ABC and m∠ABC < 180°
 proof
   arbitrary A:Point, B:Point, C:Point
   replace collinear_vertex[A, B, C]
@@ -806,7 +814,7 @@ end
 
 // A straight angle measures 180°.
 theorem angle_measure_straight: all A:Point, B:Point, C:Point.
-  if between(A, B, C) then m_angle(A, B, C) = deg(+180)
+  if between(A, B, C) then m∠ABC = 180°
 proof
   arbitrary A:Point, B:Point, C:Point
   expand between
@@ -818,7 +826,7 @@ end
 
 // If C is on ray BA, then angle ABC measures 0°.
 theorem angle_measure_zero: all A:Point, B:Point, C:Point.
-  if on_ray(C, B, A) then m_angle(A, B, C) = deg(+0)
+  if on_ray(C, B, A) then m∠ABC = 0°
 proof
   arbitrary A:Point, B:Point, C:Point
   assume r
@@ -844,7 +852,7 @@ end
 // Moving A along ray BA does not change the measure of angle ABC.
 theorem angle_measure_ray: all A:Point, B:Point, C:Point, P:Point.
   if not (A = B) and not (P = B) and on_ray(P, B, A)
-  then m_angle(P, B, C) = m_angle(A, B, C)
+  then m∠PBC = m∠ABC
 proof
   arbitrary A:Point, B:Point, C:Point, P:Point
   assume h
@@ -880,7 +888,7 @@ end
 
 // A degenerate angle measures 0° or 180°.
 theorem angle_measure_collinear: all A:Point, B:Point, C:Point.
-  if collinear(A, B, C) then m_angle(A, B, C) = deg(+0) or m_angle(A, B, C) = deg(+180)
+  if collinear(A, B, C) then m∠ABC = 0° or m∠ABC = 180°
 proof
   arbitrary A:Point, B:Point, C:Point
   replace collinear_vertex[A, B, C]
@@ -905,7 +913,7 @@ end
 // the same absolute value, have equal measures.
 theorem angle_measure_dot_cross: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if dot(B, A, C) = dot(E, D, F) and abs(cross(B, A, C)) = abs(cross(E, D, F))
-  then m_angle(A, B, C) = m_angle(D, E, F)
+  then m∠ABC = m∠DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
@@ -919,7 +927,7 @@ end
 // equal, in coordinates: (BA · BC) |ED × EF| = |BA × BC| (ED · EF).
 theorem angle_measure_eq: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if not collinear(A, B, C) and not collinear(D, E, F)
-  then (m_angle(A, B, C) = m_angle(D, E, F))
+  then (m∠ABC = m∠DEF)
      = (dot(B, A, C) * abs(cross(E, D, F)) = abs(cross(B, A, C)) * dot(E, D, F))
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
@@ -947,12 +955,12 @@ proof
     // x = 0: two right angles make a straight angle.
     have x0: x = real(+0) by algebra with conjunct 0 of h
     replace x0
-    have r: meas(real(+0), y) = deg(+90) by {
+    have r: meas(real(+0), y) = 90° by {
       replace apply meas_arg[real(+0), y] to nz
       apply arg_right to apply abs_pos to nz
     }
     have neg: real(+0) * real(+0) - y * y < real(+0) by algebra with yy
-    have s: meas(real(+0) * real(+0) - y * y, real(+2) * (real(+0) * y)) = deg(+180) by {
+    have s: meas(real(+0) * real(+0) - y * y, real(+2) * (real(+0) * y)) = 180° by {
       expand meas
       replace apply eq_true to neg.
     }
@@ -981,16 +989,16 @@ theorem angle_measure_double: all A:Point, B:Point, C:Point, D:Point, E:Point, F
   if not collinear(A, B, C) and real(+0) < s and real(+0) < t
      and s * (dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C)) = t * dot(E, D, F)
      and s * (real(+2) * (dot(B, A, C) * cross(B, A, C))) = t * cross(E, D, F)
-  then (if real(+0) ≤ dot(B, A, C) then m_angle(A, B, C) + m_angle(A, B, C) = m_angle(D, E, F))
+  then (if real(+0) ≤ dot(B, A, C) then m∠ABC + m∠ABC = m∠DEF)
    and (if dot(B, A, C) ≤ real(+0)
-        then m_angle(A, B, C) + m_angle(A, B, C) + m_angle(D, E, F) = deg(+360))
+        then m∠ABC + m∠ABC + m∠DEF = 360°)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, s:Real, t:Real
   assume h
   have nz: not (cross(B, A, C) = real(+0))
     by replace collinear_vertex[A, B, C] in conjunct 0 of h
   // m∠DEF is the measure of (x² - y², 2xy) for (x, y) = (BA · BC, BA × BC).
-  have def: m_angle(D, E, F)
+  have def: m∠DEF
             = meas(dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
                    real(+2) * (dot(B, A, C) * cross(B, A, C))) by {
     expand m_angle
@@ -1000,14 +1008,14 @@ proof
          (symmetric (conjunct 3 of h)), (symmetric (conjunct 4 of h))
   }
   have acute: if real(+0) ≤ dot(B, A, C)
-              then m_angle(A, B, C) + m_angle(A, B, C) = m_angle(D, E, F) by {
+              then m∠ABC + m∠ABC = m∠DEF by {
     assume xn
     replace def
     expand m_angle
     apply meas_double[dot(B, A, C), cross(B, A, C)] to xn, nz
   }
   have obtuse: if dot(B, A, C) ≤ real(+0)
-               then m_angle(A, B, C) + m_angle(A, B, C) + m_angle(D, E, F) = deg(+360) by {
+               then m∠ABC + m∠ABC + m∠DEF = 360° by {
     assume xn
     have nx: real(+0) ≤ - dot(B, A, C) by algebra with xn
     have d: meas(- dot(B, A, C), cross(B, A, C)) + meas(- dot(B, A, C), cross(B, A, C))
@@ -1020,7 +1028,7 @@ proof
       replace symmetric e1 | symmetric e2
       apply meas_double[- dot(B, A, C), cross(B, A, C)] to nx, nz
     }
-    have sup: meas(dot(B, A, C), cross(B, A, C)) + meas(- dot(B, A, C), cross(B, A, C)) = deg(+180)
+    have sup: meas(dot(B, A, C), cross(B, A, C)) + meas(- dot(B, A, C), cross(B, A, C)) = 180°
       by apply meas_supplement[dot(B, A, C), cross(B, A, C)] to nz
     have n: meas(dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
                  - (real(+2) * (dot(B, A, C) * cross(B, A, C))))
@@ -1028,7 +1036,7 @@ proof
                    real(+2) * (dot(B, A, C) * cross(B, A, C)))
       by meas_neg[dot(B, A, C) * dot(B, A, C) - cross(B, A, C) * cross(B, A, C),
                   real(+2) * (dot(B, A, C) * cross(B, A, C))]
-    have abc: m_angle(A, B, C) = meas(dot(B, A, C), cross(B, A, C)) by { expand m_angle. }
+    have abc: m∠ABC = meas(dot(B, A, C), cross(B, A, C)) by { expand m_angle. }
     algebra with abc | def | d | sup | n
   }
   (acute, obtuse)
@@ -1061,7 +1069,7 @@ end
 // then m∠ABD + m∠DBC = m∠ABC.
 theorem angle_addition_postulate: all A:Point, B:Point, C:Point, D:Point.
   if angle_interior(D, A, B, C)
-  then m_angle(A, B, D) + m_angle(D, B, C) = m_angle(A, B, C)
+  then m∠ABD + m∠DBC = m∠ABC
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
@@ -1105,7 +1113,7 @@ end
 // line AC, then m∠ABD + m∠DBC = 180°.
 theorem linear_pair_postulate: all A:Point, B:Point, C:Point, D:Point.
   if between(A, B, C) and not collinear(A, B, D)
-  then m_angle(A, B, D) + m_angle(D, B, C) = deg(+180)
+  then m∠ABD + m∠DBC = 180°
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
@@ -1139,7 +1147,7 @@ end
 // angles AEB and CED are congruent.
 theorem vertical_angles_theorem: all A:Point, B:Point, C:Point, D:Point, E:Point.
   if between(A, E, C) and between(B, E, D) and not collinear(A, E, B)
-  then m_angle(A, E, B) = m_angle(C, E, D)
+  then ∠AEB ≅ ∠CED
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point
   assume h
@@ -1156,10 +1164,11 @@ proof
       by { replace point_collinear_rotate[A, E, B] | point_collinear_swap[E, B, A]  eab }
     conclude false by apply (conjunct 2 of h) to aeb
   }
-  have lp1: m_angle(A, E, B) + m_angle(B, E, C) = deg(+180)
+  have lp1: m∠AEB + m∠BEC = 180°
     by apply linear_pair_postulate[A, E, C, B] to aec, conjunct 2 of h
-  have lp2: m_angle(B, E, C) + m_angle(C, E, D) = deg(+180)
+  have lp2: m∠BEC + m∠CED = 180°
     by apply linear_pair_postulate[B, E, D, C] to bed, nc
+  expand operator ≅
   algebra with lp1 | lp2
 end
 
@@ -1207,7 +1216,7 @@ end
 // An angle is a right angle exactly when its sides are perpendicular.
 theorem angle_right_perpendicular: all A:Point, B:Point, C:Point.
   if not (A = B) and not (C = B)
-  then right_angle(A, B, C) = perpendicular(line(B, A), line(B, C))
+  then right_angle(A, B, C) = (line(B, A) ⊥ line(B, C))
 proof
   arbitrary A:Point, B:Point, C:Point
   assume h
@@ -1236,8 +1245,8 @@ end
 // BA, and 0° < r < 180°, there is a point C on the same side of line
 // BA as H with m∠ABC = r ...
 theorem protractor_postulate: all A:Point, B:Point, H:Point, r:Angle.
-  if not (A = B) and not on_line(H, line(B, A)) and deg(+0) < r and r < deg(+180)
-  then some C:Point. same_side(C, H, line(B, A)) and m_angle(A, B, C) = r
+  if not (A = B) and not on_line(H, line(B, A)) and 0° < r and r < 180°
+  then some C:Point. same_side(C, H, line(B, A)) and m∠ABC = r
 proof
   arbitrary A:Point, B:Point, H:Point, r:Angle
   assume prem
@@ -1274,7 +1283,7 @@ proof
     replace e
     apply real_mult_pos to (apply real_mult_pos to yp, k), hh
   }
-  have m: m_angle(A, B, C) = r by {
+  have m: m∠ABC = r by {
     expand m_angle
     replace dc | cc | apply meas_arg[(x * abs(h)) * dist2(B, A), (y * h) * dist2(B, A)] to yh
           | apply abs_mult3[y, h, dist2(B, A)] to yp, k
@@ -1338,7 +1347,7 @@ end
 // ... and only one ray: if C and D are on the same side of line BA and
 // m∠ABC = m∠ABD, then D is on ray BC.
 theorem protractor_postulate_unique: all A:Point, B:Point, C:Point, D:Point.
-  if not (A = B) and same_side(C, D, line(B, A)) and m_angle(A, B, C) = m_angle(A, B, D)
+  if not (A = B) and same_side(C, D, line(B, A)) and m∠ABC = m∠ABD
   then on_ray(D, B, C)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point

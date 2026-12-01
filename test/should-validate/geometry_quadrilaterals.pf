@@ -59,23 +59,23 @@ proof
   apply parallelogram_of_diagonals to PQRT_quad, m
 end
 
-theorem PQRT_sides: seg_congruent(P, Q, R, T) and seg_congruent(Q, R, T, P)
+theorem PQRT_sides: seg(P, Q) ≅ seg(R, T) and seg(Q, R) ≅ seg(T, P)
 proof
   apply parallelogram_opposite_sides to PQRT_parallelogram
 end
 
-theorem PQRT_angles: angle_congruent(T, P, Q, Q, R, T) and angle_congruent(P, Q, R, R, T, P)
+theorem PQRT_angles: ∠TPQ ≅ ∠QRT and ∠PQR ≅ ∠RTP
 proof
   apply parallelogram_opposite_angles to PQRT_parallelogram
 end
 
-theorem PQRT_consecutive: m_angle(T, P, Q) + m_angle(P, Q, R) = deg(+180)
+theorem PQRT_consecutive: m∠TPQ + m∠PQR = 180°
 proof
   expand supplementary in apply parallelogram_consecutive_angles to PQRT_parallelogram
 end
 
 // The next pair of consecutive angles, from QRTP.
-theorem PQRT_consecutive2: m_angle(P, Q, R) + m_angle(Q, R, T) = deg(+180)
+theorem PQRT_consecutive2: m∠PQR + m∠QRT = 180°
 proof
   expand supplementary
     in apply parallelogram_consecutive_angles to apply parallelogram_rotate to PQRT_parallelogram
@@ -95,7 +95,7 @@ end
 
 theorem PQRT_by_one_pair: parallelogram(P, Q, R, T)
 proof
-  have par: parallel(line(P, Q), line(R, T)) by conjunct 1 of expand parallelogram in PQRT_parallelogram
+  have par: line(P, Q) ∥ line(R, T) by conjunct 1 of expand parallelogram in PQRT_parallelogram
   apply parallelogram_of_one_pair to PQRT_quad, par, conjunct 0 of PQRT_sides
 end
 
@@ -119,24 +119,24 @@ proof
     by { replace apply angle_right_dot[X, S, Y] to (conjunct 1 of ds), ys  expand dot | X | S | Y. }
   have ry: right_angle(S, Y, O)
     by { replace apply angle_right_dot[S, Y, O] to (conjunct 2 of ds), oy  expand dot | S | Y | O. }
-  have s1: seg_congruent(O, X, X, S) by { expand seg_congruent | dist2 | O | X | S. }
-  have s2: seg_congruent(X, S, S, Y) by { expand seg_congruent | dist2 | X | S | Y. }
-  have s3: seg_congruent(S, Y, Y, O) by { expand seg_congruent | dist2 | S | Y | O. }
+  have s1: seg(O, X) ≅ seg(X, S) by { expand operator ≅ | dist2 | O | X | S. }
+  have s2: seg(X, S) ≅ seg(S, Y) by { expand operator ≅ | dist2 | X | S | Y. }
+  have s3: seg(S, Y) ≅ seg(Y, O) by { expand operator ≅ | dist2 | S | Y | O. }
   expand square | rectangle | rhombus
   (OXSY_quad, ro, rx, rs, ry, OXSY_quad, s1, s2, s3)
 end
 
-theorem OXSY_rectangle_diagonals: seg_congruent(O, S, X, Y)
+theorem OXSY_rectangle_diagonals: seg(O, S) ≅ seg(X, Y)
 proof
   apply rectangle_diagonals to conjunct 0 of expand square in OXSY_square
 end
 
-theorem OXSY_rhombus_diagonals: perpendicular(line(O, S), line(X, Y))
+theorem OXSY_rhombus_diagonals: line(O, S) ⊥ line(X, Y)
 proof
   apply rhombus_diagonals to conjunct 1 of expand square in OXSY_square
 end
 
-theorem OXSY_square_diagonals: seg_congruent(O, S, X, Y) and perpendicular(line(O, S), line(X, Y))
+theorem OXSY_square_diagonals: seg(O, S) ≅ seg(X, Y) and line(O, S) ⊥ line(X, Y)
 proof
   apply square_diagonals to OXSY_square
 end
@@ -150,7 +150,7 @@ end
   Parallel lines: OX ∥ YS, with transversal OY
 */
 
-theorem OX_YS: parallel(line(O, X), line(Y, S))
+theorem OX_YS: line(O, X) ∥ line(Y, S)
 proof
   replace line_symmetric[Y, S]
   conjunct 1 of expand parallelogram in apply rectangle_parallelogram
@@ -187,23 +187,23 @@ proof
 end
 
 // Corresponding angles: ∠GOX ≅ ∠OYS.
-theorem corresponding: angle_congruent(G, O, X, O, Y, S)
+theorem corresponding: ∠GOX ≅ ∠OYS
 proof
   replace symmetric apply corresponding_angles_postulate[G, O, X, Y, S] to GOY, XS_same_side
   OX_YS
 end
 
 // Same-side interior angles: ∠XOY and ∠OYS are supplementary.
-theorem same_side_interior: supplementary(m_angle(X, O, Y), m_angle(O, Y, S))
+theorem same_side_interior: supplementary(m∠XOY, m∠OYS)
 proof
   replace symmetric apply same_side_interior_angles_theorem[O, X, Y, S] to O_ne_Y, XS_same_side
   OX_YS
 end
 
 // Alternate exterior angles: OX ∥ YW, so ∠GOX ≅ ∠HYW.
-theorem alt_exterior: angle_congruent(G, O, X, H, Y, W)
+theorem alt_exterior: ∠GOX ≅ ∠HYW
 proof
-  have par: parallel(line(O, X), line(Y, W)) by {
+  have par: line(O, X) ∥ line(Y, W) by {
     have ox: not (O = X) by conjunct 0 of apply quad_distinct to OXSY_quad
     have yw: not (Y = W) by {
       assume e
@@ -219,7 +219,7 @@ proof
 end
 
 // The Parallel Postulate: line YS is the only parallel to OX through Y.
-theorem unique_parallel: all M:Line. if on_line(Y, M) and parallel(line(O, X), M) then M = line(Y, S)
+theorem unique_parallel: all M:Line. if on_line(Y, M) and line(O, X) ∥ M then M = line(Y, S)
 proof
   arbitrary M:Line
   assume h
@@ -228,7 +228,7 @@ proof
 end
 
 // The midsegment of triangle OXY joins (1, 0) and (0, 1).
-theorem midsegment: parallel(line(midpoint(O, X), midpoint(O, Y)), line(X, Y))
+theorem midsegment: line(midpoint(O, X), midpoint(O, Y)) ∥ line(X, Y)
                 and real(+2) * dist(midpoint(O, X), midpoint(O, Y)) = dist(X, Y)
 proof
   have xy: not (X = Y) by conjunct 5 of apply quad_distinct to OXSY_quad

@@ -111,7 +111,7 @@ theorem angle_bisector_theorem: all A:Point, B:Point, C:Point, D:Point.
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume hyp
-  have bis: angle_interior(D, B, A, C) and m_angle(B, A, D) = m_angle(D, A, C)
+  have bis: angle_interior(D, B, A, C) and m∠BAD = m∠DAC
     by expand angle_bisects in conjunct 1 of hyp
   have inr: same_side(D, C, line(A, B)) and same_side(D, B, line(A, C))
     by expand angle_interior in conjunct 0 of bis
@@ -374,7 +374,7 @@ proof
   have sp: real(+0) < dist(B, D) by apply point_dist_pos to conjunct 0 of bdc
   have tp: real(+0) < dist(D, C) by apply point_dist_pos to conjunct 1 of bdc
   have lp: real(+0) < dist(B, C) by apply point_dist_pos to conjunct 2 of bdc
-  have seg: dist(B, D) + dist(D, C) = dist(B, C) by apply segment_addition_postulate to conjunct 1 of h
+  have bd_dc: dist(B, D) + dist(D, C) = dist(B, C) by apply segment_addition_postulate to conjunct 1 of h
   // D - B = (BD / BC)(C - B): BD · BC = BC · BD, and D is on line BC.
   have ray: dist(B, D) * dist(B, C) = dot(B, C, D) by {
     have r: dist(B, D) = ruler(B, C, D)
@@ -414,7 +414,7 @@ proof
                                      dist(B, D) * (xcoord(C) - xcoord(B))] to ln, k
     have i: dist(B, C) * (xcoord(D) - xcoord(A))
             = dist(B, C) * (xcoord(D) - xcoord(B)) + dist(B, C) * (xcoord(B) - xcoord(A)) by algebra
-    replace i | m | symmetric seg
+    replace i | m | symmetric bd_dc
     algebra
   }
   have hy: dist(B, C) * (ycoord(D) - ycoord(A))
@@ -431,7 +431,7 @@ proof
                                      dist(B, D) * (ycoord(C) - ycoord(B))] to ln, k
     have i: dist(B, C) * (ycoord(D) - ycoord(A))
             = dist(B, C) * (ycoord(D) - ycoord(B)) + dist(B, C) * (ycoord(B) - ycoord(A)) by algebra
-    replace i | m | symmetric seg
+    replace i | m | symmetric bd_dc
     algebra
   }
   have cs: dist(B, C) * dot(A, B, D) = dist(D, C) * dot(A, B, B) + dist(B, D) * dot(A, B, C)
@@ -454,7 +454,7 @@ proof
     by apply bisector_converse_scalar[dist(B, C), dist(B, D), dist(D, C), dist(A, B), dist(A, C),
                                       dot(A, B, C), cross(A, B, C), dot(A, B, D), cross(A, B, D),
                                       dot(A, D, C), cross(A, D, C)]
-       to sp, tp, (symmetric seg), (conjunct 2 of h), xz,
+       to sp, tp, (symmetric bd_dc), (conjunct 2 of h), xz,
           (replace bb in conjunct 0 of cs), conjunct 1 of cs, (replace cc in conjunct 2 of cs),
           conjunct 3 of cs
   have n1: not collinear(B, A, D) by {
@@ -491,7 +491,7 @@ theorem geometric_mean_leg_theorem: all A:Point, B:Point, C:Point, D:Point.
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
-  have s: tri_similar(A, C, B, A, D, C) and tri_similar(B, C, A, B, D, C)
+  have s: △ACB ∼ △ADC and △BCA ∼ △BDC
     by apply right_triangle_similarity_theorem to h
   // AC / AB = AD / AC and BC / BA = BD / BC.
   have e1: dist(C, A) * dist(A, C) = dist(A, D) * dist(B, A)

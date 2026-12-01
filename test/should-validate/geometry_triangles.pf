@@ -37,25 +37,25 @@ end
 
 // Triangle OXY is isosceles with OX ≅ OY, so its base angles are
 // congruent, and by the angle sum each is 45°.
-theorem OXY_isosceles: seg_congruent(O, X, O, Y)
+theorem OXY_isosceles: seg(O, X) ≅ seg(O, Y)
 proof
-  expand seg_congruent | dist2 | O | X | Y.
+  expand operator ≅ | dist2 | O | X | Y.
 end
 
-theorem OXY_base_angles: m_angle(O, X, Y) = deg(+45)
+theorem OXY_base_angles: m∠OXY = 45°
 proof
-  have b: angle_congruent(O, X, Y, O, Y, X) by apply isosceles_triangle_theorem to OXY_isosceles
-  have s: m_angle(Y, O, X) + m_angle(O, X, Y) + m_angle(X, Y, O) = deg(+180)
+  have b: ∠OXY ≅ ∠OYX by apply isosceles_triangle_theorem to OXY_isosceles
+  have s: m∠YOX + m∠OXY + m∠XYO = 180°
     by apply triangle_angle_sum_theorem to OXY_triangle
-  have r: m_angle(X, O, Y) = deg(+90) by expand right_angle in XOY_right
-  algebra with expand angle_congruent in b | s | r | angle_measure_symmetric[Y, O, X]
+  have r: m∠XOY = 90° by expand right_angle in XOY_right
+  algebra with expand operator ≅ in b | s | r | angle_measure_symmetric[Y, O, X]
              | angle_measure_symmetric[X, Y, O]
 end
 
 // The converse of the Isosceles Triangle Theorem gives the sides back.
-theorem OXY_converse: seg_congruent(O, X, O, Y)
+theorem OXY_converse: seg(O, X) ≅ seg(O, Y)
 proof
-  have b: angle_congruent(O, X, Y, O, Y, X) by apply isosceles_triangle_theorem to OXY_isosceles
+  have b: ∠OXY ≅ ∠OYX by apply isosceles_triangle_theorem to OXY_isosceles
   apply isosceles_triangle_theorem_converse to OXY_triangle, b
 end
 
@@ -66,12 +66,12 @@ proof
   expand triangle | collinear | cross | P | R | Q.
 end
 
-theorem congruent_sas: tri_congruent(O, X, Y, P, R, Q)
+theorem congruent_sas: △OXY ≅ △PRQ
 proof
-  have ox: seg_congruent(O, X, P, R) by { expand seg_congruent | dist2 | O | X | P | R. }
-  have oy: seg_congruent(O, Y, P, Q) by { expand seg_congruent | dist2 | O | Y | P | Q. }
-  have a: angle_congruent(Y, O, X, Q, P, R) by {
-    expand angle_congruent
+  have ox: seg(O, X) ≅ seg(P, R) by { expand operator ≅ | dist2 | O | X | P | R. }
+  have oy: seg(O, Y) ≅ seg(P, Q) by { expand operator ≅ | dist2 | O | Y | P | Q. }
+  have a: ∠YOX ≅ ∠QPR by {
+    expand operator ≅
     replace apply angle_measure_eq[Y, O, X, Q, P, R]
             to (expand collinear | cross | Y | O | X.), (expand collinear | cross | Q | P | R.)
     expand dot | cross | O | X | Y | P | Q | R.
@@ -80,21 +80,21 @@ proof
 end
 
 // SSS, ASA, and AAS give the same congruence.
-theorem congruent_sss: tri_congruent(O, X, Y, P, R, Q)
+theorem congruent_sss: △OXY ≅ △PRQ
 proof
-  have c: seg_congruent(O, X, P, R) and seg_congruent(X, Y, R, Q) and seg_congruent(Y, O, Q, P)
-    by { expand seg_congruent | dist2 | O | X | Y | P | Q | R. }
+  have c: seg(O, X) ≅ seg(P, R) and seg(X, Y) ≅ seg(R, Q) and seg(Y, O) ≅ seg(Q, P)
+    by { expand operator ≅ | dist2 | O | X | Y | P | Q | R. }
   apply sss_congruence to c
 end
 
-theorem congruent_asa: tri_congruent(O, X, Y, P, R, Q)
+theorem congruent_asa: △OXY ≅ △PRQ
 proof
   apply asa_congruence to OXY_triangle, (conjunct 3 of apply cpctc to congruent_sss),
                    (conjunct 0 of apply cpctc to congruent_sss),
                    (conjunct 4 of apply cpctc to congruent_sss)
 end
 
-theorem congruent_aas: tri_congruent(O, X, Y, P, R, Q)
+theorem congruent_aas: △OXY ≅ △PRQ
 proof
   apply aas_congruence to OXY_triangle, (conjunct 3 of apply cpctc to congruent_sss),
                    (conjunct 4 of apply cpctc to congruent_sss),
@@ -102,18 +102,18 @@ proof
 end
 
 // HL, with the right angles at O and P.
-theorem congruent_hl: tri_congruent(X, Y, O, R, Q, P)
+theorem congruent_hl: △XYO ≅ △RQP
 proof
-  have a: m_angle(Y, O, X) = m_angle(Q, P, R)
-    by expand angle_congruent in conjunct 3 of apply cpctc to congruent_sss
+  have a: m∠YOX = m∠QPR
+    by expand operator ≅ in conjunct 3 of apply cpctc to congruent_sss
   have r2: right_angle(R, P, Q) by {
     expand right_angle
     replace angle_measure_symmetric[R, P, Q] | symmetric a | angle_measure_symmetric[Y, O, X]
     expand right_angle in XOY_right
   }
-  have hyp: seg_congruent(X, Y, R, Q) by conjunct 1 of apply cpctc to congruent_sss
-  have leg: seg_congruent(X, O, R, P) by {
-    expand seg_congruent | dist2 | O | X | P | R.
+  have hyp: seg(X, Y) ≅ seg(R, Q) by conjunct 1 of apply cpctc to congruent_sss
+  have leg: seg(X, O) ≅ seg(R, P) by {
+    expand operator ≅ | dist2 | O | X | P | R.
   }
   apply hl_congruence to XOY_right, r2, hyp, leg
 end
@@ -127,15 +127,15 @@ proof
   expand between | collinear | cross | dot | X | O | W.
 end
 
-theorem exterior: m_angle(Y, O, W) = deg(+90)
+theorem exterior: m∠YOW = 90°
 proof
-  have e: m_angle(Y, O, W) = m_angle(O, Y, X) + m_angle(Y, X, O)
+  have e: m∠YOW = m∠OYX + m∠YXO
     by apply exterior_angle_theorem[Y, X, O, W]
        to (replace triangle_rotate[O, X, Y] | triangle_rotate[X, Y, O] | triangle_swap[Y, O, X]
            in OXY_triangle), WOX_between
-  have b: m_angle(O, X, Y) = deg(+45) by OXY_base_angles
-  have b2: m_angle(O, Y, X) = m_angle(O, X, Y)
-    by symmetric (expand angle_congruent in apply isosceles_triangle_theorem to OXY_isosceles)
+  have b: m∠OXY = 45° by OXY_base_angles
+  have b2: m∠OYX = m∠OXY
+    by symmetric (expand operator ≅ in apply isosceles_triangle_theorem to OXY_isosceles)
   algebra with e | b | b2 | angle_measure_symmetric[Y, X, O]
 end
 
@@ -152,7 +152,7 @@ end
 // of the transversal OQ, so angles XOQ and Y2QO are congruent.
 define Y2 = point(real(-3), real(+1))
 
-theorem alt_interior: angle_congruent(X, O, Q, Y2, Q, O)
+theorem alt_interior: ∠XOQ ≅ angle(Y2, Q, O)
 proof
   have oq: not (O = Q) by {
     assume e
@@ -163,7 +163,7 @@ proof
     replace apply line_opposite_sides_cross[O, Q, X, Y2] to oq
     expand cross | O | Q | X | Y2.
   }
-  have par: parallel(line(O, X), line(Q, Y2)) by {
+  have par: line(O, X) ∥ line(Q, Y2) by {
     have ox: not (O = X) by { assume e  apply X_ne_O to symmetric e }
     have qy: not (Q = Y2) by {
       assume e
