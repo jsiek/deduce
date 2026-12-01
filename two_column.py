@@ -39,15 +39,12 @@ def _one_line(x: object) -> str:
   return ' '.join(str(x).split())
 
 
-def _table(proof: Optional[Proof], top: bool) -> tuple[Table, Optional[Proof]]:
+def _table(proof: Optional[Proof]) -> tuple[Table, Optional[Proof]]:
   """The table for the steps at the front of ``proof``, and the proof
-  that remains after them. At the top of a theorem, `arbitrary` and
-  `assume` belong to the header."""
+  that remains after them."""
   table = Table()
   while proof is not None:
     match proof:
-      case AllIntro() | ImpIntro() if top:
-        proof = proof.body
       case ImpIntro(label=label, premise=premise, body=body):
         table.rows.append(Row('', 'assume ' + base_name(label)
                               + (': ' + _one_line(premise) if premise else ''), ''))
@@ -59,7 +56,7 @@ def _table(proof: Optional[Proof], top: bool) -> tuple[Table, Optional[Proof]]:
         table.prove = _one_line(claim)
         proof = body
       case PLet(label=label, proved=frm, because=because):
-        steps, rest = _table(because, False)
+        steps, rest = _table(because)
         number = base_name(label) + ('.' if is_row_label(label) else ':')
         reason = 'the steps below' if rest is None else _one_line(rest)
         table.rows.append(Row(number, _one_line(frm), reason,
@@ -71,14 +68,25 @@ def _table(proof: Optional[Proof], top: bool) -> tuple[Table, Optional[Proof]]:
 
 
 def theorem_table(thm: Theorem) -> Table:
-  table, rest = _table(thm.proof, True)
+  """The `arbitrary` and `assume` steps at the top of the proof belong
+  to the header: each `assume` takes one premise of the goal into Given."""
+  proof: Optional[Proof] = thm.proof
   goal: Term = thm.what
+  given = []
+  while isinstance(proof, (AllIntro, ImpIntro)):
+    while isinstance(goal, All):
+      goal = goal.body
+    if isinstance(proof, ImpIntro) and isinstance(goal, IfThen):
+      given.append(_one_line(goal.premise))
+      goal = goal.conclusion
+    proof = proof.body
   while isinstance(goal, All):
     goal = goal.body
-  if not table.given and isinstance(goal, IfThen):
-    table.given = [_one_line(goal.premise)]
+  table, rest = _table(proof)
+  if not table.given:
+    table.given = given
   if table.prove is None:
-    table.prove = _one_line(goal.conclusion if isinstance(goal, IfThen) else goal)
+    table.prove = _one_line(goal)
   if isinstance(rest, PAnnot):
     table.rows.append(Row('', _one_line(rest.claim), _one_line(rest.body)))
   elif rest is not None:

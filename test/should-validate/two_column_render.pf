@@ -30,3 +30,13 @@ proof
   have r: R by pqr
   conclude (Q or P) and R by (qp, r)
 end
+
+// Each `assume` at the top takes one premise into Given, so nested
+// implications keep their inner premise (here R).
+theorem nested_if: all P:bool, Q:bool, R:bool. if P and Q then if R then P and R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h
+  assume r
+  conclude P and R by (h, r)
+end

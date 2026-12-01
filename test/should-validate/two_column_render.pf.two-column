@@ -20,4 +20,12 @@ Theorem or_swap
       assume p                |
   r: R                        | pqr
   (Q or P) and R              | qp, r
+
+Theorem nested_if
+  Given: P and Q, R
+  Prove: P and R
+
+  Statement | Reason
+  ----------+-------
+  P and R   | h, r
 test/should-validate/two_column_render.pf is valid
