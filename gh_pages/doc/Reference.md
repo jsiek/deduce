@@ -3759,9 +3759,10 @@ end
   a line, with no space between the number and the period.
 * A reason cites row 4 as `4`, as in `apply sas_congruence to 2, 3, 1`.
   A row can only cite the rows above it.
-* The last row proves the goal, like `conclude`.
+* The last row proves the goal: as for `conclude`, its statement must
+  be the goal or a formula that implies it.
 * `Prove: Q` is optional. It states the goal, and Deduce checks that it
-  matches the goal, as for [`show`](#show-proof).
+  implies the goal, as for [`conclude`](#conclude-proof).
 * `Given: G1, ..., Gn` is optional. It restates givens that are already
   in scope (it does not introduce them), and Deduce checks that each
   one is a given, as for [`recall`](#recall-proof). After `assume given`

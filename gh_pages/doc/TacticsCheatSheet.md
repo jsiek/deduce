@@ -33,7 +33,7 @@ If a name on this page is unfamiliar, follow the link in the Reference column fo
 | `show P` | Restate the current goal verbatim (must already match — useful for documenting where you are). |
 | `suffices Q by reason` | Replace the goal with `Q`, where `reason` is a proof of `Q → original_goal`. Often `Q` is the goal *after* a `replace` or `expand` you want to make explicit. |
 | `conclude P by proof` | Discharge the goal `P` with `proof`. Like `have` but the formula must equal the current goal. |
-| `Given: G` `Prove: Q` `1. P by proof` `2. ...` | A [two-column proof](./Reference.md#two-column-proof): rows are `have`s labelled `1`, `2`, ...; a reason cites row 1 as `1`; the last row must prove the goal. `Given:` (checked like `recall`) and `Prove:` (checked like `show`) are optional. |
+| `Given: G` `Prove: Q` `1. P by proof` `2. ...` | A [two-column proof](./Reference.md#two-column-proof): rows are `have`s labelled `1`, `2`, ...; a reason cites row 1 as `1`; the last row must prove the goal (or a formula that implies it). `Given:` (checked like `recall`) and `Prove:` (checked like `conclude`) are optional. |
 
 ## Equality tactics
 
