@@ -32,7 +32,8 @@ from abstract_syntax import (
     PTuple, PVar, PatternBool, PatternCons, ProofBinding, ResolvedVar,
     RewriteFact, RewriteGoal, RuleInduction, RuleInversion,
     SimplifyFact, SimplifyGoal, Some, SomeElim, SomeIntro, Suffices,
-    SwitchProof, SwitchProofCase, TLet, Term, TermInst, Type, TypeInst, TypeType,
+    SwitchProof, SwitchProofCase, TLet, Term, TermBinding, TermInst, Type,
+    TypeInst, TypeType,
     Union, Var, VarRef, ViewDecl, base_name, bijective_view_for_source_type,
     callable_name, formula_match,
     get_predicate_decl, get_type_name, is_constructor, is_equation, is_true,
@@ -417,7 +418,7 @@ def _check_proof_help_use(proof: PHelpUse, env: Env) -> CheckedFormula:
 def _check_proof_tlet_new(proof: PTLetNew, env: Env) -> CheckedFormula:
   new_rhs = type_synth_term(proof.rhs, env, None, [])
   body_env = env.define_term_var(proof.location, proof.var,
-                                 new_rhs.typeof, new_rhs)
+                                 new_rhs.typeof, new_rhs, local=True)
   return check_proof(proof.body, body_env)
 
 def _local_model_env(proof: PModel, env: Env) -> Env:
@@ -570,39 +571,50 @@ def _check_proof_modus_ponens(proof: ModusPonens, env: Env) -> CheckedFormula:
       rets = []
       reasons = []
       arg_frm = check_proof(proof.arg, env)
+      def instantiate_prem(prem: Formula, frm: Formula) -> dict[str, Term]:
+        matching: dict[str, Term] = {}
+        formula_match(loc, vars, prem, frm, matching, env,
+                      numeric_literals=True)
+        type_vars = [x for x in vars if isinstance(x.typeof, TypeType)]
+        term_vars = [x for x in vars if not isinstance(x.typeof, TypeType)]
+        if len(type_vars) > 0:
+          var_type = {x.name : x.typeof for x in term_vars}
+          formula_matches = [(x,trm) for (x,trm) in matching.items()]
+          for (x,trm) in formula_matches:
+              if x in var_type.keys():
+                new_var_type = var_type[x].substitute(matching)
+                type_match(loc, type_vars, new_var_type, trm.typeof, matching)
+        for x in vars:
+          if x.name not in matching.keys():
+            # Bind ``x`` now: the message renders after the loop moves on.
+            def msg(x: Term = x) -> str:
+              return "could not deduce an instantiation for variable " \
+                + str(x) + '\n' \
+                + 'for application of\n\t' + str(ifthen) + '\n' \
+                + 'to\n\t' + str(proof.arg) + ': ' + str(frm)
+            match_failed(loc, msg)
+        return matching
       for prem, conc in imps:
         try:
-          matching: dict[str, Term] = {}
-          formula_match(loc, vars, prem, arg_frm, matching, env,
-                        numeric_literals=True)
-          type_vars = [x for x in vars if isinstance(x.typeof, TypeType)]
-          term_vars = [x for x in vars if not isinstance(x.typeof, TypeType)]
-          if len(type_vars) > 0:
-            var_type = {x.name : x.typeof for x in term_vars}
-            formula_matches = [(x,trm) for (x,trm) in matching.items()]
-            for (x,trm) in formula_matches:
-                if x in var_type.keys():
-                  new_var_type = var_type[x].substitute(matching)
-                  type_match(loc, type_vars, new_var_type, trm.typeof, matching)
-          for x in vars:
-            if x.name not in matching.keys():
-              # Bind ``x`` now: the message renders after the loop moves on.
-              def msg(x: Term = x) -> str:
-                return "could not deduce an instantiation for variable " \
-                  + str(x) + '\n' \
-                  + 'for application of\n\t' + str(ifthen) + '\n' \
-                  + 'to\n\t' + str(proof.arg) + ': ' + str(arg_frm)
-              match_failed(loc, msg)
-          rets.append(conc.substitute(matching).reduce(env))
+          rets.append(conc.substitute(instantiate_prem(prem, arg_frm)).reduce(env))
         except MatchFailed as e:
           reasons.append(e)
       if len(rets) == 1: return rets[0]
       elif len(rets) > 1: return And(loc2, tyof, rets)
       else:
+        def matches(unfold: Callable[[Formula], Formula]) -> bool:
+          for prem, _ in imps:
+            try:
+              instantiate_prem(prem, unfold(arg_frm))
+              return True
+            except MatchFailed:
+              pass
+          return False
         user_error(loc, "could not deduce an instantiation for any of the variables "\
               + "for application of \n\t" + str(ifthen) + '\n'\
               + 'to\n\t' + str(proof.arg) + ': ' + str(arg_frm) + '\n'\
-              + 'because:\n' + '\n\t'.join([str(e) for e in reasons]))
+              + 'because:\n' + '\n\t'.join([str(e) for e in reasons])
+              + _define_hint_if(env, [arg_frm], matches))
     case _:
       user_error(loc, "in 'apply', expected an if-then formula, not " + str(ifthen))
 
@@ -1788,7 +1800,7 @@ def _check_proof_of_some_elim(proof: SomeElim, formula: CheckedFormula, env: Env
       body_env = env.declare_term_vars(loc, witnesses_types)
       if proof.prop:
         prop = check_formula(proof.prop, body_env)
-        check_implies(loc, witnessFormula.reduce(env), prop.reduce(body_env))
+        _check_implies(env, loc, witnessFormula.reduce(env), prop.reduce(body_env))
       else:
         prop = witnessFormula
       body_env = body_env.declare_local_proof_var(loc, proof.label, prop)
@@ -1830,10 +1842,67 @@ def _check_proof_of_imp_intro(proof: ImpIntro, formula: CheckedFormula, env: Env
       add_diagnostic(proof.location, 'the assume statement is for if-then formula, not ' + str(formula)
             + givens_str(env))
 
+def _check_implies(env: Env, loc: Meta, frm1: Formula, frm2: Formula) -> None:
+  """``check_implies``, with ``_define_hint`` added to its error."""
+  try:
+    check_implies(loc, frm1, frm2)
+  except UserError as e:
+    if not (hint := _define_hint(env, loc, frm1, frm2)):
+      raise
+    raise wrap_user_error(e, hint) from None
+
+def _define_hint(env: Env, loc: Meta, frm1: Formula, frm2: Formula) -> str:
+  """If ``frm1`` fails to prove ``frm2`` only because one of them says
+  `k` where the other says the term `t` of a `define k = t` in the proof
+  (#1380), a hint to write `k` or to `expand` it. Definitions are not
+  unfolded automatically: this only explains the error."""
+  def holds(unfold: Callable[[Formula], Formula]) -> bool:
+    try:
+      check_implies(loc, unfold(frm1), unfold(frm2))
+      return True
+    except UserError:
+      return False
+  return _define_hint_if(env, [frm1, frm2], holds)
+
+def _define_hint_if(env: Env, frms: list[Formula],
+                    holds: Callable[[Callable[[Formula], Formula]], bool]) -> str:
+  """The hint for the proof's definitions that ``frms`` mention, directly
+  or through another definition, if ``holds`` with them unfolded."""
+  defs = {k: b.defn for (k, b) in env.dict.items()
+          if isinstance(b, TermBinding) and b.local and isinstance(b.defn, Term)}
+  def mentions(t: Term, k: str) -> bool:
+    return bool(t.substitute({k: defs[k]}) != t)
+  used = {k for k in defs if any(mentions(f, k) for f in frms)}
+  for _ in defs:
+    used |= {k for k in defs if any(mentions(defs[u], k) for u in used)}
+  def unfold(frm: Formula) -> Formula:
+    for _ in defs:
+      frm = cast(Formula, frm.substitute(defs))
+    return frm.reduce(env)
+  if not used or not holds(unfold):
+    return ''
+  return ''.join(_define_note(base_name(k), defs[k]) for k in defs if k in used)
+
+def _define_note(k: str, t: Term) -> str:
+  t_ = str(t)
+  return ('\n`' + k + '` stands for `' + t_ + '`, by `define ' + k
+          + '` in this proof. The define replaced `' + t_ + '` with `' + k
+          + '` in the goal and the givens, and Deduce does not unfold `' + k
+          + '` automatically. Ways to make them match:'
+          + '\n\t* In formulas written after the define, write `' + k
+          + '` instead of `' + t_ + '`.'
+          + '\n\t* Unfold `' + k + '` in the goal with `expand ' + k
+          + '`, or in a given `g` with `expand ' + k + ' in g`.'
+          + '\n\t* Fold `' + t_ + '` into `' + k + '` with the equation'
+          + '\n\t\thave ' + k + '_def: ' + k + ' = ' + t_ + ' by expand ' + k + '.'
+          + '\n\t  and then `replace symmetric ' + k + '_def` in the goal,'
+          + ' or `replace symmetric ' + k + '_def in g` in a given `g`.')
+
 def _check_proof_of_tlet_new(proof: PTLetNew, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
   new_rhs = type_synth_term(proof.rhs, env, None, [])
-  body_env = env.define_term_var(loc, proof.var, new_rhs.typeof, new_rhs)
+  body_env = env.define_term_var(loc, proof.var, new_rhs.typeof, new_rhs,
+                                 local=True)
   equation = mkEqual(loc, new_rhs, ResolvedVar(loc, None, proof.var)).reduce(env)
   red_formula = formula.reduce(env)
   if get_verbose():
@@ -1877,8 +1946,8 @@ def _check_proof_of_annot(proof: PAnnot, formula: CheckedFormula, env: Env) -> N
       record_step(proof, env, formula=new_claim)
       claim_red = new_claim.reduce(env)
       formula_red = formula.reduce(env)
-      check_implies(loc, remove_mark(claim_red).reduce(env),
-                    remove_mark(formula_red).reduce(env))
+      _check_implies(env, loc, remove_mark(claim_red).reduce(env),
+                     remove_mark(formula_red).reduce(env))
       _try_check_proof_of(proof.body, claim_red, env)
 
 def _check_proof_of_tuple(proof: PTuple, formula: CheckedFormula, env: Env) -> None:
@@ -1903,7 +1972,7 @@ def _check_proof_of_tuple(proof: PTuple, formula: CheckedFormula, env: Env) -> N
         form = check_proof(proof, env)
         form_red = form.reduce(env)
         formula_red = formula.reduce(env)
-        check_implies(proof.location, form_red, remove_mark(formula_red))
+        _check_implies(env, proof.location, form_red, remove_mark(formula_red))
     except UserError as ex2:
       add_diagnostic(loc, 'failed to prove: ' + str(formula) + '\n' \
             + '\tfirst tried each subproof in goal-directed mode, but:\n' \
@@ -1969,7 +2038,7 @@ def _check_proof_of_suffices(proof: Suffices, formula: CheckedFormula, env: Env)
         check_proof_of(rest, newer_formula, env)
       case _:
         try:
-          check_implies(loc, red_claim, new_formula)
+          _check_implies(env, loc, red_claim, new_formula)
         except UserError as e:
           raise wrap_user_error(e, '\n' + style.orange('Givens:') + '\n' + env.proofs_str()) from e
         _try_check_proof_of(rest, new_claim, env)
@@ -1983,7 +2052,7 @@ def _check_proof_of_suffices(proof: Suffices, formula: CheckedFormula, env: Env)
       proved_formula = check_proof(reason, env)
       match proved_formula:
         case IfThen(_, _, prem, conc):
-          check_implies(loc, conc, formula)
+          _check_implies(env, loc, conc, formula)
           warning(loc2, '\nsuffices to prove:\n\t' + str(prem))
           _try_check_proof_of(rest, prem, env)
         case _:
@@ -1993,7 +2062,7 @@ def _check_proof_of_suffices(proof: Suffices, formula: CheckedFormula, env: Env)
       proved_formula = check_proof(reason, env)
       match proved_formula:
         case IfThen(_, _, prem, conc):
-          check_implies(loc, conc, formula)
+          _check_implies(env, loc, conc, formula)
           _try_check_proof_of(rest, prem, env)
         case _:
           add_diagnostic(loc, 'expected a proof of an "if"-"then" formula, not ' + str(proved_formula)
@@ -2296,7 +2365,9 @@ def _check_synthesized_proof_against_goal(
     # In that case, we don't give 'replace' advice.
     extra_advice = ''
     try:
-      if is_equation(form_red):
+      if (hint := _define_hint(env, proof.location, form_red, formula_red)):
+        extra_advice = hint
+      elif is_equation(form_red):
         extra_advice = '\nDid you mean `replace ' + str(proof) + '`?'
       else:
         extra_advice = ground_goal_evaluate_hint(form_red, formula_red, env)

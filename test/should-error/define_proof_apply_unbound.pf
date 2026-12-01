@@ -1,0 +1,15 @@
+// #1380: unfolding `k` makes the premise of `lem` match the given, but
+// `b` still has no instantiation, so the error gives no define hint.
+
+import Real
+
+postulate lem: all a:Real, b:Real, c:Real. if real(+2) * a = c then b = b
+
+theorem t: all x:Real. if real(+2) * x = real(+0) then true
+proof
+  arbitrary x:Real
+  assume h
+  define k = real(+2) * x
+  have e: x = x by apply lem to h
+  .
+end

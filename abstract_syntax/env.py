@@ -312,11 +312,12 @@ class Env:
   
   def define_term_var(self, loc: Meta, name: str, typ: Type | None,
                       val: Term | RecFun | GenRecFun | ViewRecFun,
-                      visibility: str = 'public', value: bool = False) -> Env:
+                      visibility: str = 'public', value: bool = False,
+                      local: bool = False) -> Env:
     if val == None:
       internal_error(loc, 'None not allowed as value in define_term_var')
     return self._with_binding(name, TermBinding(loc, cast(Type, typ), cast(Term, val),
-                                                value=value,
+                                                local=local, value=value,
                                                 module=self.get_current_module(),
                                                 visibility=visibility))
 

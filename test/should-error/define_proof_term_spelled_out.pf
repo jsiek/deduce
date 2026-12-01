@@ -1,0 +1,14 @@
+// #1380: after `define k = t` in a proof, the goal and the givens say
+// `k`, and `k` is not unfolded automatically. A formula that spells out
+// `t` doesn't match; the error says that `k` stands for `t`.
+
+import Real
+
+theorem t: all x:Real, z:Real. if z = real(+2) * x then z = real(+2) * x
+proof
+  arbitrary x:Real, z:Real
+  assume h
+  define k = real(+2) * x
+  have e: z = real(+2) * x by h
+  e
+end

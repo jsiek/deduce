@@ -1095,6 +1095,16 @@ proof
 end
 ```
 
+The `define` replaces the term with the name in the goal and in the
+givens, as above, where the goal becomes `2 * y = y + y`. After the
+`define`, write the name instead of the term. Deduce does not unfold
+the name automatically, so a formula that spells out `x + x + x`
+does not match one that says `y`. To unfold the name, use `expand y`
+on the goal, or `expand y in` a given. To fold the term into the
+name, prove the equation `have y_def: y = x + x + x by expand y.` and
+use `replace symmetric y_def` on the goal, or `replace symmetric y_def
+in` a given.
+
 ## Divide
 
 ```deduce-grammar

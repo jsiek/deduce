@@ -1,0 +1,20 @@
+./test/should-error/define_proof_chain.pf:13.42-13.43: error, the proved formula:
+	z = n
+does not match the goal:
+	z = real(+2) * x + real(+1)
+because
+	n
+	≠ real(+2) * x + real(+1)
+
+`k` stands for `real(+2) * x`, by `define k` in this proof. The define replaced `real(+2) * x` with `k` in the goal and the givens, and Deduce does not unfold `k` automatically. Ways to make them match:
+	* In formulas written after the define, write `k` instead of `real(+2) * x`.
+	* Unfold `k` in the goal with `expand k`, or in a given `g` with `expand k in g`.
+	* Fold `real(+2) * x` into `k` with the equation
+		have k_def: k = real(+2) * x by expand k.
+	  and then `replace symmetric k_def` in the goal, or `replace symmetric k_def in g` in a given `g`.
+`n` stands for `k + real(+1)`, by `define n` in this proof. The define replaced `k + real(+1)` with `n` in the goal and the givens, and Deduce does not unfold `n` automatically. Ways to make them match:
+	* In formulas written after the define, write `n` instead of `k + real(+1)`.
+	* Unfold `n` in the goal with `expand n`, or in a given `g` with `expand n in g`.
+	* Fold `k + real(+1)` into `n` with the equation
+		have n_def: n = k + real(+1) by expand n.
+	  and then `replace symmetric n_def` in the goal, or `replace symmetric n_def in g` in a given `g`.

@@ -1,0 +1,7 @@
+./test/should-error/define_proof_apply_unbound.pf:13.20-13.34: could not deduce an instantiation for any of the variables for application of 
+	all a:Real, b:Real, c:Real. if real(+2) * a = c then b = b
+to
+	h: k = real(+0)
+because:
+./test/should-error/define_proof_apply_unbound.pf:13.20-13.34: formula: k
+does not match expected formula: real(+2) * a
