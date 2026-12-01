@@ -1504,13 +1504,16 @@ To prove that two functions are equal, it is sufficient to prove that
 they always produce equal outputs given equal inputs.
 
 ```{.deduce^#extensionality_example}
-define inc = fun x:UInt { pred(suc(suc(x))) }
+define inc = fun x:UInt { x + 1 }
+define add_one = fun x:UInt { 1 + x }
 
-theorem extensionality_example: inc = suc
+theorem extensionality_example: inc = add_one
 proof
   extensionality
   arbitrary x:UInt
-  conclude inc(x) = suc(x) by expand inc | pred.
+  show inc(x) = add_one(x)
+  expand inc | add_one
+  uint_add_commute
 end
 ```
 
@@ -1648,12 +1651,12 @@ produces a generic function with type parameters
 (e.g., using `fun`). It may have a [where clause](#where-clause) after
 the type parameters, as in `generic T where { Monoid<T> } { fun x:T { x + x } }`.
 
-An example use of `generic` is in `Maps.pf`, in the
-definition of function composition.
+For example, the following defines function composition, in the same
+way that `Maps.pf` defines the operator `∘`.
 
 ```{.deduce^#generic_example}
-define operator ∘ = generic T,U,V { fun g:fn U->V, f:fn T->U {
-                        fun x:T { g(f(x)) } } }
+define compose = generic T,U,V { fun g:fn U->V, f:fn T->U {
+                   fun x:T { g(f(x)) } } }
 ```
 
 Generic recursive functions can be defined using the `recursive`
@@ -1735,8 +1738,8 @@ proof
   assume given
   have congruent: ∠ABC ≅ ∠ACB
     by apply isosceles_triangle_theorem to conjunct 0 of given
-  have equal: m∠ABC = m∠ACB by expand operator ≅ in congruent
-  algebra with equal | conjunct 1 of given
+  have same_measure: m∠ABC = m∠ACB by expand operator ≅ in congruent
+  algebra with same_measure | conjunct 1 of given
 end
 ```
 
@@ -4453,6 +4456,11 @@ import Set
 import MultiSet
 import Maps
 import Pair
+import Option
+import BigO
+import Rat
+import Real
+import Triangle
 
 <<function_length_example>>
 <<add_example>>
@@ -4524,5 +4532,24 @@ import Pair
 <<contradiction_example>>
 <<set_union_example>>
 <<contradict_example>>
+<<associative_example>>
+<<bigo_example>>
+<<extensionality_example>>
+<<function_term_example>>
+<<print_area>>
+<<generic_example>>
+<<geometry_notation_example>>
+<<implicit_reasoning_example>>
+<<int_example>>
+<<option_example>>
+<<pair_example>>
+<<power_example>>
+<<postulate_example>>
+<<rational_example>>
+<<real_example>>
+<<recfun_replicate_example>>
+<<suffices_omitted_example>>
+<<trace_example>>
+<<type_alias_example>>
 ```
 -->
