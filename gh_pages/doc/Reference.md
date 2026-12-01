@@ -626,12 +626,17 @@ while checking those premises.
 
 Some care is needed when selecting equations for use with `auto`.  For
 example, we do **not** register the `uint_mult_commute` theorem with
-`auto` because that would cause Deduce to go into an infinite loop.
+`auto` because that would cause Deduce to go into an infinite loop:
+it would rewrite `x * y` to `y * x` and then back to `x * y`, forever.
 
 ```
 theorem uint_mult_commute: all m:UInt, n:UInt.
   m * n = n * m
 ```
+
+If an `auto` rule (or a group of them) rewrites a term back to itself
+like this, Deduce stops with an error that names the rules and shows
+the terms in the loop.
 
 ## Biconditional (if and only if)
 

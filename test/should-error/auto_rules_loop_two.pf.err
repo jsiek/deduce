@@ -1,0 +1,7 @@
+./test/should-error/auto_rules_loop_two.pf:23.26-23.30: the auto rules `f_g`, `g_f` loop: they rewrite
+	f(x)
+to
+	g(x)
+and then back to
+	f(x)
+so the rewriting never stops. Remove one of `auto f_g`, `auto g_f` and use `replace` where you need the equation.

@@ -1,0 +1,14 @@
+module LoopB
+
+// For test/should-error/auto_rules_loop_same_name.pf (#1391): `flip`
+// here undoes `flip` in LoopA.
+
+import LoopShared
+
+theorem flip: all c:Coin. g(c) = f(c)
+proof
+  arbitrary c:Coin
+  expand f | g.
+end
+
+auto flip
