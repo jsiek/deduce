@@ -1,0 +1,12 @@
+// Two auto rules with the same name, from different modules, undo each
+// other. The error names both, with where each is declared (#1391).
+
+import LoopShared
+import LoopA
+import LoopB
+
+theorem use: all c:Coin. f(c) = f(c)
+proof
+  arbitrary c:Coin
+  .
+end

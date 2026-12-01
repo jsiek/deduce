@@ -1,0 +1,7 @@
+./test/should-error/auto_rules_loop_same_name.pf:8.26-8.30: the auto rules `flip` (./test/test-imports/LoopA.pf:8), `flip` (./test/test-imports/LoopB.pf:8) loop: they rewrite
+	f(c)
+to
+	g(c)
+and then back to
+	f(c)
+so the rewriting never stops. Remove one of `auto flip` (./test/test-imports/LoopA.pf:8), `auto flip` (./test/test-imports/LoopB.pf:8) and use `replace` where you need the equation.

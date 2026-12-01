@@ -539,14 +539,21 @@ def try_rewrite(
       rewriting = outer
 
 def _report_loop(cycle: tuple[tuple[Term | SwitchCase, AutoRewriteRule], ...]) -> None:
-  names = list(dict.fromkeys(base_name(str(r.name)) for (_, r) in cycle))
-  rules = ', '.join('`' + name + '`' for name in names)
-  autos = ', '.join('`auto ' + name + '`' for name in names)
+  loop_rules = list({id(r): r for (_, r) in cycle}.values())
+  names = [base_name(str(r.name)) for r in loop_rules]
+  # Rules from different modules can share a name: say where each is.
+  def where(r: AutoRewriteRule, name: str) -> str:
+    loc = r.equation.location
+    if names.count(name) < 2 or loc.empty:
+      return ''
+    return ' (' + str(getattr(loc, 'filename')) + ':' + str(loc.line) + ')'
+  rules = ', '.join('`' + n + '`' + where(r, n) for (r, n) in zip(loop_rules, names))
+  autos = ', '.join('`auto ' + n + '`' + where(r, n) for (r, n) in zip(loop_rules, names))
   terms = '\nto\n'.join('\t' + str(t) for (t, _) in cycle)
   start = cycle[0][0]
   # A static error, not a user error, so that the sites that catch a
   # user error to try something else do not hide the loop.
-  if len(names) == 1:
+  if len(loop_rules) == 1:
     msg = 'the auto rule ' + rules + ' loops: it rewrites\n'
     fix = 'Remove ' + autos
   else:
