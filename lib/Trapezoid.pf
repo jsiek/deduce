@@ -28,13 +28,13 @@ import Ring
 // ABCD is a trapezoid with bases AB and CD and legs BC and DA: a
 // quadrilateral with exactly one pair of parallel sides.
 fun trapezoid(A : Point, B : Point, C : Point, D : Point) {
-  quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
-  and not parallel(line(B, C), line(D, A))
+  quadrilateral(A, B, C, D) and line(A, B) ∥ line(C, D)
+  and not (line(B, C) ∥ line(D, A))
 }
 
 // The bases AB and CD of a trapezoid are parallel: AB × AC = AB × AD.
 theorem trapezoid_cross: all A:Point, B:Point, C:Point, D:Point.
-  if quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
+  if quadrilateral(A, B, C, D) and line(A, B) ∥ line(C, D)
   then seg_cross(A, B, C, D) = real(+0) and cross(A, B, C) = cross(A, B, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
@@ -77,7 +77,7 @@ end
 
 // The bases of a trapezoid point the same way: AB · AC > AB · AD.
 theorem trapezoid_dot_less: all A:Point, B:Point, C:Point, D:Point.
-  if quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
+  if quadrilateral(A, B, C, D) and line(A, B) ∥ line(C, D)
   then real(+0) < dot(A, B, C) - dot(A, B, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
@@ -131,14 +131,14 @@ end
 // half the sum of their lengths.
 theorem trapezoid_midsegment_theorem: all A:Point, B:Point, C:Point, D:Point.
   if trapezoid(A, B, C, D)
-  then parallel(line(midpoint(A, D), midpoint(B, C)), line(A, B))
-   and parallel(line(midpoint(A, D), midpoint(B, C)), line(C, D))
+  then line(midpoint(A, D), midpoint(B, C)) ∥ line(A, B)
+   and line(midpoint(A, D), midpoint(B, C)) ∥ line(C, D)
    and real(+2) * dist(midpoint(A, D), midpoint(B, C)) = dist(A, B) + dist(C, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
-  have t: quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
-          and not parallel(line(B, C), line(D, A)) by expand trapezoid in h
+  have t: quadrilateral(A, B, C, D) and line(A, B) ∥ line(C, D)
+          and not (line(B, C) ∥ line(D, A)) by expand trapezoid in h
   have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
            and not (A = C) and not (B = D) by apply quad_distinct to conjunct 0 of t
   have tc: seg_cross(A, B, C, D) = real(+0) and cross(A, B, C) = cross(A, B, D)
@@ -176,7 +176,7 @@ proof
       by algebra with conjunct 0 of ms | z | up | sdneg | point_dist2_nonneg[D, C]
                     | point_dist2_symmetric[B, A]
   }
-  have par: parallel(line(M, N), line(A, B)) by {
+  have par: line(M, N) ∥ line(A, B) by {
     replace apply line_parallel_seg_cross[M, N, A, B] to mn, conjunct 0 of ds
     algebra with conjunct 1 of ms | conjunct 0 of tc
   }

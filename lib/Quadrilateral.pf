@@ -80,7 +80,7 @@ fun quadrilateral(A : Point, B : Point, C : Point, D : Point) {
 // ABCD is a parallelogram.
 fun parallelogram(A : Point, B : Point, C : Point, D : Point) {
   quadrilateral(A, B, C, D)
-  and parallel(line(A, B), line(C, D)) and parallel(line(B, C), line(D, A))
+  and line(A, B) ∥ line(C, D) and line(B, C) ∥ line(D, A)
 }
 
 // ABCD is a rectangle.
@@ -93,8 +93,8 @@ fun rectangle(A : Point, B : Point, C : Point, D : Point) {
 // ABCD is a rhombus.
 fun rhombus(A : Point, B : Point, C : Point, D : Point) {
   quadrilateral(A, B, C, D)
-  and seg_congruent(A, B, B, C) and seg_congruent(B, C, C, D)
-  and seg_congruent(C, D, D, A)
+  and seg(A, B) ≅ seg(B, C) and seg(B, C) ≅ seg(C, D)
+  and seg(C, D) ≅ seg(D, A)
 }
 
 // ABCD is a square.
@@ -387,13 +387,13 @@ proof
   have cy: ycoord(C) = ycoord(B) + ycoord(D) - ycoord(A) by conjunct 2 of h
   have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
            and not (A = C) and not (B = D) by apply quad_distinct to conjunct 0 of h
-  have p1: parallel(line(A, B), line(C, D)) by {
+  have p1: line(A, B) ∥ line(C, D) by {
     replace apply line_parallel_seg_cross[A, B, C, D] to (conjunct 0 of ds), (conjunct 2 of ds)
     expand seg_cross
     replace cx | cy
     algebra
   }
-  have p2: parallel(line(B, C), line(D, A)) by {
+  have p2: line(B, C) ∥ line(D, A) by {
     replace apply line_parallel_seg_cross[B, C, D, A] to (conjunct 1 of ds), (conjunct 3 of ds)
     expand seg_cross
     replace cx | cy
@@ -411,20 +411,20 @@ proof
   expand parallelogram
   assume h
   have q: quadrilateral(B, C, D, A) by replace quad_rotate[A, B, C, D] in conjunct 0 of h
-  have p: parallel(line(C, D), line(A, B))
+  have p: line(C, D) ∥ line(A, B)
     by apply line_parallel_symmetric to conjunct 1 of h
   (q, (conjunct 2 of h), p)
 end
 
 // The opposite sides of a parallelogram are congruent.
 theorem parallelogram_opposite_sides: all A:Point, B:Point, C:Point, D:Point.
-  if parallelogram(A, B, C, D) then seg_congruent(A, B, C, D) and seg_congruent(B, C, D, A)
+  if parallelogram(A, B, C, D) then seg(A, B) ≅ seg(C, D) and seg(B, C) ≅ seg(D, A)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
   have v: xcoord(C) = xcoord(B) + xcoord(D) - xcoord(A)
           and ycoord(C) = ycoord(B) + ycoord(D) - ycoord(A) by apply parallelogram_vec to h
-  expand seg_congruent
+  expand operator ≅
   have ab: dist2(A, B) = dist2(C, D) by {
     expand dist2
     replace conjunct 0 of v | conjunct 1 of v
@@ -441,15 +441,15 @@ end
 // The opposite angles of a parallelogram are congruent.
 theorem parallelogram_opposite_angles: all A:Point, B:Point, C:Point, D:Point.
   if parallelogram(A, B, C, D)
-  then angle_congruent(D, A, B, B, C, D) and angle_congruent(A, B, C, C, D, A)
+  then ∠DAB ≅ ∠BCD and ∠ABC ≅ ∠CDA
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
   have v: xcoord(C) = xcoord(B) + xcoord(D) - xcoord(A)
           and ycoord(C) = ycoord(B) + ycoord(D) - ycoord(A) by apply parallelogram_vec to h
-  expand angle_congruent
+  expand operator ≅
   // The sides at C are those at A, reversed.
-  have a: m_angle(D, A, B) = m_angle(B, C, D) by {
+  have a: m∠DAB = m∠BCD by {
     have d: dot(A, D, B) = dot(C, B, D) by {
       expand dot
       replace conjunct 0 of v | conjunct 1 of v
@@ -462,7 +462,7 @@ proof
     }
     apply angle_measure_dot_cross[D, A, B, B, C, D] to d, (replace c.)
   }
-  have b: m_angle(A, B, C) = m_angle(C, D, A) by {
+  have b: m∠ABC = m∠CDA by {
     have d: dot(B, A, C) = dot(D, C, A) by {
       expand dot
       replace conjunct 0 of v | conjunct 1 of v
@@ -480,7 +480,7 @@ end
 
 // Consecutive angles of a parallelogram are supplementary.
 theorem parallelogram_consecutive_angles: all A:Point, B:Point, C:Point, D:Point.
-  if parallelogram(A, B, C, D) then supplementary(m_angle(D, A, B), m_angle(A, B, C))
+  if parallelogram(A, B, C, D) then supplementary(m∠DAB, m∠ABC)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   expand parallelogram
@@ -491,7 +491,7 @@ proof
     conjunct 0 of expand quadrilateral in conjunct 0 of h
   }
   // Same-side interior angles, with transversal AB.
-  have p: parallel(line(A, D), line(B, C)) by {
+  have p: line(A, D) ∥ line(B, C) by {
     replace line_symmetric[A, D]
     apply line_parallel_symmetric to conjunct 2 of h
   }
@@ -527,8 +527,8 @@ end
 // If triangles ABC and CDA are congruent and B, D are on opposite sides
 // of line AC, then BC ∥ DA (alternate interior angles at C and A).
 lemma parallel_of_congruent: all A:Point, B:Point, C:Point, D:Point.
-  if not (A = C) and opposite_sides(B, D, line(A, C)) and tri_congruent(A, B, C, C, D, A)
-  then parallel(line(B, C), line(D, A))
+  if not (A = C) and opposite_sides(B, D, line(A, C)) and △ABC ≅ △CDA
+  then line(B, C) ∥ line(D, A)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
@@ -542,7 +542,7 @@ end
 // If both pairs of opposite sides of a quadrilateral are congruent,
 // then it is a parallelogram.
 theorem parallelogram_of_opposite_sides: all A:Point, B:Point, C:Point, D:Point.
-  if quadrilateral(A, B, C, D) and seg_congruent(A, B, C, D) and seg_congruent(B, C, D, A)
+  if quadrilateral(A, B, C, D) and seg(A, B) ≅ seg(C, D) and seg(B, C) ≅ seg(D, A)
   then parallelogram(A, B, C, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
@@ -550,17 +550,17 @@ proof
   have ac: not (A = C) by conjunct 4 of apply quad_distinct to conjunct 0 of h
   have opp: opposite_sides(B, D, line(A, C)) by conjunct 0 of apply quad_diagonals to conjunct 0 of h
   // Diagonal AC: △ABC ≅ △CDA by SSS.
-  have cong: tri_congruent(A, B, C, C, D, A)
+  have cong: △ABC ≅ △CDA
     by apply sss_congruence[A, B, C, C, D, A]
        to (conjunct 1 of h), (conjunct 2 of h), point_seg_congruent_reverse[C, A]
   // ∠BAC ≅ ∠DCA, so AB ∥ CD by alternate interior angles.
-  have p1: parallel(line(A, B), line(C, D)) by {
+  have p1: line(A, B) ∥ line(C, D) by {
     replace apply alternate_interior_angles_theorem[A, B, C, D] to ac, opp
-    expand angle_congruent
+    expand operator ≅
     replace angle_measure_symmetric[B, A, C] | angle_measure_symmetric[D, C, A]
-    expand angle_congruent in conjunct 3 of apply cpctc to cong
+    expand operator ≅ in conjunct 3 of apply cpctc to cong
   }
-  have p2: parallel(line(B, C), line(D, A)) by apply parallel_of_congruent to ac, opp, cong
+  have p2: line(B, C) ∥ line(D, A) by apply parallel_of_congruent to ac, opp, cong
   expand parallelogram
   ((conjunct 0 of h), p1, p2)
 end
@@ -568,7 +568,7 @@ end
 // If one pair of opposite sides of a quadrilateral is both parallel and
 // congruent, then it is a parallelogram.
 theorem parallelogram_of_one_pair: all A:Point, B:Point, C:Point, D:Point.
-  if quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D)) and seg_congruent(A, B, C, D)
+  if quadrilateral(A, B, C, D) and line(A, B) ∥ line(C, D) and seg(A, B) ≅ seg(C, D)
   then parallelogram(A, B, C, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
@@ -576,19 +576,19 @@ proof
   have ac: not (A = C) by conjunct 4 of apply quad_distinct to conjunct 0 of h
   have opp: opposite_sides(B, D, line(A, C)) by conjunct 0 of apply quad_diagonals to conjunct 0 of h
   // ∠BAC ≅ ∠DCA by alternate interior angles.
-  have alt: angle_congruent(C, A, B, A, C, D) by {
-    have a: angle_congruent(B, A, C, D, C, A)
+  have alt: ∠CAB ≅ ∠ACD by {
+    have a: ∠BAC ≅ ∠DCA
       by replace apply alternate_interior_angles_theorem[A, B, C, D] to ac, opp in conjunct 1 of h
-    expand angle_congruent
+    expand operator ≅
     replace angle_measure_symmetric[C, A, B] | angle_measure_symmetric[A, C, D]
-    expand angle_congruent in a
+    expand operator ≅ in a
   }
   // Diagonal AC: △ABC ≅ △CDA by SAS.
-  have cong: tri_congruent(A, B, C, C, D, A)
+  have cong: △ABC ≅ △CDA
     by apply sas_congruence[A, B, C, C, D, A]
        to (conjunct 0 of apply quad_triangles to conjunct 0 of h), (conjunct 2 of h), alt,
           point_seg_congruent_reverse[A, C]
-  have p2: parallel(line(B, C), line(D, A)) by apply parallel_of_congruent to ac, opp, cong
+  have p2: line(B, C) ∥ line(D, A) by apply parallel_of_congruent to ac, opp, cong
   expand parallelogram
   ((conjunct 0 of h), (conjunct 1 of h), p2)
 end
@@ -637,25 +637,25 @@ proof
   have cb: not (C = B) by { assume e  apply bc to symmetric e }
   have dc: not (D = C) by { assume e  apply (conjunct 2 of ds) to symmetric e }
   // AD ⊥ AB, BA ⊥ BC, and CB ⊥ CD.
-  have pa: perpendicular(line(D, A), line(A, B)) by {
+  have pa: line(D, A) ⊥ line(A, B) by {
     replace symmetric line_symmetric[A, D]
     replace symmetric apply angle_right_perpendicular[D, A, B] to da, ba
     conjunct 1 of h
   }
-  have pb: perpendicular(line(A, B), line(B, C)) by {
+  have pb: line(A, B) ⊥ line(B, C) by {
     replace line_symmetric[A, B]
     replace symmetric apply angle_right_perpendicular[A, B, C] to ab, cb
     conjunct 2 of h
   }
-  have pc: perpendicular(line(B, C), line(C, D)) by {
+  have pc: line(B, C) ⊥ line(C, D) by {
     replace line_symmetric[B, C]
     replace symmetric apply angle_right_perpendicular[B, C, D] to bc, dc
     conjunct 3 of h
   }
-  have p1: parallel(line(A, B), line(C, D))
+  have p1: line(A, B) ∥ line(C, D)
     by apply line_perpendicular_parallel[line(A, B), line(C, D), line(B, C)]
        to pb, (apply line_perpendicular_symmetric to pc)
-  have p2: parallel(line(B, C), line(D, A))
+  have p2: line(B, C) ∥ line(D, A)
     by apply line_perpendicular_parallel[line(B, C), line(D, A), line(A, B)]
        to (apply line_perpendicular_symmetric to pb), pa
   expand parallelogram
@@ -664,7 +664,7 @@ end
 
 // The diagonals of a rectangle are congruent.
 theorem rectangle_diagonals: all A:Point, B:Point, C:Point, D:Point.
-  if rectangle(A, B, C, D) then seg_congruent(A, C, B, D)
+  if rectangle(A, B, C, D) then seg(A, C) ≅ seg(B, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
@@ -685,7 +685,7 @@ proof
     replace conjunct 0 of v | conjunct 1 of v
     algebra
   }
-  expand seg_congruent
+  expand operator ≅
   replace e | r.
 end
 
@@ -704,24 +704,24 @@ end
 
 // The diagonals of a rhombus are perpendicular.
 theorem rhombus_diagonals: all A:Point, B:Point, C:Point, D:Point.
-  if rhombus(A, B, C, D) then perpendicular(line(A, C), line(B, D))
+  if rhombus(A, B, C, D) then line(A, C) ⊥ line(B, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
   have v: xcoord(C) = xcoord(B) + xcoord(D) - xcoord(A)
           and ycoord(C) = ycoord(B) + ycoord(D) - ycoord(A)
     by apply parallelogram_vec to apply rhombus_parallelogram to h
-  have hr: quadrilateral(A, B, C, D) and seg_congruent(A, B, B, C) and seg_congruent(B, C, C, D)
-           and seg_congruent(C, D, D, A) by expand rhombus in h
+  have hr: quadrilateral(A, B, C, D) and seg(A, B) ≅ seg(B, C) and seg(B, C) ≅ seg(C, D)
+           and seg(C, D) ≅ seg(D, A) by expand rhombus in h
   have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
            and not (A = C) and not (B = D) by apply quad_distinct to conjunct 0 of hr
   // AB ≅ DA.
   have ad: dist2(A, B) = dist2(D, A) by {
-    have s: seg_congruent(A, B, D, A)
+    have s: seg(A, B) ≅ seg(D, A)
       by apply transitive_property_of_segment_congruence[A, B, C, D, D, A]
          to (apply transitive_property_of_segment_congruence[A, B, B, C, C, D] to (conjunct 1 of hr), (conjunct 2 of hr)),
             (conjunct 3 of hr)
-    expand seg_congruent in s
+    expand operator ≅ in s
   }
   // AC · BD = AD² - AB².
   have e: seg_dot(A, C, B, D) = dist2(D, A) - dist2(A, B) by {
@@ -736,7 +736,7 @@ end
 // The diagonals of a square are congruent and perpendicular.
 theorem square_diagonals: all A:Point, B:Point, C:Point, D:Point.
   if square(A, B, C, D)
-  then seg_congruent(A, C, B, D) and perpendicular(line(A, C), line(B, D))
+  then seg(A, C) ≅ seg(B, D) and line(A, C) ⊥ line(B, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   expand square
@@ -756,22 +756,22 @@ proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
   have q: quadrilateral(A, B, C, D) by conjunct 0 of expand parallelogram in conjunct 0 of h
-  have ra: m_angle(D, A, B) = deg(+90) by expand right_angle in conjunct 1 of h
-  have s: m_angle(D, A, B) + m_angle(A, B, C) = deg(+180)
+  have ra: m∠DAB = 90° by expand right_angle in conjunct 1 of h
+  have s: m∠DAB + m∠ABC = 180°
     by expand supplementary in apply parallelogram_consecutive_angles to conjunct 0 of h
-  have o: angle_congruent(D, A, B, B, C, D) and angle_congruent(A, B, C, C, D, A)
+  have o: ∠DAB ≅ ∠BCD and ∠ABC ≅ ∠CDA
     by apply parallelogram_opposite_angles to conjunct 0 of h
-  have o1: m_angle(D, A, B) = m_angle(B, C, D) by expand angle_congruent in conjunct 0 of o
-  have o2: m_angle(A, B, C) = m_angle(C, D, A) by expand angle_congruent in conjunct 1 of o
+  have o1: m∠DAB = m∠BCD by expand operator ≅ in conjunct 0 of o
+  have o2: m∠ABC = m∠CDA by expand operator ≅ in conjunct 1 of o
   expand rectangle | right_angle
-  (q, ra, (conclude m_angle(A, B, C) = deg(+90) by algebra with ra | s),
-   (conclude m_angle(B, C, D) = deg(+90) by algebra with ra | o1),
-   (conclude m_angle(C, D, A) = deg(+90) by algebra with ra | s | o2))
+  (q, ra, (conclude m∠ABC = 90° by algebra with ra | s),
+   (conclude m∠BCD = 90° by algebra with ra | o1),
+   (conclude m∠CDA = 90° by algebra with ra | s | o2))
 end
 
 // A parallelogram with congruent diagonals is a rectangle.
 theorem rectangle_of_diagonals: all A:Point, B:Point, C:Point, D:Point.
-  if parallelogram(A, B, C, D) and seg_congruent(A, C, B, D) then rectangle(A, B, C, D)
+  if parallelogram(A, B, C, D) and seg(A, C) ≅ seg(B, D) then rectangle(A, B, C, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
@@ -784,7 +784,7 @@ proof
     replace conjunct 0 of v | conjunct 1 of v
     algebra
   }
-  have s: dist2(A, C) = dist2(B, D) by expand seg_congruent in conjunct 1 of h
+  have s: dist2(A, C) = dist2(B, D) by expand operator ≅ in conjunct 1 of h
   have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
            and not (A = C) and not (B = D)
     by apply quad_distinct to conjunct 0 of expand parallelogram in conjunct 0 of h
@@ -797,7 +797,7 @@ end
 
 // A parallelogram with perpendicular diagonals is a rhombus.
 theorem rhombus_of_diagonals: all A:Point, B:Point, C:Point, D:Point.
-  if parallelogram(A, B, C, D) and perpendicular(line(A, C), line(B, D)) then rhombus(A, B, C, D)
+  if parallelogram(A, B, C, D) and line(A, C) ⊥ line(B, D) then rhombus(A, B, C, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
@@ -816,11 +816,11 @@ proof
   have z: seg_dot(A, C, B, D) = real(+0)
     by replace apply line_perpendicular_seg_dot[A, C, B, D] to (conjunct 4 of ds), (conjunct 5 of ds)
        in conjunct 1 of h
-  have o: seg_congruent(A, B, C, D) and seg_congruent(B, C, D, A)
+  have o: seg(A, B) ≅ seg(C, D) and seg(B, C) ≅ seg(D, A)
     by apply parallelogram_opposite_sides to conjunct 0 of h
-  have o1: dist2(A, B) = dist2(C, D) by expand seg_congruent in conjunct 0 of o
-  have o2: dist2(B, C) = dist2(D, A) by expand seg_congruent in conjunct 1 of o
-  expand rhombus | seg_congruent
+  have o1: dist2(A, B) = dist2(C, D) by expand operator ≅ in conjunct 0 of o
+  have o2: dist2(B, C) = dist2(D, A) by expand operator ≅ in conjunct 1 of o
+  expand rhombus | operator ≅
   (q, (conclude dist2(A, B) = dist2(B, C) by algebra with e | z | o2),
    (conclude dist2(B, C) = dist2(C, D) by algebra with e | z | o1 | o2),
    (conclude dist2(C, D) = dist2(D, A) by algebra with e | z | o1))
@@ -831,7 +831,7 @@ theorem rhombus_rotate: all A:Point, B:Point, C:Point, D:Point.
   if rhombus(A, B, C, D) then rhombus(B, C, D, A)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
-  expand rhombus | seg_congruent
+  expand rhombus | operator ≅
   assume h
   have q: quadrilateral(B, C, D, A) by replace quad_rotate[A, B, C, D] in conjunct 0 of h
   (q, (conjunct 2 of h), (conjunct 3 of h),
@@ -845,7 +845,7 @@ proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
   have hr: quadrilateral(A, B, C, D) and dist2(A, B) = dist2(B, C) and dist2(B, C) = dist2(C, D)
-           and dist2(C, D) = dist2(D, A) by expand rhombus | seg_congruent in h
+           and dist2(C, D) = dist2(D, A) by expand rhombus | operator ≅ in h
   have hq: same_side(C, D, line(A, B)) and same_side(D, A, line(B, C))
            and same_side(A, B, line(C, D)) and same_side(B, C, line(D, A))
     by expand quadrilateral in conjunct 0 of hr
@@ -856,20 +856,20 @@ proof
     (conjunct 3 of hq, conjunct 0 of hq)
   }
   // △ABC ≅ △ADC by SSS.
-  have cong: tri_congruent(A, B, C, A, D, C) by {
-    have s1: seg_congruent(A, B, A, D) by {
-      expand seg_congruent
+  have cong: △ABC ≅ △ADC by {
+    have s1: seg(A, B) ≅ seg(A, D) by {
+      expand operator ≅
       algebra with conjunct 1 of hr | conjunct 2 of hr | conjunct 3 of hr | point_dist2_symmetric[D, A]
     }
-    have s2: seg_congruent(B, C, D, C) by {
-      expand seg_congruent
+    have s2: seg(B, C) ≅ seg(D, C) by {
+      expand operator ≅
       algebra with conjunct 2 of hr | point_dist2_symmetric[C, D]
     }
     apply sss_congruence[A, B, C, A, D, C] to s1, s2, reflexive_property_of_segment_congruence[C, A]
   }
-  have m: m_angle(D, A, C) = m_angle(C, A, B) by {
+  have m: m∠DAC = m∠CAB by {
     replace angle_measure_symmetric[D, A, C]
-    symmetric expand angle_congruent in conjunct 3 of apply cpctc to cong
+    symmetric expand operator ≅ in conjunct 3 of apply cpctc to cong
   }
   expand angle_bisects
   (i, m)
@@ -899,25 +899,25 @@ end
 // sides, AB ≅ AD and CB ≅ CD, whose opposite sides are not congruent
 // (so a rhombus is not a kite).
 fun kite(A : Point, B : Point, C : Point, D : Point) {
-  quadrilateral(A, B, C, D) and seg_congruent(A, B, A, D) and seg_congruent(C, B, C, D)
-  and not seg_congruent(A, B, C, B)
+  quadrilateral(A, B, C, D) and seg(A, B) ≅ seg(A, D) and seg(C, B) ≅ seg(C, D)
+  and not (seg(A, B) ≅ seg(C, B))
 }
 
 // The Kite Diagonals Theorem: the diagonals of a kite are perpendicular.
 theorem kite_diagonals_theorem: all A:Point, B:Point, C:Point, D:Point.
-  if kite(A, B, C, D) then perpendicular(line(A, C), line(B, D))
+  if kite(A, B, C, D) then line(A, C) ⊥ line(B, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
-  have q: quadrilateral(A, B, C, D) and seg_congruent(A, B, A, D) and seg_congruent(C, B, C, D)
-          and not seg_congruent(A, B, C, B) by expand kite in h
+  have q: quadrilateral(A, B, C, D) and seg(A, B) ≅ seg(A, D) and seg(C, B) ≅ seg(C, D)
+          and not (seg(A, B) ≅ seg(C, B)) by expand kite in h
   have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
            and not (A = C) and not (B = D) by apply quad_distinct to conjunct 0 of q
   // AC · BD = AC · AD - AC · AB, and the law of cosines at A gives
   // CD² - CB² = AD² - AB² - 2 (AC · AD - AC · AB).
   have e: seg_dot(A, C, B, D) = dot(A, C, D) - dot(A, C, B) by { expand seg_dot | dot  algebra }
   replace apply line_perpendicular_seg_dot[A, C, B, D] to conjunct 4 of ds, conjunct 5 of ds
-  algebra with e | expand seg_congruent in conjunct 1 of q | expand seg_congruent in conjunct 2 of q
+  algebra with e | expand operator ≅ in conjunct 1 of q | expand operator ≅ in conjunct 2 of q
              | point_dist2_dot[A, C, D] | point_dist2_dot[A, C, B] | point_dist2_symmetric[C, B]
              | point_dist2_symmetric[C, D]
 end
@@ -927,49 +927,49 @@ end
 // ∠BCD).
 theorem kite_opposite_angles_theorem: all A:Point, B:Point, C:Point, D:Point.
   if kite(A, B, C, D)
-  then angle_congruent(A, B, C, A, D, C) and not angle_congruent(D, A, B, B, C, D)
+  then ∠ABC ≅ ∠ADC and not (∠DAB ≅ ∠BCD)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
-  have q: quadrilateral(A, B, C, D) and seg_congruent(A, B, A, D) and seg_congruent(C, B, C, D)
-          and not seg_congruent(A, B, C, B) by expand kite in h
+  have q: quadrilateral(A, B, C, D) and seg(A, B) ≅ seg(A, D) and seg(C, B) ≅ seg(C, D)
+          and not (seg(A, B) ≅ seg(C, B)) by expand kite in h
   have tr: triangle(A, B, C) and triangle(B, C, D) and triangle(C, D, A) and triangle(D, A, B)
     by apply quad_triangles to conjunct 0 of q
   // SSS on triangles ABC and ADC.
-  have bc: seg_congruent(B, C, D, C) by {
-    expand seg_congruent
+  have bc: seg(B, C) ≅ seg(D, C) by {
+    expand operator ≅
     replace point_dist2_symmetric[B, C] | point_dist2_symmetric[D, C]
-    expand seg_congruent in conjunct 2 of q
+    expand operator ≅ in conjunct 2 of q
   }
-  have b_d: angle_congruent(A, B, C, A, D, C)
+  have b_d: ∠ABC ≅ ∠ADC
     by conjunct 4 of apply cpctc to apply sss_congruence[A, B, C, A, D, C]
        to conjunct 1 of q, bc, reflexive_property_of_segment_congruence[C, A]
   // If ∠A ≅ ∠C, the base angles of the isosceles triangles ABD and CBD are
   // congruent, so ABD ≅ CBD by ASA, and AB ≅ CB.
-  have not_ac: not angle_congruent(D, A, B, B, C, D) by {
+  have not_ac: not (∠DAB ≅ ∠BCD) by {
     assume ac
     have abd: triangle(A, B, D) by replace triangle_rotate[D, A, B] in conjunct 3 of tr
     have cbd: triangle(C, B, D) by replace triangle_rotate[B, C, D] | triangle_swap[C, D, B] in conjunct 1 of tr
-    have i1: m_angle(A, B, D) = m_angle(A, D, B)
-      by expand angle_congruent in apply isosceles_triangle_theorem[A, B, D] to conjunct 1 of q
-    have i2: m_angle(C, B, D) = m_angle(C, D, B)
-      by expand angle_congruent in apply isosceles_triangle_theorem[C, B, D] to conjunct 2 of q
-    have s1: m_angle(D, A, B) + m_angle(A, B, D) + m_angle(B, D, A) = deg(+180)
+    have i1: m∠ABD = m∠ADB
+      by expand operator ≅ in apply isosceles_triangle_theorem[A, B, D] to conjunct 1 of q
+    have i2: m∠CBD = m∠CDB
+      by expand operator ≅ in apply isosceles_triangle_theorem[C, B, D] to conjunct 2 of q
+    have s1: m∠DAB + m∠ABD + m∠BDA = 180°
       by apply triangle_angle_sum_theorem to abd
-    have s2: m_angle(D, C, B) + m_angle(C, B, D) + m_angle(B, D, C) = deg(+180)
+    have s2: m∠DCB + m∠CBD + m∠BDC = 180°
       by apply triangle_angle_sum_theorem to cbd
-    have a: m_angle(D, A, B) = m_angle(B, C, D) by expand angle_congruent in ac
-    have b: angle_congruent(A, B, D, C, B, D) by {
-      expand angle_congruent
+    have a: m∠DAB = m∠BCD by expand operator ≅ in ac
+    have b: ∠ABD ≅ ∠CBD by {
+      expand operator ≅
       algebra with i1 | i2 | s1 | s2 | a | angle_measure_symmetric[A, D, B]
                  | angle_measure_symmetric[C, D, B] | angle_measure_symmetric[D, C, B]
     }
-    have d: angle_congruent(B, D, A, B, D, C) by {
-      expand angle_congruent
+    have d: ∠BDA ≅ ∠BDC by {
+      expand operator ≅
       algebra with i1 | i2 | s1 | s2 | a | angle_measure_symmetric[A, D, B]
                  | angle_measure_symmetric[C, D, B] | angle_measure_symmetric[D, C, B]
     }
-    have cong: tri_congruent(B, D, A, B, D, C)
+    have cong: △BDA ≅ △BDC
       by apply asa_congruence[B, D, A, B, D, C]
          to (replace triangle_rotate[A, B, D] in abd), b,
             reflexive_property_of_segment_congruence[B, D], d

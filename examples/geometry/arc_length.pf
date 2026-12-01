@@ -24,7 +24,7 @@
 // (`deduce.py --postulates examples/geometry/arc_length.pf` lists it).
 
 theorem arc_length_2pi: all c:Circle, A:Point, B:Point, P:Point.
-  if radius(c) = real(+6) and m_angle(A, center(c), B) = deg(+60)
+  if radius(c) = real(+6) and m_angle(A, center(c), B) = 60°
      and same_side(P, center(c), line(A, B))
   then arc_length(A, B, P, c) = real(+2) * π
 proof
@@ -37,7 +37,7 @@ proof
       by apply line_same_side_off to conjunct 2 of given
     apply (conjunct 1 of apply plane_separation_postulate to off) to conjunct 2 of given, o
   }
-  have step1: arc_measure(A, B, P, c) = deg(+60) by {
+  have step1: arc_measure(A, B, P, c) = 60° by {
     expand arc_measure
     replace apply eq_false to no
     conjunct 1 of given

@@ -1,0 +1,8 @@
+./test/should-error/geometry_congruent_mixed.pf:5.47-5.63: could not find a match for function call:
+	seg(A, B) ≅ ∠ABC
+argument types: Segment, AngleFigure
+expected return type: bool
+overloads:
+	(fn (Segment, Segment) -> bool)   <-- result type matches, but argument types don't
+	(fn (AngleFigure, AngleFigure) -> bool)   <-- result type matches, but argument types don't
+	(fn (Triangle, Triangle) -> bool)   <-- result type matches, but argument types don't

@@ -76,6 +76,13 @@ function codeToHTML(code) {
     code = code.replaceAll("⨄", "&#x2A04;");
     code = code.replaceAll("∘", "&#x2218;");
     code = code.replaceAll("∅", "&#x2205;");
+    code = code.replaceAll("≅", "&#x2245;");
+    code = code.replaceAll("∼", "&#x223C;");
+    code = code.replaceAll("∥", "&#x2225;");
+    code = code.replaceAll("⊥", "&#x22A5;");
+    code = code.replaceAll("∠", "&#x2220;");
+    code = code.replaceAll("△", "&#x25B3;");
+    code = code.replaceAll("°", "&#x00B0;");
 
     return code;
 }

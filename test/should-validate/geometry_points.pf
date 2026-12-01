@@ -56,7 +56,7 @@ proof
 end
 
 theorem midpoint_facts: all A:Point, B:Point.
-  seg_congruent(A, midpoint(A, B), midpoint(A, B), B)
+  seg(A, midpoint(A, B)) ≅ seg(midpoint(A, B), B)
   and collinear(A, midpoint(A, B), B)
   and real(+4) * dist2(A, midpoint(A, B)) = dist2(A, B)
   and midpoint(B, A) = midpoint(A, B)
@@ -84,21 +84,21 @@ proof
 end
 
 theorem congruent_chain: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if seg_congruent(A, B, C, D) and seg_congruent(E, F, C, D)
-  then seg_congruent(B, A, F, E)
+  if seg(A, B) ≅ seg(C, D) and seg(E, F) ≅ seg(C, D)
+  then seg(B, A) ≅ seg(F, E)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume prem
-  have ab_cd: seg_congruent(A, B, C, D) by conjunct 0 of prem
-  have cd_ef: seg_congruent(C, D, E, F)
+  have ab_cd: seg(A, B) ≅ seg(C, D) by conjunct 0 of prem
+  have cd_ef: seg(C, D) ≅ seg(E, F)
     by apply symmetric_property_of_segment_congruence[E, F, C, D] to conjunct 1 of prem
-  have ab_ef: seg_congruent(A, B, E, F)
+  have ab_ef: seg(A, B) ≅ seg(E, F)
     by apply transitive_property_of_segment_congruence[A, B, C, D, E, F] to ab_cd, cd_ef
-  have ba_ab: seg_congruent(B, A, A, B)
+  have ba_ab: seg(B, A) ≅ seg(A, B)
     by point_seg_congruent_reverse[B, A]
-  have ef_fe: seg_congruent(E, F, F, E)
+  have ef_fe: seg(E, F) ≅ seg(F, E)
     by point_seg_congruent_reverse[E, F]
-  have ba_ef: seg_congruent(B, A, E, F)
+  have ba_ef: seg(B, A) ≅ seg(E, F)
     by apply transitive_property_of_segment_congruence[B, A, A, B, E, F] to ba_ab, ab_ef
   apply transitive_property_of_segment_congruence[B, A, E, F, F, E] to ba_ef, ef_fe
 end

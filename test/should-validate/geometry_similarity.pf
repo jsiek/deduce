@@ -80,7 +80,7 @@ end
   Similar triangles
 */
 
-theorem ABC_DEF: tri_similar(A, B, C, D, E, F)
+theorem ABC_DEF: △ABC ∼ △DEF
 proof
   apply sss_similarity[A, B, C, D, E, F, real(+2)]
     to ABC_triangle, (conclude real(+0) < real(+2) by algebra),
@@ -90,22 +90,22 @@ proof
 end
 
 theorem ABC_DEF_parts: dist(D, E) * dist(B, C) = dist(E, F) * dist(A, B)
-  and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
+  and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
 proof
   have p: dist(D, E) * dist(B, C) = dist(E, F) * dist(A, B)
           and dist(E, F) * dist(C, A) = dist(F, D) * dist(B, C)
           and dist(F, D) * dist(A, B) = dist(D, E) * dist(C, A)
-          and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-          and angle_congruent(B, C, A, E, F, D) by apply tri_similar_parts to ABC_DEF
+          and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+          and ∠BCA ≅ ∠EFD by apply tri_similar_parts to ABC_DEF
   ((conjunct 0 of p), (conjunct 3 of p), (conjunct 4 of p))
 end
 
-theorem ABC_DEF_aa: tri_similar(A, B, C, D, E, F)
+theorem ABC_DEF_aa: △ABC ∼ △DEF
 proof
   apply aa_similarity to ABC_triangle, (conjunct 1 of ABC_DEF_parts), (conjunct 2 of ABC_DEF_parts)
 end
 
-theorem ABC_DEF_sas: tri_similar(A, B, C, D, E, F)
+theorem ABC_DEF_sas: △ABC ∼ △DEF
 proof
   have ac: dist(A, C) = real(+3) by { replace point_dist_symmetric[A, C]  CA_len }
   have df: dist(D, F) = real(+6) by { replace point_dist_symmetric[D, F]  FD_len }
@@ -116,19 +116,19 @@ proof
        (conclude dist(D, F) = real(+2) * dist(A, C) by algebra with df | ac)
 end
 
-theorem ABC_ABC: tri_similar(A, B, C, A, B, C)
+theorem ABC_ABC: △ABC ∼ △ABC
 proof
   apply tri_congruent_similar
     to apply sss_congruence to reflexive_property_of_segment_congruence[A, B], reflexive_property_of_segment_congruence[B, C],
                         reflexive_property_of_segment_congruence[C, A]
 end
 
-theorem DEF_ABC: tri_similar(D, E, F, A, B, C)
+theorem DEF_ABC: △DEF ∼ △ABC
 proof
   apply symmetric_property_of_triangle_similarity to ABC_DEF
 end
 
-theorem DEF_DEF: tri_similar(D, E, F, D, E, F)
+theorem DEF_DEF: △DEF ∼ △DEF
 proof
   apply transitive_property_of_triangle_similarity to DEF_ABC, ABC_DEF
 end
@@ -138,7 +138,7 @@ end
   and DF, so DP/PE = DQ/QF = 1 and PQ ∥ EF.
 */
 
-theorem PQ_EF: parallel(line(P, Q), line(E, F))
+theorem PQ_EF: line(P, Q) ∥ line(E, F)
 proof
   have t: triangle(D, E, F) by { expand triangle | collinear | cross | D | E | F. }
   have dpe: between(D, P, E) by { expand between | collinear | cross | dot | D | P | E. }
@@ -222,7 +222,7 @@ end
   The altitude RO to the hypotenuse UV: RO² = UO · OV, 6² = 4 · 9.
 */
 
-theorem altitude: tri_similar(U, R, V, U, O, R) and tri_similar(V, R, U, V, O, R)
+theorem altitude: △URV ∼ △UOR and △VRU ∼ △VOR
   and dist(R, O) ^ 2 = dist(U, O) * dist(O, V)
 proof
   have uov: between(U, O, V) by { expand between | collinear | cross | dot | U | O | V. }
@@ -254,7 +254,7 @@ proof
     replace apply angle_right_dot[R, O, U] to ro, uo
     expand dot | R | O | U.
   }
-  have s: tri_similar(U, R, V, U, O, R) and tri_similar(V, R, U, V, O, R)
+  have s: △URV ∼ △UOR and △VRU ∼ △VOR
     by apply right_triangle_similarity_theorem to r_right, uov, o_right
   have g: dist(R, O) ^ 2 = dist(U, O) * dist(O, V)
     by apply geometric_mean_theorem to r_right, uov, o_right

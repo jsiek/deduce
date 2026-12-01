@@ -156,7 +156,7 @@ proof
   assume h
   have e: dist(center(c), Q) = dist(center(c), P) by {
     replace symmetric point_seg_congruent_dist[center(c), Q, center(c), P]
-    expand seg_congruent
+    expand operator ≅
     conjunct 1 of h
   }
   expand on_circle
@@ -253,7 +253,7 @@ end
 
 // A tangent is perpendicular to the radius at the point of tangency.
 theorem circle_tangent_perpendicular: all L:Line, c:Circle, P:Point.
-  if real(+0) < radius(c) and tangent_at(L, c, P) then perpendicular(L, line(center(c), P))
+  if real(+0) < radius(c) and tangent_at(L, c, P) then L ⊥ line(center(c), P)
 proof
   arbitrary L:Line, c:Circle, P:Point
   assume h
@@ -275,7 +275,7 @@ end
 // tangent.
 theorem circle_perpendicular_tangent: all L:Line, c:Circle, P:Point.
   if real(+0) < radius(c) and on_circle(P, c) and on_line(P, L)
-     and perpendicular(L, line(center(c), P))
+     and L ⊥ line(center(c), P)
   then tangent_at(L, c, P)
 proof
   arbitrary L:Line, c:Circle, P:Point
@@ -368,7 +368,7 @@ proof
                   | point_dist2_symmetric[B, center(c)] | point_dist2_symmetric[A, P]
                   | point_dist2_symmetric[B, P]
   replace symmetric point_seg_congruent_dist[P, A, P, B]
-  expand seg_congruent
+  expand operator ≅
   e
 end
 
@@ -441,7 +441,7 @@ end
 // OM ⊥ AB for a point M of chord AB's line, then M is the midpoint.
 theorem circle_chord_perpendicular_bisect: all c:Circle, A:Point, B:Point, M:Point.
   if chord(A, B, c) and on_line(M, line(A, B)) and not (center(c) = M)
-     and perpendicular(line(center(c), M), line(A, B))
+     and line(center(c), M) ⊥ line(A, B)
   then M = midpoint(A, B)
 proof
   arbitrary c:Circle, A:Point, B:Point, M:Point
@@ -484,7 +484,7 @@ end
 // to the chord.
 theorem circle_chord_midpoint_perpendicular: all c:Circle, A:Point, B:Point.
   if chord(A, B, c) and not (center(c) = midpoint(A, B))
-  then perpendicular(line(center(c), midpoint(A, B)), line(A, B))
+  then line(center(c), midpoint(A, B)) ⊥ line(A, B)
 proof
   arbitrary c:Circle, A:Point, B:Point
   assume h
@@ -527,12 +527,12 @@ end
 // its midpoint).
 theorem equidistant_chords_theorem: all c:Circle, A:Point, B:Point, C:Point, D:Point.
   if on_circle(A, c) and on_circle(B, c) and on_circle(C, c) and on_circle(D, c)
-  then seg_congruent(A, B, C, D)
-     = seg_congruent(center(c), midpoint(A, B), center(c), midpoint(C, D))
+  then (seg(A, B) ≅ seg(C, D))
+     = (seg(center(c), midpoint(A, B)) ≅ seg(center(c), midpoint(C, D)))
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point, D:Point
   assume h
-  expand seg_congruent
+  expand operator ≅
   apply equidistant_scalar[dist2(center(c), midpoint(A, B)), dist2(center(c), midpoint(C, D)),
                            dist2(A, B), dist2(C, D), dist2(center(c), A), dist2(center(c), B),
                            dist2(center(c), C), dist2(center(c), D), radius(c) * radius(c)]

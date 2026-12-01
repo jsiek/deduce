@@ -1,0 +1,10 @@
+./test/parse/geometry_angle_spaces.pf:2.1-2.13: while parsing
+	proof_stmt ::= "define" identifier "=" term
+
+
+define a = ∠ A B C
+           ^
+
+./test/parse/geometry_angle_spaces.pf:2.12-2.13: ∠ needs three point names right after it, with no spaces, the vertex in the middle, as in ∠ABC, not
+	∠
+Each name is one letter, maybe followed by primes or subscript digits; for other names write angle(P, Q, R).

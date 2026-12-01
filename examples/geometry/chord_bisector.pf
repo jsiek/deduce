@@ -29,7 +29,7 @@
 //   8. AB = AM + MB = 24               Segment Addition Postulate (2)
 
 theorem chord_24: all c:Circle, A:Point, B:Point, M:Point.
-  if chord(A, B, c) and on_line(M, line(A, B)) and perpendicular(line(center(c), M), line(A, B))
+  if chord(A, B, c) and on_line(M, line(A, B)) and line(center(c), M) ⊥ line(A, B)
      and radius(c) = real(+13) and dist(center(c), M) = real(+5)
   then dist(A, B) = real(+24)
 proof

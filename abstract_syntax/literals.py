@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import math
 import dataclasses
+import re
+from error import ParseError
 from typing import TYPE_CHECKING
 
 from .core import *
@@ -762,6 +764,44 @@ def mkIntLit(loc: Meta, n: int, sign: str) -> Term:
     return mkPos(loc, mkUIntLit(loc, n))
   else:
     return mkNeg(loc, mkUIntLit(loc, n - 1))
+
+# Geometry notation (#1193). `∠ABC`, `m∠ABC` and `△ABC` are one token
+# each (Deduce.lark) and stand for calls of these library functions; a
+# call whose arguments are all point names prints back in that form.
+# `90°` stands for `deg(+90)` and a non-negative `deg` literal prints so.
+GEOMETRY_SIGILS = {'m∠': 'm_angle', '∠': 'angle', '△': 'tri'}
+_POINT_NAME = re.compile(r"[^\W\d_λ₀₁₂₃₄₅₆₇₈₉][₀₁₂₃₄₅₆₇₈₉']*")
+
+def mkGeometryFigure(loc: Meta, text: str) -> Term:
+  sigil = 'm∠' if text.startswith('m∠') else text[0]
+  fun = GEOMETRY_SIGILS[sigil]
+  names = _POINT_NAME.findall(text[len(sigil):])
+  if len(names) != 3:
+    vertex = ', the vertex in the middle' if sigil != '△' else ''
+    raise ParseError(loc, f'{sigil} needs three point names right after it, with no '
+                     f'spaces{vertex}, as in {sigil}ABC, not\n\t{text}\n'
+                     'Each name is one letter, maybe followed by primes or subscript '
+                     f'digits; for other names write {fun}(P, Q, R).')
+  return Call(loc, None, Var(loc, None, fun), [Var(loc, None, n) for n in names])
+
+def mkDegrees(loc: Meta, text: str) -> Term:
+  return Call(loc, None, Var(loc, None, 'deg'), [mkIntLit(loc, int(text[:-1]), 'PLUS')])
+
+def geometryToStr(t: Call) -> str | None:
+  name = callable_name(t.rator)
+  if name is None:
+    return None
+  name = base_name(name)
+  if name == 'deg' and len(t.args) == 1 and isDeduceInt(t.args[0]):
+    n = deduceIntToInt(t.args[0])
+    return n[1:] + '°' if n.startswith('+') else None
+  for sigil, fun in GEOMETRY_SIGILS.items():
+    if name == fun and len(t.args) == 3:
+      names = [str(a) for a in t.args]
+      if all(isinstance(a, VarRef) and _POINT_NAME.fullmatch(n)
+             for a, n in zip(t.args, names)):
+        return sigil + ''.join(names)
+  return None
 
 def isDeduceInt(t: Term) -> bool:
   match t:

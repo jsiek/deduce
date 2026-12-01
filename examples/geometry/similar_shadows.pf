@@ -31,20 +31,20 @@
 //   6. EF = 30                         Algebra (5)
 
 theorem tree_height: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if right_angle(A, B, C) and right_angle(D, E, F) and angle_congruent(C, A, B, F, D, E)
+  if right_angle(A, B, C) and right_angle(D, E, F) and ∠CAB ≅ ∠FDE
      and dist(A, B) = real(+4) and dist(B, C) = real(+6) and dist(D, E) = real(+20)
   then dist(E, F) = real(+30)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume given
-  have step1: angle_congruent(C, A, B, F, D, E) by conjunct 2 of given   // Given
-  have step2: angle_congruent(A, B, C, D, E, F) by {
+  have step1: ∠CAB ≅ ∠FDE by conjunct 2 of given   // Given
+  have step2: ∠ABC ≅ ∠DEF by {
     // All right angles are congruent
-    expand angle_congruent
+    expand operator ≅
     transitive (expand right_angle in conjunct 0 of given)
                (symmetric expand right_angle in conjunct 1 of given)
   }
-  have step3: tri_similar(A, B, C, D, E, F) by {
+  have step3: △ABC ∼ △DEF by {
     have abc: triangle(A, B, C) by apply triangle_right to conjunct 0 of given
     apply aa_similarity to abc, step1, step2
   }

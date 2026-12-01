@@ -17,7 +17,9 @@ or converse) uses that name, in lowercase snake_case, instead of the
 type-first convention: `vertical_angles_theorem`, `sas_congruence`,
 `cpctc`, `pythagorean_theorem_converse`, `parallel_postulate`. A two-column
 proof's "Reason" is then the theorem's own name, so there are no separate
-reason-name aliases.
+reason-name aliases. Statements use the textbook notation (`∠ABC ≅ ∠DEF`,
+`m∠ABC = 90°`, `△ABC ∼ △DEF`, `L ∥ M`; see "Geometry Notation" in
+gh_pages/doc/Reference.md).
 
 * The triangle congruence and similarity criteria are named after their
   letters, whether the textbook calls them a postulate or a theorem:
@@ -35,9 +37,9 @@ reason-name aliases.
   `transitive_property_of_triangle_congruence`,
   `symmetric_property_of_triangle_similarity`, and so on. They are
   theorems, not `auto` rules: a symmetry rule
-  `seg_congruent(A, B, C, D) = seg_congruent(C, D, A, B)` rewrites
+  `(seg(A, B) ≅ seg(C, D)) = (seg(C, D) ≅ seg(A, B))` rewrites
   forever, transitivity is not an equation, and a reflexive rule
-  `seg_congruent(A, B, A, B) = true` would make `cpctc` drop the shared
+  `(seg(A, B) ≅ seg(A, B)) = true` would make `cpctc` drop the shared
   side of two triangles and renumber the parts after it.
 
 ## Module Files

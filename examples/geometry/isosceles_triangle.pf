@@ -26,24 +26,24 @@
 // this is the textbook's proof of it.
 
 theorem isosceles_triangle: all A:Point, B:Point, C:Point.
-  if triangle(A, B, C) and seg_congruent(A, B, A, C)
-  then angle_congruent(A, B, C, A, C, B)
+  if triangle(A, B, C) and seg(A, B) ≅ seg(A, C)
+  then ∠ABC ≅ ∠ACB
 proof
   arbitrary A:Point, B:Point, C:Point
   assume given
   have b_ne_c: not (B = C) by conjunct 1 of apply triangle_distinct to conjunct 0 of given
   define M = midpoint(B, C)                                          // 1.
   have bmc: between(B, M, C) by { expand M  apply between_midpoint to b_ne_c }
-  have step2: seg_congruent(B, M, C, M) by {
+  have step2: seg(B, M) ≅ seg(C, M) by {
     // Def. of midpoint
     expand M
     apply transitive_property_of_segment_congruence
       to point_midpoint_seg_congruent[B, C], point_seg_congruent_reverse[midpoint(B, C), C]
   }
-  have step3: seg_congruent(M, A, M, A) by reflexive_property_of_segment_congruence[M, A]   // Reflexive
-  have step4: tri_congruent(A, B, M, A, C, M)
+  have step3: seg(M, A) ≅ seg(M, A) by reflexive_property_of_segment_congruence[M, A]   // Reflexive
+  have step4: △ABM ≅ △ACM
     by apply sss_congruence to (conjunct 1 of given), step2, step3
-  have step5: angle_congruent(A, B, M, A, C, M)
+  have step5: ∠ABM ≅ ∠ACM
     by conjunct 4 of apply cpctc to step4
   // M is on ray BC and on ray CB, so ∠ABM is ∠ABC and ∠ACM is ∠ACB.
   have m_ne_b: not (M = B) by {
@@ -52,18 +52,18 @@ proof
   }
   have m_ne_c: not (M = C) by conjunct 1 of apply between_distinct to bmc
   have c_ne_b: not (C = B) by { assume e  apply b_ne_c to symmetric e }
-  have ray_b: m_angle(M, B, A) = m_angle(C, B, A) by {
+  have ray_b: m∠MBA = m∠CBA by {
     have r: on_ray(M, B, C) by { expand on_ray | on_segment  bmc }
     apply angle_measure_ray[C, B, A, M] to c_ne_b, m_ne_b, r
   }
-  have ray_c: m_angle(M, C, A) = m_angle(B, C, A) by {
+  have ray_c: m∠MCA = m∠BCA by {
     have r: on_ray(M, C, B) by { expand on_ray | on_segment  replace symmetric between_symmetric[B, M, C]  bmc }
     apply angle_measure_ray[B, C, A, M] to b_ne_c, m_ne_c, r
   }
-  conclude angle_congruent(A, B, C, A, C, B) by {
-    expand angle_congruent
+  conclude ∠ABC ≅ ∠ACB by {
+    expand operator ≅
     replace angle_measure_symmetric[A, B, C] | symmetric ray_b | angle_measure_symmetric[M, B, A]
           | angle_measure_symmetric[A, C, B] | symmetric ray_c | angle_measure_symmetric[M, C, A]
-    expand angle_congruent in step5
+    expand operator ≅ in step5
   }
 end

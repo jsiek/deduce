@@ -32,7 +32,7 @@
 
 theorem vertical_angles_congruent: all A:Point, B:Point, C:Point, D:Point, E:Point.
   if between(A, E, C) and between(B, E, D) and not collinear(A, E, B)
-  then angle_congruent(A, E, B, C, E, D)
+  then ∠AEB ≅ ∠CED
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point
   assume given
@@ -51,14 +51,14 @@ proof
       by apply b_off to replace symmetric point_collinear_swap[E, B, A]
                               | symmetric point_collinear_rotate[A, E, B] in eab
   }
-  have step1: m_angle(A, E, B) + m_angle(B, E, C) = deg(+180)
+  have step1: m∠AEB + m∠BEC = 180°
     by apply linear_pair_postulate[A, E, C, B] to aec, b_off
-  have step2: m_angle(B, E, C) + m_angle(C, E, D) = deg(+180)
+  have step2: m∠BEC + m∠CED = 180°
     by apply linear_pair_postulate[B, E, D, C] to bed, c_off
-  have step3: m_angle(A, E, B) + m_angle(B, E, C) = m_angle(B, E, C) + m_angle(C, E, D)
+  have step3: m∠AEB + m∠BEC = m∠BEC + m∠CED
     by algebra with step1 | step2                             // Substitution
-  have step4: m_angle(A, E, B) = m_angle(C, E, D)
+  have step4: m∠AEB = m∠CED
     by algebra with step3                                     // Subtraction
-  conclude angle_congruent(A, E, B, C, E, D)
-    by { expand angle_congruent  step4 }                       // Def. of congruent angles
+  conclude ∠AEB ≅ ∠CED
+    by { expand operator ≅  step4 }                       // Def. of congruent angles
 end

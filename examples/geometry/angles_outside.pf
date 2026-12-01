@@ -26,17 +26,17 @@
 theorem outside_angle_35: all c:Circle, A:Point, B:Point, C:Point, D:Point, E:Point.
   if on_circle(A, c) and on_circle(B, c) and on_circle(C, c) and on_circle(D, c)
      and between(E, A, B) and between(E, C, D) and not collinear(A, E, C)
-     and arc_measure(B, D, A, c) = deg(+100) and arc_measure(A, C, D, c) = deg(+30)
-  then m_angle(A, E, C) = deg(+35)
+     and arc_measure(B, D, A, c) = 100° and arc_measure(A, C, D, c) = 30°
+  then m∠AEC = 35°
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point, D:Point, E:Point
   assume given
-  have step1: m_angle(A, E, C) = frac(+1, 2) * (arc_measure(B, D, A, c) - arc_measure(A, C, D, c))
+  have step1: m∠AEC = frac(+1, 2) * (arc_measure(B, D, A, c) - arc_measure(A, C, D, c))
     by apply angles_outside_the_circle_theorem[c, A, B, C, D, E]
        to conjunct 0 of given, conjunct 1 of given, conjunct 2 of given, conjunct 3 of given,
           conjunct 4 of given, conjunct 5 of given, conjunct 6 of given
   // Substitution; the auto rules compute ½ (100° - 30°).
-  have step2: m_angle(A, E, C) = deg(+35)
+  have step2: m∠AEC = 35°
     by replace conjunct 7 of given | conjunct 8 of given in step1
   step2
 end

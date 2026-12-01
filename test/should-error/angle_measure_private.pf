@@ -3,7 +3,7 @@
 import AngleMeasure
 
 theorem peek: all A:Point, B:Point, C:Point.
-  m_angle(A, B, C) = arg(dot(B, A, C), cross(B, A, C))
+  m∠ABC = arg(dot(B, A, C), cross(B, A, C))
 proof
   ?
 end

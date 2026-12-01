@@ -5,10 +5,10 @@ module Angle
   so that the `algebra` tactic works on them.
 
   Write `deg(n)` for n degrees, with `n` an Int or a Rat, e.g.
-  `deg(+90)` or `deg(frac(+45, 2))`. Angles can be added, negated,
+  `90°` or `deg(frac(+45, 2))`. Angles can be added, negated,
   subtracted, scaled by a rational (`q * a`), and compared with ≤, <,
   ≥, and >. Concrete arithmetic and comparisons on `deg` values are
-  computed by auto-rules, e.g. `deg(+30) + deg(+60) = deg(+90)` is
+  computed by auto-rules, e.g. `30° + 60° = 90°` is
   proved by `.`.
 
   The representation is private: angles are measured in degrees by a
@@ -100,7 +100,7 @@ proof
   } } } } } }
 end
 
-theorem angle_add_zero: all a:Angle. a + deg(+0) = a
+theorem angle_add_zero: all a:Angle. a + 0° = a
 proof
   arbitrary a:Angle
   switch a { case angle_of(x) {
@@ -108,14 +108,14 @@ proof
   } }
 end
 
-theorem angle_zero_add: all a:Angle. deg(+0) + a = a
+theorem angle_zero_add: all a:Angle. 0° + a = a
 proof
   arbitrary a:Angle
-  replace angle_add_commute[deg(+0), a]
+  replace angle_add_commute[0°, a]
   angle_add_zero[a]
 end
 
-theorem angle_add_inverse: all a:Angle. a + - a = deg(+0)
+theorem angle_add_inverse: all a:Angle. a + - a = 0°
 proof
   arbitrary a:Angle
   switch a { case angle_of(x) {
@@ -229,7 +229,7 @@ proof
 end
 
 theorem angle_mult_pos: all q:Rat, a:Angle.
-  if rat(+0) < q and deg(+0) < a then deg(+0) < q * a
+  if rat(+0) < q and 0° < a then 0° < q * a
 proof
   arbitrary q:Rat, a:Angle
   switch a { case angle_of(x) {
@@ -552,7 +552,7 @@ auto angle_degrees_mult
 */
 
 model AddCommMonoid<Angle> {
-  fun zero = deg(+0)
+  fun zero = 0°
   theorem add_commute = angle_add_commute
   theorem add_assoc = angle_add_assoc
   theorem add_zero = angle_add_zero
@@ -581,6 +581,6 @@ model OrderedQVectorSpace<Angle> {
 }
 
 model LinearArith<Angle> {
-  fun unit = deg(+1)
+  fun unit = 1°
   theorem unit_pos = .
 }

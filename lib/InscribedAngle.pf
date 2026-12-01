@@ -320,9 +320,9 @@ end
 lemma inscribed: all c:Circle, A:Point, B:Point, C:Point.
   if chord(A, B, c) and on_circle(C, c) and not (C = A) and not (C = B)
   then (if real(+0) ≤ cross(C, A, B) * cross(center(c), A, B)
-        then m_angle(A, C, B) + m_angle(A, C, B) = m_angle(A, center(c), B))
+        then m∠ACB + m∠ACB = m_angle(A, center(c), B))
    and (if cross(C, A, B) * cross(center(c), A, B) ≤ real(+0)
-        then m_angle(A, C, B) + m_angle(A, C, B) + m_angle(A, center(c), B) = deg(+360))
+        then m∠ACB + m∠ACB + m_angle(A, center(c), B) = 360°)
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point
   assume h
@@ -356,20 +356,20 @@ proof
            = (real(+4) * (dist2(C, A) * (dist2(C, A) * dist2(C, B)))) * cross(center(c), A, B)
     by conjunct 1 of apply circle_identity[center(c), A, B, C] to oa, ob
   have dbl: (if real(+0) ≤ dot(C, A, B)
-             then m_angle(A, C, B) + m_angle(A, C, B) = m_angle(A, center(c), B))
+             then m∠ACB + m∠ACB = m_angle(A, center(c), B))
         and (if dot(C, A, B) ≤ real(+0)
-             then m_angle(A, C, B) + m_angle(A, C, B) + m_angle(A, center(c), B) = deg(+360))
+             then m∠ACB + m∠ACB + m_angle(A, center(c), B) = 360°)
     by apply angle_measure_double[A, C, B, A, center(c), B,
                dist2(C, A) * dist2(C, A) + real(+4) * (cross(C, A, center(c)) * cross(C, A, center(c))),
                real(+4) * (dist2(C, A) * (dist2(C, A) * dist2(C, B)))]
        to nc, sp, tp, (conjunct 0 of apply circle_identity[center(c), A, B, C] to oa, ob), i1
   have acute: if real(+0) ≤ cross(C, A, B) * cross(center(c), A, B)
-              then m_angle(A, C, B) + m_angle(A, C, B) = m_angle(A, center(c), B) by {
+              then m∠ACB + m∠ACB = m_angle(A, center(c), B) by {
     assume s
     apply (conjunct 0 of dbl) to apply side_sign to sp, tp, kz, i1, s
   }
   have obtuse: if cross(C, A, B) * cross(center(c), A, B) ≤ real(+0)
-               then m_angle(A, C, B) + m_angle(A, C, B) + m_angle(A, center(c), B) = deg(+360) by {
+               then m∠ACB + m∠ACB + m_angle(A, center(c), B) = 360° by {
     assume s
     apply (conjunct 1 of dbl) to apply side_sign_neg to sp, tp, kz, i1, s
   }
@@ -381,7 +381,7 @@ end
 theorem inscribed_angle_theorem: all c:Circle, A:Point, B:Point, C:Point.
   if chord(A, B, c) and on_circle(C, c) and not (C = A) and not (C = B)
      and (same_side(C, center(c), line(A, B)) or on_line(center(c), line(A, B)))
-  then m_angle(A, C, B) = frac(+1, 2) * m_angle(A, center(c), B)
+  then m∠ACB = frac(+1, 2) * m_angle(A, center(c), B)
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point
   assume h
@@ -402,7 +402,7 @@ proof
       replace z.
     }
   }
-  have d: m_angle(A, C, B) + m_angle(A, C, B) = m_angle(A, center(c), B)
+  have d: m∠ACB + m∠ACB = m_angle(A, center(c), B)
     by apply (conjunct 0 of apply inscribed[c, A, B, C]
                 to conjunct 0 of h, conjunct 1 of h, conjunct 2 of h, conjunct 3 of h) to sign
   algebra with d
@@ -412,7 +412,7 @@ end
 // sides of chord AB: m∠ACB = 180° - ½ m∠AOB.
 theorem inscribed_angle_theorem_opposite: all c:Circle, A:Point, B:Point, C:Point.
   if chord(A, B, c) and on_circle(C, c) and opposite_sides(C, center(c), line(A, B))
-  then m_angle(A, C, B) = deg(+180) - frac(+1, 2) * m_angle(A, center(c), B)
+  then m∠ACB = 180° - frac(+1, 2) * m_angle(A, center(c), B)
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point
   assume h
@@ -429,7 +429,7 @@ proof
       by replace apply line_opposite_sides_cross[A, B, C, center(c)] to ab in conjunct 2 of h
     apply real_less_implies_less_equal to p
   }
-  have d: m_angle(A, C, B) + m_angle(A, C, B) + m_angle(A, center(c), B) = deg(+360)
+  have d: m∠ACB + m∠ACB + m_angle(A, center(c), B) = 360°
     by apply (conjunct 1 of apply inscribed[c, A, B, C]
                 to conjunct 0 of h, conjunct 1 of h, ca, cb) to sign
   algebra with d
@@ -438,7 +438,7 @@ end
 // Inscribed angles on the same side of a chord are congruent.
 theorem circle_inscribed_congruent: all c:Circle, A:Point, B:Point, C:Point, D:Point.
   if chord(A, B, c) and on_circle(C, c) and on_circle(D, c) and same_side(C, D, line(A, B))
-  then angle_congruent(A, C, B, A, D, B)
+  then ∠ACB ≅ ∠ADB
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point, D:Point
   assume h
@@ -450,12 +450,12 @@ proof
   have db: not (D = B) by { assume e  apply (replace e in conjunct 1 of off) to line_on_right[A, B] }
   have dc: same_side(D, C, line(A, B))
     by replace line_same_side_symmetric[C, D, line(A, B)] in conjunct 3 of h
-  expand angle_congruent
+  expand operator ≅
   switch on_line(center(c), line(A, B)) {
     case true assume on {
-      have mc: m_angle(A, C, B) = frac(+1, 2) * m_angle(A, center(c), B)
+      have mc: m∠ACB = frac(+1, 2) * m_angle(A, center(c), B)
         by apply inscribed_angle_theorem[c, A, B, C] to conjunct 0 of h, conjunct 1 of h, ca, cb, on
-      have md: m_angle(A, D, B) = frac(+1, 2) * m_angle(A, center(c), B)
+      have md: m∠ADB = frac(+1, 2) * m_angle(A, center(c), B)
         by apply inscribed_angle_theorem[c, A, B, D] to conjunct 0 of h, conjunct 2 of h, da, db, on
       transitive mc (symmetric md)
     }
@@ -466,17 +466,17 @@ proof
       cases conjunct 0 of sep
       case sc {
         have sd: same_side(D, center(c), line(A, B)) by apply line_same_side_trans to dc, sc
-        have mc: m_angle(A, C, B) = frac(+1, 2) * m_angle(A, center(c), B)
+        have mc: m∠ACB = frac(+1, 2) * m_angle(A, center(c), B)
           by apply inscribed_angle_theorem[c, A, B, C] to conjunct 0 of h, conjunct 1 of h, ca, cb, sc
-        have md: m_angle(A, D, B) = frac(+1, 2) * m_angle(A, center(c), B)
+        have md: m∠ADB = frac(+1, 2) * m_angle(A, center(c), B)
           by apply inscribed_angle_theorem[c, A, B, D] to conjunct 0 of h, conjunct 2 of h, da, db, sd
         transitive mc (symmetric md)
       }
       case oc {
         have od: opposite_sides(D, center(c), line(A, B)) by apply line_same_opposite_sides to dc, oc
-        have mc: m_angle(A, C, B) = deg(+180) - frac(+1, 2) * m_angle(A, center(c), B)
+        have mc: m∠ACB = 180° - frac(+1, 2) * m_angle(A, center(c), B)
           by apply inscribed_angle_theorem_opposite[c, A, B, C] to conjunct 0 of h, conjunct 1 of h, oc
-        have md: m_angle(A, D, B) = deg(+180) - frac(+1, 2) * m_angle(A, center(c), B)
+        have md: m∠ADB = 180° - frac(+1, 2) * m_angle(A, center(c), B)
           by apply inscribed_angle_theorem_opposite[c, A, B, D] to conjunct 0 of h, conjunct 2 of h, od
         transitive mc (symmetric md)
       }
@@ -487,7 +487,7 @@ end
 // The center is on a chord's line only as its midpoint, where the
 // chord is a diameter and its central angle is straight.
 theorem circle_center_on_chord: all c:Circle, B:Point, D:Point.
-  if chord(B, D, c) and on_line(center(c), line(B, D)) then m_angle(B, center(c), D) = deg(+180)
+  if chord(B, D, c) and on_line(center(c), line(B, D)) then m_angle(B, center(c), D) = 180°
 proof
   arbitrary c:Circle, B:Point, D:Point
   assume h
@@ -502,7 +502,7 @@ end
 // m∠BAD + m∠BCD = 180°.
 theorem inscribed_quadrilateral_theorem: all c:Circle, A:Point, B:Point, C:Point, D:Point.
   if chord(B, D, c) and on_circle(A, c) and on_circle(C, c) and opposite_sides(A, C, line(B, D))
-  then supplementary(m_angle(B, A, D), m_angle(B, C, D))
+  then supplementary(m∠BAD, m∠BCD)
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point, D:Point
   assume h
@@ -517,11 +517,11 @@ proof
   expand supplementary
   switch on_line(center(c), line(B, D)) {
     case true assume on {
-      have ma: m_angle(B, A, D) = frac(+1, 2) * m_angle(B, center(c), D)
+      have ma: m∠BAD = frac(+1, 2) * m_angle(B, center(c), D)
         by apply inscribed_angle_theorem[c, B, D, A] to conjunct 0 of h, conjunct 1 of h, ab, ad, on
-      have mc: m_angle(B, C, D) = frac(+1, 2) * m_angle(B, center(c), D)
+      have mc: m∠BCD = frac(+1, 2) * m_angle(B, center(c), D)
         by apply inscribed_angle_theorem[c, B, D, C] to conjunct 0 of h, conjunct 2 of h, cb, cd, on
-      have st: m_angle(B, center(c), D) = deg(+180) by apply circle_center_on_chord to conjunct 0 of h, on
+      have st: m_angle(B, center(c), D) = 180° by apply circle_center_on_chord to conjunct 0 of h, on
       algebra with ma | mc | st
     }
     case false assume oo {
@@ -537,17 +537,17 @@ proof
           replace line_opposite_sides_symmetric[C, center(c), line(B, D)]
           os
         }
-        have ma: m_angle(B, A, D) = frac(+1, 2) * m_angle(B, center(c), D)
+        have ma: m∠BAD = frac(+1, 2) * m_angle(B, center(c), D)
           by apply inscribed_angle_theorem[c, B, D, A] to conjunct 0 of h, conjunct 1 of h, ab, ad, sa
-        have mc: m_angle(B, C, D) = deg(+180) - frac(+1, 2) * m_angle(B, center(c), D)
+        have mc: m∠BCD = 180° - frac(+1, 2) * m_angle(B, center(c), D)
           by apply inscribed_angle_theorem_opposite[c, B, D, C] to conjunct 0 of h, conjunct 2 of h, oc
         algebra with ma | mc
       }
       case oa {
         have sc: same_side(C, center(c), line(B, D)) by apply line_opposite_sides_trans to ca, oa
-        have ma: m_angle(B, A, D) = deg(+180) - frac(+1, 2) * m_angle(B, center(c), D)
+        have ma: m∠BAD = 180° - frac(+1, 2) * m_angle(B, center(c), D)
           by apply inscribed_angle_theorem_opposite[c, B, D, A] to conjunct 0 of h, conjunct 1 of h, oa
-        have mc: m_angle(B, C, D) = frac(+1, 2) * m_angle(B, center(c), D)
+        have mc: m∠BCD = frac(+1, 2) * m_angle(B, center(c), D)
           by apply inscribed_angle_theorem[c, B, D, C] to conjunct 0 of h, conjunct 2 of h, cb, cd, sc
         algebra with ma | mc
       }

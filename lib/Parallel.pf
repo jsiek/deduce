@@ -112,7 +112,7 @@ end
 // ∠ACD are supplementary.
 theorem same_side_interior_angles_theorem: all A:Point, B:Point, C:Point, D:Point.
   if not (A = C) and same_side(B, D, line(A, C))
-  then parallel(line(A, B), line(C, D)) = supplementary(m_angle(B, A, C), m_angle(A, C, D))
+  then (line(A, B) ∥ line(C, D)) = supplementary(m∠BAC, m∠ACD)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
@@ -151,7 +151,7 @@ proof
     replace apply line_opposite_sides_cross[A, C, B, E] to ac | e | i
     algebra with s
   }
-  have alt: parallel(line(A, B), line(C, E)) = angle_congruent(B, A, C, E, C, A)
+  have alt: (line(A, B) ∥ line(C, E)) = (∠BAC ≅ ∠ECA)
     by apply alternate_interior_angles_theorem[A, B, C, E] to ac, opp
   // ∠DCA and ∠ACE are a linear pair.
   have ndca: not collinear(D, C, A) by {
@@ -161,17 +161,17 @@ proof
     assume z
     apply nd to (conclude cross(A, C, D) = real(+0) by algebra with z)
   }
-  have lp: m_angle(D, C, A) + m_angle(A, C, E) = deg(+180)
+  have lp: m∠DCA + m∠ACE = 180°
     by apply linear_pair_postulate[D, C, E, A] to dce, ndca
   replace symmetric l | alt
-  expand angle_congruent | supplementary
-  have fwd: if m_angle(B, A, C) = m_angle(E, C, A)
-            then m_angle(B, A, C) + m_angle(A, C, D) = deg(+180) by {
+  expand operator ≅ | supplementary
+  have fwd: if m∠BAC = m∠ECA
+            then m∠BAC + m∠ACD = 180° by {
     assume e
     algebra with e | lp | angle_measure_symmetric[D, C, A] | angle_measure_symmetric[E, C, A]
   }
-  have bwd: if m_angle(B, A, C) + m_angle(A, C, D) = deg(+180)
-            then m_angle(B, A, C) = m_angle(E, C, A) by {
+  have bwd: if m∠BAC + m∠ACD = 180°
+            then m∠BAC = m∠ECA by {
     assume e
     algebra with e | lp | angle_measure_symmetric[D, C, A] | angle_measure_symmetric[E, C, A]
   }
@@ -183,7 +183,7 @@ end
 // exactly when ∠GAB ≅ ∠ACD.
 theorem corresponding_angles_postulate: all G:Point, A:Point, B:Point, C:Point, D:Point.
   if between(G, A, C) and same_side(B, D, line(A, C))
-  then parallel(line(A, B), line(C, D)) = angle_congruent(G, A, B, A, C, D)
+  then (line(A, B) ∥ line(C, D)) = (∠GAB ≅ ∠ACD)
 proof
   arbitrary G:Point, A:Point, B:Point, C:Point, D:Point
   assume h
@@ -191,15 +191,15 @@ proof
   have nb: not collinear(A, C, B)
     by apply off_line to ac, conjunct 0 of apply line_same_side_off to conjunct 1 of h
   // ∠GAB and ∠BAC are a linear pair.
-  have lp: m_angle(G, A, B) + m_angle(B, A, C) = deg(+180)
+  have lp: m∠GAB + m∠BAC = 180°
     by apply linear_pair_postulate[G, A, C, B]
        to (conjunct 0 of h), (apply not_collinear_extend to (conjunct 0 of h), nb)
   replace apply same_side_interior_angles_theorem[A, B, C, D] to ac, conjunct 1 of h
-  expand supplementary | angle_congruent
-  have fwd: if m_angle(B, A, C) + m_angle(A, C, D) = deg(+180)
-            then m_angle(G, A, B) = m_angle(A, C, D) by { assume e  algebra with e | lp }
-  have bwd: if m_angle(G, A, B) = m_angle(A, C, D)
-            then m_angle(B, A, C) + m_angle(A, C, D) = deg(+180) by { assume e  algebra with e | lp }
+  expand supplementary | operator ≅
+  have fwd: if m∠BAC + m∠ACD = 180°
+            then m∠GAB = m∠ACD by { assume e  algebra with e | lp }
+  have bwd: if m∠GAB = m∠ACD
+            then m∠BAC + m∠ACD = 180° by { assume e  algebra with e | lp }
   apply iff_equal to fwd, bwd
 end
 
@@ -208,7 +208,7 @@ end
 // sides of line AC, then AB ∥ CD exactly when ∠GAB ≅ ∠HCD.
 theorem alternate_exterior_angles_theorem: all G:Point, A:Point, B:Point, C:Point, D:Point, H:Point.
   if between(G, A, C) and between(A, C, H) and opposite_sides(B, D, line(A, C))
-  then parallel(line(A, B), line(C, D)) = angle_congruent(G, A, B, H, C, D)
+  then (line(A, B) ∥ line(C, D)) = (∠GAB ≅ ∠HCD)
 proof
   arbitrary G:Point, A:Point, B:Point, C:Point, D:Point, H:Point
   assume h
@@ -218,18 +218,18 @@ proof
   have nb: not collinear(A, C, B) by apply off_line to ac, conjunct 0 of off
   have nd: not collinear(A, C, D) by apply off_line to ac, conjunct 1 of off
   // Linear pairs at A and at C.
-  have lp1: m_angle(G, A, B) + m_angle(B, A, C) = deg(+180)
+  have lp1: m∠GAB + m∠BAC = 180°
     by apply linear_pair_postulate[G, A, C, B]
        to (conjunct 0 of h), (apply not_collinear_extend to (conjunct 0 of h), nb)
-  have lp2: m_angle(A, C, D) + m_angle(D, C, H) = deg(+180)
+  have lp2: m∠ACD + m∠DCH = 180°
     by apply linear_pair_postulate[A, C, H, D] to (conjunct 1 of h), nd
   replace apply alternate_interior_angles_theorem[A, B, C, D] to ac, conjunct 2 of h
-  expand angle_congruent
-  have fwd: if m_angle(B, A, C) = m_angle(D, C, A) then m_angle(G, A, B) = m_angle(H, C, D) by {
+  expand operator ≅
+  have fwd: if m∠BAC = m∠DCA then m∠GAB = m∠HCD by {
     assume e
     algebra with e | lp1 | lp2 | angle_measure_symmetric[D, C, A] | angle_measure_symmetric[H, C, D]
   }
-  have bwd: if m_angle(G, A, B) = m_angle(H, C, D) then m_angle(B, A, C) = m_angle(D, C, A) by {
+  have bwd: if m∠GAB = m∠HCD then m∠BAC = m∠DCA by {
     assume e
     algebra with e | lp1 | lp2 | angle_measure_symmetric[D, C, A] | angle_measure_symmetric[H, C, D]
   }
@@ -240,12 +240,12 @@ end
 // exactly one line parallel to a line L. (When P is not on L, as in
 // the textbook, that line is not L; when P is on L, it is L itself.)
 theorem parallel_postulate: all L:Line, P:Point.
-  (some M:Line. on_line(P, M) and parallel(L, M))
+  (some M:Line. on_line(P, M) and L ∥ M)
   and (all M:Line, N:Line.
-         if on_line(P, M) and parallel(L, M) and on_line(P, N) and parallel(L, N) then M = N)
+         if on_line(P, M) and L ∥ M and on_line(P, N) and L ∥ N then M = N)
 proof
   arbitrary L:Line, P:Point
-  have ex: some M:Line. on_line(P, M) and parallel(L, M) by {
+  have ex: some M:Line. on_line(P, M) and L ∥ M by {
     obtain A, B where ab from line_points[L]
     // Q is P moved by the vector from A to B.
     define Q = point(xcoord(P) + (xcoord(B) - xcoord(A)), ycoord(P) + (ycoord(B) - ycoord(A)))
@@ -254,19 +254,19 @@ proof
       replace symmetric point_dist2_zero[P, Q] | l | point_dist2_zero[A, B]
       conjunct 0 of ab
     }
-    have par: parallel(L, line(P, Q)) by {
+    have par: L ∥ line(P, Q) by {
       have c: seg_cross(A, B, P, Q) = real(+0) by { expand Q | seg_cross  algebra }
       replace conjunct 1 of ab | apply line_parallel_seg_cross[A, B, P, Q] to (conjunct 0 of ab), pq
       c
     }
     choose line(P, Q)
-    conclude on_line(P, line(P, Q)) and parallel(L, line(P, Q)) by (line_on_left[P, Q], par)
+    conclude on_line(P, line(P, Q)) and L ∥ line(P, Q) by (line_on_left[P, Q], par)
   }
   have un: all M:Line, N:Line.
-      if on_line(P, M) and parallel(L, M) and on_line(P, N) and parallel(L, N) then M = N by {
+      if on_line(P, M) and L ∥ M and on_line(P, N) and L ∥ N then M = N by {
     arbitrary M:Line, N:Line
     assume h
-    have mn: parallel(M, N)
+    have mn: M ∥ N
       by apply line_parallel_trans[M, L, N]
          to (apply line_parallel_symmetric to conjunct 1 of h), conjunct 3 of h
     apply line_parallel_unique[M, N, P] to mn, (conjunct 0 of h), (conjunct 2 of h)
@@ -278,7 +278,7 @@ end
 // sides of a triangle is parallel to the third side and half as long.
 theorem triangle_midsegment_theorem: all A:Point, B:Point, C:Point.
   if not (B = C)
-  then parallel(line(midpoint(A, B), midpoint(A, C)), line(B, C))
+  then line(midpoint(A, B), midpoint(A, C)) ∥ line(B, C)
    and real(+2) * dist(midpoint(A, B), midpoint(A, C)) = dist(B, C)
 proof
   arbitrary A:Point, B:Point, C:Point
@@ -301,7 +301,7 @@ proof
     have z: dist2(B, C) = real(+0) by { replace symmetric four | e | point_dist2_self[N]. }
     apply bc to replace point_dist2_zero[B, C] in z
   }
-  have par: parallel(line(M, N), line(B, C)) by {
+  have par: line(M, N) ∥ line(B, C) by {
     have c: seg_cross(M, N, B, C) = real(+0) by { expand seg_cross  replace hx | hy  algebra }
     replace apply line_parallel_seg_cross[M, N, B, C] to mn, bc
     c

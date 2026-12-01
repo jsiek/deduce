@@ -31,7 +31,7 @@
 
 theorem sas_midpoints: all A:Point, B:Point, C:Point, D:Point, M:Point.
   if M = midpoint(A, D) and M = midpoint(B, C) and not collinear(A, M, B)
-  then seg_congruent(A, B, D, C)
+  then seg(A, B) ≅ seg(D, C)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, M:Point
   assume given
@@ -52,32 +52,30 @@ proof
   }
   have amd: between(A, M, D) by { replace m_ad  apply between_midpoint to a_ne_d }
   have bmc: between(B, M, C) by { replace m_bc  apply between_midpoint to b_ne_c }
-  have step1: seg_congruent(M, A, M, D) by {
+  have step1: seg(M, A) ≅ seg(M, D) by {
     // Def. of midpoint
     replace m_ad
     apply transitive_property_of_segment_congruence
       to point_seg_congruent_reverse[midpoint(A, D), A], point_midpoint_seg_congruent[A, D]
   }
-  have step2: seg_congruent(M, B, M, C) by {
+  have step2: seg(M, B) ≅ seg(M, C) by {
     // Def. of midpoint
     replace m_bc
     apply transitive_property_of_segment_congruence
       to point_seg_congruent_reverse[midpoint(B, C), B], point_midpoint_seg_congruent[B, C]
   }
-  have step3: angle_congruent(A, M, B, D, M, C) by {
-    expand angle_congruent
-    apply vertical_angles_theorem[A, B, D, C, M] to amd, bmc, amb
-  }
-  have step4: tri_congruent(A, M, B, D, M, C) by {
+  have step3: ∠AMB ≅ ∠DMC
+    by apply vertical_angles_theorem[A, B, D, C, M] to amd, bmc, amb   // Vertical Angles Theorem
+  have step4: △AMB ≅ △DMC by {
     // SAS, with the angle at M
     have mba: triangle(M, B, A) by { expand triangle  replace symmetric point_collinear_rotate[A, M, B]  amb }
-    have sas: tri_congruent(M, B, A, M, C, D) by apply sas_congruence to mba, step2, step3, step1
+    have sas: △MBA ≅ △MCD by apply sas_congruence to mba, step2, step3, step1
     apply tri_congruent_rotate to apply tri_congruent_rotate to sas
   }
-  have step5: seg_congruent(B, A, C, D) by conjunct 2 of apply cpctc to step4
-  conclude seg_congruent(A, B, D, C) by {
-    expand seg_congruent
+  have step5: seg(B, A) ≅ seg(C, D) by conjunct 2 of apply cpctc to step4
+  conclude seg(A, B) ≅ seg(D, C) by {
+    expand operator ≅
     replace point_dist2_symmetric[A, B] | point_dist2_symmetric[D, C]
-    expand seg_congruent in step5
+    expand operator ≅ in step5
   }
 end

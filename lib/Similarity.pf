@@ -3,12 +3,12 @@ module Similarity
 /*
   Similar triangles and right triangles, for coordinate geometry (#1191).
 
-  * `tri_similar(A, B, C, D, E, F)`: triangles ABC and DEF are similar,
+  * `△ABC ∼ △DEF`: triangles ABC and DEF are similar,
     with the correspondence A ↔ D, B ↔ E, C ↔ F: there is a scale
     factor k > 0 with DE = k · AB, EF = k · BC, and FD = k · CA, and the
     corresponding angles are congruent (∠A ≅ ∠D, ∠B ≅ ∠E, ∠C ≅ ∠F,
     where ∠A is ∠CAB, ∠B is ∠ABC, and ∠C is ∠BCA, as in
-    `tri_congruent`). `tri_similar_parts` unfolds the definition:
+    `△ABC ≅ △DEF`). `tri_similar_parts` unfolds the definition:
     corresponding angles are congruent, and corresponding sides are
     proportional, DE/AB = EF/BC = FD/CA, with the fractions
     cross-multiplied (DE · BC = EF · AB, and so on).
@@ -51,12 +51,14 @@ public import Parallel
 import Linear
 import Ring
 
-// Triangles ABC and DEF are similar, with A ↔ D, B ↔ E, C ↔ F.
-fun tri_similar(A : Point, B : Point, C : Point, D : Point, E : Point, F : Point) {
-  (some k:Real. real(+0) < k and dist(D, E) = k * dist(A, B) and dist(E, F) = k * dist(B, C)
-                and dist(F, D) = k * dist(C, A))
-  and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-  and angle_congruent(B, C, A, E, F, D)
+// Triangles ABC and DEF are similar, with A ↔ D, B ↔ E, C ↔ F:
+// △ABC ∼ △DEF.
+fun operator ∼(s : Triangle, t : Triangle) {
+  switch s { case tri(A, B, C) { switch t { case tri(D, E, F) {
+    (some k:Real. real(+0) < k and dist(D, E) = k * dist(A, B) and dist(E, F) = k * dist(B, C)
+                  and dist(F, D) = k * dist(C, A))
+    and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF and ∠BCA ≅ ∠EFD
+  } } } }
 }
 
 // The image of P under the dilation with center O and scale factor k.
@@ -107,12 +109,12 @@ end
 // An angle congruent to an angle of a triangle is an angle of a
 // triangle.
 lemma triangle_of_angle: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if not collinear(A, B, C) and m_angle(A, B, C) = m_angle(D, E, F)
+  if not collinear(A, B, C) and m∠ABC = m∠DEF
   then not collinear(D, E, F)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
-  have s: deg(+0) < m_angle(A, B, C) and m_angle(A, B, C) < deg(+180)
+  have s: 0° < m∠ABC and m∠ABC < 180°
     by apply angle_measure_strict to conjunct 0 of h
   assume c
   cases apply angle_measure_collinear[D, E, F] to c
@@ -125,7 +127,7 @@ end
 lemma angle_scale: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, c:Real.
   if not collinear(A, B, C) and real(+0) < c
      and dot(E, D, F) = c * dot(B, A, C) and cross(E, D, F) = c * cross(B, A, C)
-  then angle_congruent(A, B, C, D, E, F)
+  then ∠ABC ≅ ∠DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, c:Real
   assume h
@@ -139,7 +141,7 @@ proof
     apply q to replace apply real_mult_zero_iff[c, cross(B, A, C)] to cz in z
   }
   have ac: abs(c) = c by apply real_abs_nonneg_eq to apply real_less_implies_less_equal to cp
-  expand angle_congruent
+  expand operator ≅
   replace apply angle_measure_eq[A, B, C, D, E, F] to nc, nd
         | conjunct 2 of h | conjunct 3 of h | real_abs_mult[c, cross(B, A, C)] | ac
   algebra
@@ -157,9 +159,9 @@ lemma dilate_similar: all A:Point, B:Point, C:Point, k:Real.
    and dist(A, dilate(A, B, k)) = k * dist(A, B)
    and dist(dilate(A, B, k), dilate(A, C, k)) = k * dist(B, C)
    and dist(dilate(A, C, k), A) = k * dist(C, A)
-   and angle_congruent(C, A, B, dilate(A, C, k), A, dilate(A, B, k))
-   and angle_congruent(A, B, C, A, dilate(A, B, k), dilate(A, C, k))
-   and angle_congruent(B, C, A, dilate(A, B, k), dilate(A, C, k), A)
+   and ∠CAB ≅ angle(dilate(A, C, k), A, dilate(A, B, k))
+   and ∠ABC ≅ angle(A, dilate(A, B, k), dilate(A, C, k))
+   and ∠BCA ≅ angle(dilate(A, B, k), dilate(A, C, k), A)
 proof
   arbitrary A:Point, B:Point, C:Point, k:Real
   assume h
@@ -192,21 +194,21 @@ proof
   have nc: not collinear(A, B, C) by expand triangle in t
   have nca: not collinear(C, A, B) by { replace point_collinear_rotate[C, A, B]  nc }
   have nbc: not collinear(B, C, A) by { replace symmetric point_collinear_rotate[A, B, C]  nc }
-  have ga: angle_congruent(C, A, B, dilate(A, C, k), A, dilate(A, B, k)) by {
+  have ga: ∠CAB ≅ angle(dilate(A, C, k), A, dilate(A, B, k)) by {
     have d: dot(A, dilate(A, C, k), dilate(A, B, k)) = (k * k) * dot(A, C, B)
       by { expand dilate | dot  algebra }
     have c: cross(A, dilate(A, C, k), dilate(A, B, k)) = (k * k) * cross(A, C, B)
       by { expand dilate | cross  algebra }
     apply angle_scale to nca, kk, d, c
   }
-  have gb: angle_congruent(A, B, C, A, dilate(A, B, k), dilate(A, C, k)) by {
+  have gb: ∠ABC ≅ angle(A, dilate(A, B, k), dilate(A, C, k)) by {
     have d: dot(dilate(A, B, k), A, dilate(A, C, k)) = (k * k) * dot(B, A, C)
       by { expand dilate | dot  algebra }
     have c: cross(dilate(A, B, k), A, dilate(A, C, k)) = (k * k) * cross(B, A, C)
       by { expand dilate | cross  algebra }
     apply angle_scale to nc, kk, d, c
   }
-  have gc: angle_congruent(B, C, A, dilate(A, B, k), dilate(A, C, k), A) by {
+  have gc: ∠BCA ≅ angle(dilate(A, B, k), dilate(A, C, k), A) by {
     have d: dot(dilate(A, C, k), dilate(A, B, k), A) = (k * k) * dot(C, B, A)
       by { expand dilate | dot  algebra }
     have c: cross(dilate(A, C, k), dilate(A, B, k), A) = (k * k) * cross(C, B, A)
@@ -261,9 +263,9 @@ end
 lemma similar_intro: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real.
   if real(+0) < k and dist(D, E) = k * dist(A, B) and dist(E, F) = k * dist(B, C)
      and dist(F, D) = k * dist(C, A)
-     and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-     and angle_congruent(B, C, A, E, F, D)
-  then tri_similar(A, B, C, D, E, F)
+     and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+     and ∠BCA ≅ ∠EFD
+  then △ABC ∼ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real
   assume h
@@ -273,7 +275,7 @@ proof
     have kp: real(+0) < k by { conjunct 0 of h }
     (kp, (conjunct 1 of h), (conjunct 2 of h), (conjunct 3 of h))
   }
-  expand tri_similar
+  expand operator ∼
   (ex, (conjunct 4 of h), (conjunct 5 of h), (conjunct 6 of h))
 end
 
@@ -281,19 +283,19 @@ end
 // are congruent and the corresponding sides are proportional,
 // DE/AB = EF/BC = FD/CA.
 theorem tri_similar_parts: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if tri_similar(A, B, C, D, E, F)
+  if △ABC ∼ △DEF
   then dist(D, E) * dist(B, C) = dist(E, F) * dist(A, B)
    and dist(E, F) * dist(C, A) = dist(F, D) * dist(B, C)
    and dist(F, D) * dist(A, B) = dist(D, E) * dist(C, A)
-   and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-   and angle_congruent(B, C, A, E, F, D)
+   and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+   and ∠BCA ≅ ∠EFD
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
   have s: (some k:Real. real(+0) < k and dist(D, E) = k * dist(A, B)
                         and dist(E, F) = k * dist(B, C) and dist(F, D) = k * dist(C, A))
-          and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-          and angle_congruent(B, C, A, E, F, D) by expand tri_similar in h
+          and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+          and ∠BCA ≅ ∠EFD by expand operator ∼ in h
   obtain k where hk from conjunct 0 of s
   have p1: dist(D, E) * dist(B, C) = dist(E, F) * dist(A, B)
     by { replace conjunct 1 of hk | conjunct 2 of hk  algebra }
@@ -308,8 +310,8 @@ end
 // DEF, then ABC and DEF are similar.
 lemma similar_of_dilate: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real.
   if triangle(A, B, C) and real(+0) < k
-     and tri_congruent(A, dilate(A, B, k), dilate(A, C, k), D, E, F)
-  then tri_similar(A, B, C, D, E, F)
+     and tri(A, dilate(A, B, k), dilate(A, C, k)) ≅ △DEF
+  then △ABC ∼ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real
   assume h
@@ -317,16 +319,16 @@ proof
            and dist(A, dilate(A, B, k)) = k * dist(A, B)
            and dist(dilate(A, B, k), dilate(A, C, k)) = k * dist(B, C)
            and dist(dilate(A, C, k), A) = k * dist(C, A)
-           and angle_congruent(C, A, B, dilate(A, C, k), A, dilate(A, B, k))
-           and angle_congruent(A, B, C, A, dilate(A, B, k), dilate(A, C, k))
-           and angle_congruent(B, C, A, dilate(A, B, k), dilate(A, C, k), A)
+           and ∠CAB ≅ angle(dilate(A, C, k), A, dilate(A, B, k))
+           and ∠ABC ≅ angle(A, dilate(A, B, k), dilate(A, C, k))
+           and ∠BCA ≅ angle(dilate(A, B, k), dilate(A, C, k), A)
     by apply dilate_similar to (conjunct 0 of h), (conjunct 1 of h)
-  have cg: seg_congruent(A, dilate(A, B, k), D, E)
-           and seg_congruent(dilate(A, B, k), dilate(A, C, k), E, F)
-           and seg_congruent(dilate(A, C, k), A, F, D)
-           and angle_congruent(dilate(A, C, k), A, dilate(A, B, k), F, D, E)
-           and angle_congruent(A, dilate(A, B, k), dilate(A, C, k), D, E, F)
-           and angle_congruent(dilate(A, B, k), dilate(A, C, k), A, E, F, D)
+  have cg: seg(A, dilate(A, B, k)) ≅ seg(D, E)
+           and seg(dilate(A, B, k), dilate(A, C, k)) ≅ seg(E, F)
+           and seg(dilate(A, C, k), A) ≅ seg(F, D)
+           and angle(dilate(A, C, k), A, dilate(A, B, k)) ≅ ∠FDE
+           and angle(A, dilate(A, B, k), dilate(A, C, k)) ≅ ∠DEF
+           and angle(dilate(A, B, k), dilate(A, C, k), A) ≅ ∠EFD
     by apply cpctc to conjunct 2 of h
   have de: dist(D, E) = k * dist(A, B)
     by transitive (symmetric (replace point_seg_congruent_dist in conjunct 0 of cg)) (conjunct 1 of dl)
@@ -334,17 +336,17 @@ proof
     by transitive (symmetric (replace point_seg_congruent_dist in conjunct 1 of cg)) (conjunct 2 of dl)
   have fd: dist(F, D) = k * dist(C, A)
     by transitive (symmetric (replace point_seg_congruent_dist in conjunct 2 of cg)) (conjunct 3 of dl)
-  have ga: angle_congruent(C, A, B, F, D, E) by {
-    expand angle_congruent
-    transitive (expand angle_congruent in conjunct 4 of dl) (expand angle_congruent in conjunct 3 of cg)
+  have ga: ∠CAB ≅ ∠FDE by {
+    expand operator ≅
+    transitive (expand operator ≅ in conjunct 4 of dl) (expand operator ≅ in conjunct 3 of cg)
   }
-  have gb: angle_congruent(A, B, C, D, E, F) by {
-    expand angle_congruent
-    transitive (expand angle_congruent in conjunct 5 of dl) (expand angle_congruent in conjunct 4 of cg)
+  have gb: ∠ABC ≅ ∠DEF by {
+    expand operator ≅
+    transitive (expand operator ≅ in conjunct 5 of dl) (expand operator ≅ in conjunct 4 of cg)
   }
-  have gc: angle_congruent(B, C, A, E, F, D) by {
-    expand angle_congruent
-    transitive (expand angle_congruent in conjunct 6 of dl) (expand angle_congruent in conjunct 5 of cg)
+  have gc: ∠BCA ≅ ∠EFD by {
+    expand operator ≅
+    transitive (expand operator ≅ in conjunct 6 of dl) (expand operator ≅ in conjunct 5 of cg)
   }
   apply similar_intro to (conjunct 1 of h), de, ef, fd, ga, gb, gc
 end
@@ -354,7 +356,7 @@ end
 theorem sss_similarity: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real.
   if triangle(A, B, C) and real(+0) < k
      and dist(D, E) = k * dist(A, B) and dist(E, F) = k * dist(B, C) and dist(F, D) = k * dist(C, A)
-  then tri_similar(A, B, C, D, E, F)
+  then △ABC ∼ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real
   assume h
@@ -362,19 +364,19 @@ proof
            and dist(A, dilate(A, B, k)) = k * dist(A, B)
            and dist(dilate(A, B, k), dilate(A, C, k)) = k * dist(B, C)
            and dist(dilate(A, C, k), A) = k * dist(C, A)
-           and angle_congruent(C, A, B, dilate(A, C, k), A, dilate(A, B, k))
-           and angle_congruent(A, B, C, A, dilate(A, B, k), dilate(A, C, k))
-           and angle_congruent(B, C, A, dilate(A, B, k), dilate(A, C, k), A)
+           and ∠CAB ≅ angle(dilate(A, C, k), A, dilate(A, B, k))
+           and ∠ABC ≅ angle(A, dilate(A, B, k), dilate(A, C, k))
+           and ∠BCA ≅ angle(dilate(A, B, k), dilate(A, C, k), A)
     by apply dilate_similar to (conjunct 0 of h), (conjunct 1 of h)
-  have s1: seg_congruent(A, dilate(A, B, k), D, E) by {
+  have s1: seg(A, dilate(A, B, k)) ≅ seg(D, E) by {
     replace point_seg_congruent_dist
     transitive (conjunct 1 of dl) (symmetric conjunct 2 of h)
   }
-  have s2: seg_congruent(dilate(A, B, k), dilate(A, C, k), E, F) by {
+  have s2: seg(dilate(A, B, k), dilate(A, C, k)) ≅ seg(E, F) by {
     replace point_seg_congruent_dist
     transitive (conjunct 2 of dl) (symmetric conjunct 3 of h)
   }
-  have s3: seg_congruent(dilate(A, C, k), A, F, D) by {
+  have s3: seg(dilate(A, C, k), A) ≅ seg(F, D) by {
     replace point_seg_congruent_dist
     transitive (conjunct 3 of dl) (symmetric conjunct 4 of h)
   }
@@ -386,9 +388,9 @@ end
 // and DF = k · AC for some k > 0, then △ABC ~ △DEF.
 theorem sas_similarity: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real.
   if triangle(A, B, C) and real(+0) < k
-     and dist(D, E) = k * dist(A, B) and angle_congruent(C, A, B, F, D, E)
+     and dist(D, E) = k * dist(A, B) and ∠CAB ≅ ∠FDE
      and dist(D, F) = k * dist(A, C)
-  then tri_similar(A, B, C, D, E, F)
+  then △ABC ∼ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, k:Real
   assume h
@@ -396,20 +398,20 @@ proof
            and dist(A, dilate(A, B, k)) = k * dist(A, B)
            and dist(dilate(A, B, k), dilate(A, C, k)) = k * dist(B, C)
            and dist(dilate(A, C, k), A) = k * dist(C, A)
-           and angle_congruent(C, A, B, dilate(A, C, k), A, dilate(A, B, k))
-           and angle_congruent(A, B, C, A, dilate(A, B, k), dilate(A, C, k))
-           and angle_congruent(B, C, A, dilate(A, B, k), dilate(A, C, k), A)
+           and ∠CAB ≅ angle(dilate(A, C, k), A, dilate(A, B, k))
+           and ∠ABC ≅ angle(A, dilate(A, B, k), dilate(A, C, k))
+           and ∠BCA ≅ angle(dilate(A, B, k), dilate(A, C, k), A)
     by apply dilate_similar to (conjunct 0 of h), (conjunct 1 of h)
-  have s1: seg_congruent(A, dilate(A, B, k), D, E) by {
+  have s1: seg(A, dilate(A, B, k)) ≅ seg(D, E) by {
     replace point_seg_congruent_dist
     transitive (conjunct 1 of dl) (symmetric conjunct 2 of h)
   }
-  have ga: angle_congruent(dilate(A, C, k), A, dilate(A, B, k), F, D, E) by {
-    expand angle_congruent
-    transitive (symmetric expand angle_congruent in conjunct 4 of dl)
-               (expand angle_congruent in conjunct 3 of h)
+  have ga: angle(dilate(A, C, k), A, dilate(A, B, k)) ≅ ∠FDE by {
+    expand operator ≅
+    transitive (symmetric expand operator ≅ in conjunct 4 of dl)
+               (expand operator ≅ in conjunct 3 of h)
   }
-  have s2: seg_congruent(A, dilate(A, C, k), D, F) by {
+  have s2: seg(A, dilate(A, C, k)) ≅ seg(D, F) by {
     replace point_seg_congruent_dist | point_dist_symmetric[A, dilate(A, C, k)] | conjunct 3 of dl
           | point_dist_symmetric[C, A]
     symmetric conjunct 4 of h
@@ -421,8 +423,8 @@ end
 // The Angle-Angle Similarity Postulate: if ∠A ≅ ∠D and ∠B ≅ ∠E, then
 // △ABC ~ △DEF.
 theorem aa_similarity: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if triangle(A, B, C) and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-  then tri_similar(A, B, C, D, E, F)
+  if triangle(A, B, C) and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+  then △ABC ∼ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
@@ -431,7 +433,7 @@ proof
   have de: not (D = E) by {
     have nc: not collinear(C, A, B) by { replace point_collinear_rotate[C, A, B]  expand triangle in t }
     have nf: not collinear(F, D, E)
-      by apply triangle_of_angle to nc, (expand angle_congruent in conjunct 1 of h)
+      by apply triangle_of_angle to nc, (expand operator ≅ in conjunct 1 of h)
     have t2: triangle(D, E, F) by { expand triangle  replace symmetric point_collinear_rotate[F, D, E]  nf }
     conjunct 0 of apply triangle_distinct to t2
   }
@@ -446,42 +448,37 @@ proof
            and dist(dilate(A, B, dist(D, E) / dist(A, B)), dilate(A, C, dist(D, E) / dist(A, B)))
                = (dist(D, E) / dist(A, B)) * dist(B, C)
            and dist(dilate(A, C, dist(D, E) / dist(A, B)), A) = (dist(D, E) / dist(A, B)) * dist(C, A)
-           and angle_congruent(C, A, B, dilate(A, C, dist(D, E) / dist(A, B)), A,
-                               dilate(A, B, dist(D, E) / dist(A, B)))
-           and angle_congruent(A, B, C, A, dilate(A, B, dist(D, E) / dist(A, B)),
-                               dilate(A, C, dist(D, E) / dist(A, B)))
-           and angle_congruent(B, C, A, dilate(A, B, dist(D, E) / dist(A, B)),
-                               dilate(A, C, dist(D, E) / dist(A, B)), A)
+           and ∠CAB ≅ angle(dilate(A, C, dist(D, E) / dist(A, B)), A, dilate(A, B, dist(D, E) / dist(A, B)))
+           and ∠ABC ≅ angle(A, dilate(A, B, dist(D, E) / dist(A, B)), dilate(A, C, dist(D, E) / dist(A, B)))
+           and ∠BCA ≅ angle(dilate(A, B, dist(D, E) / dist(A, B)), dilate(A, C, dist(D, E) / dist(A, B)), A)
     by apply dilate_similar to t, kp
-  have s1: seg_congruent(A, dilate(A, B, dist(D, E) / dist(A, B)), D, E) by {
+  have s1: seg(A, dilate(A, B, dist(D, E) / dist(A, B))) ≅ seg(D, E) by {
     have e: (dist(D, E) / dist(A, B)) * dist(A, B) = dist(D, E) by algebra
     replace point_seg_congruent_dist | conjunct 1 of dl
     e
   }
-  have ga: angle_congruent(dilate(A, C, dist(D, E) / dist(A, B)), A,
-                           dilate(A, B, dist(D, E) / dist(A, B)), F, D, E) by {
-    expand angle_congruent
-    transitive (symmetric expand angle_congruent in conjunct 4 of dl)
-               (expand angle_congruent in conjunct 1 of h)
+  have ga: angle(dilate(A, C, dist(D, E) / dist(A, B)), A, dilate(A, B, dist(D, E) / dist(A, B))) ≅ ∠FDE by {
+    expand operator ≅
+    transitive (symmetric expand operator ≅ in conjunct 4 of dl)
+               (expand operator ≅ in conjunct 1 of h)
   }
-  have gb: angle_congruent(A, dilate(A, B, dist(D, E) / dist(A, B)),
-                           dilate(A, C, dist(D, E) / dist(A, B)), D, E, F) by {
-    expand angle_congruent
-    transitive (symmetric expand angle_congruent in conjunct 5 of dl)
-               (expand angle_congruent in conjunct 2 of h)
+  have gb: angle(A, dilate(A, B, dist(D, E) / dist(A, B)), dilate(A, C, dist(D, E) / dist(A, B))) ≅ ∠DEF by {
+    expand operator ≅
+    transitive (symmetric expand operator ≅ in conjunct 5 of dl)
+               (expand operator ≅ in conjunct 2 of h)
   }
   apply similar_of_dilate to t, kp, (apply asa_congruence to (conjunct 0 of dl), ga, s1, gb)
 end
 
 // Congruent triangles are similar, with scale factor 1.
 theorem tri_congruent_similar: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if tri_congruent(A, B, C, D, E, F) then tri_similar(A, B, C, D, E, F)
+  if △ABC ≅ △DEF then △ABC ∼ △DEF
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
-  have cg: seg_congruent(A, B, D, E) and seg_congruent(B, C, E, F) and seg_congruent(C, A, F, D)
-           and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-           and angle_congruent(B, C, A, E, F, D) by apply cpctc to h
+  have cg: seg(A, B) ≅ seg(D, E) and seg(B, C) ≅ seg(E, F) and seg(C, A) ≅ seg(F, D)
+           and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+           and ∠BCA ≅ ∠EFD by apply cpctc to h
   have de: dist(A, B) = dist(D, E) by replace point_seg_congruent_dist in conjunct 0 of cg
   have ef: dist(B, C) = dist(E, F) by replace point_seg_congruent_dist in conjunct 1 of cg
   have fd: dist(C, A) = dist(F, D) by replace point_seg_congruent_dist in conjunct 2 of cg
@@ -495,7 +492,7 @@ end
 
 // The Reflexive Property of Triangle Similarity: △ABC ~ △ABC.
 theorem reflexive_property_of_triangle_similarity: all A:Point, B:Point, C:Point.
-  tri_similar(A, B, C, A, B, C)
+  △ABC ∼ △ABC
 proof
   arbitrary A:Point, B:Point, C:Point
   apply tri_congruent_similar to reflexive_property_of_triangle_congruence[A, B, C]
@@ -503,14 +500,14 @@ end
 
 // The Symmetric Property of Triangle Similarity.
 theorem symmetric_property_of_triangle_similarity: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if tri_similar(A, B, C, D, E, F) then tri_similar(D, E, F, A, B, C)
+  if △ABC ∼ △DEF then △DEF ∼ △ABC
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
   assume h
   have s: (some k:Real. real(+0) < k and dist(D, E) = k * dist(A, B)
                         and dist(E, F) = k * dist(B, C) and dist(F, D) = k * dist(C, A))
-          and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-          and angle_congruent(B, C, A, E, F, D) by expand tri_similar in h
+          and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+          and ∠BCA ≅ ∠EFD by expand operator ∼ in h
   obtain k where hk from conjunct 0 of s
   have kp: real(+0) < k by conjunct 0 of hk
   have ab: dist(A, B) = inv(k) * dist(D, E) by { replace conjunct 1 of hk  algebra }
@@ -518,30 +515,30 @@ proof
   have ca: dist(C, A) = inv(k) * dist(F, D) by { replace conjunct 3 of hk  algebra }
   apply similar_intro[D, E, F, A, B, C, inv(k)]
     to (apply real_inv_pos to kp), ab, bc, ca,
-       (conclude angle_congruent(F, D, E, C, A, B) by {
-          expand angle_congruent  symmetric expand angle_congruent in conjunct 1 of s }),
-       (conclude angle_congruent(D, E, F, A, B, C) by {
-          expand angle_congruent  symmetric expand angle_congruent in conjunct 2 of s }),
-       (conclude angle_congruent(E, F, D, B, C, A) by {
-          expand angle_congruent  symmetric expand angle_congruent in conjunct 3 of s })
+       (conclude ∠FDE ≅ ∠CAB by {
+          expand operator ≅  symmetric expand operator ≅ in conjunct 1 of s }),
+       (conclude ∠DEF ≅ ∠ABC by {
+          expand operator ≅  symmetric expand operator ≅ in conjunct 2 of s }),
+       (conclude ∠EFD ≅ ∠BCA by {
+          expand operator ≅  symmetric expand operator ≅ in conjunct 3 of s })
 end
 
 // The Transitive Property of Triangle Similarity.
 theorem transitive_property_of_triangle_similarity: all A:Point, B:Point, C:Point, D:Point,
     E:Point, F:Point, G:Point, H:Point, I:Point.
-  if tri_similar(A, B, C, D, E, F) and tri_similar(D, E, F, G, H, I)
-  then tri_similar(A, B, C, G, H, I)
+  if △ABC ∼ △DEF and △DEF ∼ △GHI
+  then △ABC ∼ △GHI
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, G:Point, H:Point, I:Point
   assume h
   have s1: (some k:Real. real(+0) < k and dist(D, E) = k * dist(A, B)
                          and dist(E, F) = k * dist(B, C) and dist(F, D) = k * dist(C, A))
-           and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
-           and angle_congruent(B, C, A, E, F, D) by expand tri_similar in conjunct 0 of h
+           and ∠CAB ≅ ∠FDE and ∠ABC ≅ ∠DEF
+           and ∠BCA ≅ ∠EFD by expand operator ∼ in conjunct 0 of h
   have s2: (some k:Real. real(+0) < k and dist(G, H) = k * dist(D, E)
                          and dist(H, I) = k * dist(E, F) and dist(I, G) = k * dist(F, D))
-           and angle_congruent(F, D, E, I, G, H) and angle_congruent(D, E, F, G, H, I)
-           and angle_congruent(E, F, D, H, I, G) by expand tri_similar in conjunct 1 of h
+           and ∠FDE ≅ ∠IGH and ∠DEF ≅ ∠GHI
+           and ∠EFD ≅ ∠HIG by expand operator ∼ in conjunct 1 of h
   obtain k1 where h1 from conjunct 0 of s1
   obtain k2 where h2 from conjunct 0 of s2
   have gh: dist(G, H) = (k2 * k1) * dist(A, B)
@@ -552,15 +549,15 @@ proof
     by { replace conjunct 3 of h2 | conjunct 3 of h1. }
   apply similar_intro[A, B, C, G, H, I, k2 * k1]
     to (apply real_mult_pos to (conjunct 0 of h2), (conjunct 0 of h1)), gh, hi, ig,
-       (conclude angle_congruent(C, A, B, I, G, H) by {
-          expand angle_congruent
-          transitive (expand angle_congruent in conjunct 1 of s1) (expand angle_congruent in conjunct 1 of s2) }),
-       (conclude angle_congruent(A, B, C, G, H, I) by {
-          expand angle_congruent
-          transitive (expand angle_congruent in conjunct 2 of s1) (expand angle_congruent in conjunct 2 of s2) }),
-       (conclude angle_congruent(B, C, A, H, I, G) by {
-          expand angle_congruent
-          transitive (expand angle_congruent in conjunct 3 of s1) (expand angle_congruent in conjunct 3 of s2) })
+       (conclude ∠CAB ≅ ∠IGH by {
+          expand operator ≅
+          transitive (expand operator ≅ in conjunct 1 of s1) (expand operator ≅ in conjunct 1 of s2) }),
+       (conclude ∠ABC ≅ ∠GHI by {
+          expand operator ≅
+          transitive (expand operator ≅ in conjunct 2 of s1) (expand operator ≅ in conjunct 2 of s2) }),
+       (conclude ∠BCA ≅ ∠HIG by {
+          expand operator ≅
+          transitive (expand operator ≅ in conjunct 3 of s1) (expand operator ≅ in conjunct 3 of s2) })
 end
 
 /*
@@ -572,7 +569,7 @@ end
 // AD/DB = AE/EC (cross-multiplied: AD · EC = AE · DB).
 theorem triangle_proportionality_theorem: all A:Point, B:Point, C:Point, D:Point, E:Point.
   if triangle(A, B, C) and between(A, D, B) and between(A, E, C)
-  then parallel(line(D, E), line(B, C)) = (dist(A, D) * dist(E, C) = dist(A, E) * dist(D, B))
+  then (line(D, E) ∥ line(B, C)) = (dist(A, D) * dist(E, C) = dist(A, E) * dist(D, B))
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point
   assume h
@@ -689,11 +686,11 @@ end
 // one: △ACB ~ △ADC and △BCA ~ △BDC.
 theorem right_triangle_similarity_theorem: all A:Point, B:Point, C:Point, D:Point.
   if right_angle(A, C, B) and between(A, D, B) and right_angle(C, D, A)
-  then tri_similar(A, C, B, A, D, C) and tri_similar(B, C, A, B, D, C)
+  then △ACB ∼ △ADC and △BCA ∼ △BDC
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
-  have rc: m_angle(A, C, B) = deg(+90) by expand right_angle in conjunct 0 of h
+  have rc: m∠ACB = 90° by expand right_angle in conjunct 0 of h
   have adb: between(A, D, B) by conjunct 1 of h
   have t: triangle(A, C, B) by apply triangle_right to conjunct 0 of h
   have ds: not (A = D) and not (D = B) and not (A = B) by apply between_distinct to adb
@@ -705,43 +702,43 @@ proof
     replace angle_measure_symmetric[A, D, C]
     expand right_angle in conjunct 2 of h
   }
-  have lp: m_angle(A, D, C) + m_angle(C, D, B) = deg(+180)
+  have lp: m∠ADC + m∠CDB = 180°
     by apply linear_pair_postulate[A, D, B, C]
        to adb, (expand triangle in apply triangle_right to rda)
   // △ACB ~ △ADC, with the common angle A.
-  have s1: tri_similar(A, C, B, A, D, C) by {
-    have ga: angle_congruent(B, A, C, C, A, D) by {
-      have r: m_angle(D, A, C) = m_angle(B, A, C)
+  have s1: △ACB ∼ △ADC by {
+    have ga: ∠BAC ≅ ∠CAD by {
+      have r: m∠DAC = m∠BAC
         by apply angle_measure_ray[B, A, C, D] to ba, da, (conclude on_ray(D, A, B) by {
              expand on_ray | on_segment  adb })
-      expand angle_congruent
+      expand operator ≅
       replace symmetric r
       angle_measure_symmetric[D, A, C]
     }
-    have gc: angle_congruent(A, C, B, A, D, C) by {
-      expand angle_congruent
+    have gc: ∠ACB ≅ ∠ADC by {
+      expand operator ≅
       replace rc
       symmetric expand right_angle in rda
     }
     apply aa_similarity to t, ga, gc
   }
   // △BCA ~ △BDC, with the common angle B.
-  have s2: tri_similar(B, C, A, B, D, C) by {
+  have s2: △BCA ∼ △BDC by {
     have t2: triangle(B, C, A) by { replace symmetric triangle_rotate[A, B, C] | triangle_swap[A, B, C]  t }
-    have gb: angle_congruent(A, B, C, C, B, D) by {
-      have r: m_angle(D, B, C) = m_angle(A, B, C)
+    have gb: ∠ABC ≅ ∠CBD by {
+      have r: m∠DBC = m∠ABC
         by apply angle_measure_ray[A, B, C, D] to (conjunct 2 of ds), (conjunct 1 of ds),
              (conclude on_ray(D, B, A) by {
                 expand on_ray | on_segment
                 replace symmetric between_symmetric[A, D, B]
                 adb
               })
-      expand angle_congruent
+      expand operator ≅
       replace symmetric r
       angle_measure_symmetric[D, B, C]
     }
-    have gc: angle_congruent(B, C, A, B, D, C) by {
-      expand angle_congruent
+    have gc: ∠BCA ≅ ∠BDC by {
+      expand operator ≅
       algebra with rc | lp | expand right_angle in rda
                   | angle_measure_symmetric[B, C, A] | angle_measure_symmetric[B, D, C]
     }
@@ -759,7 +756,7 @@ theorem geometric_mean_theorem: all A:Point, B:Point, C:Point, D:Point.
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume h
-  have s: tri_similar(A, C, B, A, D, C) and tri_similar(B, C, A, B, D, C)
+  have s: △ACB ∼ △ADC and △BCA ∼ △BDC
     by apply right_triangle_similarity_theorem to h
   // AD/AC = DC/CB and BD/BC = DC/CA, by the two similarities.
   have e1: dist(A, D) * dist(C, B) = dist(D, C) * dist(A, C)

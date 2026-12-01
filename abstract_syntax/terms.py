@@ -43,6 +43,7 @@ if TYPE_CHECKING:
         _is_named,
         constructor_conflict,
         deduceIntToInt,
+        geometryToStr,
         getSuc,
         getZero,
         intToNat,
@@ -1057,7 +1058,8 @@ def is_prefix_operator(trm: Term | RecFun | GenRecFun) -> bool:
 _IFF, _LOGIC, _SEP, _POINTS_TO, _EQUAL, _COMPARE, _ADD, _MULT, _EXPT, ATOM \
   = range(1, 11)
 _INFIX_LEVEL = {'=': _EQUAL, '^': _EXPT}
-_INFIX_LEVEL.update({op: _COMPARE for op in ('<', '>', '≤', '≥', '⊆', '∈', '≲', '≈')})
+_INFIX_LEVEL.update({op: _COMPARE for op in ('<', '>', '≤', '≥', '⊆', '∈', '≲', '≈',
+                                             '≅', '∼', '∥', '⊥')})
 _INFIX_LEVEL.update({op: _ADD for op in ('+', '-', '∪', '∩', '⨄', '++', '∸', '⊝')})
 _INFIX_LEVEL.update({op: _MULT for op in ('*', '/', '%', '∘')})
 
@@ -1353,6 +1355,8 @@ class Call(Term):
       return '(' + op_str.join(show(arg, ATOM) for arg in self.args) + ')'
     elif isDeduceInt(self):
       return deduceIntToInt(self)
+    elif (fig := geometryToStr(self)) is not None:
+      return fig
     elif (rat := ratToStr(self)) is not None and not get_verbose():
       return rat
     elif isLitNat(self): # and not get_verbose():

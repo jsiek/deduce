@@ -72,6 +72,7 @@ forms are parser/AST only today and most require
 - [Generic (Formula)](#generic-formula)
 - [Generic (Term)](#generic-term)
 - [Generic Function (Term)](#generic-function-term)
+- [Geometry Notation](#geometry-notation)
 - [Given](#given)
 - [Greater-Than](#greater-than)
 - [Greater-Than or Equal](#greater-than-or-equal)
@@ -1553,6 +1554,69 @@ assert first(swap(pair(1,2))) = 2
 assert second(swap(pair(1,2))) = 1
 ```
 
+## Geometry Notation
+
+```deduce-grammar
+atomic_term ::= ANGLE_FIGURE
+atomic_term ::= ANGLE_MEASURE
+atomic_term ::= TRIANGLE_FIGURE
+atomic_term ::= DEGREES
+comparison_term ::= comparison_term _CONGRUENT additive_term
+comparison_term ::= comparison_term _CONGRUENT_ASCII additive_term
+comparison_term ::= comparison_term _SIMILAR additive_term
+comparison_term ::= comparison_term _SIMILAR_ASCII additive_term
+comparison_term ::= comparison_term _PARALLEL additive_term
+comparison_term ::= comparison_term _PARALLEL_ASCII additive_term
+comparison_term ::= comparison_term _PERPENDICULAR additive_term
+comparison_term ::= comparison_term _PERPENDICULAR_ASCII additive_term
+```
+
+The plane geometry library (lib/Point.pf through lib/ArcLength.pf) is
+written in the notation of a high school textbook.
+
+| Notation | Means | Kind | ASCII spelling |
+|----------|-------|------|----------------|
+| `∠ABC` | angle ABC as a figure, `angle(A, B, C)` | syntax | `angle(A, B, C)` |
+| `m∠ABC` | the measure of angle ABC, `m_angle(A, B, C)` | syntax | `m_angle(A, B, C)` |
+| `△ABC` | triangle ABC as a figure, `tri(A, B, C)` | syntax | `tri(A, B, C)` |
+| `90°` | the angle measure `deg(+90)` | syntax | `deg(+90)` |
+| `seg(A, B)` | segment AB | function | |
+| `≅` | congruent segments, angles, or triangles | operator | `~=` |
+| `∼` | similar triangles | operator | `~` |
+| `∥` | parallel lines | operator | two vertical bars |
+| `⊥` | perpendicular lines | operator | underscore, vertical bar, underscore |
+
+The ASCII spellings of `∥` and `⊥` are `||` and `_|_`.
+
+`∠`, `m∠`, and `△` are each followed, with no space, by exactly
+three point names, each one letter possibly followed by primes or
+subscript digits: `∠ABC`, `m∠A'B'C'`, `△P₁P₂P₃`. The vertex of an
+angle is the middle name. For points with longer names, write the
+function instead, as in `angle(P1, Q, R)`; that is also how Deduce
+prints a figure whose points are not single letters. `°` goes right
+after a number literal; for any other number of degrees, write
+`deg(x)`.
+
+`≅`, `∼`, `∥`, and `⊥` are ordinary operators (see [Operator
+Precedence](#operator-precedence)), defined in the library for
+`Segment`, `AngleFigure`, `Triangle`, and `Line`. To unfold one,
+use `expand operator ≅` (it unfolds every `≅` in the formula, one
+level at a time).
+
+```{.deduce^#geometry_notation_example}
+theorem base_angles: all A:Point, B:Point, C:Point.
+  if seg(A, B) ≅ seg(A, C) and m∠ABC = 70°
+  then m∠ACB = 70°
+proof
+  arbitrary A:Point, B:Point, C:Point
+  assume given
+  have congruent: ∠ABC ≅ ∠ACB
+    by apply isosceles_triangle_theorem to conjunct 0 of given
+  have equal: m∠ABC = m∠ACB by expand operator ≅ in congruent
+  algebra with equal | conjunct 1 of given
+end
+```
+
 ## Given
 
 An assumption or fact that is known to be true at a specific step
@@ -2377,7 +2441,7 @@ tighter rule listed above it.
 |     1 | `exponent_term`        | `^`                                                                                | exponent                                                           |
 |     2 | `multiplicative_term`  | `*`  `/`  `%`  `∘` (also `.o.`)                                                    | multiply, divide, modulo, function composition                     |
 |     3 | `additive_term`        | `+`  `-`  `∸` (also `.-.`)  `⊝` (also `~-`)  `++`  `∪`  `∩` (also `&`)  `⨄` (also `.+.`)  | add, subtract, monus, list append, set/multiset union/intersection |
-|     4 | `comparison_term`      | `<`  `>`  `≤` (also `<=`)  `≥` (also `>=`)  `⊆` (also `(=`)  `∈` (also `in`)  `≲` (also `<~`)  `≈` (also `~~`) | comparisons, subset, membership                                |
+|     4 | `comparison_term`      | `<`  `>`  `≤` (also `<=`)  `≥` (also `>=`)  `⊆` (also `(=`)  `∈` (also `in`)  `≲` (also `<~`)  `≈` (also `~~`)  `≅` (also `~=`)  `∼` (also `~`)  `∥`  `⊥` | comparisons, subset, membership, geometry relations |
 |     5 | `equality_term`        | `=`  `≠` (also `/=`)                                                               | equality, inequality                                               |
 |     6 | `logical_term`         | `and`  `or`  `:`                                                                   | logical conjunction, disjunction, type annotation                  |
 |     7 | `iff_term`             | `iff` (also `<=>`, `⇔`)                                                            | biconditional                                                      |
@@ -2388,9 +2452,10 @@ following atom — for example, `not P and Q` means `(not P) and Q`, and
 `logical_term`, so it is grouped left-to-right with `and` and `or`;
 use parentheses when mixing annotations with logical connectives.
 
-The ASCII alias `|` for `∪` cannot appear in the table above because `|`
-is the Markdown column separator; it is documented at
-[Union (Operator on Sets)](#union-operator-on-sets).
+The ASCII aliases `|` for `∪`, `||` for `∥`, and `_|_` for `⊥` cannot
+appear in the table above because `|` is the Markdown column separator;
+they are documented at [Union (Operator on Sets)](#union-operator-on-sets)
+and [Geometry Notation](#geometry-notation).
 
 The most common surprise is that **(in)equality binds tighter than the
 logical connectives**, so

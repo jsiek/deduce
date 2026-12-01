@@ -1,0 +1,2 @@
+// The point names go right after ∠, with no spaces (#1193).
+define a = ∠ A B C

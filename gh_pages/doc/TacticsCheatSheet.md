@@ -121,6 +121,8 @@ Use these when `apply lemma to p` doesn't typecheck because `p` is a wider conju
 
 12. **`induction UInt` uses bijective-view constructors.** Write `case zero { ... }` / `case suc(m) assume IH { ... }` when UInt's inverse-backed view is in scope; the registered `uint_induction` theorem supplies the recursive IH behind that public view syntax.
 
+13. **`expand operator ≅` unfolds every `≅` in the formula.** In the geometry library, `≅` is one overloaded operator for segments, angles, and triangles, so expanding it in `if seg(A, B) ≅ seg(D, E) then △ABC ≅ △DEF` unfolds the triangle in the conclusion too. Expand in a single fact instead (`expand operator ≅ in h`). One expand unfolds one level: `△ABC ≅ △DEF` becomes six `≅` facts about its sides and angles, and `expand operator ≅ | operator ≅` goes down to lengths and measures. `∠ABC`, `m∠ABC`, `△ABC`, and `90°` are notation for `angle(A, B, C)`, `m_angle(A, B, C)`, `tri(A, B, C)`, and `deg(+90)` (see [Geometry Notation](./Reference.md#geometry-notation)).
+
 ## Working tips
 
 - **Read the failure message carefully.** It prints the *current* goal at the point of failure — which may have been transformed by `auto` rules or `suffices` and so differ from what you literally wrote.
