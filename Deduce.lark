@@ -380,7 +380,6 @@ operator_name: OPERATOR -> identifier
     | "injective" term                              -> injective_proof
     | "obtain" identifier_list "where" IDENT "from" proof          -> some_elim
     | "obtain" identifier_list "where" IDENT ":" term "from" proof -> some_elim_explicit
-    | "stop" "?"                                     -> hole_in_middle_proof
     | "suffices" term reason                    -> suffices
     | "suppose" IDENT                               -> imp_intro
     | "suppose" IDENT ":" term                      -> imp_intro_explicit

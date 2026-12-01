@@ -1051,8 +1051,6 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         rhs = parse_tree_to_ast(e.children[0], e)
         reason = parse_tree_to_ast(e.children[1], e)
         return (None, rhs, reason)
-    elif e.data == 'hole_in_middle_proof':
-        return PHole(e.meta)
     elif e.data == 'equation_proof':
         first = parse_tree_to_ast(e.children[0], e)
         eqs = [first]
