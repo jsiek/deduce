@@ -1,0 +1,9 @@
+// A row whose statement does not follow from its reason (#1194).
+theorem t: all P:bool, Q:bool. if P and Q then Q and P
+proof
+  arbitrary P:bool, Q:bool
+  assume given
+  1. P        by given
+  2. Q        by 1
+  3. Q and P  by (2, 1)
+end

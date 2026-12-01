@@ -25,6 +25,7 @@ Does NOT go here:
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from .core import *
@@ -58,6 +59,8 @@ class PVar(Proof):
       return name2str(self.name)
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> PVar:
+    if self.name not in env.keys() and is_row_label(self.name):
+      user_error(self.location, "there is no row " + self.name + " before this point")
     if self.name not in env.keys():
       hits = find_private_lemma_definers(self.name)
       if hits:
@@ -95,24 +98,78 @@ class PLet(Proof):
       proved = str(self.proved)
       return '(' + proved + ')' if isinstance(self.proved, TLet) else proved
 
+  def _head(self) -> str:
+      if is_row_label(self.label):
+        return name2str(self.label) + '. ' + self._proved_str()
+      return 'have ' + name2str(self.label) + ': ' + self._proved_str()
+
+  def concludes(self) -> bool:
+      """Whether this is the last row of a two-column proof, which
+      concludes with itself."""
+      return is_row_label(self.label) and self.body == PVar(self.location, self.label)
+
+  def _rest(self) -> Optional[Proof]:
+      return None if self.concludes() else self.body
+
   def pretty_print(self, indent: int, afterNewline: bool = False) -> str:
-      return indent*' ' + 'have ' + name2str(self.label) + ': ' + self._proved_str() + ' by {\n' \
+      return indent*' ' + self._head() + ' by {\n' \
           + self.because.pretty_print(indent+2) + '\n' \
           + indent*' ' + '}\n' \
-          + maybe_pretty_print(self.body, indent)
-  
+          + maybe_pretty_print(self._rest(), indent)
+
   def __str__(self) -> str:
-      return 'have ' + name2str(self.label) + ': ' + self._proved_str() \
-        + ' by ' + str(self.because) + (' ' + str(self.body) if self.body else '')
+      rest = self._rest()
+      return self._head() + ' by ' + str(self.because) + (' ' + str(rest) if rest else '')
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> PLet:
     new_proved = self.proved.uniquify(env, ctx)
-    new_because = self.because.uniquify(env, ctx)
+    with row_errors(self.label):
+      new_because = self.because.uniquify(env, ctx)
     body_env = {x:y for (x,y) in env.items()}
     new_label = generate_name(self.label, ctx)
     overwrite(body_env, self.label, new_label, self.location)
     new_body = self.body.uniquify(body_env, ctx)
     return PLet(self.location, new_label, new_proved, new_because, new_body)
+
+################ Two-column proofs (#1194) ###################
+
+def is_row_label(label: str) -> bool:
+  """Whether a `have` label is the number of a row of a two-column proof."""
+  return base_name(label).isdigit()
+
+@contextmanager
+def row_errors(label: str) -> Iterator[None]:
+  """Begin an error in the reason of row N with "row N: "."""
+  try:
+    yield
+  except UserError as e:
+    if not is_row_label(label):
+      raise
+    user_error(e.location, 'row ' + base_name(label) + ': ' + e.message_body)
+
+def mkTwoColumn(given: Optional[Tuple[Meta, List[Formula]]],
+                prove: Optional[Tuple[Meta, Formula]],
+                rows: List[Tuple[Meta, str, Formula, Proof]]) -> Proof:
+  """Desugar a two-column proof into `have`s:
+
+    Given: G1, ..., Gn      have _: G1 and ... and Gn by recall G1, ..., Gn
+    Prove: Q                conclude Q by {
+    1. P1 by r1               have 1: P1 by r1
+    ...                       ...
+    k. Pk by rk               have k: Pk by rk
+                              k }
+  """
+  last_loc, last, _, _ = rows[-1]
+  proof: Proof = PVar(last_loc, last)
+  for (loc, label, stmt, reason) in reversed(rows):
+    proof = PLet(loc, label, stmt, reason, proof)
+  if prove is not None:
+    proof = PAnnot(prove[0], prove[1], proof)
+  if given is not None:
+    loc, facts = given
+    stmt = facts[0] if len(facts) == 1 else And(loc, None, facts)
+    proof = PLet(loc, '_', stmt, PRecall(loc, facts), proof)
+  return proof
 
 @dataclass
 class PTLetNew(Proof):

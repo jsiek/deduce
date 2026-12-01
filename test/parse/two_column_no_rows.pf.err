@@ -1,0 +1,10 @@
+./test/parse/two_column_no_rows.pf:2.1-6.11: while parsing
+	proof_stmt ::= "theorem" identifier ":" formula "proof" proof "end"
+
+end
+^^^
+
+./test/parse/two_column_no_rows.pf:7.1-7.4: expected a numbered row, such as
+	1. P by reason
+not
+	"end"

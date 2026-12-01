@@ -1,6 +1,7 @@
 // parallelogram_opposite_sides.pf
 //
-// A theorem of a high school geometry course, with its textbook proof:
+// A theorem of a high school geometry course, with its textbook
+// two-column proof (#1194):
 //
 //   Given: ABCD is a parallelogram.
 //   Prove: AB ≅ CD and BC ≅ DA.
@@ -11,20 +12,8 @@
 //         /  .          /
 //      A +-------------+ B
 //
-// Draw the diagonal AC. The two-column proof:
-//
-//   Statements                         Reasons
-//   1. AB ∥ CD and BC ∥ DA             Def. of parallelogram
-//   2. B and D are on opposite         The diagonals of a quadrilateral
-//      sides of line AC                cross
-//   3. ∠BAC ≅ ∠DCA                     Alternate Interior Angles
-//                                      Theorem (1, 2)
-//   4. ∠BCA ≅ ∠DAC                     Alternate Interior Angles
-//                                      Theorem (1, 2)
-//   5. AC ≅ CA                         Reflexive property
-//   6. △ACB ≅ △CAD                     ASA (3, 5, 4)
-//   7. CB ≅ AD and BA ≅ DC             CPCTC (6)
-//   8. AB ≅ CD and BC ≅ DA             (7)
+// Draw the diagonal AC. Row 3 says that B and D are on opposite sides of
+// line AC, because the diagonals of a quadrilateral cross.
 //
 // The library proves the same theorem from coordinates
 // (`parallelogram_opposite_sides` in lib/Quadrilateral.pf).
@@ -34,48 +23,46 @@ theorem opposite_sides_congruent: all A:Point, B:Point, C:Point, D:Point.
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume given
-  have quad: quadrilateral(A, B, C, D) by conjunct 0 of expand parallelogram in given
-  have step1: line(A, B) ∥ line(C, D) and line(B, C) ∥ line(D, A)
-    by { expand parallelogram in given }   // Def. of parallelogram
-  have step2: opposite_sides(B, D, line(A, C))
-    by conjunct 0 of apply quad_diagonals to quad   // The diagonals cross
-  have a_ne_c: not (A = C) by conjunct 4 of apply quad_distinct to quad
-  have c_ne_a: not (C = A) by { assume e  apply a_ne_c to symmetric e }
-  have step3: ∠BAC ≅ ∠DCA by {
-    // With transversal AC
-    replace symmetric apply alternate_interior_angles_theorem[A, B, C, D] to a_ne_c, step2
-    conjunct 0 of step1
-  }
-  have step4: ∠BCA ≅ ∠DAC by {
-    // With transversal CA
-    have opp: opposite_sides(B, D, line(C, A)) by { replace symmetric line_symmetric[A, C]  step2 }
-    replace symmetric apply alternate_interior_angles_theorem[C, B, A, D] to c_ne_a, opp
-    replace symmetric line_symmetric[B, C] | symmetric line_symmetric[D, A]
-    conjunct 1 of step1
-  }
-  have step5: seg(A, C) ≅ seg(C, A) by point_seg_congruent_reverse[A, C]   // Reflexive property
-  have step6: △ACB ≅ △CAD by {
-    // ASA, with the side AC between the angles at A and C
-    have acb: triangle(A, C, B)
-      by replace triangle_swap[A, B, C] in conjunct 0 of apply quad_triangles to quad
-    have at_c: ∠ACB ≅ ∠CAD by {
-      expand operator ≅
-      replace angle_measure_symmetric[A, C, B] | angle_measure_symmetric[C, A, D]
-      expand operator ≅ in step4
-    }
-    apply asa_congruence[A, C, B, C, A, D] to acb, step3, step5, at_c
-  }
-  have step7: seg(C, B) ≅ seg(A, D) and seg(B, A) ≅ seg(D, C) by {
-    have parts: seg(A, C) ≅ seg(C, A) and seg(C, B) ≅ seg(A, D)
-                and seg(B, A) ≅ seg(D, C) and ∠BAC ≅ ∠DCA
-                and ∠ACB ≅ ∠CAD and ∠CBA ≅ ∠ADC
-      by apply cpctc to step6
-    ((conjunct 1 of parts), (conjunct 2 of parts))
-  }
-  conclude seg(A, B) ≅ seg(C, D) and seg(B, C) ≅ seg(D, A) by {
-    expand operator ≅
-    replace point_dist2_symmetric[A, B] | point_dist2_symmetric[C, D]
-          | point_dist2_symmetric[B, C] | point_dist2_symmetric[D, A]
-    expand operator ≅ in step7
-  }
+  Given: parallelogram(A, B, C, D)
+  Prove: seg(A, B) ≅ seg(C, D) and seg(B, C) ≅ seg(D, A)
+  1. quadrilateral(A, B, C, D)                       by conjunct 0 of expand parallelogram in given
+  2. line(A, B) ∥ line(C, D) and line(B, C) ∥ line(D, A)
+                                                     by expand parallelogram in given   // Def. of parallelogram
+  3. opposite_sides(B, D, line(A, C))                by conjunct 0 of apply quad_diagonals to 1
+  4. not (A = C)                                     by conjunct 4 of apply quad_distinct to 1
+  5. ∠BAC ≅ ∠DCA                                     by {   // Alternate Interior Angles Theorem
+       replace symmetric apply alternate_interior_angles_theorem[A, B, C, D] to 4, 3
+       conjunct 0 of 2
+     }
+  6. ∠BCA ≅ ∠DAC                                     by {   // Alternate Interior Angles Theorem
+       have c_ne_a: not (C = A) by { assume e  apply 4 to symmetric e }
+       have opp: opposite_sides(B, D, line(C, A)) by { replace symmetric line_symmetric[A, C]  3 }
+       replace symmetric apply alternate_interior_angles_theorem[C, B, A, D] to c_ne_a, opp
+       replace symmetric line_symmetric[B, C] | symmetric line_symmetric[D, A]
+       conjunct 1 of 2
+     }
+  7. seg(A, C) ≅ seg(C, A)                           by point_seg_congruent_reverse[A, C]   // Reflexive property
+  8. △ACB ≅ △CAD                                     by {   // ASA (5, 7, 6)
+       have acb: triangle(A, C, B)
+         by replace triangle_swap[A, B, C] in conjunct 0 of apply quad_triangles to 1
+       have at_c: ∠ACB ≅ ∠CAD by {
+         expand operator ≅
+         replace angle_measure_symmetric[A, C, B] | angle_measure_symmetric[C, A, D]
+         expand operator ≅ in 6
+       }
+       apply asa_congruence[A, C, B, C, A, D] to acb, 5, 7, at_c
+     }
+  9. seg(C, B) ≅ seg(A, D) and seg(B, A) ≅ seg(D, C) by {   // CPCTC (8)
+       have parts: seg(A, C) ≅ seg(C, A) and seg(C, B) ≅ seg(A, D)
+                   and seg(B, A) ≅ seg(D, C) and ∠BAC ≅ ∠DCA
+                   and ∠ACB ≅ ∠CAD and ∠CBA ≅ ∠ADC
+         by apply cpctc to 8
+       ((conjunct 1 of parts), (conjunct 2 of parts))
+     }
+  10. seg(A, B) ≅ seg(C, D) and seg(B, C) ≅ seg(D, A) by {   // Segments are unordered
+       expand operator ≅
+       replace point_dist2_symmetric[A, B] | point_dist2_symmetric[C, D]
+             | point_dist2_symmetric[B, C] | point_dist2_symmetric[D, A]
+       expand operator ≅ in 9
+     }
 end

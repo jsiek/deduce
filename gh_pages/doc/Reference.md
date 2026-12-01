@@ -155,6 +155,7 @@ forms are parser/AST only today and most require
 - [Trace (Statement)](#trace-statement)
 - [Transitive (Proof)](#transitive-proof)
 - [True (Formula)](#true-formula)
+- [Two-Column Proof](#two-column-proof)
 - [Type](#type)
 - [Type Alias (Statement)](#type-alias-statement)
 - [Type List](#type-list)
@@ -1620,7 +1621,8 @@ end
 ## Given
 
 An assumption or fact that is known to be true at a specific step
-within a proof.
+within a proof. The `Given:` header of a
+[two-column proof](#two-column-proof) restates givens.
 
 ## Greater-Than
 
@@ -3716,6 +3718,82 @@ theorem true_example: true
 proof
   .
 end
+```
+
+## Two-Column Proof
+
+```deduce-grammar
+proof ::= two_column
+two_column ::= "Given" ":" ne_term_list two_column_body
+    | two_column_body
+two_column_body ::= "Prove" ":" term row_list
+    | row_list
+row_list ::= row
+    | row row_list
+row ::= ROW_NUMBER term reason
+atomic_proof ::= INT                                   // a row number
+```
+
+A two-column proof is the Statement | Reason format of a high school
+geometry course. It is a proof, so it can stand wherever a proof can:
+as the whole proof of a theorem, after `arbitrary` and `assume`, as the
+reason of a `have`, or in a `case` of `cases` or `induction`.
+
+```{.deduce^#two_column_example}
+theorem two_column_example: all P:bool, Q:bool. if P and Q then Q and P
+proof
+  arbitrary P:bool, Q:bool
+  assume given
+  Given: P and Q
+  Prove: Q and P
+  1. P        by given
+  2. Q        by given
+  3. Q and P  by (2, 1)
+end
+```
+
+* A row `4. P by reason` proves its statement `P` with its reason, which
+  can be any proof. It is `have` with the label `4`. Each row starts
+  a line, with no space between the number and the period.
+* A reason cites row 4 as `4`, as in `apply sas_congruence to 2, 3, 1`.
+  A row can only cite the rows above it.
+* The last row proves the goal, like `conclude`.
+* `Prove: Q` is optional. It states the goal, and Deduce checks that it
+  matches the goal, as for [`show`](#show-proof).
+* `Given: G1, ..., Gn` is optional. It restates givens that are already
+  in scope (it does not introduce them), and Deduce checks that each
+  one is a given, as for [`recall`](#recall-proof). After `assume given`
+  for the premise `if A and B then ...`, write `Given: A and B`. After
+  `assume a: A` and `assume b: B`, write `Given: A, B`.
+* An error in the reason of row 4 begins with `row 4:`.
+
+A two-column proof desugars into `have`s:
+
+```
+Given: G1, ..., Gn       have _: G1 and ... and Gn by recall G1, ..., Gn
+Prove: Q                 conclude Q by {
+1. P1 by r1                have 1: P1 by r1
+...                        ...
+k. Pk by rk                have k: Pk by rk
+                           k
+                         }
+```
+
+`deduce.py --two-column` prints every theorem of a checked file as a
+two-column table, and `deduce.py --two-column html` as an HTML table.
+Each `have` is a row, and the steps at the front of a reason are
+indented rows under it.
+
+```
+Theorem two_column_example
+  Given: P and Q
+  Prove: Q and P
+
+  Statement  | Reason
+  -----------+-------
+  1. P       | given
+  2. Q       | given
+  3. Q and P | 2, 1
 ```
 
 ## Type

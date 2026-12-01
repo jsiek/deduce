@@ -22,8 +22,9 @@ from abstract_syntax import (
     Theorem, Trace, TypeAlias, TypeInst, TypeType, Union, Var,
     ViewDecl, build_equations_proof, list_of_and, list_of_or,
     extract_tuple, listToNodeList, mkDegrees, mkGeometryFigure, mkIntLit,
-    mkLitNat, mkUIntLit, remove_mark,
+    mkLitNat, mkTwoColumn, mkUIntLit, remove_mark,
 )
+import copy
 import re
 from lark import Token, Tree, exceptions
 from lark.tree import Meta
@@ -104,6 +105,19 @@ def _token_child(tree: Tree[Token], index: int) -> Token:
 
 def _token_text(tree: Tree[Token], index: int) -> str:
     return str(_token_child(tree, index).value)
+
+def _span(start: Meta, end: Meta) -> Meta:
+    """The location from the start of ``start`` to the end of ``end``."""
+    meta = copy.copy(start)
+    meta.end_line, meta.end_column, meta.end_pos = \
+        end.end_line, end.end_column, end.end_pos
+    return meta
+
+def _row_trees(e: Tree[Token]) -> list[ParseNode]:
+    """The rows of a two-column proof's ``row_list``."""
+    if e.data == 'single':
+        return [e.children[0]]
+    return [e.children[0]] + _row_trees(_expect_tree(e.children[1]))
 
 def _field_name(tree: Tree[Token], index: int) -> str:
     # A FIELDACCESS token carries its leading `.`; the field name drops it.
@@ -818,6 +832,24 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         else:
             proof_stmt.body = body
         return proof_stmt
+    elif e.data == 'row_ref':
+        return PVar(e.meta, _token_text(e, 0))
+    elif e.data in ('two_column_given', 'two_column_prove', 'two_column_rows'):
+        given = prove = None
+        if e.data == 'two_column_given':
+            facts = parse_tree_to_list(e.children[0], e)
+            given = (_span(e.meta, _expect_tree(e.children[0]).meta), facts)
+            e = _expect_tree(e.children[1])
+        if e.data == 'two_column_prove':
+            prove = (_span(e.meta, _expect_tree(e.children[0]).meta),
+                     parse_tree_to_ast(e.children[0], e))
+        rows = []
+        for r in map(_expect_tree, _row_trees(_expect_tree(e.children[-1]))):
+            setattr(r.meta, 'filename', get_filename())
+            rows.append((r.meta, _token_text(r, 0)[:-1],
+                         parse_tree_to_ast(r.children[1], r),
+                         parse_tree_to_ast(r.children[2], r)))
+        return mkTwoColumn(given, prove, rows)
     elif e.data == 'modus_ponens':
         e1, e2 = e.children
         return ModusPonens(e.meta, parse_tree_to_ast(e1, e),

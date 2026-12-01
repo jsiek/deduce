@@ -1,0 +1,8 @@
+./test/parse/two_column_row_no_reason.pf:2.1-6.7: while parsing
+	proof_stmt ::= "theorem" identifier ":" formula "proof" proof "end"
+
+end
+^^^
+
+./test/parse/two_column_row_no_reason.pf:7.1-7.4: expected the keyword "by" or "proof" at beginning of a reason, not
+	end

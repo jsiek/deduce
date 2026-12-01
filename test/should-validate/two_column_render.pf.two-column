@@ -1,0 +1,23 @@
+Theorem and_swap
+  Given: P and Q
+  Prove: Q and P
+
+  Statement  | Reason
+  -----------+-------
+  1. P       | given
+  2. Q       | given
+  3. Q and P | 2, 1
+
+Theorem or_swap
+  Given: (P or Q) and R
+  Prove: (Q or P) and R
+
+  Statement                   | Reason
+  ----------------------------+-------
+  pq: P or Q                  | pqr
+  qp: Q or P                  | cases pq case p { apply qp_of_p to p } case q { q }
+    qp_of_p: if P then Q or P | p
+      assume p                |
+  r: R                        | pqr
+  (Q or P) and R              | qp, r
+test/should-validate/two_column_render.pf is valid

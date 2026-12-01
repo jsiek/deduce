@@ -1,0 +1,9 @@
+// A reason cites a later row (#1194).
+theorem t: all P:bool, Q:bool. if P and Q then Q and P
+proof
+  arbitrary P:bool, Q:bool
+  assume given
+  1. P        by given
+  2. Q and P  by (3, 1)
+  3. Q        by given
+end

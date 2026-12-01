@@ -1,0 +1,5 @@
+./test/should-error/two_column_row_fails.pf:7.18-7.19: row 2: 
+You provided a proof of:
+	P
+but that is different from what you need to prove:
+	Q

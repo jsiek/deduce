@@ -33,6 +33,7 @@ If a name on this page is unfamiliar, follow the link in the Reference column fo
 | `show P` | Restate the current goal verbatim (must already match — useful for documenting where you are). |
 | `suffices Q by reason` | Replace the goal with `Q`, where `reason` is a proof of `Q → original_goal`. Often `Q` is the goal *after* a `replace` or `expand` you want to make explicit. |
 | `conclude P by proof` | Discharge the goal `P` with `proof`. Like `have` but the formula must equal the current goal. |
+| `Given: G` `Prove: Q` `1. P by proof` `2. ...` | A [two-column proof](./Reference.md#two-column-proof): rows are `have`s labelled `1`, `2`, ...; a reason cites row 1 as `1`; the last row must prove the goal. `Given:` (checked like `recall`) and `Prove:` (checked like `show`) are optional. |
 
 ## Equality tactics
 
@@ -122,6 +123,8 @@ Use these when `apply lemma to p` doesn't typecheck because `p` is a wider conju
 12. **`induction UInt` uses bijective-view constructors.** Write `case zero { ... }` / `case suc(m) assume IH { ... }` when UInt's inverse-backed view is in scope; the registered `uint_induction` theorem supplies the recursive IH behind that public view syntax.
 
 13. **`expand operator ≅` unfolds every `≅` in the formula.** In the geometry library, `≅` is one overloaded operator for segments, angles, and triangles, so expanding it in `if seg(A, B) ≅ seg(D, E) then △ABC ≅ △DEF` unfolds the triangle in the conclusion too. Expand in a single fact instead (`expand operator ≅ in h`). One expand unfolds one level: `△ABC ≅ △DEF` becomes six `≅` facts about its sides and angles, and `expand operator ≅ | operator ≅` goes down to lengths and measures. `∠ABC`, `m∠ABC`, `△ABC`, and `90°` are notation for `angle(A, B, C)`, `m_angle(A, B, C)`, `tri(A, B, C)`, and `deg(+90)` (see [Geometry Notation](./Reference.md#geometry-notation)).
+
+14. **A line that starts with `4.` is a row.** In a two-column proof, each row starts its own line with its number and a period (no space). So do not start a line with a number followed by `.` inside a term or proof: when `recall x = 1.` is split after `=`, the next line `1.` reads as a row. Elsewhere `replace 3.` and `recall x = 1.` mean what they always did. `Given:` and `Prove:` restate the givens and goal exactly: after `assume given` for `if A and B then ...`, write `Given: A and B`, not `Given: A, B`.
 
 ## Working tips
 

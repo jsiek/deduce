@@ -1,0 +1,75 @@
+// Two-column proofs (#1194): rows `N. statement by reason`, an optional
+// `Given:` that restates givens in scope, and an optional `Prove:` that
+// states the goal. A reason cites row N as `N`.
+
+import UInt
+
+// The whole proof is two-column.
+theorem two_column_and: all P:bool, Q:bool. if P and Q then Q and P
+proof
+  arbitrary P:bool, Q:bool
+  assume given
+  Given: P and Q
+  Prove: Q and P
+  1. P        by given
+  2. Q        by given
+  3. Q and P  by (2, 1)
+end
+
+// Without `Given:` and `Prove:`, the last row proves the goal.
+theorem two_column_rows: all x:UInt. if x = 1 then x + x = 2
+proof
+  arbitrary x:UInt
+  assume x1: x = 1
+  1. x + x = 1 + 1  by replace x1.
+  2. x + x = 2      by 1
+end
+
+// A `Given:` with a list restates several givens.
+theorem two_column_given_list: all P:bool, Q:bool. if P then if Q then P and Q
+proof
+  arbitrary P:bool, Q:bool
+  assume p: P
+  assume q: Q
+  Given: P, Q
+  Prove: P and Q
+  1. P and Q  by (p, q)
+end
+
+// A row's reason may be any proof, here a block with its own steps and
+// an implication applied to earlier rows.
+theorem two_column_block_reason: all x:UInt, y:UInt.
+  if x = y and y = 3 then x + 1 = 4 and y = 3
+proof
+  arbitrary x:UInt, y:UInt
+  assume given
+  1. x = y              by given
+  2. y = 3              by given
+  3. x = 3              by {
+       have xy: x = y by 1
+       replace xy
+       2
+     }
+  4. x + 1 = 4          by { replace 3. }
+  5. x + 1 = 4 and y = 3  by (4, 2)
+end
+
+// A two-column proof nested inside a `have` and inside `cases`.
+theorem two_column_nested: all P:bool, Q:bool. if P or Q then Q or P
+proof
+  arbitrary P:bool, Q:bool
+  assume pq
+  have qp: Q or P by {
+    cases pq
+    case p {
+      Prove: Q or P
+      1. P       by p
+      2. Q or P  by 1
+    }
+    case q {
+      1. Q       by q
+      2. Q or P  by 1
+    }
+  }
+  conclude Q or P by qp
+end
