@@ -43,13 +43,13 @@ proof
   expand O | Y in y
 end
 
-theorem transversal: perpendicular(line(O, Y), line(Y, S))
+theorem transversal: line(O, Y) ⊥ line(Y, S)
 proof
-  have par: parallel(line(O, X), line(Y, S)) by {
+  have par: line(O, X) ∥ line(Y, S) by {
     replace apply line_parallel_seg_cross[O, X, Y, S] to O_ne_X, Y_ne_S
     expand seg_cross | O | X | Y | S.
   }
-  have perp: perpendicular(line(O, Y), line(O, X)) by {
+  have perp: line(O, Y) ⊥ line(O, X) by {
     replace apply line_perpendicular_seg_dot[O, Y, O, X] to O_ne_Y, O_ne_X
     expand seg_dot | O | X | Y.
   }
@@ -90,7 +90,7 @@ end
 // So do its congruent diagonals (both of length √13).
 theorem OXSY_rectangle2: rectangle(O, X, S, Y)
 proof
-  have d: seg_congruent(O, S, X, Y) by { expand seg_congruent | dist2 | O | X | S | Y. }
+  have d: seg(O, S) ≅ seg(X, Y) by { expand operator ≅ | dist2 | O | X | S | Y. }
   apply rectangle_of_diagonals to OXSY_parallelogram, d
 end
 
@@ -122,7 +122,7 @@ proof
     have x: xcoord(Q) = xcoord(T) by { replace e. }
     expand Q | T in x
   }
-  have perp: perpendicular(line(P, R), line(Q, T)) by {
+  have perp: line(P, R) ⊥ line(Q, T) by {
     replace apply line_perpendicular_seg_dot[P, R, Q, T] to pr, qt
     expand seg_dot | P | Q | R | T.
   }
@@ -156,26 +156,26 @@ proof
   have q: quadrilateral(A, B, C, D) by apply quad_ccw to c1, c2, c3, c4
   have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
            and not (A = C) and not (B = D) by apply quad_distinct to q
-  have par: parallel(line(A, B), line(C, D)) by {
+  have par: line(A, B) ∥ line(C, D) by {
     replace apply line_parallel_seg_cross[A, B, C, D] to conjunct 0 of ds, conjunct 2 of ds
     expand seg_cross | A | B | C | D.
   }
-  have np: not parallel(line(B, C), line(D, A)) by {
+  have np: not (line(B, C) ∥ line(D, A)) by {
     replace apply line_parallel_seg_cross[B, C, D, A] to conjunct 1 of ds, conjunct 3 of ds
     expand seg_cross | A | B | C | D.
   }
-  have legs: seg_congruent(B, C, D, A) by { expand seg_congruent | dist2 | A | B | C | D. }
+  have legs: seg(B, C) ≅ seg(D, A) by { expand operator ≅ | dist2 | A | B | C | D. }
   have t: trapezoid(A, B, C, D) by { expand trapezoid  (q, par, np) }
   expand isosceles_trapezoid
   (t, legs)
 end
 
-theorem ABCD_base_angles: angle_congruent(D, A, B, A, B, C) and angle_congruent(B, C, D, C, D, A)
+theorem ABCD_base_angles: ∠DAB ≅ ∠ABC and ∠BCD ≅ ∠CDA
 proof
   apply isosceles_trapezoid_base_angles_theorem to ABCD_isosceles_trapezoid
 end
 
-theorem ABCD_diagonals: seg_congruent(A, C, B, D)
+theorem ABCD_diagonals: seg(A, C) ≅ seg(B, D)
 proof
   apply isosceles_trapezoid_diagonals_theorem to ABCD_isosceles_trapezoid
 end
@@ -183,8 +183,8 @@ end
 // The midsegment from (1, 1) to (5, 1) has length 4 = (6 + 2) / 2.
 theorem ABCD_midsegment: dist(midpoint(A, D), midpoint(B, C)) = real(+4)
 proof
-  have m: parallel(line(midpoint(A, D), midpoint(B, C)), line(A, B))
-          and parallel(line(midpoint(A, D), midpoint(B, C)), line(C, D))
+  have m: line(midpoint(A, D), midpoint(B, C)) ∥ line(A, B)
+          and line(midpoint(A, D), midpoint(B, C)) ∥ line(C, D)
           and real(+2) * dist(midpoint(A, D), midpoint(B, C)) = dist(A, B) + dist(C, D)
     by apply trapezoid_midsegment_theorem
        to conjunct 0 of expand isosceles_trapezoid in ABCD_isosceles_trapezoid
@@ -227,7 +227,7 @@ proof
           | apply line_same_side_cross[E, G, H, F] to eg
     expand cross | E | F | G | H.
   }
-  have m: m_angle(F, E, H) = m_angle(H, E, G) by {
+  have m: m∠FEH = m∠HEG by {
     have d: dot(E, F, H) = dot(E, H, G) by { expand dot | E | F | G | H. }
     have c: cross(E, F, H) = cross(E, H, G) by { expand cross | E | F | G | H. }
     apply angle_measure_dot_cross[F, E, H, H, E, G] to d, (conclude abs(cross(E, F, H)) = abs(cross(E, H, G)) by { replace c. })
@@ -355,7 +355,7 @@ proof
     have x: xcoord(O) = xcoord(A5) by { replace e. }
     expand O | A5 in x
   }
-  have perp: perpendicular(line(A5, P5), line(center(Kc), A5)) by {
+  have perp: line(A5, P5) ⊥ line(center(Kc), A5) by {
     replace Kc_center | apply line_perpendicular_seg_dot[A5, P5, O, A5] to A5_ne_P5, oa
     expand seg_dot | A5 | P5 | O.
   }
@@ -421,7 +421,7 @@ proof
     to A5_tangent, line_on_right[A5, P5], conjunct 2 of on_Kc, conjunct 1 of on_Kc, b
 end
 
-theorem AOD_right: m_angle(A5, center(Kc), D5) = deg(+90)
+theorem AOD_right: m_angle(A5, center(Kc), D5) = 90°
 proof
   have a: not (A5 = O) by {
     assume e
@@ -443,7 +443,7 @@ end
 
 // The tangent-chord angle at A5 with chord A5 D5: 45° toward P5, and
 // 135° toward Q5.
-theorem tangent_chord_45: m_angle(P5, A5, D5) = deg(+45)
+theorem tangent_chord_45: m_angle(P5, A5, D5) = 45°
 proof
   have o: opposite_sides(P5, center(Kc), line(A5, D5)) by {
     replace Kc_center | apply line_opposite_sides_cross[A5, D5, P5, O] to A5_ne_D5
@@ -456,7 +456,7 @@ proof
   algebra with m | AOD_right
 end
 
-theorem tangent_chord_135: m_angle(Q5, A5, D5) = deg(+135)
+theorem tangent_chord_135: m_angle(Q5, A5, D5) = 135°
 proof
   have q: on_line(Q5, line(A5, P5)) by {
     replace apply line_on_collinear[A5, P5, Q5] to A5_ne_P5
@@ -466,7 +466,7 @@ proof
     replace Kc_center | apply line_same_side_cross[A5, D5, Q5, O] to A5_ne_D5
     expand cross | A5 | D5 | Q5 | O.
   }
-  have m: m_angle(Q5, A5, D5) = deg(+180) - frac(+1, 2) * m_angle(A5, center(Kc), D5)
+  have m: m_angle(Q5, A5, D5) = 180° - frac(+1, 2) * m_angle(A5, center(Kc), D5)
     by apply tangent_chord_angle_theorem_same_side[line(A5, P5), Kc, A5, D5, Q5]
        to A5_tangent, conjunct 3 of on_Kc, (assume e  apply A5_ne_D5 to symmetric e), q, s
   algebra with m | AOD_right
@@ -485,7 +485,7 @@ proof
     to ch, conjunct 1 of on_Kc, (assume e  apply A5_ne_B5 to symmetric e), bd
 end
 
-theorem arc_AD_90: arc_measure(A5, D5, B5, Kc) = deg(+90)
+theorem arc_AD_90: arc_measure(A5, D5, B5, Kc) = 90°
 proof
   have n: not opposite_sides(B5, center(Kc), line(A5, D5)) by {
     replace Kc_center | apply line_opposite_sides_cross[A5, D5, B5, O] to A5_ne_D5

@@ -28,8 +28,8 @@
 
 theorem thales_55: all c:Circle, A:Point, B:Point, C:Point.
   if diameter(A, B, c) and on_circle(C, c) and not (C = A) and not (C = B)
-     and m_angle(C, A, B) = deg(+35)
-  then m_angle(A, B, C) = deg(+55)
+     and m∠CAB = 35°
+  then m∠ABC = 55°
 proof
   arbitrary c:Circle, A:Point, B:Point, C:Point
   assume given
@@ -37,14 +37,14 @@ proof
     by apply thales_theorem[c, A, B, C]
        to conjunct 0 of given, conjunct 1 of given, conjunct 2 of given, conjunct 3 of given
   have step2: triangle(A, C, B) by apply triangle_right to step1
-  have step3: m_angle(B, A, C) + m_angle(A, C, B) + m_angle(C, B, A) = deg(+180)
+  have step3: m∠BAC + m∠ACB + m∠CBA = 180°
     by apply triangle_angle_sum_theorem to step2
-  have step4: m_angle(B, A, C) = deg(+35) and m_angle(A, C, B) = deg(+90) by {
+  have step4: m∠BAC = 35° and m∠ACB = 90° by {
     // Given; definition of right angle
-    have a: m_angle(B, A, C) = deg(+35)
+    have a: m∠BAC = 35°
       by { replace angle_measure_symmetric[B, A, C]  conjunct 4 of given }
     (a, expand right_angle in step1)
   }
-  conclude m_angle(A, B, C) = deg(+55)
+  conclude m∠ABC = 55°
     by algebra with step3 | step4 | angle_measure_symmetric[C, B, A]   // Algebra
 end

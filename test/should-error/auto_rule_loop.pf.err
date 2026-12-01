@@ -1,7 +1,7 @@
-./test/should-error/auto_rule_loop.pf:20.6-20.31: the auto rule `swap` loops: it rewrites
-	seg_congruent(A, B, C, D)
+./test/should-error/auto_rule_loop.pf:20.6-20.27: the auto rule `swap` loops: it rewrites
+	seg(A, B) ≅ seg(C, D)
 to
-	seg_congruent(C, D, A, B)
+	seg(C, D) ≅ seg(A, B)
 and then back to
-	seg_congruent(A, B, C, D)
+	seg(A, B) ≅ seg(C, D)
 so the rewriting never stops. Remove `auto swap` and use `replace` where you need the equation.

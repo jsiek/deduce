@@ -41,7 +41,7 @@ proof
     by apply tangent_segments_theorem[line(P, A), line(P, B), c, A, B, P]
        to conjunct 1 of given, conjunct 2 of given, line_on_left[P, A], line_on_left[P, B]
   have step2: dist(P, B) = real(+12) by transitive (symmetric step1) pa   // Substitution
-  have step3: perpendicular(line(P, A), line(center(c), A))
+  have step3: line(P, A) ⊥ line(center(c), A)
     by apply circle_tangent_perpendicular[line(P, A), c, A]
        to (conclude real(+0) < radius(c) by { replace r. }), conjunct 1 of given
   have oa: dist(center(c), A) = real(+5)

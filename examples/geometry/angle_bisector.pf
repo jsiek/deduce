@@ -22,19 +22,19 @@
 //   5. m∠ABD = 35°                         Division (4)
 
 theorem bisected_70: all A:Point, B:Point, C:Point, D:Point.
-  if angle_bisects(D, A, B, C) and m_angle(A, B, C) = deg(+70)
-  then m_angle(A, B, D) = deg(+35)
+  if angle_bisects(D, A, B, C) and m∠ABC = 70°
+  then m∠ABD = 35°
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume given
-  have step1: angle_interior(D, A, B, C) and m_angle(A, B, D) = m_angle(D, B, C)
+  have step1: angle_interior(D, A, B, C) and m∠ABD = m∠DBC
     by expand angle_bisects in conjunct 0 of given       // Def. of angle bisector
-  have step2: m_angle(A, B, D) + m_angle(D, B, C) = m_angle(A, B, C)
+  have step2: m∠ABD + m∠DBC = m∠ABC
     by apply angle_addition_postulate[A, B, C, D] to conjunct 0 of step1
-  have step3: m_angle(A, B, C) = deg(+70) by conjunct 1 of given  // Given
-  have half: m_angle(A, B, D) = m_angle(D, B, C) by conjunct 1 of step1
-  have step4: m_angle(A, B, D) + m_angle(A, B, D) = deg(+70)
+  have step3: m∠ABC = 70° by conjunct 1 of given  // Given
+  have half: m∠ABD = m∠DBC by conjunct 1 of step1
+  have step4: m∠ABD + m∠ABD = 70°
     by algebra with step2 | step3 | half                 // Substitution
-  conclude m_angle(A, B, D) = deg(+35)
+  conclude m∠ABD = 35°
     by algebra with step4                                // Division
 end

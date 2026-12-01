@@ -13,7 +13,7 @@ module Point
 
   * `dist2(A, B)`: the square of the distance from A to B. It avoids
     square roots, so segments AB and CD are congruent,
-    `seg_congruent(A, B, C, D)`, when their squared lengths are equal
+    `seg(A, B) ≅ seg(C, D)`, when their squared lengths are equal
     (with the Reflexive, Symmetric, and Transitive Properties of Segment
     Congruence: `reflexive_property_of_segment_congruence`,
     `symmetric_property_of_segment_congruence`,
@@ -87,9 +87,14 @@ fun slope(A : Point, B : Point) {
   (ycoord(A) - ycoord(B)) / (xcoord(A) - xcoord(B))
 }
 
-// Segments AB and CD are congruent.
-fun seg_congruent(A : Point, B : Point, C : Point, D : Point) {
-  dist2(A, B) = dist2(C, D)
+// The segment with endpoints A and B.
+union Segment {
+  seg(Point, Point)
+}
+
+// Segments AB and CD are congruent: seg(A, B) ≅ seg(C, D).
+fun operator ≅(s : Segment, t : Segment) {
+  switch s { case seg(A, B) { switch t { case seg(C, D) { dist2(A, B) = dist2(C, D) } } } }
 }
 
 /*
@@ -281,10 +286,10 @@ end
 
 // Congruent segments are segments of equal length.
 theorem point_seg_congruent_dist: all A:Point, B:Point, C:Point, D:Point.
-  seg_congruent(A, B, C, D) = (dist(A, B) = dist(C, D))
+  (seg(A, B) ≅ seg(C, D)) = (dist(A, B) = dist(C, D))
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
-  expand seg_congruent
+  expand operator ≅
   have bwd: if dist(A, B) = dist(C, D) then dist2(A, B) = dist2(C, D) by {
     assume e
     replace symmetric point_dist_square[A, B] | symmetric point_dist_square[C, D] | e.
@@ -521,34 +526,34 @@ end
 /*
   The Reflexive, Symmetric, and Transitive Properties of congruence are
   theorems, not auto rules (lib/README.md): an auto rule
-  seg_congruent(A, B, C, D) = seg_congruent(C, D, A, B) rewrites forever,
+  (seg(A, B) ≅ seg(C, D)) = (seg(C, D) ≅ seg(A, B)) rewrites forever,
   transitivity is not an equation, and a reflexive auto rule
-  seg_congruent(A, B, A, B) = true would turn the shared side of two
+  (seg(A, B) ≅ seg(A, B)) = true would turn the shared side of two
   triangles into `true` inside `cpctc`, which drops that conjunct and
   renumbers the others.
 */
 
 // The Reflexive Property of Segment Congruence: AB ≅ AB.
 theorem reflexive_property_of_segment_congruence: all A:Point, B:Point.
-  seg_congruent(A, B, A, B)
+  seg(A, B) ≅ seg(A, B)
 proof
   arbitrary A:Point, B:Point
-  expand seg_congruent.
+  expand operator ≅.
 end
 
-theorem point_seg_congruent_reverse: all A:Point, B:Point. seg_congruent(A, B, B, A)
+theorem point_seg_congruent_reverse: all A:Point, B:Point. seg(A, B) ≅ seg(B, A)
 proof
   arbitrary A:Point, B:Point
-  expand seg_congruent
+  expand operator ≅
   point_dist2_symmetric[A, B]
 end
 
 // The Symmetric Property of Segment Congruence.
 theorem symmetric_property_of_segment_congruence: all A:Point, B:Point, C:Point, D:Point.
-  if seg_congruent(A, B, C, D) then seg_congruent(C, D, A, B)
+  if seg(A, B) ≅ seg(C, D) then seg(C, D) ≅ seg(A, B)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
-  expand seg_congruent
+  expand operator ≅
   assume e
   symmetric e
 end
@@ -556,20 +561,20 @@ end
 // The Transitive Property of Segment Congruence.
 theorem transitive_property_of_segment_congruence:
   all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
-  if seg_congruent(A, B, C, D) and seg_congruent(C, D, E, F)
-  then seg_congruent(A, B, E, F)
+  if seg(A, B) ≅ seg(C, D) and seg(C, D) ≅ seg(E, F)
+  then seg(A, B) ≅ seg(E, F)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
-  expand seg_congruent
+  expand operator ≅
   assume prem
   transitive (conjunct 0 of prem) (conjunct 1 of prem)
 end
 
 // The midpoint divides a segment into two congruent segments.
 theorem point_midpoint_seg_congruent: all A:Point, B:Point.
-  seg_congruent(A, midpoint(A, B), midpoint(A, B), B)
+  seg(A, midpoint(A, B)) ≅ seg(midpoint(A, B), B)
 proof
   arbitrary A:Point, B:Point
-  expand seg_congruent
+  expand operator ≅
   point_midpoint_equidistant[A, B]
 end

@@ -16,7 +16,7 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   `where { OrderedQVectorSpace<T> }` and use it at `Rat` or `Real`.
 - ([`Angle.thm`](../lib/Angle.thm), [`Angle.pf`](../lib/Angle.pf)): Angle
   measures. Write `deg(n)` for n degrees (an `Int` or a `Rat`), e.g.
-  `deg(+90)` or `deg(frac(+45, 2))`. Angles can be added, negated,
+  `deg(+90)` (or `90°`) or `deg(frac(+45, 2))`. Angles can be added, negated,
   subtracted, scaled by a rational (`frac(+1, 2) * a`), and compared;
   concrete arithmetic on `deg` values is computed automatically.
   `Angle` models `LinearArith`, so the
@@ -26,10 +26,10 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   (`degrees(deg(+90)) = real(+90)` automatically), for formulas that mix
   angles with lengths.
 - ([`AngleMeasure.thm`](../lib/AngleMeasure.thm), [`AngleMeasure.pf`](../lib/AngleMeasure.pf)):
-  Angle measure, for coordinate geometry. `m_angle(A, B, C)` is the
-  measure of angle ABC, an `Angle` from `deg(+0)` to `deg(+180)`,
+  Angle measure, for coordinate geometry. `m∠ABC` is the
+  measure of angle ABC, an `Angle` from 0° to 180°,
   computed from the coordinates; `angle_interior(D, A, B, C)`,
-  `right_angle`, `angle_congruent`, `angle_bisects`, `complementary`,
+  `right_angle`, congruent angles `∠ABC ≅ ∠DEF`, `angle_bisects`, `complementary`,
   `supplementary`, `linear_pair`, and `vertical_angles` are defined
   from it. Theorems include the
   Protractor Postulate (`protractor_postulate`, `protractor_postulate_unique`),
@@ -161,7 +161,7 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   of the plane, for coordinate geometry. `line(A, B)` is the line
   through the points `A` and `B`, and `on_line(P, L)` says that `P` is
   on `L`; the representation is private and canonical, so `=` on lines
-  is equality of lines. `parallel(L, M)` and `perpendicular(L, M)`
+  is equality of lines. `L ∥ M` (parallel) and `L ⊥ M` (perpendicular)
   work for vertical lines too. Theorems include that two distinct
   points determine a unique line (`line_unique`), that P is on line AB
   exactly when A, B, P are collinear (`line_on_collinear`), and that
@@ -206,7 +206,7 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   distance, `midpoint(A, B)` the midpoint, `dot(O, A, B)` and
   `cross(O, A, B)` the dot and cross products of OA and OB,
   `collinear(A, B, C)` means `cross(A, B, C) = real(+0)`,
-  `seg_congruent(A, B, C, D)` means `dist2(A, B) = dist2(C, D)` (with
+  `seg(A, B) ≅ seg(C, D)` means `dist2(A, B) = dist2(C, D)` (with
   the Reflexive, Symmetric, and Transitive Properties of Segment
   Congruence, `reflexive_property_of_segment_congruence`,
   `symmetric_property_of_segment_congruence`,
@@ -267,7 +267,7 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
 - ([`Set.thm`](../lib/Set.thm), [`Set.pf`](../lib/Set.pf)): Sets
 - ([`Similarity.thm`](../lib/Similarity.thm), [`Similarity.pf`](../lib/Similarity.pf)):
   Similar triangles and right triangles, for coordinate geometry.
-  `tri_similar(A, B, C, D, E, F)` says that triangles ABC and DEF are
+  `△ABC ∼ △DEF` says that triangles ABC and DEF are
   similar with A ↔ D, B ↔ E, C ↔ F: corresponding angles are
   congruent, and DE = k · AB, EF = k · BC, FD = k · CA for a scale
   factor k > 0. Theorems include the AA, SAS, and SSS similarity
@@ -286,7 +286,7 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
 - ([`Triangle.thm`](../lib/Triangle.thm), [`Triangle.pf`](../lib/Triangle.pf)):
   Triangles and congruence, for coordinate geometry.
   `triangle(A, B, C)` says that A, B, C are not collinear, and
-  `tri_congruent(A, B, C, D, E, F)` that triangles ABC and DEF are
+  `△ABC ≅ △DEF` that triangles ABC and DEF are
   congruent with A ↔ D, B ↔ E, C ↔ F: their corresponding sides and
   angles (∠CAB, ∠ABC, ∠BCA) are congruent, so CPCTC (`cpctc`)
   unfolds the definition. Theorems include the Reflexive, Symmetric, and

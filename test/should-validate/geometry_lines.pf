@@ -78,7 +78,7 @@ proof
 end
 
 // Perpendicular, by the slopes: 1 · (-1) = -1.
-theorem perpendicular_example: perpendicular(line(O, P), line(O, R))
+theorem perpendicular_example: line(O, P) ⊥ line(O, R)
 proof
   have nx: not (xcoord(O) = xcoord(P)) and not (xcoord(O) = xcoord(R))
     by { expand O | P | R. }
@@ -87,7 +87,7 @@ proof
 end
 
 // Perpendicular, by the dot product; this works for a vertical line.
-theorem vertical_perpendicular: perpendicular(line(O, V), line(O, point(real(+3), real(+0))))
+theorem vertical_perpendicular: line(O, V) ⊥ line(O, point(real(+3), real(+0)))
 proof
   have ne: not (O = point(real(+3), real(+0))) by {
     assume e
@@ -99,11 +99,11 @@ proof
 end
 
 theorem parallel_facts: all L:Line, M:Line, N:Line.
-  parallel(L, L)
-  and (if parallel(L, M) then parallel(M, L))
-  and (if parallel(L, M) and parallel(M, N) then parallel(L, N))
-  and (if perpendicular(L, M) then perpendicular(M, L))
-  and (if perpendicular(L, N) and perpendicular(M, N) then parallel(L, M))
+  L ∥ L
+  and (if L ∥ M then M ∥ L)
+  and (if L ∥ M and M ∥ N then L ∥ N)
+  and (if L ⊥ M then M ⊥ L)
+  and (if L ⊥ N and M ⊥ N then L ∥ M)
 proof
   arbitrary L:Line, M:Line, N:Line
   (line_parallel_refl[L], line_parallel_symmetric[L, M], line_parallel_trans[L, M, N],
@@ -112,13 +112,13 @@ end
 
 // Playfair: through a point there is only one parallel to a line.
 theorem playfair: all L:Line, M:Line, N:Line, X:Point.
-  if parallel(L, N) and parallel(M, N) and on_line(X, L) and on_line(X, M)
+  if L ∥ N and M ∥ N and on_line(X, L) and on_line(X, M)
   then L = M
 proof
   arbitrary L:Line, M:Line, N:Line, X:Point
   assume prem
-  have nm: parallel(N, M) by apply line_parallel_symmetric[M, N] to conjunct 1 of prem
-  have lm: parallel(L, M) by
+  have nm: N ∥ M by apply line_parallel_symmetric[M, N] to conjunct 1 of prem
+  have lm: L ∥ M by
     apply line_parallel_trans[L, N, M] to (conjunct 0 of prem), nm
   apply line_parallel_unique[L, M, X] to lm, (conjunct 2 of prem), (conjunct 3 of prem)
 end
@@ -126,7 +126,7 @@ end
 // Parallel lines that are not vertical have equal slopes.
 theorem parallel_slope_example: all A:Point, B:Point, C:Point, D:Point.
   if not (xcoord(A) = xcoord(B)) and not (xcoord(C) = xcoord(D))
-     and parallel(line(A, B), line(C, D))
+     and line(A, B) ∥ line(C, D)
   then slope(A, B) = slope(C, D)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point

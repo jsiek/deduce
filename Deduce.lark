@@ -3,7 +3,7 @@ INT: DIGIT+
 // Higher priority than IDENT so that "ℕ0" stays a Nat literal even
 // though "ℕ" is now allowed as an identifier letter.
 NAT.2: /[ℕ]/DIGIT+
-OPERATOR: /[\-\+∸*%=≠<>≤≥&∘∪∩⊆∈⨄⊝\^≲≈]/
+OPERATOR: /[\-\+∸*%=≠<>≤≥&∘∪∩⊆∈⨄⊝\^≲≈≅∼∥⊥]/
 // Identifier characters: any Unicode letter (or `_`) to start; the same
 // set plus digits, the existing subscript digits, and `!?'` to continue.
 // Operators and punctuation are naturally excluded because they fall
@@ -49,6 +49,28 @@ POINTSTO: "|->"
 _APPROXEQ: "~~"
 _APPROXLE: "<~"
 _OMINUS: "~-"
+// Geometry notation (#1193). The relations ≅ (congruent), ∼ (similar),
+// ∥ (parallel) and ⊥ (perpendicular) are ordinary overloadable operators
+// at the comparison level, each with an ASCII spelling. Named for the same
+// reason as the ASCII synonyms above. `_|_` outranks IDENT, which would
+// otherwise read its leading `_`.
+_CONGRUENT: "≅"
+_CONGRUENT_ASCII: "~="
+_SIMILAR: "∼"
+_SIMILAR_ASCII: "~"
+_PARALLEL: "∥"
+_PARALLEL_ASCII: "||"
+_PERPENDICULAR: "⊥"
+_PERPENDICULAR_ASCII.2: "_|_"
+// `∠ABC`, `m∠ABC` and `△ABC` are one token each: the sigil followed by
+// point names, each one letter followed by any primes and subscript
+// digits. They stand for `angle(A, B, C)`, `m_angle(A, B, C)` and
+// `tri(A, B, C)`; the parsers check there are three names (parser_common).
+// `90°` stands for `deg(+90)`. Each outranks IDENT and INT.
+ANGLE_FIGURE: /∠([^\W\d_λ₀₁₂₃₄₅₆₇₈₉][₀₁₂₃₄₅₆₇₈₉']*)*/
+ANGLE_MEASURE.2: /m∠([^\W\d_λ₀₁₂₃₄₅₆₇₈₉][₀₁₂₃₄₅₆₇₈₉']*)*/
+TRIANGLE_FIGURE: /△([^\W\d_λ₀₁₂₃₄₅₆₇₈₉][₀₁₂₃₄₅₆₇₈₉']*)*/
+DEGREES.2: /[0-9]+°/
 
 ?term:  iff_term
 
@@ -92,6 +114,14 @@ _OMINUS: "~-"
     | comparison_term _APPROXLE additive_term                   -> approx_less_equal
     | comparison_term "≈" additive_term                       -> approx_equal
     | comparison_term _APPROXEQ additive_term                   -> approx_equal
+    | comparison_term _CONGRUENT additive_term                  -> congruent
+    | comparison_term _CONGRUENT_ASCII additive_term            -> congruent
+    | comparison_term _SIMILAR additive_term                    -> similar
+    | comparison_term _SIMILAR_ASCII additive_term              -> similar
+    | comparison_term _PARALLEL additive_term                   -> parallel
+    | comparison_term _PARALLEL_ASCII additive_term             -> parallel
+    | comparison_term _PERPENDICULAR additive_term              -> perpendicular
+    | comparison_term _PERPENDICULAR_ASCII additive_term        -> perpendicular
     | comparison_term "in" additive_term                       -> membership
     | additive_term
 
@@ -144,9 +174,17 @@ operator_name: OPERATOR -> identifier
     | _APPROXEQ  -> identifier_approx_equal
     | _APPROXLE  -> identifier_approx_less_equal
     | _OMINUS    -> identifier_o_sub
+    | _CONGRUENT_ASCII     -> identifier_congruent
+    | _SIMILAR_ASCII       -> identifier_similar
+    | _PARALLEL_ASCII      -> identifier_parallel
+    | _PERPENDICULAR_ASCII -> identifier_perpendicular
 
 ?atomic_term: INT                                      -> int
     | NAT                                          -> nat
+    | DEGREES                                      -> degrees
+    | ANGLE_FIGURE                                 -> geometry_figure
+    | ANGLE_MEASURE                                -> geometry_figure
+    | TRIANGLE_FIGURE                              -> geometry_figure
     | "+" INT                                      -> pos_int
     | "-" atomic_term                                  -> neg_int
     | "true"                                       -> true_literal

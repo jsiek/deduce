@@ -364,6 +364,10 @@ PARSER_ROUND_TRIP_FILES = (
     "./test/should-validate/bintree.pf",
     "./test/should-validate/uint_viewrec.pf",
     "./lib/Option.pf",
+    # The geometry notation of #1193: the one-token figures `∠ABC`,
+    # `m∠ABC`, `△ABC`, degree literals `90°`, and the operators
+    # ≅ ∼ ∥ ⊥ with their ASCII spellings.
+    "./test/should-validate/geometry_notation.pf",
     # Broaden coverage to additional small files that already
     # round-trip cleanly under today's pretty-printer. Each one
     # exercises a distinct surface construct so a regression in
@@ -1257,6 +1261,12 @@ OPERATOR_GROUPING_EQUIV_CASES = (
     "define t = a <~ b ~~ c",
     "define t = a ~- b + c",
     "define t = a ~~ b ~- c",
+    # The geometry relations (#1193) are comparison operators too.
+    "define t = a ≅ b < c",
+    "define t = a = b ∼ c",
+    "define t = L ∥ M ⊥ N",
+    "define t = a ~= b ~ c || d _|_ e",
+    "define t = m∠ABC + m∠CBD = 90°",
 )
 
 
@@ -1290,6 +1300,20 @@ ASCII_OPERATOR_SYNONYM_PAIRS = (
     ("define f = operator ~~", "define f = operator ≈"),
     ("define f = operator <~", "define f = operator ≲"),
     ("define f = operator ~-", "define f = operator ⊝"),
+    ("define t = a ~= b", "define t = a ≅ b"),
+    ("define t = a ~ b", "define t = a ∼ b"),
+    ("define t = a || b", "define t = a ∥ b"),
+    ("define t = a _|_ b", "define t = a ⊥ b"),
+    ("define f = operator ~=", "define f = operator ≅"),
+    ("define f = operator ~", "define f = operator ∼"),
+    ("define f = operator ||", "define f = operator ∥"),
+    ("define f = operator _|_", "define f = operator ⊥"),
+    # The geometry figures and degree literals (#1193) mean the calls
+    # they stand for.
+    ("define t = angle(A, B, C)", "define t = ∠ABC"),
+    ("define t = m_angle(A', B₁, C)", "define t = m∠A'B₁C"),
+    ("define t = tri(A, B, C)", "define t = △ABC"),
+    ("define t = deg(+90)", "define t = 90°"),
 )
 
 

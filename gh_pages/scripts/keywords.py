@@ -16,6 +16,18 @@ known_tokens = {
     'APPLY': 'keyword',
     '_APPROXEQ': 'operator', # ~~ (ASCII synonym for ≈)
     '_APPROXLE': 'operator', # <~ (ASCII synonym for ≲)
+    'ANGLE_FIGURE': 'prim',     # ∠ABC (#1193)
+    'ANGLE_MEASURE': 'prim',    # m∠ABC
+    '_CONGRUENT': 'operator',   # ≅
+    '_CONGRUENT_ASCII': 'operator', # ~= (ASCII synonym for ≅)
+    'DEGREES': 'prim',          # 90°
+    '_PARALLEL': 'operator',    # ∥
+    '_PARALLEL_ASCII': 'operator', # || (ASCII synonym for ∥)
+    '_PERPENDICULAR': 'operator', # ⊥
+    '_PERPENDICULAR_ASCII': 'operator', # _|_ (ASCII synonym for ⊥)
+    '_SIMILAR': 'operator',     # ∼
+    '_SIMILAR_ASCII': 'operator', # ~ (ASCII synonym for ∼)
+    'TRIANGLE_FIGURE': 'prim',  # △ABC
     'ARBITRARY': 'keyword',
     'ARRAY': 'operator',
     'ARROW': 'operator',

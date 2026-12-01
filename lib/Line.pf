@@ -8,7 +8,7 @@ module Line
   points determine a unique line (`line_unique`), so lines are equal
   exactly when they have the same points.
 
-  * `parallel(L, M)` and `perpendicular(L, M)` compare the directions
+  * `L ∥ M` (parallel) and `L ⊥ M` (perpendicular) compare the directions
     of two lines. They work for vertical lines too. For the lines
     through two pairs of points, they are `seg_cross(A, B, C, D) = 0`
     and `seg_dot(A, B, C, D) = 0` (`line_parallel_seg_cross`,
@@ -102,9 +102,11 @@ opaque fun opposite_sides(P : Point, Q : Point, L : Line) {
   resid(P, L) * resid(Q, L) < real(+0)
 }
 
-opaque fun parallel(L : Line, M : Line) { dx(L) * dy(M) = dy(L) * dx(M) }
+// L and M are parallel: L ∥ M.
+opaque fun operator ∥(L : Line, M : Line) { dx(L) * dy(M) = dy(L) * dx(M) }
 
-opaque fun perpendicular(L : Line, M : Line) {
+// L and M are perpendicular: L ⊥ M.
+opaque fun operator ⊥(L : Line, M : Line) {
   dx(L) * dx(M) + dy(L) * dy(M) = real(+0)
 }
 
@@ -546,28 +548,28 @@ end
   Parallel lines
 */
 
-theorem line_parallel_refl: all L:Line. parallel(L, L)
+theorem line_parallel_refl: all L:Line. L ∥ L
 proof
   arbitrary L:Line
-  expand parallel
+  expand operator ∥
   algebra
 end
 
 theorem line_parallel_symmetric: all L:Line, M:Line.
-  if parallel(L, M) then parallel(M, L)
+  if L ∥ M then M ∥ L
 proof
   arbitrary L:Line, M:Line
-  expand parallel
+  expand operator ∥
   assume h
   replace real_mult_commute[dx(M), dy(L)] | real_mult_commute[dy(M), dx(L)]
   symmetric h
 end
 
 theorem line_parallel_trans: all L:Line, M:Line, N:Line.
-  if parallel(L, M) and parallel(M, N) then parallel(L, N)
+  if L ∥ M and M ∥ N then L ∥ N
 proof
   arbitrary L:Line, M:Line, N:Line
-  expand parallel
+  expand operator ∥
   switch M {
     case vertical(c) {
       replace dx_vertical | dy_vertical
@@ -588,10 +590,10 @@ end
 
 // Two lines through a point that are parallel are the same line.
 theorem line_parallel_unique: all L:Line, M:Line, P:Point.
-  if parallel(L, M) and on_line(P, L) and on_line(P, M) then L = M
+  if L ∥ M and on_line(P, L) and on_line(P, M) then L = M
 proof
   arbitrary L:Line, M:Line, P:Point
-  expand parallel | on_line
+  expand operator ∥ | on_line
   switch L {
     case vertical(c1) {
       switch M {
@@ -629,7 +631,7 @@ end
 // cross product of AB and CD is zero.
 theorem line_parallel_seg_cross: all A:Point, B:Point, C:Point, D:Point.
   if not (A = B) and not (C = D)
-  then parallel(line(A, B), line(C, D)) = (seg_cross(A, B, C, D) = real(+0))
+  then (line(A, B) ∥ line(C, D)) = (seg_cross(A, B, C, D) = real(+0))
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume ne
@@ -641,7 +643,7 @@ proof
     replace conjunct 1 of h1 | conjunct 2 of h1 | conjunct 1 of h2 | conjunct 2 of h2
     algebra
   }
-  expand parallel
+  expand operator ∥
   replace e | apply real_mult_zero_iff[k1, k2 * s] to conjunct 0 of h1
         | apply real_mult_zero_iff[k2, s] to conjunct 0 of h2
   expand s
@@ -653,10 +655,10 @@ end
 */
 
 theorem line_perpendicular_symmetric: all L:Line, M:Line.
-  if perpendicular(L, M) then perpendicular(M, L)
+  if L ⊥ M then M ⊥ L
 proof
   arbitrary L:Line, M:Line
-  expand perpendicular
+  expand operator ⊥
   assume h
   have e: dx(M) * dx(L) + dy(M) * dy(L) = dx(L) * dx(M) + dy(L) * dy(M)
     by algebra
@@ -666,10 +668,10 @@ end
 
 // Two lines perpendicular to the same line are parallel.
 theorem line_perpendicular_parallel: all L:Line, M:Line, N:Line.
-  if perpendicular(L, N) and perpendicular(M, N) then parallel(L, M)
+  if L ⊥ N and M ⊥ N then L ∥ M
 proof
   arbitrary L:Line, M:Line, N:Line
-  expand perpendicular | parallel
+  expand operator ⊥ | operator ∥
   switch N {
     case vertical(c) {
       replace dx_vertical | dy_vertical
@@ -692,10 +694,10 @@ end
 // The Perpendicular Transversal Theorem: a line perpendicular to one of
 // two parallel lines is perpendicular to the other one too.
 theorem perpendicular_transversal_theorem: all L:Line, M:Line, N:Line.
-  if parallel(L, M) and perpendicular(N, L) then perpendicular(N, M)
+  if L ∥ M and N ⊥ L then N ⊥ M
 proof
   arbitrary L:Line, M:Line, N:Line
-  expand parallel | perpendicular
+  expand operator ∥ | operator ⊥
   switch L {
     case vertical(c) {
       replace dx_vertical | dy_vertical
@@ -719,7 +721,7 @@ end
 // dot product of AB and CD is zero.
 theorem line_perpendicular_seg_dot: all A:Point, B:Point, C:Point, D:Point.
   if not (A = B) and not (C = D)
-  then perpendicular(line(A, B), line(C, D)) = (seg_dot(A, B, C, D) = real(+0))
+  then (line(A, B) ⊥ line(C, D)) = (seg_dot(A, B, C, D) = real(+0))
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume ne
@@ -731,7 +733,7 @@ proof
     replace conjunct 1 of h1 | conjunct 2 of h1 | conjunct 1 of h2 | conjunct 2 of h2
     algebra
   }
-  expand perpendicular
+  expand operator ⊥
   replace e | apply real_mult_zero_iff[k1, k2 * s] to conjunct 0 of h1
         | apply real_mult_zero_iff[k2, s] to conjunct 0 of h2
   expand s.
@@ -745,11 +747,11 @@ end
 // are equal.
 theorem line_parallel_slope: all A:Point, B:Point, C:Point, D:Point.
   if not (xcoord(A) = xcoord(B)) and not (xcoord(C) = xcoord(D))
-  then parallel(line(A, B), line(C, D)) = (slope(A, B) = slope(C, D))
+  then (line(A, B) ∥ line(C, D)) = (slope(A, B) = slope(C, D))
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume ne
-  expand parallel | line
+  expand operator ∥ | line
   replace apply eq_false to conjunct 0 of ne | apply eq_false to conjunct 1 of ne
   expand dx | dy
   have fwd: if slope(C, D) = slope(A, B) then slope(A, B) = slope(C, D)
@@ -763,11 +765,11 @@ end
 // product of their slopes is -1.
 theorem line_perpendicular_slope: all A:Point, B:Point, C:Point, D:Point.
   if not (xcoord(A) = xcoord(B)) and not (xcoord(C) = xcoord(D))
-  then perpendicular(line(A, B), line(C, D)) = (slope(A, B) * slope(C, D) = real(-1))
+  then (line(A, B) ⊥ line(C, D)) = (slope(A, B) * slope(C, D) = real(-1))
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume ne
-  expand perpendicular | line
+  expand operator ⊥ | line
   replace apply eq_false to conjunct 0 of ne | apply eq_false to conjunct 1 of ne
   expand dx | dy
   have fwd: if real(+1) + slope(A, B) * slope(C, D) = real(+0)

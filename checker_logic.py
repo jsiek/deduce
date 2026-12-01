@@ -22,6 +22,7 @@ from abstract_syntax import (
     AST,
     AutoRewriteRule,
     Bool,
+    complete_name,
     distinct_operations,
     Call,
     Env,
@@ -631,8 +632,8 @@ def expand_residual_hint(residual: Formula, defs: Sequence[Term], env: Env,
 
 def _chain_expand_msg(names: list[str]) -> str:
   if len(names) == 1:
-    name = names[0]
-    return ('\nThe goal still contains `' + name + '`. ' \
+    name: str = complete_name(names[0])
+    return ('\nThe goal still contains `' + names[0] + '`. ' \
             'To unfold it again, chain another expand:\n' \
             '\texpand ' + name + ' | ' + name + '.\n' \
             'or equivalently\n' \

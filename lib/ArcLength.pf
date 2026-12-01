@@ -169,7 +169,7 @@ proof
     have pp: real(+0) ≤ real(+2) * π by algebra with pi_bounds
     apply real_mult_nonneg to pp, r
   }
-  have m: deg(+0) ≤ arc_measure(A, B, P, c) and arc_measure(A, B, P, c) ≤ deg(+360)
+  have m: 0° ≤ arc_measure(A, B, P, c) and arc_measure(A, B, P, c) ≤ 360°
     by arc_measure_range[A, B, P, c]
   have m0: real(+0) ≤ degrees(arc_measure(A, B, P, c))
     by replace symmetric angle_degrees_le in conjunct 0 of m

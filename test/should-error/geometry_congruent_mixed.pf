@@ -1,0 +1,8 @@
+// ≅ compares two figures of the same kind (#1193): two segments, two
+// angles, or two triangles. A segment is not congruent to an angle.
+import Triangle
+
+theorem mixed: all A:Point, B:Point, C:Point. seg(A, B) ≅ ∠ABC
+proof
+  ?
+end

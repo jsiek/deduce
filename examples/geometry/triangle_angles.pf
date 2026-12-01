@@ -26,23 +26,23 @@
 
 theorem triangle_angles: all A:Point, B:Point, C:Point, D:Point.
   if triangle(A, B, C) and between(B, C, D)
-     and m_angle(C, A, B) = deg(+50) and m_angle(A, B, C) = deg(+60)
-  then m_angle(A, C, B) = deg(+70) and m_angle(A, C, D) = deg(+110)
+     and m∠CAB = 50° and m∠ABC = 60°
+  then m∠ACB = 70° and m∠ACD = 110°
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
   assume given
   have t: triangle(A, B, C) by given
-  have a: m_angle(C, A, B) = deg(+50) by given
-  have b: m_angle(A, B, C) = deg(+60) by given
-  have step1: m_angle(C, A, B) + m_angle(A, B, C) + m_angle(B, C, A) = deg(+180)
+  have a: m∠CAB = 50° by given
+  have b: m∠ABC = 60° by given
+  have step1: m∠CAB + m∠ABC + m∠BCA = 180°
     by apply triangle_angle_sum_theorem to t
-  have step2: deg(+50) + deg(+60) + m_angle(A, C, B) = deg(+180)
+  have step2: 50° + 60° + m∠ACB = 180°
     by replace a | b | angle_measure_symmetric[B, C, A] in step1     // Substitution
-  have step3: m_angle(A, C, B) = deg(+70)
+  have step3: m∠ACB = 70°
     by algebra with step2                                           // Subtraction
-  have step4: m_angle(A, C, D) = m_angle(C, A, B) + m_angle(A, B, C)
+  have step4: m∠ACD = m∠CAB + m∠ABC
     by apply exterior_angle_theorem to t, (conjunct 1 of given)
-  have step5: m_angle(A, C, D) = deg(+110)
+  have step5: m∠ACD = 110°
     by replace a | b in step4                                       // Substitution
   (step3, step5)
 end

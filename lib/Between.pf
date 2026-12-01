@@ -523,8 +523,8 @@ proof
     expand on_ray
     assume r
     cases r
-    case seg {
-      have s2: P = A or P = B or between(A, P, B) by expand on_segment in seg
+    case on_seg {
+      have s2: P = A or P = B or between(A, P, B) by expand on_segment in on_seg
       cases s2
       case pa {
         replace pa

@@ -44,7 +44,7 @@ proof
   expand dot | X | O | Y.
 end
 
-theorem XOY_perpendicular: perpendicular(line(O, X), line(O, Y))
+theorem XOY_perpendicular: line(O, X) ⊥ line(O, Y)
 proof
   replace symmetric apply angle_right_perpendicular[X, O, Y] to X_ne_O, Y_ne_O
   XOY_right
@@ -70,22 +70,22 @@ proof
 end
 
 // Angles XOD and DOY have the same measure, by their coordinates ...
-theorem XOD_DOY: m_angle(X, O, D) = m_angle(D, O, Y)
+theorem XOD_DOY: m∠XOD = m∠DOY
 proof
   replace apply angle_measure_eq[X, O, D, D, O, Y] to XOD_not_collinear, DOY_not_collinear
   expand dot | cross | X | O | D | Y.
 end
 
 // ... so by the Angle Addition Postulate each is 45°.
-theorem XOD_45: m_angle(X, O, D) = deg(+45)
+theorem XOD_45: m∠XOD = 45°
 proof
-  have add: m_angle(X, O, D) + m_angle(D, O, Y) = m_angle(X, O, Y)
+  have add: m∠XOD + m∠DOY = m∠XOY
     by apply angle_addition_postulate[X, O, Y, D] to D_interior
-  have r: m_angle(X, O, Y) = deg(+90) by expand right_angle in XOY_right
+  have r: m∠XOY = 90° by expand right_angle in XOY_right
   algebra with add | r | XOD_DOY
 end
 
-theorem XOD_DOY_complementary: complementary(m_angle(X, O, D), m_angle(D, O, Y))
+theorem XOD_DOY_complementary: complementary(m∠XOD, m∠DOY)
 proof
   expand complementary
   replace XOD_45 | symmetric XOD_DOY | XOD_45.
@@ -97,7 +97,7 @@ proof
   evaluate
 end
 
-theorem WOX_straight: m_angle(W, O, X) = deg(+180)
+theorem WOX_straight: m∠WOX = 180°
 proof
   apply angle_measure_straight to WOX_between
 end
@@ -110,15 +110,15 @@ end
 // Linear pair: WOY and YOX are supplementary, so WOY is right too.
 theorem WOY_right: right_angle(W, O, Y)
 proof
-  have lp: m_angle(W, O, Y) + m_angle(Y, O, X) = deg(+180)
+  have lp: m∠WOY + m∠YOX = 180°
     by apply linear_pair_postulate[W, O, X, Y] to WOX_between, WOY_not_collinear
-  have s: m_angle(Y, O, X) = m_angle(X, O, Y) by angle_measure_symmetric[Y, O, X]
-  have r: m_angle(X, O, Y) = deg(+90) by expand right_angle in XOY_right
+  have s: m∠YOX = m∠XOY by angle_measure_symmetric[Y, O, X]
+  have r: m∠XOY = 90° by expand right_angle in XOY_right
   expand right_angle
   algebra with lp | s | r
 end
 
-theorem WOY_YOX_supplementary: supplementary(m_angle(W, O, Y), m_angle(Y, O, X))
+theorem WOY_YOX_supplementary: supplementary(m∠WOY, m∠YOX)
 proof
   expand supplementary
   apply linear_pair_postulate[W, O, X, Y] to WOX_between, WOY_not_collinear
@@ -126,13 +126,13 @@ end
 
 // Every measure is between 0° and 180°.
 theorem range: all A:Point, B:Point, C:Point.
-  deg(+0) ≤ m_angle(A, B, C) and m_angle(A, B, C) ≤ deg(+180)
+  0° ≤ m∠ABC and m∠ABC ≤ 180°
 proof
   arbitrary A:Point, B:Point, C:Point
   angle_measure_range[A, B, C]
 end
 
-theorem XOX_zero: m_angle(X, O, X) = deg(+0)
+theorem XOX_zero: m∠XOX = 0°
 proof
   apply angle_measure_zero[X, O, X] to (expand on_ray | on_segment.)
 end
@@ -184,14 +184,14 @@ end
 
 // The protractor: there is a ray OC above the x-axis with m∠XOC = 30°,
 // and it is the only one.
-theorem protractor_30: some C:Point. same_side(C, Y, line(O, X)) and m_angle(X, O, C) = deg(+30)
+theorem protractor_30: some C:Point. same_side(C, Y, line(O, X)) and m∠XOC = 30°
 proof
-  apply protractor_postulate[X, O, Y, deg(+30)] to X_ne_O, Y_off, ., .
+  apply protractor_postulate[X, O, Y, 30°] to X_ne_O, Y_off, ., .
 end
 
 theorem protractor_30_unique: all C:Point, C2:Point.
-  if same_side(C, Y, line(O, X)) and m_angle(X, O, C) = deg(+30)
-     and same_side(C2, Y, line(O, X)) and m_angle(X, O, C2) = deg(+30)
+  if same_side(C, Y, line(O, X)) and m∠XOC = 30°
+     and same_side(C2, Y, line(O, X)) and m_angle(X, O, C2) = 30°
   then on_ray(C2, O, C)
 proof
   arbitrary C:Point, C2:Point
@@ -201,7 +201,7 @@ proof
       by replace line_same_side_symmetric[C2, Y, line(O, X)] in conjunct 2 of h
     apply line_same_side_trans[C, Y, C2, line(O, X)] to (conjunct 0 of h), s2
   }
-  have m: m_angle(X, O, C) = m_angle(X, O, C2)
+  have m: m∠XOC = m_angle(X, O, C2)
     by { replace conjunct 1 of h | conjunct 3 of h. }
   apply protractor_postulate_unique[X, O, C, C2]
     to X_ne_O, s, m
@@ -214,9 +214,9 @@ proof
   evaluate
 end
 
-theorem XOY_WOZ: m_angle(X, O, Y) = m_angle(W, O, Z)
+theorem XOY_WOZ: m∠XOY = m∠WOZ
 proof
   have nc: not collinear(X, O, Y) by { expand collinear | cross | X | O | Y. }
   have xow: between(X, O, W) by { replace between_symmetric[X, O, W]  WOX_between }
-  apply vertical_angles_theorem[X, Y, W, Z, O] to xow, YOZ_between, nc
+  expand operator ≅ in apply vertical_angles_theorem[X, Y, W, Z, O] to xow, YOZ_between, nc
 end

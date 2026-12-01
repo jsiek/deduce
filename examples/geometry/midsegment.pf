@@ -28,7 +28,7 @@
 
 theorem midsegment: all A:Point, B:Point, C:Point.
   if not (B = C)
-  then parallel(line(midpoint(A, B), midpoint(A, C)), line(B, C))
+  then line(midpoint(A, B), midpoint(A, C)) ∥ line(B, C)
    and real(+4) * dist2(midpoint(A, B), midpoint(A, C)) = dist2(B, C)
 proof
   arbitrary A:Point, B:Point, C:Point
@@ -60,7 +60,7 @@ proof
     replace hx | hy
     algebra
   }
-  have step4: parallel(line(M, N), line(B, C)) by {
+  have step4: line(M, N) ∥ line(B, C) by {
     // Lines with a zero cross product are parallel
     replace apply line_parallel_seg_cross[M, N, B, C] to step2, b_ne_c
     step3

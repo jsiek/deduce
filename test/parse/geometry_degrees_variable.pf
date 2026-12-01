@@ -1,0 +1,3 @@
+// `°` only follows a number literal; for a variable, write deg(x) (#1193).
+define x = +45
+define d = x°

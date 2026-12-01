@@ -30,20 +30,20 @@
 
 theorem perpendicular_transversal: all G:Point, A:Point, B:Point, C:Point, D:Point.
   if between(G, A, C) and same_side(B, D, line(A, C))
-     and parallel(line(A, B), line(C, D)) and right_angle(G, A, B)
-  then perpendicular(line(C, A), line(C, D))
+     and line(A, B) ∥ line(C, D) and right_angle(G, A, B)
+  then line(C, A) ⊥ line(C, D)
 proof
   arbitrary G:Point, A:Point, B:Point, C:Point, D:Point
   assume given
-  have step1: angle_congruent(G, A, B, A, C, D) by {
+  have step1: ∠GAB ≅ ∠ACD by {
     replace symmetric apply corresponding_angles_postulate[G, A, B, C, D]
       to (conjunct 0 of given), (conjunct 1 of given)
     conjunct 2 of given
   }
-  have step2: m_angle(G, A, B) = deg(+90) by expand right_angle in conjunct 3 of given
-  have step3: m_angle(A, C, D) = deg(+90) by {
+  have step2: m∠GAB = 90° by expand right_angle in conjunct 3 of given
+  have step3: m∠ACD = 90° by {
     // Def. of congruent angles
-    replace symmetric expand angle_congruent in step1
+    replace symmetric expand operator ≅ in step1
     step2
   }
   have step4: right_angle(A, C, D) by { expand right_angle  step3 }
@@ -55,7 +55,7 @@ proof
       by conjunct 1 of apply line_same_side_off to conjunct 1 of given
     apply off to (conclude on_line(D, line(A, C)) by { replace e  line_on_right[A, C] })
   }
-  conclude perpendicular(line(C, A), line(C, D)) by {
+  conclude line(C, A) ⊥ line(C, D) by {
     // The sides of a right angle are perpendicular
     replace symmetric apply angle_right_perpendicular[A, C, D] to a_ne_c, d_ne_c
     step4

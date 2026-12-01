@@ -87,7 +87,7 @@ require(['vs/editor/editor.main'], function () {
         prims: prims,
 
         // we include these common regular expressions
-        symbols: /(=|>|<|!|~|\?|:|&|\||\+|-|\^|%|\)|\(|\]|\[|o|0|≠|⊆|≤|≥|∈|∪|∅|\.)/,
+        symbols: /(=|>|<|!|~|\?|:|&|\||\+|-|\^|%|\)|\(|\]|\[|o|0|≠|⊆|≤|≥|∈|∪|∅|≅|∼|∥|⊥|∠|△|°|\.)/,
 
         specialSymbols: /((?<!\/|\*)\/(?!\/|\*)|(?<!\/)\*(?!\/))/,
 
@@ -108,7 +108,7 @@ require(['vs/editor/editor.main'], function () {
                 // delimiters and operators
                 [/[{}()\[\],]/, 'brackets'],
                 // [/[<>](?!@symbols)/, '@brackets'],
-                [/[.@*=><!~?:&|+^%≤≥⇔∘∪∩⊆∈⨄∅-]+/, {
+                [/[.@*=><!~?:&|+^%≤≥⇔∘∪∩⊆∈⨄∅≅∼∥⊥∠△°_-]+/, {
                     cases: {
                         '@operators': 'operator',
                         '@default': 'operator'

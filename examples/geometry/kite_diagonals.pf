@@ -27,7 +27,7 @@ theorem kite_right_angle: all A:Point, B:Point, C:Point, D:Point, E:Point.
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point
   assume given
-  have step1: perpendicular(line(A, C), line(B, D))
+  have step1: line(A, C) ⊥ line(B, D)
     by apply kite_diagonals_theorem to conjunct 0 of given
   have aec: not (A = E) and not (E = C) and not (A = C) by apply between_distinct to conjunct 1 of given
   have bed: not (B = E) and not (E = D) and not (B = D) by apply between_distinct to conjunct 2 of given
@@ -48,7 +48,7 @@ proof
     ((apply line_unique[E, A, line(A, C)] to ea, e_ac, line_on_left[A, C]),
      (apply line_unique[E, B, line(B, D)] to eb, e_bd, line_on_left[B, D]))
   }
-  have step3: perpendicular(line(E, A), line(E, B))
+  have step3: line(E, A) ⊥ line(E, B)
     by replace conjunct 0 of step2 | conjunct 1 of step2 in step1
   conclude right_angle(A, E, B)
     by replace symmetric apply angle_right_perpendicular[A, E, B]
