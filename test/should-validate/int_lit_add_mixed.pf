@@ -1,0 +1,28 @@
+// #1376: a positive literal plus a negative literal reduces in one step,
+// not one unit at a time, so large magnitudes are quick.
+
+import Int
+import Real
+
+assert +5 + -3 = +2
+assert +3 + -5 = -2
+assert +5 + -5 = +0
+assert -3 + +5 = +2
+assert -5 + +3 = -2
+assert -5 + +5 = +0
+assert +0 + -1 = -1
+assert -1 + +0 = -1
+assert +1 + -1 = +0
+assert -1440000 + +1440000 = +0
+assert +1440000 + -1439999 = +1
+assert -1440000 + +1439999 = -1
+
+theorem int_lit_add_mixed: -1440000 + +1440001 = +1 and +7 - +9 = -2
+proof
+  .
+end
+
+theorem real_frac_add_neg: - real(frac(+2304, 625)) + real(frac(+2304, 625)) = real(+0)
+proof
+  .
+end
