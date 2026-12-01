@@ -131,7 +131,8 @@ class PLet(Proof):
       if given is not None:
         return given + ' ' + str(self.body)
       rest = self._rest()
-      return self._head() + ' by ' + str(self.because) + (' ' + str(rest) if rest else '')
+      return self._head() + ' by ' + _proof_arg_inline_str(self.because) \
+        + (' ' + str(rest) if rest else '')
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> PLet:
     new_proved = self.proved.uniquify(env, ctx)
@@ -243,7 +244,7 @@ class PAnnot(Proof):
   def __str__(self) -> str:
       if self.header:
         return 'Prove: ' + str(self.claim) + ' ' + str(self.body)
-      return 'conclude ' + str(self.claim) + ' by ' + str(self.body)
+      return 'conclude ' + str(self.claim) + ' by ' + _proof_arg_inline_str(self.body)
 
 @dataclass
 class Suffices(Proof):
@@ -258,7 +259,7 @@ class Suffices(Proof):
           + maybe_pretty_print(self.body, indent)
 
   def __str__(self) -> str:
-    return 'suffices ' + str(self.claim) + '  by ' + str(self.reason) + '\n' + maybe_str(self.body)
+    return 'suffices ' + str(self.claim) + '  by ' + _proof_arg_inline_str(self.reason) + '\n' + maybe_str(self.body)
 
 @dataclass
 class Cases(Proof):
@@ -310,12 +311,20 @@ class ModusPonens(Proof):
           + ' to ' + _proof_arg_str(self.arg, indent)
 
   def __str__(self) -> str:
-      return 'apply ' + str(self.implication) + ' to ' + str(self.arg)
+      return 'apply ' + _proof_arg_inline_str(self.implication) \
+        + ' to ' + _proof_arg_inline_str(self.arg)
 
 def _proof_arg_str(proof: Proof, indent: int) -> str:
   if _proof_arg_needs_block(proof):
     body = proof.pretty_print(indent + 2).rstrip()
     return '{\n' + body + '\n' + indent*' ' + '}'
+  return str(proof)
+
+def _proof_arg_inline_str(proof: Proof) -> str:
+  """One-line form of ``_proof_arg_str``: braces around a proof of more
+  than one step, so that ``by { assume p  p }`` prints back as itself."""
+  if _proof_arg_needs_block(proof):
+    return '{ ' + str(proof) + ' }'
   return str(proof)
 
 def _proof_arg_needs_block(proof: Proof) -> bool:
@@ -355,7 +364,7 @@ class ImpIntro(Proof):
   def __str__(self) -> str:
     return 'assume ' + name2str(self.label) + \
       (': ' + str(self.premise) if self.premise else '') + \
-      ('{' + str(self.body) + '}' if self.body else '')
+      (' ' + str(self.body) if self.body else '')
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> ImpIntro:
     new_premise = self.premise.uniquify(env, ctx) if self.premise else None
