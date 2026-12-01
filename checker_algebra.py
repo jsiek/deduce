@@ -753,19 +753,12 @@ def _atom_equations(proof: AlgebraGoal, sides: list[Term], env: Env,
     # other factors, `real(+4) * x` and `real(+2) * (x * y)`, which
     # `lin` reads as multiples of the atoms `x` and `x * y` (#1375,
     # #1353).
-    # A quotient by a constant, such as `x / real(+2)` or
-    # `x * inv(real(+2))`, is a fraction constant times the other
-    # factors, `real(frac(+1, 2)) * x` (#1389).
-    match _call(t):
-      case ('/', [a, d]):
-        fs, dens = _product_factors(a), [d]
-      case _:
-        fs, dens = _product_factors(t), []
-    lits = [f for f in fs if _literal(f) is not None]
-    rest = [f for f in fs if _literal(f) is None]
-    dens += [i for f in rest if (i := _inverted(f)) is not None]
+    # A quotient by a constant, such as `x / real(+2)`,
+    # `x * inv(real(+2))`, or `(x / real(+2)) / real(+3)`, is a
+    # fraction constant times the other factors, `real(frac(+1, 2)) * x`
+    # and `real(frac(+1, 6)) * x` (#1389).
+    lits, dens, rest = _scale_parts(t)
     if dens:
-      rest = [f for f in rest if _inverted(f) is None]
       if not rest or any(not _literal(d) for d in dens):
         continue
       q = Fraction(1)
@@ -815,6 +808,24 @@ def _int_literal(t: Term, q: Fraction, bld: _Builder) -> Term | None:
   return None
 
 
+def _scale_parts(t: Term) -> tuple[list[Term], list[Term], list[Term]]:
+  """The constant factors, the constant divisors, and the other factors
+  of ``t``, through products and quotients by constants."""
+  if _literal(t) is not None:
+    return [t], [], []
+  if (d := _inverted(t)) is not None:
+    return [], [d], []
+  match _call(t):
+    case ('*', args) if all(a.typeof == t.typeof for a in args):
+      parts = [_scale_parts(a) for a in args]
+      return ([f for p in parts for f in p[0]], [f for p in parts for f in p[1]],
+              [f for p in parts for f in p[2]])
+    case ('/', [a, d]) if _literal(d) is not None:
+      lits, dens, rest = _scale_parts(a)
+      return lits, dens + [d], rest
+  return [], [], [t]
+
+
 def _inverted(t: Term) -> Term | None:
   """``d`` if ``t`` is `inv(d)` for a constant ``d``."""
   match _call(t):
@@ -837,14 +848,6 @@ def _product(fs: list[Term], mul: Term) -> Term:
   for f in fs[1:]:
     out = Call(f.location, None, mul, [out, f])
   return out
-
-
-def _product_factors(t: Term) -> list[Term]:
-  """The factors of ``t``, through nested and flattened products."""
-  match _call(t):
-    case ('*', args) if all(a.typeof == t.typeof for a in args):
-      return [f for a in args for f in _product_factors(a)]
-  return [t]
 
 
 def _check_ring(proof: AlgebraGoal, goal: Formula, env: Env,

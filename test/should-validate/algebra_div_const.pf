@@ -68,6 +68,20 @@ proof
   algebra with h
 end
 
+theorem nested_div_lit: all x:Real. if real(+0) ≤ x then real(+0) ≤ (x / real(+2)) / real(+3)
+proof
+  arbitrary x:Real
+  assume h
+  algebra with h
+end
+
+theorem lit_mult_div_lit_nested: all x:Real. if x ≤ real(+1) then real(+4) * (x / real(+2)) ≤ real(+2)
+proof
+  arbitrary x:Real
+  assume h
+  algebra with h
+end
+
 theorem rat_div_lit: all x:Rat. if rat(+0) ≤ x then rat(+0) ≤ x / rat(+2)
 proof
   arbitrary x:Rat
