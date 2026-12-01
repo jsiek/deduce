@@ -486,7 +486,7 @@ end
 
 // The center is on a chord's line only as its midpoint, where the
 // chord is a diameter and its central angle is straight.
-lemma center_on_chord: all c:Circle, B:Point, D:Point.
+theorem circle_center_on_chord: all c:Circle, B:Point, D:Point.
   if chord(B, D, c) and on_line(center(c), line(B, D)) then m_angle(B, center(c), D) = deg(+180)
 proof
   arbitrary c:Circle, B:Point, D:Point
@@ -521,7 +521,7 @@ proof
         by apply inscribed_angle_theorem[c, B, D, A] to conjunct 0 of h, conjunct 1 of h, ab, ad, on
       have mc: m_angle(B, C, D) = frac(+1, 2) * m_angle(B, center(c), D)
         by apply inscribed_angle_theorem[c, B, D, C] to conjunct 0 of h, conjunct 2 of h, cb, cd, on
-      have st: m_angle(B, center(c), D) = deg(+180) by apply center_on_chord to conjunct 0 of h, on
+      have st: m_angle(B, center(c), D) = deg(+180) by apply circle_center_on_chord to conjunct 0 of h, on
       algebra with ma | mc | st
     }
     case false assume oo {

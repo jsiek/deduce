@@ -22,17 +22,25 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   `Angle` models `LinearArith`, so the
   [`algebra`](./Reference.md#algebra-proof) tactic proves linear facts
   about angles, such as that supplements of the same angle are equal.
+  `degrees(a)` is the number of degrees in `a`, a `Real`
+  (`degrees(deg(+90)) = real(+90)` automatically), for formulas that mix
+  angles with lengths.
 - ([`AngleMeasure.thm`](../lib/AngleMeasure.thm), [`AngleMeasure.pf`](../lib/AngleMeasure.pf)):
   Angle measure, for coordinate geometry. `m_angle(A, B, C)` is the
   measure of angle ABC, an `Angle` from `deg(+0)` to `deg(+180)`,
   computed from the coordinates; `angle_interior(D, A, B, C)`,
   `right_angle`, `angle_congruent`, `angle_bisects`, `complementary`,
-  and `supplementary` are defined from it. Theorems include the
+  `supplementary`, `linear_pair`, and `vertical_angles` are defined
+  from it. Theorems include the
   Protractor Postulate (`protractor_postulate`, `protractor_postulate_unique`),
   the Angle Addition Postulate (`angle_addition_postulate`), the Linear Pair
   Postulate (`linear_pair_postulate`), the Vertical Angles Theorem
   (`vertical_angles_theorem`), that an angle is right exactly when its sides
-  are perpendicular (`angle_right_perpendicular`), that angles with
+  are perpendicular (`angle_right_perpendicular`), the Reflexive,
+  Symmetric, and Transitive Properties of Angle Congruence
+  (`reflexive_property_of_angle_congruence`,
+  `symmetric_property_of_angle_congruence`,
+  `transitive_property_of_angle_congruence`), that angles with
   the same dot product and cross products of the same absolute value
   have equal measures (`angle_measure_dot_cross`), doubling an angle
   (`angle_measure_double`: if the dot and cross products of ∠DEF are a
@@ -48,19 +56,36 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   the angles they measure. `arc_measure(A, B, P, c)` is the measure of
   the arc AB of circle c that does not contain the point P of c: the
   central angle m∠AOB, or 360° - m∠AOB when P and the center O are on
-  opposite sides of AB. Theorems: an inscribed angle is half its
-  intercepted arc (`inscribed_angle_theorem_arc`), the angle between a
-  tangent and a chord is half the central angle of its intercepted arc
-  (`tangent_chord_angle_theorem`, `tangent_chord_angle_theorem_same_side`),
-  and the angle between two chords that meet inside a circle is half
-  the sum of the intercepted arcs (`angles_inside_the_circle_theorem`).
+  opposite sides of AB. Theorems: the Arc Addition Postulate
+  (`arc_addition_postulate`), the two arcs AB add up to 360°
+  (`arc_measure_opposite`), the Congruent Corresponding Chords Theorem
+  (chords are congruent exactly when their central angles are,
+  `congruent_corresponding_chords_theorem`, and minor arcs exactly when
+  their chords are, `congruent_arcs_theorem`), an inscribed angle is
+  half its intercepted arc (`inscribed_angle_theorem_arc`), and the
+  angle between a tangent and a chord is half its intercepted arc
+  (`tangent_chord_angle_theorem_arc`, and with the central angle,
+  `tangent_chord_angle_theorem`, `tangent_chord_angle_theorem_same_side`).
+- ([`ArcLength.thm`](../lib/ArcLength.thm), [`ArcLength.pf`](../lib/ArcLength.pf)):
+  Circumference, arc length, and sector area. `π` is postulated, with
+  3 < π < 4 (`pi_bounds`); these are the only postulates, and no other
+  module imports this one. `circumference(c)` is 2πr, `circle_area(c)`
+  is πr², `arc_length(A, B, P, c)` is (m / 360°) · 2πr and
+  `sector_area(A, B, P, c)` is (m / 360°) · πr² for the arc measure m.
+  Theorems: the Circumference Formula (C = πd, `circumference_formula`),
+  the Arc Length Formula (`arc_length_formula`), the Area of a Sector
+  Formula (`sector_area_formula`, and `sector_area_arc_length`: ½ r ·
+  arc length), arc lengths add (`arc_length_addition`), the two arcs AB
+  make up the circumference (`arc_length_opposite`), and an arc is at
+  most the circumference (`arc_length_range`).
 - ([`Base.thm`](../lib/Base.thm), [`Base.pf`](../lib/Base.pf)): Base proofs about propositional and predicate logic
 - ([`Between.thm`](../lib/Between.thm), [`Between.pf`](../lib/Between.pf)):
   Betweenness, segments, rays, and the ruler, for coordinate geometry.
   `between(A, B, C)` says that B is strictly between A and C (so the
   three points are distinct and collinear), `on_segment(P, A, B)` that
   P is A, B, or between them, and `on_ray(P, A, B)` that P is on
-  segment AB or B is between A and P. `ruler(A, B, P)` is the
+  segment AB or B is between A and P. `seg_bisector(L, A, B)` says that
+  the line L passes through the midpoint of AB. `ruler(A, B, P)` is the
   coordinate of P on the ruler with A at 0 and B at `dist(A, B)`.
   Theorems include the Segment Addition Postulate and its converse
   (`segment_addition_postulate`, `segment_addition_postulate_converse`, and `seg_add`: B is
@@ -88,6 +113,15 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   exactly when they are equidistant from the center
   (`equidistant_chords_theorem`), and Thales' Theorem and its converse
   (`thales_theorem`, `thales_theorem_converse`).
+- ([`CircleAngles.thm`](../lib/CircleAngles.thm), [`CircleAngles.pf`](../lib/CircleAngles.pf)):
+  Angles formed by chords, secants, and tangents. The angle between two
+  chords that meet inside a circle is half the sum of the intercepted
+  arcs (`angles_inside_the_circle_theorem`), and an angle with its
+  vertex outside the circle is half the difference of the intercepted
+  arcs, for two secants, a secant and a tangent, or two tangents
+  (`angles_outside_the_circle_theorem`,
+  `angles_outside_the_circle_theorem_secant_tangent`,
+  `angles_outside_the_circle_theorem_two_tangents`).
 - ([`CircleSegments.thm`](../lib/CircleSegments.thm), [`CircleSegments.pf`](../lib/CircleSegments.pf)):
   Segments of chords, secants, and tangents. The power of a point: if a
   line through E meets a circle with center O and radius r at A and B,
@@ -108,6 +142,15 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   three distinct points of a circle are not collinear
   (`circle_not_collinear`), and a line meets a circle in at most two
   points (`circle_line_at_most_two`).
+- ([`IsoscelesTrapezoid.thm`](../lib/IsoscelesTrapezoid.thm), [`IsoscelesTrapezoid.pf`](../lib/IsoscelesTrapezoid.pf)):
+  Isosceles trapezoids. `isosceles_trapezoid(A, B, C, D)` is a trapezoid
+  whose legs BC and DA are congruent. Theorems: the Isosceles Trapezoid
+  Base Angles Theorem and its converse
+  (`isosceles_trapezoid_base_angles_theorem`,
+  `isosceles_trapezoid_base_angles_theorem_converse`) and the Isosceles
+  Trapezoid Diagonals Theorem and its converse
+  (`isosceles_trapezoid_diagonals_theorem`,
+  `isosceles_trapezoid_diagonals_theorem_converse`).
 - ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers
 - ([`Linear.thm`](../lib/Linear.thm), [`Linear.pf`](../lib/Linear.pf)): The
   certificates of the [`algebra`](./Reference.md#algebra-proof) tactic,
@@ -150,7 +193,9 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   (`corresponding_angles_postulate`), and Alternate Exterior Angles
   (`alternate_exterior_angles_theorem`) theorems each say that AB ∥ CD
   exactly when the angles are supplementary or congruent, so they
-  include their converses. Also the Parallel Postulate in Playfair's
+  include their converses; `alternate_interior_angles`,
+  `same_side_interior_angles`, `corresponding_angles`, and
+  `alternate_exterior_angles` name the angle pairs. Also the Parallel Postulate in Playfair's
   form (`parallel_postulate`) and the Midsegment Theorem
   (`triangle_midsegment_theorem`).
 - ([`Point.thm`](../lib/Point.thm), [`Point.pf`](../lib/Point.pf)): Points
@@ -161,7 +206,12 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   distance, `midpoint(A, B)` the midpoint, `dot(O, A, B)` and
   `cross(O, A, B)` the dot and cross products of OA and OB,
   `collinear(A, B, C)` means `cross(A, B, C) = real(+0)`,
-  `seg_congruent(A, B, C, D)` means `dist2(A, B) = dist2(C, D)`, and
+  `seg_congruent(A, B, C, D)` means `dist2(A, B) = dist2(C, D)` (with
+  the Reflexive, Symmetric, and Transitive Properties of Segment
+  Congruence, `reflexive_property_of_segment_congruence`,
+  `symmetric_property_of_segment_congruence`,
+  `transitive_property_of_segment_congruence`; they are theorems, not
+  auto rules, see lib/Point.pf), and
   `slope(A, B)` is the slope of AB (meaningful when `xcoord(A) ≠
   xcoord(B)`). `expand` any of these for its coordinate formula.
   Theorems include the Pythagorean theorem and its converse
@@ -172,14 +222,15 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
 - ([`Proportion.thm`](../lib/Proportion.thm), [`Proportion.pf`](../lib/Proportion.pf)):
   Proportional segments in triangles: the Angle Bisector Theorem (if D
   is on BC and ray AD bisects ∠BAC, then BD · AC = DC · AB,
-  `angle_bisector_theorem`) and the Geometric Mean (Leg) Theorem (in a
+  `angle_bisector_theorem`) and its converse
+  (`angle_bisector_theorem_converse`), and the Geometric Mean (Leg) Theorem (in a
   right triangle with altitude CD to the hypotenuse AB, AC² = AD · AB
   and BC² = BD · AB, `geometric_mean_leg_theorem`).
 - ([`Quadrilateral.thm`](../lib/Quadrilateral.thm), [`Quadrilateral.pf`](../lib/Quadrilateral.pf)):
   Quadrilaterals, for coordinate geometry. `quadrilateral(A, B, C, D)`
   is a convex quadrilateral (for each side, the other two vertices are
   on the same side of its line); `parallelogram`, `rectangle`,
-  `rhombus`, and `square` are the textbook classes. Theorems include
+  `rhombus`, `square`, and `kite` are the textbook classes. Theorems include
   that the diagonals of a quadrilateral cross (`quad_diagonals`), the
   properties of parallelograms (`parallelogram_opposite_sides`,
   `parallelogram_opposite_angles`, `parallelogram_consecutive_angles`,
@@ -190,7 +241,9 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   (`rectangle_diagonals`, `rhombus_diagonals`, `square_diagonals`,
   `rhombus_diagonals_bisect_angles`), and when a parallelogram is a
   rectangle (`rectangle_of_right_angle`, `rectangle_of_diagonals`) or a
-  rhombus (`rhombus_of_diagonals`).
+  rhombus (`rhombus_of_diagonals`), and the Kite Diagonals Theorem
+  (`kite_diagonals_theorem`) and Kite Opposite Angles Theorem
+  (`kite_opposite_angles_theorem`).
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
   Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)
   and `rat(n)` for an integer, e.g. `frac(+3, 4) + rat(+1) = frac(+7, 4)`.
@@ -220,6 +273,10 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   factor k > 0. Theorems include the AA, SAS, and SSS similarity
   theorems (`aa_similarity`, `sas_similarity`, `sss_similarity`),
   corresponding parts of similar triangles (`tri_similar_parts`), the
+  Reflexive, Symmetric, and Transitive Properties of Triangle Similarity
+  (`reflexive_property_of_triangle_similarity`,
+  `symmetric_property_of_triangle_similarity`,
+  `transitive_property_of_triangle_similarity`), the
   Triangle Proportionality Theorem and its converse
   (`triangle_proportionality_theorem`), the Pythagorean Theorem and its converse
   with lengths (`pythagorean_theorem`, `pythagorean_theorem_converse`), and, for the
@@ -232,7 +289,11 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
   `tri_congruent(A, B, C, D, E, F)` that triangles ABC and DEF are
   congruent with A ↔ D, B ↔ E, C ↔ F: their corresponding sides and
   angles (∠CAB, ∠ABC, ∠BCA) are congruent, so CPCTC (`cpctc`)
-  unfolds the definition. Theorems include SAS, SSS, ASA, AAS, and HL
+  unfolds the definition. Theorems include the Reflexive, Symmetric, and
+  Transitive Properties of Triangle Congruence
+  (`reflexive_property_of_triangle_congruence`,
+  `symmetric_property_of_triangle_congruence`,
+  `transitive_property_of_triangle_congruence`), SAS, SSS, ASA, AAS, and HL
   (`sas_congruence`, `sss_congruence`, `asa_congruence`, `aas_congruence`, `hl_congruence`), the
   Isosceles Triangle Theorem and its converse (`isosceles_triangle_theorem`,
   `isosceles_triangle_theorem_converse`), the Triangle Angle Sum Theorem
@@ -244,14 +305,11 @@ Only the top-level module files (such as `UInt.pf`) are listed below. Each modul
 - ([`Trapezoid.thm`](../lib/Trapezoid.thm), [`Trapezoid.pf`](../lib/Trapezoid.pf)):
   Trapezoids, for coordinate geometry. `trapezoid(A, B, C, D)` is a
   quadrilateral with exactly one pair of parallel sides, the bases AB
-  and CD (so a parallelogram is not a trapezoid), and
-  `isosceles_trapezoid(A, B, C, D)` one whose legs BC and DA are
-  congruent. Theorems: the Isosceles Trapezoid Base Angles Theorem
-  (`isosceles_trapezoid_base_angles_theorem`), the Isosceles Trapezoid
-  Diagonals Theorem (`isosceles_trapezoid_diagonals_theorem`), and the
+  and CD (so a parallelogram is not a trapezoid). Theorem: the
   Trapezoid Midsegment Theorem (the segment joining the midpoints of the
   legs is parallel to the bases and half their sum,
-  `trapezoid_midsegment_theorem`).
+  `trapezoid_midsegment_theorem`). Isosceles trapezoids are in
+  `IsoscelesTrapezoid.pf`.
 - ([`UInt.thm`](../lib/UInt.thm), [`UInt.pf`](../lib/UInt.pf)): Unsigned integers
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):
   The concept `WellFounded` of well-founded orders, whose `<` admits

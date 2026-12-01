@@ -91,14 +91,14 @@ proof
   assume prem
   have ab_cd: seg_congruent(A, B, C, D) by conjunct 0 of prem
   have cd_ef: seg_congruent(C, D, E, F)
-    by apply point_seg_congruent_symm[E, F, C, D] to conjunct 1 of prem
+    by apply symmetric_property_of_segment_congruence[E, F, C, D] to conjunct 1 of prem
   have ab_ef: seg_congruent(A, B, E, F)
-    by apply point_seg_congruent_trans[A, B, C, D, E, F] to ab_cd, cd_ef
+    by apply transitive_property_of_segment_congruence[A, B, C, D, E, F] to ab_cd, cd_ef
   have ba_ab: seg_congruent(B, A, A, B)
     by point_seg_congruent_reverse[B, A]
   have ef_fe: seg_congruent(E, F, F, E)
     by point_seg_congruent_reverse[E, F]
   have ba_ef: seg_congruent(B, A, E, F)
-    by apply point_seg_congruent_trans[B, A, A, B, E, F] to ba_ab, ab_ef
-  apply point_seg_congruent_trans[B, A, E, F, F, E] to ba_ef, ef_fe
+    by apply transitive_property_of_segment_congruence[B, A, A, B, E, F] to ba_ab, ab_ef
+  apply transitive_property_of_segment_congruence[B, A, E, F, F, E] to ba_ef, ef_fe
 end

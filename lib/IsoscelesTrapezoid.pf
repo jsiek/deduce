@@ -1,0 +1,347 @@
+module IsoscelesTrapezoid
+
+/*
+  Isosceles trapezoids, for coordinate geometry (#1191).
+
+  * `isosceles_trapezoid(A, B, C, D)`: a trapezoid (lib/Trapezoid.pf)
+    whose legs BC and DA are congruent.
+
+  Theorems: the base angles of an isosceles trapezoid are congruent
+  (`isosceles_trapezoid_base_angles_theorem`) and its diagonals are
+  congruent (`isosceles_trapezoid_diagonals_theorem`). Conversely, a
+  trapezoid is isosceles if its base angles at A and B are congruent
+  (`isosceles_trapezoid_base_angles_theorem_converse`) or if its
+  diagonals are congruent (`isosceles_trapezoid_diagonals_theorem_converse`).
+
+  How they are proved: in the frame of AB, with U = AB², P = AB · AC,
+  Q = AB · AD, and K = AB × AC = AB × AD (the bases are parallel), a
+  trapezoid is isosceles exactly when P + Q = U, which says
+  BA · BC = AD · AB. The congruent legs give (P - U)² = Q², and the legs
+  are not parallel exactly when P - U ≠ Q, so P + Q = U; conversely,
+  P + Q = U gives U (BC² - AD²) = (U - P)² - Q² = 0. Congruent base
+  angles have the same sine |K| / (AB · AD) = |K| / (AB · BC), so the
+  same cosine, and AD · AB = BA · BC. Congruent diagonals give
+  P² = (U - Q)², and P + U - Q > 0 because the bases point the same way
+  (P > Q, `trapezoid_dot_less`).
+*/
+
+import Base
+public import Trapezoid
+import Linear
+import Ring
+
+// ABCD is an isosceles trapezoid: a trapezoid whose legs are congruent.
+fun isosceles_trapezoid(A : Point, B : Point, C : Point, D : Point) {
+  trapezoid(A, B, C, D) and seg_congruent(B, C, D, A)
+}
+
+/*
+  Isosceles trapezoids
+*/
+
+// With U = AB², P = AB · AC, Q = AB · AD, K = AB × AC = AB × AD,
+// G = AC², V = AD², and X = AC × AD: if U ≠ 0, the legs are congruent
+// (G - 2P + U = V), and they are not parallel (K ≠ X), then P + Q = U.
+lemma isosceles_scalar: all U:Real, P:Real, Q:Real, K:Real, G:Real, V:Real, X:Real.
+  if U * G = P * P + K * K and U * V = Q * Q + K * K and U * X = P * K - K * Q
+     and G - real(+2) * P + U = V and not (K - X = real(+0)) and not (U = real(+0))
+  then P + Q = U
+proof
+  arbitrary U:Real, P:Real, Q:Real, K:Real, G:Real, V:Real, X:Real
+  assume h
+  // (P - U)² - Q² = U (G - 2P + U - V) = 0 ...
+  have sq: (P - U - Q) * (P - U + Q) = real(+0) by {
+    have e: (P - U - Q) * (P - U + Q)
+            = (P * P + K * K - U * G) - (Q * Q + K * K - U * V) + U * (G - real(+2) * P + U - V)
+      by algebra
+    have l: G - real(+2) * P + U - V = real(+0) by { replace conjunct 3 of h. }
+    replace e | conjunct 0 of h | conjunct 1 of h | l.
+  }
+  // ... and P - U - Q ≠ 0, because U (K - X) = K (U - P + Q) ≠ 0.
+  have nz: not (P - U - Q = real(+0)) by {
+    assume z
+    have e: U * (K - X) = - (K * (P - U - Q)) + (P * K - K * Q - U * X) by algebra
+    have ux: U * (K - X) = real(+0) by {
+      replace e | z | conjunct 2 of h.
+    }
+    apply (conjunct 4 of h) to replace apply real_mult_zero_iff[U, K - X] to conjunct 5 of h in ux
+  }
+  have z: P - U + Q = real(+0)
+    by replace apply real_mult_zero_iff[P - U - Q, P - U + Q] to nz in sq
+  algebra with z
+end
+
+// In an isosceles trapezoid, AB · AC + AB · AD = AB².
+lemma isosceles_trapezoid_dot: all A:Point, B:Point, C:Point, D:Point.
+  if isosceles_trapezoid(A, B, C, D) then dot(A, B, C) + dot(A, B, D) = dist2(A, B)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have t: quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
+          and not parallel(line(B, C), line(D, A))
+    by expand trapezoid in conjunct 0 of expand isosceles_trapezoid in h
+  have leg: dist2(B, C) = dist2(D, A)
+    by expand seg_congruent in conjunct 1 of expand isosceles_trapezoid in h
+  have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
+           and not (A = C) and not (B = D) by apply quad_distinct to conjunct 0 of t
+  have k: cross(A, B, C) = cross(A, B, D)
+    by conjunct 1 of apply trapezoid_cross to conjunct 0 of t, conjunct 1 of t
+  // The legs are not parallel: BC × DA = AB × AD - AC × AD ≠ 0.
+  have sc: seg_cross(B, C, D, A) = cross(A, B, C) - cross(A, C, D) by {
+    replace k
+    expand seg_cross | cross
+    algebra
+  }
+  have np: not (cross(A, B, C) - cross(A, C, D) = real(+0)) by {
+    assume z
+    apply (conjunct 2 of t) to (conclude parallel(line(B, C), line(D, A)) by {
+      replace apply line_parallel_seg_cross[B, C, D, A] to (conjunct 1 of ds), (conjunct 3 of ds) | sc
+      z
+    })
+  }
+  have cc: dot(A, C, C) = dist2(A, C) by { expand dot | dist2  algebra }
+  have dd: dot(A, D, D) = dist2(A, D) by { expand dot | dist2  algebra }
+  have u0: not (dist2(A, B) = real(+0)) by { replace point_dist2_zero[A, B]  conjunct 0 of ds }
+  apply isosceles_scalar[dist2(A, B), dot(A, B, C), dot(A, B, D), cross(A, B, C), dist2(A, C),
+                         dist2(A, D), cross(A, C, D)]
+    to (replace cc in point_dot_frame[A, B, C, C]),
+       (replace dd | symmetric k in point_dot_frame[A, B, D, D]),
+       (replace symmetric k in point_cross_frame[A, B, C, D]),
+       (conclude dist2(A, C) - real(+2) * dot(A, B, C) + dist2(A, B) = dist2(A, D)
+          by algebra with leg | point_dist2_dot[A, B, C] | point_dist2_symmetric[D, A]),
+       np, u0
+end
+
+// The base angles at A and B of an isosceles trapezoid are congruent.
+lemma isosceles_trapezoid_base: all A:Point, B:Point, C:Point, D:Point.
+  if isosceles_trapezoid(A, B, C, D) then m_angle(D, A, B) = m_angle(A, B, C)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have t: quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
+          and not parallel(line(B, C), line(D, A))
+    by expand trapezoid in conjunct 0 of expand isosceles_trapezoid in h
+  have k: cross(A, B, C) = cross(A, B, D)
+    by conjunct 1 of apply trapezoid_cross to conjunct 0 of t, conjunct 1 of t
+  have s: dot(A, B, C) + dot(A, B, D) = dist2(A, B) by apply isosceles_trapezoid_dot to h
+  // BA · BC = AB² - AB · AC = AB · AD, and BA × BC = AD × AB.
+  have d1: dot(B, A, C) = dist2(A, B) - dot(A, B, C) by { expand dot | dist2  algebra }
+  have d2: dot(A, D, B) = dot(A, B, D) by { expand dot  algebra }
+  have c1: cross(B, A, C) = - cross(A, B, C) by { expand cross  algebra }
+  have c2: cross(A, D, B) = - cross(A, B, D) by { expand cross  algebra }
+  apply angle_measure_dot_cross[D, A, B, A, B, C]
+    to (conclude dot(A, D, B) = dot(B, A, C) by algebra with s | d1 | d2),
+       (conclude abs(cross(A, D, B)) = abs(cross(B, A, C)) by { replace c1 | c2 | k. })
+end
+
+// An isosceles trapezoid listed from C instead of A.
+lemma isosceles_trapezoid_rotate: all A:Point, B:Point, C:Point, D:Point.
+  if isosceles_trapezoid(A, B, C, D) then isosceles_trapezoid(C, D, A, B)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have t: quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
+          and not parallel(line(B, C), line(D, A))
+    by expand trapezoid in conjunct 0 of expand isosceles_trapezoid in h
+  have q: quadrilateral(C, D, A, B)
+    by replace quad_rotate[A, B, C, D] | quad_rotate[B, C, D, A] in conjunct 0 of t
+  have np: not parallel(line(D, A), line(B, C)) by {
+    assume p
+    apply (conjunct 2 of t) to apply line_parallel_symmetric to p
+  }
+  have tr: trapezoid(C, D, A, B) by {
+    expand trapezoid
+    (q, (apply line_parallel_symmetric to conjunct 1 of t), np)
+  }
+  expand isosceles_trapezoid
+  (tr, (apply symmetric_property_of_segment_congruence to conjunct 1 of expand isosceles_trapezoid in h))
+end
+
+// The Isosceles Trapezoid Base Angles Theorem: each pair of base angles
+// of an isosceles trapezoid is congruent.
+theorem isosceles_trapezoid_base_angles_theorem: all A:Point, B:Point, C:Point, D:Point.
+  if isosceles_trapezoid(A, B, C, D)
+  then angle_congruent(D, A, B, A, B, C) and angle_congruent(B, C, D, C, D, A)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  expand angle_congruent
+  ((apply isosceles_trapezoid_base to h),
+   (apply isosceles_trapezoid_base to apply isosceles_trapezoid_rotate to h))
+end
+
+// The Isosceles Trapezoid Diagonals Theorem: the diagonals of an
+// isosceles trapezoid are congruent.
+theorem isosceles_trapezoid_diagonals_theorem: all A:Point, B:Point, C:Point, D:Point.
+  if isosceles_trapezoid(A, B, C, D) then seg_congruent(A, C, B, D)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have leg: dist2(B, C) = dist2(D, A)
+    by expand seg_congruent in conjunct 1 of expand isosceles_trapezoid in h
+  have s: dot(A, B, C) + dot(A, B, D) = dist2(A, B) by apply isosceles_trapezoid_dot to h
+  // AC² = AD² + 2 AB · AC - AB² and BD² = AB² + AD² - 2 AB · AD.
+  expand seg_congruent
+  algebra with leg | s | point_dist2_dot[A, B, C] | point_dist2_dot[A, B, D]
+             | point_dist2_symmetric[D, A]
+end
+
+/*
+  When a trapezoid is isosceles
+*/
+
+// With U = AB², P = AB · AC, Q = AB · AD, K = AB × AC = AB × AD,
+// G = AC², and V = AD²: if P + Q = U ≠ 0, then G - 2P + U = V, that
+// is, BC² = AD².
+lemma legs_scalar: all U:Real, P:Real, Q:Real, K:Real, G:Real, V:Real.
+  if U * G = P * P + K * K and U * V = Q * Q + K * K and P + Q = U and not (U = real(+0))
+  then G - real(+2) * P + U = V
+proof
+  arbitrary U:Real, P:Real, Q:Real, K:Real, G:Real, V:Real
+  assume h
+  have q: Q = U - P by algebra with conjunct 2 of h
+  have e: U * (G - real(+2) * P + U - V) = (Q * Q + K * K - U * V) - (P * P + K * K - U * G)
+                                           + (U - P - Q) * (U - P + Q) by algebra
+  have z: U * (G - real(+2) * P + U - V) = real(+0) by {
+    replace e | conjunct 0 of h | conjunct 1 of h | q
+    algebra
+  }
+  have d: G - real(+2) * P + U - V = real(+0)
+    by replace apply real_mult_zero_iff[U, G - real(+2) * P + U - V] to conjunct 3 of h in z
+  algebra with d
+end
+
+// A trapezoid with AB · AC + AB · AD = AB² is isosceles.
+lemma isosceles_trapezoid_of_dot: all A:Point, B:Point, C:Point, D:Point.
+  if trapezoid(A, B, C, D) and dot(A, B, C) + dot(A, B, D) = dist2(A, B)
+  then isosceles_trapezoid(A, B, C, D)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have t: quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
+          and not parallel(line(B, C), line(D, A)) by expand trapezoid in conjunct 0 of h
+  have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
+           and not (A = C) and not (B = D) by apply quad_distinct to conjunct 0 of t
+  have k: cross(A, B, C) = cross(A, B, D)
+    by conjunct 1 of apply trapezoid_cross to conjunct 0 of t, conjunct 1 of t
+  have cc: dot(A, C, C) = dist2(A, C) by { expand dot | dist2  algebra }
+  have dd: dot(A, D, D) = dist2(A, D) by { expand dot | dist2  algebra }
+  have l: dist2(A, C) - real(+2) * dot(A, B, C) + dist2(A, B) = dist2(A, D)
+    by apply legs_scalar[dist2(A, B), dot(A, B, C), dot(A, B, D), cross(A, B, C), dist2(A, C),
+                         dist2(A, D)]
+       to (replace cc in point_dot_frame[A, B, C, C]),
+          (replace dd | symmetric k in point_dot_frame[A, B, D, D]),
+          conjunct 1 of h,
+          (conclude not (dist2(A, B) = real(+0)) by { replace point_dist2_zero[A, B]  conjunct 0 of ds })
+  expand isosceles_trapezoid
+  (conjunct 0 of h,
+   (conclude seg_congruent(B, C, D, A) by {
+      expand seg_congruent
+      algebra with l | point_dist2_dot[A, B, C] | point_dist2_symmetric[D, A]
+    }))
+end
+
+// The Isosceles Trapezoid Base Angles Converse: a trapezoid whose base
+// angles at A and B are congruent is isosceles.
+theorem isosceles_trapezoid_base_angles_theorem_converse: all A:Point, B:Point, C:Point, D:Point.
+  if trapezoid(A, B, C, D) and angle_congruent(D, A, B, A, B, C)
+  then isosceles_trapezoid(A, B, C, D)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have t: quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
+          and not parallel(line(B, C), line(D, A)) by expand trapezoid in conjunct 0 of h
+  have tr: triangle(A, B, C) and triangle(B, C, D) and triangle(C, D, A) and triangle(D, A, B)
+    by apply quad_triangles to conjunct 0 of t
+  have k: cross(A, B, C) = cross(A, B, D)
+    by conjunct 1 of apply trapezoid_cross to conjunct 0 of t, conjunct 1 of t
+  // The angles at A and B have the same sine, |K| / (AB · AD) and
+  // |K| / (AB · BC), so the same cosine: AD · AB = BA · BC.
+  have e: dot(A, D, B) * abs(cross(B, A, C)) = abs(cross(A, D, B)) * dot(B, A, C)
+    by replace apply angle_measure_eq[D, A, B, A, B, C]
+                 to (expand triangle in conjunct 3 of tr), (expand triangle in conjunct 0 of tr)
+       in expand angle_congruent in conjunct 1 of h
+  have c1: cross(B, A, C) = - cross(A, B, C) by { expand cross  algebra }
+  have c2: cross(A, D, B) = - cross(A, B, C) by { replace k  expand cross  algebra }
+  have kz: not (abs(cross(A, B, C)) = real(+0)) by {
+    have nz: not (cross(A, B, C) = real(+0)) by expand triangle | collinear in conjunct 0 of tr
+    assume z
+    apply nz to (conclude cross(A, B, C) = real(+0) by {
+      cases real_dichotomy[real(+0), cross(A, B, C)]
+      case nn { replace symmetric apply real_abs_nonneg_eq to nn  z }
+      case neg {
+        have a: abs(cross(A, B, C)) = - cross(A, B, C)
+          by apply real_abs_nonpos_eq to apply real_less_implies_less_equal to neg
+        algebra with a | z
+      }
+    })
+  }
+  have e2: (dot(A, D, B) - dot(B, A, C)) * abs(cross(A, B, C)) = real(+0) by {
+    have i: (dot(A, D, B) - dot(B, A, C)) * abs(cross(A, B, C))
+            = dot(A, D, B) * abs(cross(A, B, C)) - abs(cross(A, B, C)) * dot(B, A, C) by algebra
+    replace i
+    have e3: dot(A, D, B) * abs(cross(A, B, C)) = abs(cross(A, B, C)) * dot(B, A, C)
+      by replace c1 | c2 | real_abs_neg in e
+    algebra with e3
+  }
+  have d: dot(A, D, B) - dot(B, A, C) = real(+0)
+    by replace apply real_mult_zero_iff[abs(cross(A, B, C)), dot(A, D, B) - dot(B, A, C)] to kz
+       in (conclude abs(cross(A, B, C)) * (dot(A, D, B) - dot(B, A, C)) = real(+0) by algebra with e2)
+  have d1: dot(B, A, C) = dist2(A, B) - dot(A, B, C) by { expand dot | dist2  algebra }
+  have d2: dot(A, D, B) = dot(A, B, D) by { expand dot  algebra }
+  apply isosceles_trapezoid_of_dot
+    to conjunct 0 of h, (conclude dot(A, B, C) + dot(A, B, D) = dist2(A, B) by algebra with d | d1 | d2)
+end
+
+// With U = AB², P = AB · AC, Q = AB · AD, K = AB × AC = AB × AD,
+// G = AC², and V = AD²: if the diagonals are congruent (G = BD²
+// = U + V - 2Q), P > Q, and U > 0, then P + Q = U.
+lemma diagonals_scalar: all U:Real, P:Real, Q:Real, K:Real, G:Real, V:Real.
+  if U * G = P * P + K * K and U * V = Q * Q + K * K and G = U + V - real(+2) * Q
+     and real(+0) < P - Q and real(+0) < U
+  then P + Q = U
+proof
+  arbitrary U:Real, P:Real, Q:Real, K:Real, G:Real, V:Real
+  assume h
+  // (P - U + Q)(P + U - Q) = P² - (U - Q)² = U G - U (U + V - 2Q) = 0.
+  have f: (P - U + Q) * (P + U - Q) = real(+0) by {
+    have e: (P - U + Q) * (P + U - Q)
+            = (P * P + K * K - U * G) - (Q * Q + K * K - U * V) + U * (G - (U + V - real(+2) * Q))
+      by algebra
+    have g: G - (U + V - real(+2) * Q) = real(+0) by algebra with conjunct 2 of h
+    replace e | conjunct 0 of h | conjunct 1 of h | g
+    algebra
+  }
+  have nz: not (P + U - Q = real(+0)) by { assume z  conclude false by algebra with z | conjunct 3 of h | conjunct 4 of h }
+  have z: P - U + Q = real(+0)
+    by replace apply real_mult_zero_iff[P + U - Q, P - U + Q] to nz
+       in (conclude (P + U - Q) * (P - U + Q) = real(+0) by algebra with f)
+  algebra with z
+end
+
+// The Isosceles Trapezoid Diagonals Converse: a trapezoid whose
+// diagonals are congruent is isosceles.
+theorem isosceles_trapezoid_diagonals_theorem_converse: all A:Point, B:Point, C:Point, D:Point.
+  if trapezoid(A, B, C, D) and seg_congruent(A, C, B, D) then isosceles_trapezoid(A, B, C, D)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have t: quadrilateral(A, B, C, D) and parallel(line(A, B), line(C, D))
+          and not parallel(line(B, C), line(D, A)) by expand trapezoid in conjunct 0 of h
+  have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
+           and not (A = C) and not (B = D) by apply quad_distinct to conjunct 0 of t
+  have k: cross(A, B, C) = cross(A, B, D)
+    by conjunct 1 of apply trapezoid_cross to conjunct 0 of t, conjunct 1 of t
+  have cc: dot(A, C, C) = dist2(A, C) by { expand dot | dist2  algebra }
+  have dd: dot(A, D, D) = dist2(A, D) by { expand dot | dist2  algebra }
+  apply isosceles_trapezoid_of_dot
+    to conjunct 0 of h,
+       (apply diagonals_scalar[dist2(A, B), dot(A, B, C), dot(A, B, D), cross(A, B, C), dist2(A, C),
+                               dist2(A, D)]
+          to (replace cc in point_dot_frame[A, B, C, C]),
+             (replace dd | symmetric k in point_dot_frame[A, B, D, D]),
+             (conclude dist2(A, C) = dist2(A, B) + dist2(A, D) - real(+2) * dot(A, B, D)
+                by algebra with expand seg_congruent in conjunct 1 of h | point_dist2_dot[A, B, D]),
+             (apply trapezoid_dot_less to conjunct 0 of t, conjunct 1 of t),
+             (apply point_dist2_pos to conjunct 0 of ds))
+end

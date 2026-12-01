@@ -1,0 +1,189 @@
+module ArcLength
+
+/*
+  Circumference, arc length, and sector area, for coordinate geometry
+  (#1191).
+
+  The bridge from angle measures to lengths needs π, which is
+  postulated here, in a module that no other module imports: a proof
+  that does not use arc lengths does not depend on these postulates
+  (`deduce.py --postulates`).
+
+  * `π`: a postulated real number, with 3 < π < 4 (`pi_bounds`). These
+    two are the only postulates of this module; the real π satisfies
+    them, so they are consistent with the real numbers.
+  * `circumference(c)`: 2πr, for the radius r of c. The Circumference
+    Formula (`circumference_formula`): C = πd, for a diameter of length d.
+  * `circle_area(c)`: πr².
+  * `arc_length(A, B, P, c)`: the length of the arc AB of c that does not
+    contain P, (m / 360°) · 2πr, where m = arc_measure(A, B, P, c)
+    (lib/Arc.pf) and `degrees` (lib/Angle.pf) turns m into a real
+    number (`arc_length_formula`).
+  * `sector_area(A, B, P, c)`: the area of the sector bounded by the
+    radii OA, OB and that arc, (m / 360°) · πr² (`sector_area_formula`),
+    which is ½ r · arc length (`sector_area_arc_length`).
+
+  Arc lengths add like arc measures (`arc_length_addition`, from the Arc
+  Addition Postulate), the two arcs AB make up the circumference
+  (`arc_length_opposite`), and an arc is at most the circumference
+  (`arc_length_range`).
+*/
+
+import Base
+public import Arc
+import Linear
+import Ring
+
+// π, the ratio of the circumference of a circle to its diameter.
+postulate fun π : Real
+
+postulate pi_bounds: real(+3) < π and π < real(+4)
+
+// The circumference of c.
+fun circumference(c : Circle) { real(+2) * π * radius(c) }
+
+// The area of the disk bounded by c.
+fun circle_area(c : Circle) { π * (radius(c) * radius(c)) }
+
+// The length of the arc AB of c that does not contain P.
+fun arc_length(A : Point, B : Point, P : Point, c : Circle) {
+  degrees(arc_measure(A, B, P, c)) / real(+360) * circumference(c)
+}
+
+// The area of the sector of c bounded by the radii to A and B and the
+// arc AB that does not contain P.
+fun sector_area(A : Point, B : Point, P : Point, c : Circle) {
+  degrees(arc_measure(A, B, P, c)) / real(+360) * circle_area(c)
+}
+
+// The Arc Length Formula: arc length = (m / 360°) · 2πr.
+theorem arc_length_formula: all A:Point, B:Point, P:Point, c:Circle.
+  arc_length(A, B, P, c)
+  = degrees(arc_measure(A, B, P, c)) / real(+360) * (real(+2) * π * radius(c))
+proof
+  arbitrary A:Point, B:Point, P:Point, c:Circle
+  expand arc_length | circumference.
+end
+
+// The Area of a Sector Formula: sector area = (m / 360°) · πr².
+theorem sector_area_formula: all A:Point, B:Point, P:Point, c:Circle.
+  sector_area(A, B, P, c)
+  = degrees(arc_measure(A, B, P, c)) / real(+360) * (π * (radius(c) * radius(c)))
+proof
+  arbitrary A:Point, B:Point, P:Point, c:Circle
+  expand sector_area | circle_area.
+end
+
+// The area of a sector is half the radius times the length of its arc.
+theorem sector_area_arc_length: all A:Point, B:Point, P:Point, c:Circle.
+  sector_area(A, B, P, c) = real(frac(+1, 2)) * radius(c) * arc_length(A, B, P, c)
+proof
+  arbitrary A:Point, B:Point, P:Point, c:Circle
+  expand sector_area | arc_length | circle_area | circumference
+  algebra
+end
+
+// The Circumference Formula: C = πd, for a diameter AB.
+theorem circumference_formula: all A:Point, B:Point, c:Circle.
+  if diameter(A, B, c) then circumference(c) = π * dist(A, B)
+proof
+  arbitrary A:Point, B:Point, c:Circle
+  assume h
+  have ch: not (A = B) and on_circle(A, c) and on_circle(B, c)
+    by expand chord in conjunct 0 of expand diameter in h
+  have ra: dist(center(c), A) = radius(c) by expand on_circle in conjunct 1 of ch
+  have rb: dist(center(c), B) = radius(c) by expand on_circle in conjunct 2 of ch
+  // AB = 2r: the center is between A and B.
+  have d: dist(A, B) = real(+2) * radius(c) by {
+    cases expand on_segment in conjunct 1 of expand diameter in h
+    case oa {
+      have z: radius(c) = real(+0) by { replace symmetric ra | oa  point_dist_self[A] }
+      have ab: dist(A, B) = real(+0) by { replace symmetric oa | rb | z. }
+      conclude false by apply (conjunct 0 of ch) to replace point_dist_zero[A, B] in ab
+    }
+    case ob {
+      have z: radius(c) = real(+0) by { replace symmetric rb | ob  point_dist_self[B] }
+      have ab: dist(A, B) = real(+0) by { replace point_dist_symmetric[A, B] | symmetric ob | ra | z. }
+      conclude false by apply (conjunct 0 of ch) to replace point_dist_zero[A, B] in ab
+    }
+    case btw {
+      algebra with apply segment_addition_postulate to btw | ra | rb
+                 | point_dist_symmetric[A, center(c)]
+    }
+  }
+  expand circumference
+  replace d
+  algebra
+end
+
+// Arc lengths add up like arc measures (the Arc Addition Postulate).
+theorem arc_length_addition: all c:Circle, A:Point, B:Point, C:Point, P:Point.
+  if on_circle(A, c) and on_circle(B, c) and on_circle(C, c) and not (A = C)
+     and opposite_sides(B, P, line(A, C))
+  then arc_length(A, C, P, c) = arc_length(A, B, C, c) + arc_length(B, C, A, c)
+proof
+  arbitrary c:Circle, A:Point, B:Point, C:Point, P:Point
+  assume h
+  expand arc_length
+  replace apply arc_addition_postulate to h
+  algebra
+end
+
+// The two arcs AB of a circle make up its circumference.
+theorem arc_length_opposite: all c:Circle, A:Point, B:Point, P:Point, Q:Point.
+  if chord(A, B, c) and opposite_sides(P, Q, line(A, B))
+  then arc_length(A, B, P, c) + arc_length(A, B, Q, c) = circumference(c)
+proof
+  arbitrary c:Circle, A:Point, B:Point, P:Point, Q:Point
+  assume h
+  have s: degrees(arc_measure(A, B, P, c)) + degrees(arc_measure(A, B, Q, c)) = real(+360)
+    by replace symmetric angle_degrees_eq in apply arc_measure_opposite to h
+  have i: degrees(arc_measure(A, B, P, c)) / real(+360) * circumference(c)
+          + degrees(arc_measure(A, B, Q, c)) / real(+360) * circumference(c)
+          = (degrees(arc_measure(A, B, P, c)) + degrees(arc_measure(A, B, Q, c)))
+            / real(+360) * circumference(c) by algebra
+  expand arc_length
+  replace i | s
+  algebra
+end
+
+// An arc is no longer than the circumference.
+theorem arc_length_range: all A:Point, B:Point, P:Point, c:Circle.
+  if on_circle(A, c)
+  then real(+0) ≤ arc_length(A, B, P, c) and arc_length(A, B, P, c) ≤ circumference(c)
+proof
+  arbitrary A:Point, B:Point, P:Point, c:Circle
+  assume h
+  have r: real(+0) ≤ radius(c) by {
+    replace symmetric (expand on_circle in h)
+    point_dist_nonneg[center(c), A]
+  }
+  have cp: real(+0) ≤ circumference(c) by {
+    expand circumference
+    have pp: real(+0) ≤ real(+2) * π by algebra with pi_bounds
+    apply real_mult_nonneg to pp, r
+  }
+  have m: deg(+0) ≤ arc_measure(A, B, P, c) and arc_measure(A, B, P, c) ≤ deg(+360)
+    by arc_measure_range[A, B, P, c]
+  have m0: real(+0) ≤ degrees(arc_measure(A, B, P, c))
+    by replace symmetric angle_degrees_le in conjunct 0 of m
+  have m1: degrees(arc_measure(A, B, P, c)) ≤ real(+360)
+    by replace symmetric angle_degrees_le in conjunct 1 of m
+  // Linear `algebra` reads m / 360 as an unknown, so write it as (1/360) m (#1389).
+  have q: degrees(arc_measure(A, B, P, c)) / real(+360)
+          = real(frac(+1, 360)) * degrees(arc_measure(A, B, P, c)) by algebra
+  have lo: real(+0) ≤ degrees(arc_measure(A, B, P, c)) / real(+360) * circumference(c)
+    by apply real_mult_nonneg
+       to (conclude real(+0) ≤ degrees(arc_measure(A, B, P, c)) / real(+360)
+             by { replace q  algebra with m0 }), cp
+  have hi: real(+0) ≤ (real(+1) - degrees(arc_measure(A, B, P, c)) / real(+360)) * circumference(c)
+    by apply real_mult_nonneg
+       to (conclude real(+0) ≤ real(+1) - degrees(arc_measure(A, B, P, c)) / real(+360)
+             by { replace q  algebra with m1 }), cp
+  have e: (real(+1) - degrees(arc_measure(A, B, P, c)) / real(+360)) * circumference(c)
+          = circumference(c) - degrees(arc_measure(A, B, P, c)) / real(+360) * circumference(c)
+    by algebra
+  expand arc_length
+  (lo, (conclude degrees(arc_measure(A, B, P, c)) / real(+360) * circumference(c) ≤ circumference(c)
+          by algebra with hi | e))
+end

@@ -37,6 +37,12 @@ module Parallel
   one of two parallel lines is perpendicular to the other
   (`perpendicular_transversal_theorem`); all three are in lib/Line.pf.
 
+  The angle pairs are defined with the same points: `alternate_interior_angles(B, A, C, D)`
+  (∠BAC and ∠DCA), `same_side_interior_angles(B, A, C, D)` (∠BAC and ∠ACD),
+  `corresponding_angles(G, A, B, C, D)` (∠GAB and ∠ACD), and
+  `alternate_exterior_angles(G, A, B, H, C, D)` (∠GAB and ∠HCD); `expand` gives
+  the hypotheses of the theorems.
+
   How they are proved: same-side interior angles from alternate
   interior angles, by extending DC through C to a point E (so ∠ACE and
   ∠ACD are a linear pair, and line CE is line CD); corresponding and
@@ -48,6 +54,28 @@ import Base
 public import Triangle
 import Linear
 import Ring
+
+// For lines AB and CD cut by the transversal AC: ∠BAC and ∠DCA are
+// alternate interior angles.
+fun alternate_interior_angles(B : Point, A : Point, C : Point, D : Point) {
+  not (A = C) and opposite_sides(B, D, line(A, C))
+}
+
+// ∠BAC and ∠ACD are same-side interior angles.
+fun same_side_interior_angles(B : Point, A : Point, C : Point, D : Point) {
+  not (A = C) and same_side(B, D, line(A, C))
+}
+
+// ∠GAB and ∠ACD are corresponding angles (G is on the transversal,
+// beyond A).
+fun corresponding_angles(G : Point, A : Point, B : Point, C : Point, D : Point) {
+  between(G, A, C) and same_side(B, D, line(A, C))
+}
+
+// ∠GAB and ∠HCD are alternate exterior angles.
+fun alternate_exterior_angles(G : Point, A : Point, B : Point, H : Point, C : Point, D : Point) {
+  between(G, A, C) and between(A, C, H) and opposite_sides(B, D, line(A, C))
+}
 
 // If B is off line AC and A is between G and C, then B is off line GA.
 lemma not_collinear_extend: all G:Point, A:Point, C:Point, B:Point.

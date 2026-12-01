@@ -1,14 +1,14 @@
 // lib/Line.pf (the Perpendicular Transversal Theorem), lib/Quadrilateral.pf
 // (rectangles and rhombuses from parallelograms), lib/Trapezoid.pf,
 // lib/Proportion.pf, lib/Circle.pf (the converse of Thales),
-// lib/CircleSegments.pf, and lib/Arc.pf from a client's view: only their
+// lib/CircleSegments.pf, lib/Arc.pf, and lib/CircleAngles.pf from a client's view: only their
 // public names, on small integer coordinates.
 
 import Base
-import Trapezoid
+import IsoscelesTrapezoid
 import Proportion
 import CircleSegments
-import Arc
+import CircleAngles
 import Linear
 import Ring
 

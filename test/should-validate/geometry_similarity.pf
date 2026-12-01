@@ -119,18 +119,18 @@ end
 theorem ABC_ABC: tri_similar(A, B, C, A, B, C)
 proof
   apply tri_congruent_similar
-    to apply sss_congruence to point_seg_congruent_refl[A, B], point_seg_congruent_refl[B, C],
-                        point_seg_congruent_refl[C, A]
+    to apply sss_congruence to reflexive_property_of_segment_congruence[A, B], reflexive_property_of_segment_congruence[B, C],
+                        reflexive_property_of_segment_congruence[C, A]
 end
 
 theorem DEF_ABC: tri_similar(D, E, F, A, B, C)
 proof
-  apply tri_similar_symmetric to ABC_DEF
+  apply symmetric_property_of_triangle_similarity to ABC_DEF
 end
 
 theorem DEF_DEF: tri_similar(D, E, F, D, E, F)
 proof
-  apply tri_similar_trans to DEF_ABC, ABC_DEF
+  apply transitive_property_of_triangle_similarity to DEF_ABC, ABC_DEF
 end
 
 /*

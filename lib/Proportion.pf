@@ -5,7 +5,9 @@ module Proportion
 
   * The Angle Bisector Theorem (`angle_bisector_theorem`): if D is on
     side BC of triangle ABC and ray AD bisects ∠BAC, then
-    BD / DC = AB / AC, written BD · AC = DC · AB.
+    BD / DC = AB / AC, written BD · AC = DC · AB. Conversely, if D is on
+    side BC and BD · AC = DC · AB, then ray AD bisects ∠BAC
+    (`angle_bisector_theorem_converse`).
   * The Geometric Mean (Leg) Theorem (`geometric_mean_leg_theorem`): in
     a right triangle ABC with right angle C and altitude CD, each leg is
     the geometric mean of the hypotenuse and the segment of the
@@ -19,6 +21,12 @@ module Proportion
   triangles ABD and ADC): equal angles at A give AB² q² = AC² p² (the
   sines of the two angles are equal), and triangles ABD and ADC have the
   same height from A, so DB² q² = DC² p². Hence DB² AC² = DC² AB².
+  The converse: with s = BD, t = DC, and BC = s + t, the point D is
+  (t B + s C) / BC, so the dot and cross products of AB and AD are
+  (t AB² + s AB · AC, s AB × AC) / BC and those of AD and AC are
+  (t AB · AC + s AC², t AB × AC) / BC; when s AC = t AB the first pair
+  is s / t times the second, so the two angles have the same cosine
+  (`angle_measure_eq`).
 */
 
 import Base
@@ -215,6 +223,264 @@ proof
                 | point_dist_square[D, C] | point_dist_square[A, B] | point_dist2_symmetric[B, D]
           s
         })
+end
+
+/*
+  The converse of the Angle Bisector Theorem
+*/
+
+// With u = AB, w = AC, and d = AD: if L d = t u + s w, then the dot and
+// cross products of AD with AB and AC are those of AB and AC, scaled.
+lemma combo_scalar: all u1:Real, u2:Real, w1:Real, w2:Real, d1:Real, d2:Real,
+    L:Real, s:Real, t:Real.
+  if L * d1 = t * u1 + s * w1 and L * d2 = t * u2 + s * w2
+  then L * (u1 * d1 + u2 * d2) = t * (u1 * u1 + u2 * u2) + s * (u1 * w1 + u2 * w2)
+   and L * (u1 * d2 - u2 * d1) = s * (u1 * w2 - u2 * w1)
+   and L * (d1 * w1 + d2 * w2) = t * (u1 * w1 + u2 * w2) + s * (w1 * w1 + w2 * w2)
+   and L * (d1 * w2 - d2 * w1) = t * (u1 * w2 - u2 * w1)
+proof
+  arbitrary u1:Real, u2:Real, w1:Real, w2:Real, d1:Real, d2:Real, L:Real, s:Real, t:Real
+  assume h
+  have i1: L * (u1 * d1 + u2 * d2) = u1 * (L * d1) + u2 * (L * d2) by algebra
+  have i2: L * (u1 * d2 - u2 * d1) = u1 * (L * d2) - u2 * (L * d1) by algebra
+  have i3: L * (d1 * w1 + d2 * w2) = (L * d1) * w1 + (L * d2) * w2 by algebra
+  have i4: L * (d1 * w2 - d2 * w1) = (L * d1) * w2 - (L * d2) * w1 by algebra
+  ((conclude L * (u1 * d1 + u2 * d2) = t * (u1 * u1 + u2 * u2) + s * (u1 * w1 + u2 * w2)
+      by { replace i1 | conjunct 0 of h | conjunct 1 of h  algebra }),
+   (conclude L * (u1 * d2 - u2 * d1) = s * (u1 * w2 - u2 * w1)
+      by { replace i2 | conjunct 0 of h | conjunct 1 of h  algebra }),
+   (conclude L * (d1 * w1 + d2 * w2) = t * (u1 * w1 + u2 * w2) + s * (w1 * w1 + w2 * w2)
+      by { replace i3 | conjunct 0 of h | conjunct 1 of h  algebra }),
+   (conclude L * (d1 * w2 - d2 * w1) = t * (u1 * w2 - u2 * w1)
+      by { replace i4 | conjunct 0 of h | conjunct 1 of h  algebra }))
+end
+
+// The vector v = (v1, v2) in the frame of u = (u1, u2).
+lemma frame_scalar: all u1:Real, u2:Real, v1:Real, v2:Real.
+  (u1 * u1 + u2 * u2) * v1 = (u1 * v1 + u2 * v2) * u1 - (u1 * v2 - u2 * v1) * u2
+  and (u1 * u1 + u2 * u2) * v2 = (u1 * v1 + u2 * v2) * u2 + (u1 * v2 - u2 * v1) * u1
+proof
+  arbitrary u1:Real, u2:Real, v1:Real, v2:Real
+  ((conclude (u1 * u1 + u2 * u2) * v1 = (u1 * v1 + u2 * v2) * u1 - (u1 * v2 - u2 * v1) * u2 by algebra),
+   (conclude (u1 * u1 + u2 * u2) * v2 = (u1 * v1 + u2 * v2) * u2 + (u1 * v2 - u2 * v1) * u1 by algebra))
+end
+
+// With b = AB, c = AC, P = AB · AC, X = AB × AC, (x1, y1) the dot and
+// cross products of AB and AD, and (x2, y2) those of AD and AC: if
+// s c = t b, then (x1, y1) = (s / t)(x2, y2), so the angles BAD and DAC
+// have the same cosine, and y1, y2 have the sign of X.
+lemma bisector_converse_scalar: all L:Real, s:Real, t:Real, b:Real, c:Real, P:Real, X:Real,
+    x1:Real, y1:Real, x2:Real, y2:Real.
+  if real(+0) < s and real(+0) < t and L = s + t and s * c = t * b and not (X = real(+0))
+     and L * x1 = t * (b * b) + s * P and L * y1 = s * X
+     and L * x2 = t * P + s * (c * c) and L * y2 = t * X
+  then x1 * abs(y2) = abs(y1) * x2 and real(+0) < y1 * X and real(+0) < y2 * X
+proof
+  arbitrary L:Real, s:Real, t:Real, b:Real, c:Real, P:Real, X:Real,
+    x1:Real, y1:Real, x2:Real, y2:Real
+  assume h
+  have lp: real(+0) < L by algebra with conjunct 0 of h | conjunct 1 of h | conjunct 2 of h
+  have ln: not (L = real(+0)) by { assume z  conclude false by algebra with z | lp }
+  have tn: not (t = real(+0)) by { assume z  conclude false by algebra with z | conjunct 1 of h }
+  // t x1 = s x2 and t y1 = s y2.
+  have ex: t * x1 = s * x2 by {
+    have e: L * (t * x1 - s * x2) = (t * b - s * c) * (t * b + s * c) by {
+      have i: L * (t * x1 - s * x2) = t * (L * x1) - s * (L * x2) by algebra
+      replace i | conjunct 5 of h | conjunct 7 of h
+      algebra
+    }
+    have z: L * (t * x1 - s * x2) = real(+0) by {
+      have tb: t * b - s * c = real(+0) by algebra with conjunct 3 of h
+      replace e | tb.
+    }
+    have d: t * x1 - s * x2 = real(+0)
+      by replace apply real_mult_zero_iff[L, t * x1 - s * x2] to ln in z
+    algebra with d
+  }
+  have ey: t * y1 = s * y2 by {
+    have z: L * (t * y1 - s * y2) = real(+0) by {
+      have i: L * (t * y1 - s * y2) = t * (L * y1) - s * (L * y2) by algebra
+      replace i | conjunct 6 of h | conjunct 8 of h
+      algebra
+    }
+    have d: t * y1 - s * y2 = real(+0)
+      by replace apply real_mult_zero_iff[L, t * y1 - s * y2] to ln in z
+    algebra with d
+  }
+  // t |y1| = s |y2|.
+  have ea: t * abs(y1) = s * abs(y2) by {
+    have at: abs(t) = t by apply real_abs_nonneg_eq to (conclude real(+0) ≤ t by algebra with conjunct 1 of h)
+    have as: abs(s) = s by apply real_abs_nonneg_eq to (conclude real(+0) ≤ s by algebra with conjunct 0 of h)
+    replace symmetric at | symmetric as | symmetric real_abs_mult[t, y1] | symmetric real_abs_mult[s, y2]
+          | ey.
+  }
+  have cos: x1 * abs(y2) = abs(y1) * x2 by {
+    have z: t * (x1 * abs(y2) - abs(y1) * x2) = real(+0) by {
+      have i: t * (x1 * abs(y2) - abs(y1) * x2) = (t * x1) * abs(y2) - (t * abs(y1)) * x2 by algebra
+      replace i | ex | ea
+      algebra
+    }
+    have d: x1 * abs(y2) - abs(y1) * x2 = real(+0)
+      by replace apply real_mult_zero_iff[t, x1 * abs(y2) - abs(y1) * x2] to tn in z
+    algebra with d
+  }
+  have xx: real(+0) < X * X by {
+    replace real_less_def
+    have nz: not (real(+0) = X * X) by {
+      assume e
+      apply (conjunct 4 of h) to replace apply real_mult_zero_iff[X, X] to conjunct 4 of h in symmetric e
+    }
+    (real_square_nonneg[X], nz)
+  }
+  // L (y1 X) = s X² > 0 and L (y2 X) = t X² > 0.
+  have p1: real(+0) < y1 * X by {
+    have e: L * (y1 * X) = s * (X * X) by {
+      replace conjunct 6 of h
+      algebra
+    }
+    have q: real(+0) < L * (y1 * X)
+      by { replace e  apply real_mult_pos to conjunct 0 of h, xx }
+    have cm: (real(+0) * L < (y1 * X) * L) = (real(+0) < y1 * X)
+      by apply real_pos_mult_less_iff[L, real(+0), y1 * X] to lp
+    replace symmetric cm
+    algebra with q
+  }
+  have p2: real(+0) < y2 * X by {
+    have e: L * (y2 * X) = t * (X * X) by {
+      replace conjunct 8 of h
+      algebra
+    }
+    have q: real(+0) < L * (y2 * X)
+      by { replace e  apply real_mult_pos to conjunct 1 of h, xx }
+    have cm: (real(+0) * L < (y2 * X) * L) = (real(+0) < y2 * X)
+      by apply real_pos_mult_less_iff[L, real(+0), y2 * X] to lp
+    replace symmetric cm
+    algebra with q
+  }
+  (cos, p1, p2)
+end
+
+// The converse of the Angle Bisector Theorem: if D is on side BC of
+// triangle ABC and BD / DC = AB / AC, then ray AD bisects angle BAC.
+theorem angle_bisector_theorem_converse: all A:Point, B:Point, C:Point, D:Point.
+  if triangle(A, B, C) and between(B, D, C)
+     and dist(B, D) * dist(A, C) = dist(D, C) * dist(A, B)
+  then angle_bisects(D, B, A, C)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have bdc: not (B = D) and not (D = C) and not (B = C) by apply between_distinct to conjunct 1 of h
+  have ab: not (A = B) and not (B = C) and not (A = C) by apply triangle_distinct to conjunct 0 of h
+  have sp: real(+0) < dist(B, D) by apply point_dist_pos to conjunct 0 of bdc
+  have tp: real(+0) < dist(D, C) by apply point_dist_pos to conjunct 1 of bdc
+  have lp: real(+0) < dist(B, C) by apply point_dist_pos to conjunct 2 of bdc
+  have seg: dist(B, D) + dist(D, C) = dist(B, C) by apply segment_addition_postulate to conjunct 1 of h
+  // D - B = (BD / BC)(C - B): BD · BC = BC · BD, and D is on line BC.
+  have ray: dist(B, D) * dist(B, C) = dot(B, C, D) by {
+    have r: dist(B, D) = ruler(B, C, D)
+      by apply ray_ruler_dist[B, C, D] to conjunct 2 of bdc,
+           (conclude on_ray(D, B, C) by { expand on_ray | on_segment  conjunct 1 of h })
+    replace r
+    expand ruler
+    have nz: not (dist(B, C) = real(+0)) by { assume z  conclude false by algebra with z | lp }
+    algebra
+  }
+  have z: cross(B, C, D) = real(+0) by {
+    have col: collinear(B, D, C) by apply between_collinear to conjunct 1 of h
+    expand collinear in replace point_collinear_swap[B, D, C] in col
+  }
+  have fr: dot(B, C, C) * (xcoord(D) - xcoord(B))
+           = dot(B, C, D) * (xcoord(C) - xcoord(B)) - cross(B, C, D) * (ycoord(C) - ycoord(B))
+           and dot(B, C, C) * (ycoord(D) - ycoord(B))
+           = dot(B, C, D) * (ycoord(C) - ycoord(B)) + cross(B, C, D) * (xcoord(C) - xcoord(B)) by {
+    expand dot | cross
+    frame_scalar[xcoord(C) - xcoord(B), ycoord(C) - ycoord(B), xcoord(D) - xcoord(B),
+                 ycoord(D) - ycoord(B)]
+  }
+  have bcc: dist2(B, C) = dot(B, C, C) by { expand dot | dist2  algebra }
+  have ln: not (dist(B, C) = real(+0)) by { assume e  conclude false by algebra with e | lp }
+  // So L (D - A) = t (B - A) + s (C - A), with s = BD, t = DC, L = BC.
+  have hx: dist(B, C) * (xcoord(D) - xcoord(A))
+           = dist(D, C) * (xcoord(B) - xcoord(A)) + dist(B, D) * (xcoord(C) - xcoord(A)) by {
+    have k: dist(B, C) * (dist(B, C) * (xcoord(D) - xcoord(B)))
+            = dist(B, C) * (dist(B, D) * (xcoord(C) - xcoord(B))) by {
+      have j: dist(B, C) * (dist(B, D) * (xcoord(C) - xcoord(B)))
+              = (dist(B, D) * dist(B, C)) * (xcoord(C) - xcoord(B)) by algebra
+      replace j | point_dist_square[B, C] | bcc | conjunct 0 of fr | z | ray
+      algebra
+    }
+    have m: dist(B, C) * (xcoord(D) - xcoord(B)) = dist(B, D) * (xcoord(C) - xcoord(B))
+      by apply real_mult_left_cancel[dist(B, C), dist(B, C) * (xcoord(D) - xcoord(B)),
+                                     dist(B, D) * (xcoord(C) - xcoord(B))] to ln, k
+    have i: dist(B, C) * (xcoord(D) - xcoord(A))
+            = dist(B, C) * (xcoord(D) - xcoord(B)) + dist(B, C) * (xcoord(B) - xcoord(A)) by algebra
+    replace i | m | symmetric seg
+    algebra
+  }
+  have hy: dist(B, C) * (ycoord(D) - ycoord(A))
+           = dist(D, C) * (ycoord(B) - ycoord(A)) + dist(B, D) * (ycoord(C) - ycoord(A)) by {
+    have k: dist(B, C) * (dist(B, C) * (ycoord(D) - ycoord(B)))
+            = dist(B, C) * (dist(B, D) * (ycoord(C) - ycoord(B))) by {
+      have j: dist(B, C) * (dist(B, D) * (ycoord(C) - ycoord(B)))
+              = (dist(B, D) * dist(B, C)) * (ycoord(C) - ycoord(B)) by algebra
+      replace j | point_dist_square[B, C] | bcc | conjunct 1 of fr | z | ray
+      algebra
+    }
+    have m: dist(B, C) * (ycoord(D) - ycoord(B)) = dist(B, D) * (ycoord(C) - ycoord(B))
+      by apply real_mult_left_cancel[dist(B, C), dist(B, C) * (ycoord(D) - ycoord(B)),
+                                     dist(B, D) * (ycoord(C) - ycoord(B))] to ln, k
+    have i: dist(B, C) * (ycoord(D) - ycoord(A))
+            = dist(B, C) * (ycoord(D) - ycoord(B)) + dist(B, C) * (ycoord(B) - ycoord(A)) by algebra
+    replace i | m | symmetric seg
+    algebra
+  }
+  have cs: dist(B, C) * dot(A, B, D) = dist(D, C) * dot(A, B, B) + dist(B, D) * dot(A, B, C)
+           and dist(B, C) * cross(A, B, D) = dist(B, D) * cross(A, B, C)
+           and dist(B, C) * dot(A, D, C) = dist(D, C) * dot(A, B, C) + dist(B, D) * dot(A, C, C)
+           and dist(B, C) * cross(A, D, C) = dist(D, C) * cross(A, B, C) by {
+    expand dot | cross
+    apply combo_scalar[xcoord(B) - xcoord(A), ycoord(B) - ycoord(A), xcoord(C) - xcoord(A),
+                       ycoord(C) - ycoord(A), xcoord(D) - xcoord(A), ycoord(D) - ycoord(A),
+                       dist(B, C), dist(B, D), dist(D, C)] to hx, hy
+  }
+  have bb: dot(A, B, B) = dist(A, B) * dist(A, B)
+    by { replace point_dist_square[A, B]  expand dot | dist2  algebra }
+  have cc: dot(A, C, C) = dist(A, C) * dist(A, C)
+    by { replace point_dist_square[A, C]  expand dot | dist2  algebra }
+  have xz: not (cross(A, B, C) = real(+0)) by expand triangle | collinear in conjunct 0 of h
+  have r: dot(A, B, D) * abs(cross(A, D, C)) = abs(cross(A, B, D)) * dot(A, D, C)
+          and real(+0) < cross(A, B, D) * cross(A, B, C)
+          and real(+0) < cross(A, D, C) * cross(A, B, C)
+    by apply bisector_converse_scalar[dist(B, C), dist(B, D), dist(D, C), dist(A, B), dist(A, C),
+                                      dot(A, B, C), cross(A, B, C), dot(A, B, D), cross(A, B, D),
+                                      dot(A, D, C), cross(A, D, C)]
+       to sp, tp, (symmetric seg), (conjunct 2 of h), xz,
+          (replace bb in conjunct 0 of cs), conjunct 1 of cs, (replace cc in conjunct 2 of cs),
+          conjunct 3 of cs
+  have n1: not collinear(B, A, D) by {
+    have e: cross(B, A, D) = - cross(A, B, D) by { expand cross  algebra }
+    expand collinear
+    replace e
+    assume z2
+    have y0: cross(A, B, D) = real(+0) by algebra with z2
+    conclude false by { replace y0 in conjunct 1 of r }
+  }
+  have n2: not collinear(D, A, C) by {
+    have e: cross(D, A, C) = - cross(A, D, C) by { expand cross  algebra }
+    expand collinear
+    replace e
+    assume z2
+    have y0: cross(A, D, C) = real(+0) by algebra with z2
+    conclude false by { replace y0 in conjunct 2 of r }
+  }
+  expand angle_bisects | angle_interior
+  replace apply line_same_side_cross[A, B, D, C] to conjunct 0 of ab
+        | apply line_same_side_cross[A, C, D, B] to conjunct 2 of ab
+        | apply angle_measure_eq[B, A, D, D, A, C] to n1, n2
+  have e1: cross(A, C, D) = - cross(A, D, C) by { expand cross  algebra }
+  have e2: cross(A, C, B) = - cross(A, B, C) by { expand cross  algebra }
+  replace e1 | e2 | real_neg_mult_neg
+  (conjunct 1 of r, conjunct 2 of r, conjunct 0 of r)
 end
 
 // The Geometric Mean (Leg) Theorem: in a right triangle ABC with right
