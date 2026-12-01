@@ -1,10 +1,3 @@
-./test/should-error/two_column_last_row.pf:7.3-7.23: row 2: 
-You provided a proof of:
-	P
-but that is different from what you need to prove:
-	Q
-
-While trying to prove that
-	P
-implies
+./test/should-error/two_column_last_row.pf:7.3-7.23: row 2: P
+does not imply the goal
 	Q and P

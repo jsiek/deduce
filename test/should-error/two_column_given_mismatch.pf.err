@@ -1,5 +1,4 @@
-./test/should-error/two_column_given_mismatch.pf:6.3-6.17: Could not find a proof of
-	Q and P
-in the current scope
+./test/should-error/two_column_given_mismatch.pf:6.3-6.17: Given: Q and P
+is not one of the givens in scope
 Givens:
 	given: P and Q

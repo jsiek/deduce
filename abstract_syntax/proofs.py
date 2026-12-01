@@ -111,13 +111,25 @@ class PLet(Proof):
   def _rest(self) -> Optional[Proof]:
       return None if self.concludes() else self.body
 
+  def _given(self) -> Optional[str]:
+      """The `Given:` header of a two-column proof, if this is one."""
+      if isinstance(self.because, PRecall) and self.because.header:
+        return 'Given: ' + ', '.join(str(f) for f in self.because.facts)
+      return None
+
   def pretty_print(self, indent: int, afterNewline: bool = False) -> str:
+      given = self._given()
+      if given is not None:
+        return indent*' ' + given + '\n' + self.body.pretty_print(indent)
       return indent*' ' + self._head() + ' by {\n' \
           + self.because.pretty_print(indent+2) + '\n' \
           + indent*' ' + '}\n' \
           + maybe_pretty_print(self._rest(), indent)
 
   def __str__(self) -> str:
+      given = self._given()
+      if given is not None:
+        return given + ' ' + str(self.body)
       rest = self._rest()
       return self._head() + ' by ' + str(self.because) + (' ' + str(rest) if rest else '')
 
@@ -164,12 +176,21 @@ def mkTwoColumn(given: Optional[Tuple[Meta, List[Formula]]],
   for (loc, label, stmt, reason) in reversed(rows):
     proof = PLet(loc, label, stmt, reason, proof)
   if prove is not None:
-    proof = PAnnot(prove[0], prove[1], proof)
+    proof = PAnnot(prove[0], prove[1], proof, header=True)
   if given is not None:
     loc, facts = given
     stmt = facts[0] if len(facts) == 1 else And(loc, None, facts)
-    proof = PLet(loc, '_', stmt, PRecall(loc, facts), proof)
+    proof = PLet(loc, '_', stmt, PRecall(loc, facts, header=True), proof)
   return proof
+
+@contextmanager
+def goal_errors(claim: str, goal: Formula) -> Iterator[None]:
+  """Report that ``claim``, the `Prove:` or the last row of a two-column
+  proof, does not imply the goal, in place of the details of why."""
+  try:
+    yield
+  except UserError as e:
+    user_error(e.location, claim + '\ndoes not imply the goal\n\t' + str(goal))
 
 @dataclass
 class PTLetNew(Proof):
@@ -197,6 +218,8 @@ class PTLetNew(Proof):
 @dataclass
 class PRecall(Proof):
   facts: List[Formula]
+  # The `Given:` of a two-column proof.
+  header: bool = field(default=False, kw_only=True)
 
   def __str__(self) -> str:
       return 'recall ' + ', '.join([str(f) for f in self.facts])
@@ -206,13 +229,20 @@ class PRecall(Proof):
 class PAnnot(Proof):
   claim: Formula
   body: Proof
+  # The `Prove:` of a two-column proof.
+  header: bool = field(default=False, kw_only=True)
 
   def pretty_print(self, indent: int) -> str:
+      if self.header:
+        return indent*' ' + 'Prove: ' + str(self.claim) + '\n' \
+          + self.body.pretty_print(indent)
       return indent*' ' + 'conclude ' + str(self.claim) + ' by {\n' \
           + self.body.pretty_print(indent+2) + '\n' \
           + indent*' ' + '}\n'
 
   def __str__(self) -> str:
+      if self.header:
+        return 'Prove: ' + str(self.claim) + ' ' + str(self.body)
       return 'conclude ' + str(self.claim) + ' by ' + str(self.body)
 
 @dataclass

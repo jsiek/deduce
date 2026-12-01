@@ -1,0 +1,9 @@
+// Prove: is the goal, but the last row proves something else (#1194).
+theorem t: all P:bool, Q:bool. if P and Q then Q and P
+proof
+  arbitrary P:bool, Q:bool
+  assume given
+  Prove: Q and P
+  1. Q        by given
+  2. P        by given
+end

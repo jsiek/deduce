@@ -73,3 +73,12 @@ proof
   }
   conclude Q or P by qp
 end
+
+// As for `conclude`, the last row may be a formula that implies the goal.
+theorem two_column_implies_goal: all P:bool, Q:bool. if P and Q then Q
+proof
+  arbitrary P:bool, Q:bool
+  assume given
+  Prove: Q
+  1. P and Q  by given
+end

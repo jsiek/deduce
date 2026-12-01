@@ -52,7 +52,7 @@ def _table(proof: Optional[Proof], top: bool) -> tuple[Table, Optional[Proof]]:
         table.rows.append(Row('', 'assume ' + base_name(label)
                               + (': ' + _one_line(premise) if premise else ''), ''))
         proof = body
-      case PLet(label=label, because=PRecall(facts=facts)) if base_name(label) == '_':
+      case PLet(because=PRecall(facts=facts, header=True)):
         table.given = [_one_line(f) for f in facts]
         proof = proof.body
       case PAnnot(claim=claim, body=body) if table.prove is None and not table.rows:
