@@ -175,17 +175,14 @@ proof
     by replace symmetric angle_degrees_le in conjunct 0 of m
   have m1: degrees(arc_measure(A, B, P, c)) ≤ real(+360)
     by replace symmetric angle_degrees_le in conjunct 1 of m
-  // Linear `algebra` reads m / 360 as an unknown, so write it as (1/360) m (#1389).
-  have q: degrees(arc_measure(A, B, P, c)) / real(+360)
-          = real(frac(+1, 360)) * degrees(arc_measure(A, B, P, c)) by algebra
   have lo: real(+0) ≤ degrees(arc_measure(A, B, P, c)) / real(+360) * circumference(c)
     by apply real_mult_nonneg
        to (conclude real(+0) ≤ degrees(arc_measure(A, B, P, c)) / real(+360)
-             by { replace q  algebra with m0 }), cp
+             by algebra with m0), cp
   have hi: real(+0) ≤ (real(+1) - degrees(arc_measure(A, B, P, c)) / real(+360)) * circumference(c)
     by apply real_mult_nonneg
        to (conclude real(+0) ≤ real(+1) - degrees(arc_measure(A, B, P, c)) / real(+360)
-             by { replace q  algebra with m1 }), cp
+             by algebra with m1), cp
   have e: (real(+1) - degrees(arc_measure(A, B, P, c)) / real(+360)) * circumference(c)
           = circumference(c) - degrees(arc_measure(A, B, P, c)) / real(+360) * circumference(c)
     by algebra
