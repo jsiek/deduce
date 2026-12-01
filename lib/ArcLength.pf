@@ -27,6 +27,12 @@ module ArcLength
   Addition Postulate), the two arcs AB make up the circumference
   (`arc_length_opposite`), and an arc is at most the circumference
   (`arc_length_range`).
+
+  As in lib/Circle.pf, `circle(O, r)` accepts any real r, so these
+  functions are total: for a negative r, `circumference` is negative,
+  the way `x / 0` has some value. Such a circle has no points (a
+  distance is never negative), so a theorem whose circle has a point on
+  it, like `arc_length_range`, has r ≥ 0 and states nothing about it.
 */
 
 import Base
