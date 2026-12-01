@@ -1,0 +1,25 @@
+// An auto rule that swaps arguments rewrites a term back to itself,
+// so the rewriting never stops; Deduce names the rule (#1391).
+
+import Base
+import Point
+
+theorem swap: all A:Point, B:Point, C:Point, D:Point.
+  seg_congruent(A, B, C, D) = seg_congruent(C, D, A, B)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  expand seg_congruent
+  have f: if dist2(A, B) = dist2(C, D) then dist2(C, D) = dist2(A, B) by { assume h  symmetric h }
+  have g: if dist2(C, D) = dist2(A, B) then dist2(A, B) = dist2(C, D) by { assume h  symmetric h }
+  apply iff_equal to f, g
+end
+
+auto swap
+
+theorem use: all A:Point, B:Point, C:Point, D:Point.
+  if seg_congruent(A, B, C, D) then seg_congruent(C, D, A, B)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  h
+end

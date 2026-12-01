@@ -1,0 +1,27 @@
+// Two auto rules that undo each other loop together (#1391).
+
+import UInt
+
+fun f(x:UInt) { x + 1 }
+fun g(x:UInt) { x + 1 }
+
+theorem f_g: all x:UInt. f(x) = g(x)
+proof
+  arbitrary x:UInt
+  expand f | g.
+end
+
+theorem g_f: all x:UInt. g(x) = f(x)
+proof
+  arbitrary x:UInt
+  expand f | g.
+end
+
+auto f_g
+auto g_f
+
+theorem use: all x:UInt. f(x) = f(x)
+proof
+  arbitrary x:UInt
+  .
+end

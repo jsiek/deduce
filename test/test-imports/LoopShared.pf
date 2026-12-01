@@ -1,0 +1,12 @@
+module LoopShared
+
+// For test/should-error/auto_rules_loop_same_name.pf (#1391).
+
+union Coin {
+  heads
+  tails
+}
+
+fun f(c : Coin) { c }
+
+fun g(c : Coin) { c }
