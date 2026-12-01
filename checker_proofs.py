@@ -571,30 +571,32 @@ def _check_proof_modus_ponens(proof: ModusPonens, env: Env) -> CheckedFormula:
       rets = []
       reasons = []
       arg_frm = check_proof(proof.arg, env)
+      def instantiate_prem(prem: Formula, frm: Formula) -> dict[str, Term]:
+        matching: dict[str, Term] = {}
+        formula_match(loc, vars, prem, frm, matching, env,
+                      numeric_literals=True)
+        type_vars = [x for x in vars if isinstance(x.typeof, TypeType)]
+        term_vars = [x for x in vars if not isinstance(x.typeof, TypeType)]
+        if len(type_vars) > 0:
+          var_type = {x.name : x.typeof for x in term_vars}
+          formula_matches = [(x,trm) for (x,trm) in matching.items()]
+          for (x,trm) in formula_matches:
+              if x in var_type.keys():
+                new_var_type = var_type[x].substitute(matching)
+                type_match(loc, type_vars, new_var_type, trm.typeof, matching)
+        for x in vars:
+          if x.name not in matching.keys():
+            # Bind ``x`` now: the message renders after the loop moves on.
+            def msg(x: Term = x) -> str:
+              return "could not deduce an instantiation for variable " \
+                + str(x) + '\n' \
+                + 'for application of\n\t' + str(ifthen) + '\n' \
+                + 'to\n\t' + str(proof.arg) + ': ' + str(frm)
+            match_failed(loc, msg)
+        return matching
       for prem, conc in imps:
         try:
-          matching: dict[str, Term] = {}
-          formula_match(loc, vars, prem, arg_frm, matching, env,
-                        numeric_literals=True)
-          type_vars = [x for x in vars if isinstance(x.typeof, TypeType)]
-          term_vars = [x for x in vars if not isinstance(x.typeof, TypeType)]
-          if len(type_vars) > 0:
-            var_type = {x.name : x.typeof for x in term_vars}
-            formula_matches = [(x,trm) for (x,trm) in matching.items()]
-            for (x,trm) in formula_matches:
-                if x in var_type.keys():
-                  new_var_type = var_type[x].substitute(matching)
-                  type_match(loc, type_vars, new_var_type, trm.typeof, matching)
-          for x in vars:
-            if x.name not in matching.keys():
-              # Bind ``x`` now: the message renders after the loop moves on.
-              def msg(x: Term = x) -> str:
-                return "could not deduce an instantiation for variable " \
-                  + str(x) + '\n' \
-                  + 'for application of\n\t' + str(ifthen) + '\n' \
-                  + 'to\n\t' + str(proof.arg) + ': ' + str(arg_frm)
-              match_failed(loc, msg)
-          rets.append(conc.substitute(matching).reduce(env))
+          rets.append(conc.substitute(instantiate_prem(prem, arg_frm)).reduce(env))
         except MatchFailed as e:
           reasons.append(e)
       if len(rets) == 1: return rets[0]
@@ -603,8 +605,7 @@ def _check_proof_modus_ponens(proof: ModusPonens, env: Env) -> CheckedFormula:
         def matches(unfold: Callable[[Formula], Formula]) -> bool:
           for prem, _ in imps:
             try:
-              formula_match(loc, vars, prem, unfold(arg_frm), {}, env,
-                            numeric_literals=True)
+              instantiate_prem(prem, unfold(arg_frm))
               return True
             except MatchFailed:
               pass
@@ -1865,19 +1866,22 @@ def _define_hint(env: Env, loc: Meta, frm1: Formula, frm2: Formula) -> str:
 
 def _define_hint_if(env: Env, frms: list[Formula],
                     holds: Callable[[Callable[[Formula], Formula]], bool]) -> str:
-  """The hint for the proof's definitions that ``frms`` mention, if
-  ``holds`` with them unfolded."""
+  """The hint for the proof's definitions that ``frms`` mention, directly
+  or through another definition, if ``holds`` with them unfolded."""
   defs = {k: b.defn for (k, b) in env.dict.items()
           if isinstance(b, TermBinding) and b.local and isinstance(b.defn, Term)}
-  used = [k for k in defs
-          if any(f.substitute({k: defs[k]}) != f for f in frms)]
+  def mentions(t: Term, k: str) -> bool:
+    return bool(t.substitute({k: defs[k]}) != t)
+  used = {k for k in defs if any(mentions(f, k) for f in frms)}
+  for _ in defs:
+    used |= {k for k in defs if any(mentions(defs[u], k) for u in used)}
   def unfold(frm: Formula) -> Formula:
     for _ in defs:
       frm = cast(Formula, frm.substitute(defs))
     return frm.reduce(env)
   if not used or not holds(unfold):
     return ''
-  return ''.join(_define_note(base_name(k), defs[k]) for k in used)
+  return ''.join(_define_note(base_name(k), defs[k]) for k in defs if k in used)
 
 def _define_note(k: str, t: Term) -> str:
   t_ = str(t)
