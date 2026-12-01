@@ -1,0 +1,49 @@
+// arc_length.pf
+//
+// An exercise from a high school geometry course: a central angle of a
+// circle of radius 6 measures 60°. How long is its arc?
+//
+//              .-''''-.
+//            /          \
+//           |     O------A
+//           |      \     |
+//            \      \   /
+//              '-----B-'
+//
+//   Given: A and B are on circle c with center O and radius 6,
+//          m∠AOB = 60°, and P is a point of c on the same side of
+//          chord AB as O.
+//   Prove: the arc AB that does not contain P has length 2π.
+//
+//   Statements                         Reasons
+//   1. m(arc AB) = m∠AOB = 60°         Def. of arc measure (a minor arc)
+//   2. arc length = (60° / 360°) · 2π · 6   Arc Length Formula
+//   3. arc length = 2π                 Algebra (2)
+//
+// The arc length uses π, which lib/ArcLength.pf postulates
+// (`deduce.py --postulates examples/geometry/arc_length.pf` lists it).
+
+theorem arc_length_2pi: all c:Circle, A:Point, B:Point, P:Point.
+  if radius(c) = real(+6) and m_angle(A, center(c), B) = deg(+60)
+     and same_side(P, center(c), line(A, B))
+  then arc_length(A, B, P, c) = real(+2) * π
+proof
+  arbitrary c:Circle, A:Point, B:Point, P:Point
+  assume given
+  // P and O are on the same side of AB, so not on opposite sides.
+  have no: not opposite_sides(P, center(c), line(A, B)) by {
+    assume o
+    have off: not on_line(P, line(A, B)) and not on_line(center(c), line(A, B))
+      by apply line_same_side_off to conjunct 2 of given
+    apply (conjunct 1 of apply plane_separation_postulate to off) to conjunct 2 of given, o
+  }
+  have step1: arc_measure(A, B, P, c) = deg(+60) by {
+    expand arc_measure
+    replace apply eq_false to no
+    conjunct 1 of given
+  }
+  have step2: arc_length(A, B, P, c)
+              = real(+60) / real(+360) * (real(+2) * π * real(+6))
+    by replace step1 | conjunct 0 of given in arc_length_formula[A, B, P, c]
+  conclude arc_length(A, B, P, c) = real(+2) * π by { replace step2  algebra }   // Algebra
+end

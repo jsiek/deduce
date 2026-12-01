@@ -13,6 +13,8 @@ module Between
   * `on_ray(P, A, B)`: P is on ray AB, that is, P is on segment AB or
     B is between A and P. Rays AB and AC are opposite when A is
     between B and C (`ray_opposite`).
+  * `seg_bisector(L, A, B)`: the line L bisects segment AB, that is, it
+    passes through the midpoint of AB.
   * `ruler(A, B, P)`: the coordinate of P on the ruler that puts A at 0
     and B at `dist(A, B)`. For points P and Q of line AB,
     `dist(P, Q) = abs(ruler(A, B, P) - ruler(A, B, Q))` (`ruler_postulate`),
@@ -51,6 +53,9 @@ fun on_segment(P : Point, A : Point, B : Point) {
 fun on_ray(P : Point, A : Point, B : Point) {
   on_segment(P, A, B) or between(A, B, P)
 }
+
+// The line L bisects segment AB: it passes through its midpoint.
+fun seg_bisector(L : Line, A : Point, B : Point) { on_line(midpoint(A, B), L) }
 
 // The coordinate of P on the ruler with A at 0 and B at dist(A, B).
 fun ruler(A : Point, B : Point, P : Point) {
@@ -163,14 +168,6 @@ proof
   replace e in apply real_mult_pos[- x, - y] to nx, ny
 end
 
-lemma dist_pos: all A:Point, B:Point. if not (A = B) then real(+0) < dist(A, B)
-proof
-  arbitrary A:Point, B:Point
-  assume ne
-  have nz: not (dist(A, B) = real(+0)) by { replace point_dist_zero[A, B]  ne }
-  apply pos_of_nonneg[dist(A, B)] to point_dist_nonneg[A, B], nz
-end
-
 // For collinear A, B, C, |AB · AC| = AB · AC (lengths).
 lemma abs_dot: all A:Point, B:Point, C:Point.
   if collinear(A, B, C) then abs(dot(A, B, C)) = dist(A, B) * dist(A, C)
@@ -193,7 +190,7 @@ proof
   assume h
   have prod_pos: real(+0) < dist(A, B) * dist(A, C)
     by apply real_mult_pos[dist(A, B), dist(A, C)]
-       to (apply dist_pos[A, B] to conjunct 1 of h), (apply dist_pos[A, C] to conjunct 2 of h)
+       to (apply point_dist_pos[A, B] to conjunct 1 of h), (apply point_dist_pos[A, C] to conjunct 2 of h)
   assume z
   have a: abs(dot(A, B, C)) = real(+0) by {
     replace z
@@ -432,7 +429,7 @@ proof
   (replace collinear_swap12[A, B, C]  col,
    conclude dot(B, A, C) < real(+0) by {
      have prod_pos: real(+0) < dist(B, A) * dist(B, C)
-       by apply real_mult_pos to (apply dist_pos[B, A] to ba), (apply dist_pos[B, C] to conjunct 1 of h)
+       by apply real_mult_pos to (apply point_dist_pos[B, A] to ba), (apply point_dist_pos[B, C] to conjunct 1 of h)
      algebra with d | prod_pos
    })
 end
@@ -672,7 +669,7 @@ proof
   assume ne
   have d: dot(A, B, B) = dist(A, B) * dist(A, B)
     by { replace point_dist_square[A, B]  expand dot | dist2  algebra }
-  have k: real(+0) < dist(A, B) by apply dist_pos to ne
+  have k: real(+0) < dist(A, B) by apply point_dist_pos to ne
   expand ruler
   replace d
   algebra
@@ -698,7 +695,7 @@ proof
     by { expand seg_dot | dot  algebra }
   have l: dist2(A, B) * dist2(Q, P) = seg_dot(A, B, Q, P) * seg_dot(A, B, Q, P)
     by { replace seg_lagrange[A, B, Q, P] | z. }
-  have k: real(+0) < dist(A, B) by apply dist_pos to ne
+  have k: real(+0) < dist(A, B) by apply point_dist_pos to ne
   have xe: ruler(A, B, P) - ruler(A, B, Q) = seg_dot(A, B, Q, P) / dist(A, B)
     by { expand ruler  replace sd  algebra }
   have xx: (ruler(A, B, P) - ruler(A, B, Q)) * (ruler(A, B, P) - ruler(A, B, Q)) = dist2(Q, P) by {
@@ -721,7 +718,7 @@ theorem ruler_postulate_onto: all A:Point, B:Point, r:Real.
 proof
   arbitrary A:Point, B:Point, r:Real
   assume ne
-  have k: real(+0) < dist(A, B) by apply dist_pos to ne
+  have k: real(+0) < dist(A, B) by apply point_dist_pos to ne
   define t = r / dist(A, B)
   define P = point(xcoord(A) + t * (xcoord(B) - xcoord(A)),
                    ycoord(A) + t * (ycoord(B) - ycoord(A)))
@@ -745,7 +742,7 @@ theorem ray_ruler: all A:Point, B:Point, P:Point.
 proof
   arbitrary A:Point, B:Point, P:Point
   assume ne
-  have k: real(+0) < dist(A, B) by apply dist_pos to ne
+  have k: real(+0) < dist(A, B) by apply point_dist_pos to ne
   have n: ruler(A, B, P) * dist(A, B) = dot(A, B, P) by { expand ruler  algebra }
   have e: (real(+0) ≤ ruler(A, B, P)) = (real(+0) ≤ dot(A, B, P)) by {
     have fwd: if real(+0) ≤ ruler(A, B, P) then real(+0) ≤ dot(A, B, P) by {

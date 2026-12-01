@@ -10,7 +10,8 @@
 ### Geometry theorems with a textbook name
 
 In the geometry library (`Point.pf` through `InscribedAngle.pf`, and
-`Trapezoid.pf`, `Proportion.pf`, `CircleSegments.pf`, `Arc.pf`), a theorem
+`Trapezoid.pf`, `IsoscelesTrapezoid.pf`, `Proportion.pf`,
+`CircleSegments.pf`, `Arc.pf`, `CircleAngles.pf`, `ArcLength.pf`), a theorem
 that a high-school geometry textbook names (a theorem, postulate, corollary,
 or converse) uses that name, in lowercase snake_case, instead of the
 type-first convention: `vertical_angles_theorem`, `sas_congruence`,
@@ -28,6 +29,16 @@ reason-name aliases.
   `ruler_postulate` and `ruler_postulate_onto`.
 * Helper and coordinate lemmas follow the type-first convention above
   (`point_dist2_dot`, `triangle_rotate`, `quad_rotate`).
+* The properties of congruence and similarity are named after the
+  textbook: `reflexive_property_of_segment_congruence`,
+  `symmetric_property_of_angle_congruence`,
+  `transitive_property_of_triangle_congruence`,
+  `symmetric_property_of_triangle_similarity`, and so on. They are
+  theorems, not `auto` rules: a symmetry rule
+  `seg_congruent(A, B, C, D) = seg_congruent(C, D, A, B)` rewrites
+  forever, transitivity is not an equation, and a reflexive rule
+  `seg_congruent(A, B, A, B) = true` would make `cpctc` drop the shared
+  side of two triangles and renumber the parts after it.
 
 ## Module Files
 

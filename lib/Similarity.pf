@@ -16,8 +16,9 @@ module Similarity
   The similarity theorems of a geometry course: AA (`aa_similarity`),
   SAS (`sas_similarity`), and SSS (`sss_similarity`). Congruent
   triangles are similar (`tri_congruent_similar`), and similarity is
-  symmetric and transitive (`tri_similar_symmetric`,
-  `tri_similar_trans`). Other theorems: the Triangle Proportionality
+  reflexive (`reflexive_property_of_triangle_similarity`),
+  symmetric, and transitive (`symmetric_property_of_triangle_similarity`,
+  `transitive_property_of_triangle_similarity`). Other theorems: the Triangle Proportionality
   Theorem and its converse (`triangle_proportionality_theorem`: a line parallel to
   one side of a triangle divides the other two sides proportionally),
   the Pythagorean Theorem and its converse (`pythagorean_theorem`,
@@ -66,16 +67,6 @@ private fun dilate(O : Point, P : Point, k : Real) {
 /*
   Facts about lengths and angles
 */
-
-lemma dist_pos: all A:Point, B:Point. if not (A = B) then real(+0) < dist(A, B)
-proof
-  arbitrary A:Point, B:Point
-  assume ne
-  have nz: not (dist(A, B) = real(+0)) by { replace point_dist_zero[A, B]  ne }
-  replace real_less_def
-  have nz2: not (real(+0) = dist(A, B)) by { assume z  apply nz to symmetric z }
-  (point_dist_nonneg[A, B], nz2)
-end
 
 // If DE² = k² AB² with k ≥ 0, then DE = k AB.
 lemma dist_scale: all A:Point, B:Point, D:Point, E:Point, k:Real.
@@ -234,7 +225,7 @@ proof
   arbitrary A:Point, B:Point, D:Point
   assume h
   have ab: not (A = B) by conjunct 0 of h
-  have k: real(+0) < dist(A, B) by apply dist_pos to ab
+  have k: real(+0) < dist(A, B) by apply point_dist_pos to ab
   choose dist(A, D) / dist(A, B)
   have sn: real(+0) ≤ dist(A, D) / dist(A, B) by {
     replace real_div_def
@@ -444,8 +435,8 @@ proof
     have t2: triangle(D, E, F) by { expand triangle  replace symmetric point_collinear_rotate[F, D, E]  nf }
     conjunct 0 of apply triangle_distinct to t2
   }
-  have pab: real(+0) < dist(A, B) by apply dist_pos to ab
-  have pde: real(+0) < dist(D, E) by apply dist_pos to de
+  have pab: real(+0) < dist(A, B) by apply point_dist_pos to ab
+  have pde: real(+0) < dist(D, E) by apply point_dist_pos to de
   have kp: real(+0) < dist(D, E) / dist(A, B) by {
     replace real_div_def
     apply real_mult_pos to pde, (apply real_inv_pos to pab)
@@ -502,7 +493,16 @@ proof
        (conjunct 3 of cg), (conjunct 4 of cg), (conjunct 5 of cg)
 end
 
-theorem tri_similar_symmetric: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
+// The Reflexive Property of Triangle Similarity: △ABC ~ △ABC.
+theorem reflexive_property_of_triangle_similarity: all A:Point, B:Point, C:Point.
+  tri_similar(A, B, C, A, B, C)
+proof
+  arbitrary A:Point, B:Point, C:Point
+  apply tri_congruent_similar to reflexive_property_of_triangle_congruence[A, B, C]
+end
+
+// The Symmetric Property of Triangle Similarity.
+theorem symmetric_property_of_triangle_similarity: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if tri_similar(A, B, C, D, E, F) then tri_similar(D, E, F, A, B, C)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
@@ -526,8 +526,9 @@ proof
           expand angle_congruent  symmetric expand angle_congruent in conjunct 3 of s })
 end
 
-theorem tri_similar_trans: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point,
-                               G:Point, H:Point, I:Point.
+// The Transitive Property of Triangle Similarity.
+theorem transitive_property_of_triangle_similarity: all A:Point, B:Point, C:Point, D:Point,
+    E:Point, F:Point, G:Point, H:Point, I:Point.
   if tri_similar(A, B, C, D, E, F) and tri_similar(D, E, F, G, H, I)
   then tri_similar(A, B, C, G, H, I)
 proof
@@ -585,7 +586,7 @@ proof
     to (conjunct 0 of ds), (conclude on_ray(D, A, B) by { expand on_ray | on_segment  adb })
   obtain u where hu from apply ray_dilate[A, C, E]
     to (conjunct 2 of ds), (conclude on_ray(E, A, C) by { expand on_ray | on_segment  aec })
-  have pad: real(+0) < dist(A, D) by apply dist_pos to conjunct 0 of apply between_distinct to adb
+  have pad: real(+0) < dist(A, D) by apply point_dist_pos to conjunct 0 of apply between_distinct to adb
   have sz: not (s = real(+0)) by {
     assume z
     conclude false by algebra with pad | (replace z in conjunct 1 of hs)
@@ -608,8 +609,8 @@ proof
     by algebra with apply segment_addition_postulate to adb
   have ec: dist(E, C) = dist(A, C) - dist(A, E)
     by algebra with apply segment_addition_postulate to aec
-  have pab: real(+0) < dist(A, B) by apply dist_pos to conjunct 0 of ds
-  have pac: real(+0) < dist(A, C) by apply dist_pos to conjunct 2 of ds
+  have pab: real(+0) < dist(A, B) by apply point_dist_pos to conjunct 0 of ds
+  have pac: real(+0) < dist(A, C) by apply point_dist_pos to conjunct 2 of ds
   have abc: not (dist(A, B) * dist(A, C) = real(+0)) by {
     assume z
     have p: real(+0) < dist(A, B) * dist(A, C) by apply real_mult_pos to pab, pac
@@ -768,8 +769,8 @@ proof
   have ds: not (A = C) and not (C = B) and not (A = B)
     by apply triangle_distinct to apply triangle_right to conjunct 0 of h
   have pa: real(+0) < dist(C, A)
-    by apply dist_pos to (conclude not (C = A) by { assume e  apply (conjunct 0 of ds) to symmetric e })
-  have pb: real(+0) < dist(C, B) by apply dist_pos to conjunct 1 of ds
+    by apply point_dist_pos to (conclude not (C = A) by { assume e  apply (conjunct 0 of ds) to symmetric e })
+  have pb: real(+0) < dist(C, B) by apply point_dist_pos to conjunct 1 of ds
   have m: (dist(C, B) * dist(C, A)) * (dist(A, D) * dist(B, D) - dist(D, C) * dist(D, C)) = real(+0) by {
     have i: (dist(C, B) * dist(C, A)) * (dist(A, D) * dist(B, D) - dist(D, C) * dist(D, C))
             = (dist(A, D) * dist(C, B)) * (dist(B, D) * dist(C, A))

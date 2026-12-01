@@ -37,10 +37,10 @@ proof
   have step2: seg_congruent(B, M, C, M) by {
     // Def. of midpoint
     expand M
-    apply point_seg_congruent_trans
+    apply transitive_property_of_segment_congruence
       to point_midpoint_seg_congruent[B, C], point_seg_congruent_reverse[midpoint(B, C), C]
   }
-  have step3: seg_congruent(M, A, M, A) by point_seg_congruent_refl[M, A]   // Reflexive
+  have step3: seg_congruent(M, A, M, A) by reflexive_property_of_segment_congruence[M, A]   // Reflexive
   have step4: tri_congruent(A, B, M, A, C, M)
     by apply sss_congruence to (conjunct 1 of given), step2, step3
   have step5: angle_congruent(A, B, M, A, C, M)

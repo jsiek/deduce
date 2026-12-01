@@ -18,6 +18,10 @@ module Quadrilateral
   * `rhombus(A, B, C, D)`: a quadrilateral with four congruent sides.
   * `square(A, B, C, D)`: a rectangle and a rhombus, so four right
     angles and four congruent sides.
+  * `kite(A, B, C, D)`: a quadrilateral with two pairs of consecutive
+    congruent sides, AB ≅ AD and CB ≅ CD, and no pair of congruent
+    opposite sides (AB is not congruent to CB), so a rhombus is not a
+    kite, as a parallelogram is not a trapezoid (lib/Trapezoid.pf).
 
   Theorems about parallelograms: opposite sides are congruent
   (`parallelogram_opposite_sides`), opposite angles are congruent
@@ -38,8 +42,13 @@ module Quadrilateral
   parallelogram is a rectangle if it has one right angle
   (`rectangle_of_right_angle`) or congruent diagonals
   (`rectangle_of_diagonals`), and a rhombus if its diagonals are
-  perpendicular (`rhombus_of_diagonals`). Trapezoids are in
-  lib/Trapezoid.pf.
+  perpendicular (`rhombus_of_diagonals`).
+
+  Kites: the diagonals of a kite are perpendicular
+  (`kite_diagonals_theorem`), and a kite has exactly one pair of
+  congruent opposite angles, ∠ABC ≅ ∠ADC (`kite_opposite_angles_theorem`).
+
+  Trapezoids are in lib/Trapezoid.pf and lib/IsoscelesTrapezoid.pf.
 
   How they are proved: in a parallelogram C = B + D - A in coordinates
   (`parallelogram_vec`), which gives the sides, angles, and diagonals.
@@ -50,7 +59,11 @@ module Quadrilateral
   triangles ABC and ADC). A right angle at A gives the other three from
   consecutive and opposite angles; congruent diagonals give a right
   angle because AC² = BD² + 4 AD · AB, and perpendicular diagonals give
-  a rhombus because AC · BD = AD² - AB².
+  a rhombus because AC · BD = AD² - AB². In a kite, A and C are each
+  equidistant from B and D, so by the law of cosines at A,
+  AC · AD = AC · AB and AC · BD = 0; ∠ABC ≅ ∠ADC by SSS and CPCTC, and
+  if ∠DAB ≅ ∠BCD, the base angles of the isosceles triangles ABD and
+  CBD would be congruent, so △BDA ≅ △BDC by ASA and AB ≅ CB.
 */
 
 import Base
@@ -685,8 +698,8 @@ proof
   assume h
   apply parallelogram_of_opposite_sides
     to (conjunct 0 of h),
-       (apply point_seg_congruent_trans[A, B, B, C, C, D] to (conjunct 1 of h), (conjunct 2 of h)),
-       (apply point_seg_congruent_trans[B, C, C, D, D, A] to (conjunct 2 of h), (conjunct 3 of h))
+       (apply transitive_property_of_segment_congruence[A, B, B, C, C, D] to (conjunct 1 of h), (conjunct 2 of h)),
+       (apply transitive_property_of_segment_congruence[B, C, C, D, D, A] to (conjunct 2 of h), (conjunct 3 of h))
 end
 
 // The diagonals of a rhombus are perpendicular.
@@ -705,8 +718,8 @@ proof
   // AB ≅ DA.
   have ad: dist2(A, B) = dist2(D, A) by {
     have s: seg_congruent(A, B, D, A)
-      by apply point_seg_congruent_trans[A, B, C, D, D, A]
-         to (apply point_seg_congruent_trans[A, B, B, C, C, D] to (conjunct 1 of hr), (conjunct 2 of hr)),
+      by apply transitive_property_of_segment_congruence[A, B, C, D, D, A]
+         to (apply transitive_property_of_segment_congruence[A, B, B, C, C, D] to (conjunct 1 of hr), (conjunct 2 of hr)),
             (conjunct 3 of hr)
     expand seg_congruent in s
   }
@@ -852,7 +865,7 @@ proof
       expand seg_congruent
       algebra with conjunct 2 of hr | point_dist2_symmetric[C, D]
     }
-    apply sss_congruence[A, B, C, A, D, C] to s1, s2, point_seg_congruent_refl[C, A]
+    apply sss_congruence[A, B, C, A, D, C] to s1, s2, reflexive_property_of_segment_congruence[C, A]
   }
   have m: m_angle(D, A, C) = m_angle(C, A, B) by {
     replace angle_measure_symmetric[D, A, C]
@@ -878,3 +891,89 @@ proof
    (apply rhombus_bisects to h3), (apply rhombus_bisects to h4))
 end
 
+/*
+  Kites
+*/
+
+// ABCD is a kite: a quadrilateral with two pairs of consecutive congruent
+// sides, AB ≅ AD and CB ≅ CD, whose opposite sides are not congruent
+// (so a rhombus is not a kite).
+fun kite(A : Point, B : Point, C : Point, D : Point) {
+  quadrilateral(A, B, C, D) and seg_congruent(A, B, A, D) and seg_congruent(C, B, C, D)
+  and not seg_congruent(A, B, C, B)
+}
+
+// The Kite Diagonals Theorem: the diagonals of a kite are perpendicular.
+theorem kite_diagonals_theorem: all A:Point, B:Point, C:Point, D:Point.
+  if kite(A, B, C, D) then perpendicular(line(A, C), line(B, D))
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have q: quadrilateral(A, B, C, D) and seg_congruent(A, B, A, D) and seg_congruent(C, B, C, D)
+          and not seg_congruent(A, B, C, B) by expand kite in h
+  have ds: not (A = B) and not (B = C) and not (C = D) and not (D = A)
+           and not (A = C) and not (B = D) by apply quad_distinct to conjunct 0 of q
+  // AC · BD = AC · AD - AC · AB, and the law of cosines at A gives
+  // CD² - CB² = AD² - AB² - 2 (AC · AD - AC · AB).
+  have e: seg_dot(A, C, B, D) = dot(A, C, D) - dot(A, C, B) by { expand seg_dot | dot  algebra }
+  replace apply line_perpendicular_seg_dot[A, C, B, D] to conjunct 4 of ds, conjunct 5 of ds
+  algebra with e | expand seg_congruent in conjunct 1 of q | expand seg_congruent in conjunct 2 of q
+             | point_dist2_dot[A, C, D] | point_dist2_dot[A, C, B] | point_dist2_symmetric[C, B]
+             | point_dist2_symmetric[C, D]
+end
+
+// The Kite Opposite Angles Theorem: a kite has exactly one pair of
+// congruent opposite angles, ∠ABC ≅ ∠ADC (and ∠DAB is not congruent to
+// ∠BCD).
+theorem kite_opposite_angles_theorem: all A:Point, B:Point, C:Point, D:Point.
+  if kite(A, B, C, D)
+  then angle_congruent(A, B, C, A, D, C) and not angle_congruent(D, A, B, B, C, D)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point
+  assume h
+  have q: quadrilateral(A, B, C, D) and seg_congruent(A, B, A, D) and seg_congruent(C, B, C, D)
+          and not seg_congruent(A, B, C, B) by expand kite in h
+  have tr: triangle(A, B, C) and triangle(B, C, D) and triangle(C, D, A) and triangle(D, A, B)
+    by apply quad_triangles to conjunct 0 of q
+  // SSS on triangles ABC and ADC.
+  have bc: seg_congruent(B, C, D, C) by {
+    expand seg_congruent
+    replace point_dist2_symmetric[B, C] | point_dist2_symmetric[D, C]
+    expand seg_congruent in conjunct 2 of q
+  }
+  have b_d: angle_congruent(A, B, C, A, D, C)
+    by conjunct 4 of apply cpctc to apply sss_congruence[A, B, C, A, D, C]
+       to conjunct 1 of q, bc, reflexive_property_of_segment_congruence[C, A]
+  // If ∠A ≅ ∠C, the base angles of the isosceles triangles ABD and CBD are
+  // congruent, so ABD ≅ CBD by ASA, and AB ≅ CB.
+  have not_ac: not angle_congruent(D, A, B, B, C, D) by {
+    assume ac
+    have abd: triangle(A, B, D) by replace triangle_rotate[D, A, B] in conjunct 3 of tr
+    have cbd: triangle(C, B, D) by replace triangle_rotate[B, C, D] | triangle_swap[C, D, B] in conjunct 1 of tr
+    have i1: m_angle(A, B, D) = m_angle(A, D, B)
+      by expand angle_congruent in apply isosceles_triangle_theorem[A, B, D] to conjunct 1 of q
+    have i2: m_angle(C, B, D) = m_angle(C, D, B)
+      by expand angle_congruent in apply isosceles_triangle_theorem[C, B, D] to conjunct 2 of q
+    have s1: m_angle(D, A, B) + m_angle(A, B, D) + m_angle(B, D, A) = deg(+180)
+      by apply triangle_angle_sum_theorem to abd
+    have s2: m_angle(D, C, B) + m_angle(C, B, D) + m_angle(B, D, C) = deg(+180)
+      by apply triangle_angle_sum_theorem to cbd
+    have a: m_angle(D, A, B) = m_angle(B, C, D) by expand angle_congruent in ac
+    have b: angle_congruent(A, B, D, C, B, D) by {
+      expand angle_congruent
+      algebra with i1 | i2 | s1 | s2 | a | angle_measure_symmetric[A, D, B]
+                 | angle_measure_symmetric[C, D, B] | angle_measure_symmetric[D, C, B]
+    }
+    have d: angle_congruent(B, D, A, B, D, C) by {
+      expand angle_congruent
+      algebra with i1 | i2 | s1 | s2 | a | angle_measure_symmetric[A, D, B]
+                 | angle_measure_symmetric[C, D, B] | angle_measure_symmetric[D, C, B]
+    }
+    have cong: tri_congruent(B, D, A, B, D, C)
+      by apply asa_congruence[B, D, A, B, D, C]
+         to (replace triangle_rotate[A, B, D] in abd), b,
+            reflexive_property_of_segment_congruence[B, D], d
+    apply (conjunct 3 of q) to conjunct 2 of apply cpctc to cong
+  }
+  (b_d, not_ac)
+end

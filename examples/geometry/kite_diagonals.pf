@@ -1,0 +1,57 @@
+// kite_diagonals.pf
+//
+// An exercise from a high school geometry course: the diagonals of a
+// kite meet at a right angle.
+//
+//              A
+//            /   \
+//          /       \
+//        B ----E---- D
+//          \   |   /
+//            \ | /
+//              C
+//
+//   Given: ABCD is a kite with AB ≅ AD and CB ≅ CD, and its diagonals
+//          AC and BD meet at E.
+//   Prove: ∠AEB is a right angle.
+//
+//   Statements                         Reasons
+//   1. AC ⊥ BD                         Kite Diagonals Theorem
+//   2. line EA is line AC, and line EB is line BD   E is on both diagonals
+//   3. EA ⊥ EB                         Substitution (1, 2)
+//   4. ∠AEB is a right angle           Perpendicular lines form right angles (3)
+
+theorem kite_right_angle: all A:Point, B:Point, C:Point, D:Point, E:Point.
+  if kite(A, B, C, D) and between(A, E, C) and between(B, E, D)
+  then right_angle(A, E, B)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point, E:Point
+  assume given
+  have step1: perpendicular(line(A, C), line(B, D))
+    by apply kite_diagonals_theorem to conjunct 0 of given
+  have aec: not (A = E) and not (E = C) and not (A = C) by apply between_distinct to conjunct 1 of given
+  have bed: not (B = E) and not (E = D) and not (B = D) by apply between_distinct to conjunct 2 of given
+  have ea: not (E = A) by { assume e  apply (conjunct 0 of aec) to symmetric e }
+  have eb: not (E = B) by { assume e  apply (conjunct 0 of bed) to symmetric e }
+  // E and A are on line AC, and E and B on line BD.
+  have step2: line(A, C) = line(E, A) and line(B, D) = line(E, B) by {
+    have e_ac: on_line(E, line(A, C)) by {
+      replace apply line_on_collinear[A, C, E] to conjunct 2 of aec
+      replace point_collinear_swap[A, C, E]
+      apply between_collinear to conjunct 1 of given
+    }
+    have e_bd: on_line(E, line(B, D)) by {
+      replace apply line_on_collinear[B, D, E] to conjunct 2 of bed
+      replace point_collinear_swap[B, D, E]
+      apply between_collinear to conjunct 2 of given
+    }
+    ((apply line_unique[E, A, line(A, C)] to ea, e_ac, line_on_left[A, C]),
+     (apply line_unique[E, B, line(B, D)] to eb, e_bd, line_on_left[B, D]))
+  }
+  have step3: perpendicular(line(E, A), line(E, B))
+    by replace conjunct 0 of step2 | conjunct 1 of step2 in step1
+  conclude right_angle(A, E, B)
+    by replace symmetric apply angle_right_perpendicular[A, E, B]
+                 to conjunct 0 of aec, (conclude not (B = E) by conjunct 0 of bed)
+       in step3
+end

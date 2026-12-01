@@ -1,0 +1,42 @@
+// angles_outside.pf
+//
+// An exercise from a high school geometry course: two secants from a
+// point E outside a circle meet it at A and B, and at C and D. The far
+// arc BD measures 100° and the near arc AC measures 30°. Find m∠AEC.
+//
+//                 .-''''-.
+//               B          \
+//              /  \          |
+//      E -----A----\---------+
+//       \      \    \        |
+//        \      C----\------ D
+//         '-------------'''
+//
+//   Given: A, B, C, D are on circle c, A is between E and B, C is between
+//          E and D, E, A, C are not collinear, m(arc BD) = 100°, and
+//          m(arc AC) = 30° (arc BD is the one that does not contain A,
+//          arc AC the one that does not contain D).
+//   Prove: m∠AEC = 35°.
+//
+//   Statements                         Reasons
+//   1. m∠AEC = ½ (m(arc BD) - m(arc AC))  Angles Outside the Circle Theorem
+//   2. m∠AEC = ½ (100° - 30°)          Substitution (1)
+//   3. m∠AEC = 35°                     Simplify (2)
+
+theorem outside_angle_35: all c:Circle, A:Point, B:Point, C:Point, D:Point, E:Point.
+  if on_circle(A, c) and on_circle(B, c) and on_circle(C, c) and on_circle(D, c)
+     and between(E, A, B) and between(E, C, D) and not collinear(A, E, C)
+     and arc_measure(B, D, A, c) = deg(+100) and arc_measure(A, C, D, c) = deg(+30)
+  then m_angle(A, E, C) = deg(+35)
+proof
+  arbitrary c:Circle, A:Point, B:Point, C:Point, D:Point, E:Point
+  assume given
+  have step1: m_angle(A, E, C) = frac(+1, 2) * (arc_measure(B, D, A, c) - arc_measure(A, C, D, c))
+    by apply angles_outside_the_circle_theorem[c, A, B, C, D, E]
+       to conjunct 0 of given, conjunct 1 of given, conjunct 2 of given, conjunct 3 of given,
+          conjunct 4 of given, conjunct 5 of given, conjunct 6 of given
+  // Substitution; the auto rules compute ½ (100° - 30°).
+  have step2: m_angle(A, E, C) = deg(+35)
+    by replace conjunct 7 of given | conjunct 8 of given in step1
+  step2
+end

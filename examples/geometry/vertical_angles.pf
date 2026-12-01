@@ -30,7 +30,7 @@
 // which the diagram shows; here it follows from the two lines being
 // different (`point_collinear_trans`).
 
-theorem vertical_angles: all A:Point, B:Point, C:Point, D:Point, E:Point.
+theorem vertical_angles_congruent: all A:Point, B:Point, C:Point, D:Point, E:Point.
   if between(A, E, C) and between(B, E, D) and not collinear(A, E, B)
   then angle_congruent(A, E, B, C, E, D)
 proof

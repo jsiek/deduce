@@ -13,7 +13,11 @@ module Point
 
   * `dist2(A, B)`: the square of the distance from A to B. It avoids
     square roots, so segments AB and CD are congruent,
-    `seg_congruent(A, B, C, D)`, when their squared lengths are equal.
+    `seg_congruent(A, B, C, D)`, when their squared lengths are equal
+    (with the Reflexive, Symmetric, and Transitive Properties of Segment
+    Congruence: `reflexive_property_of_segment_congruence`,
+    `symmetric_property_of_segment_congruence`,
+    `transitive_property_of_segment_congruence`).
   * `dist(A, B)`: the distance from A to B, `sqrt(dist2(A, B))`.
     `point_dist_square` turns it back into `dist2`.
   * `midpoint(A, B)`: ((x₁ + x₂) / 2, (y₁ + y₂) / 2).
@@ -262,6 +266,19 @@ proof
   apply iff_equal to fwd, bwd
 end
 
+// Distinct points are a positive distance apart.
+theorem point_dist_pos: all A:Point, B:Point. if not (A = B) then real(+0) < dist(A, B)
+proof
+  arbitrary A:Point, B:Point
+  assume ne
+  have nz: not (real(+0) = dist(A, B)) by {
+    assume z
+    apply ne to replace point_dist_zero[A, B] in symmetric z
+  }
+  replace real_less_def
+  (point_dist_nonneg[A, B], nz)
+end
+
 // Congruent segments are segments of equal length.
 theorem point_seg_congruent_dist: all A:Point, B:Point, C:Point, D:Point.
   seg_congruent(A, B, C, D) = (dist(A, B) = dist(C, D))
@@ -501,13 +518,33 @@ end
   Congruent segments
 */
 
-theorem point_seg_congruent_refl: all A:Point, B:Point. seg_congruent(A, B, A, B)
+/*
+  The Reflexive, Symmetric, and Transitive Properties of congruence are
+  theorems, not auto rules (lib/README.md): an auto rule
+  seg_congruent(A, B, C, D) = seg_congruent(C, D, A, B) rewrites forever,
+  transitivity is not an equation, and a reflexive auto rule
+  seg_congruent(A, B, A, B) = true would turn the shared side of two
+  triangles into `true` inside `cpctc`, which drops that conjunct and
+  renumbers the others.
+*/
+
+// The Reflexive Property of Segment Congruence: AB ≅ AB.
+theorem reflexive_property_of_segment_congruence: all A:Point, B:Point.
+  seg_congruent(A, B, A, B)
 proof
   arbitrary A:Point, B:Point
   expand seg_congruent.
 end
 
-theorem point_seg_congruent_symm: all A:Point, B:Point, C:Point, D:Point.
+theorem point_seg_congruent_reverse: all A:Point, B:Point. seg_congruent(A, B, B, A)
+proof
+  arbitrary A:Point, B:Point
+  expand seg_congruent
+  point_dist2_symmetric[A, B]
+end
+
+// The Symmetric Property of Segment Congruence.
+theorem symmetric_property_of_segment_congruence: all A:Point, B:Point, C:Point, D:Point.
   if seg_congruent(A, B, C, D) then seg_congruent(C, D, A, B)
 proof
   arbitrary A:Point, B:Point, C:Point, D:Point
@@ -516,7 +553,9 @@ proof
   symmetric e
 end
 
-theorem point_seg_congruent_trans: all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
+// The Transitive Property of Segment Congruence.
+theorem transitive_property_of_segment_congruence:
+  all A:Point, B:Point, C:Point, D:Point, E:Point, F:Point.
   if seg_congruent(A, B, C, D) and seg_congruent(C, D, E, F)
   then seg_congruent(A, B, E, F)
 proof
@@ -524,13 +563,6 @@ proof
   expand seg_congruent
   assume prem
   transitive (conjunct 0 of prem) (conjunct 1 of prem)
-end
-
-theorem point_seg_congruent_reverse: all A:Point, B:Point. seg_congruent(A, B, B, A)
-proof
-  arbitrary A:Point, B:Point
-  expand seg_congruent
-  point_dist2_symmetric[A, B]
 end
 
 // The midpoint divides a segment into two congruent segments.

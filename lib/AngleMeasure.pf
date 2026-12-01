@@ -26,6 +26,10 @@ module AngleMeasure
   * `right_angle(A, B, C)`, `angle_congruent(A, B, C, D, E, F)`,
     `angle_bisects(D, A, B, C)` (ray BD bisects angle ABC), and
     `complementary(a, b)` and `supplementary(a, b)` for measures.
+  * `linear_pair(A, B, C, D)` (angles ABD and DBC are a linear pair)
+    and `vertical_angles(A, B, C, D, E)` (angles AEB and CED are
+    vertical angles): `expand` gives the hypotheses of
+    `linear_pair_postulate` and `vertical_angles_theorem`.
 
   The postulates of a geometry course are theorems here:
 
@@ -39,9 +43,14 @@ module AngleMeasure
     P and Q are on opposite sides of a line exactly when segment PQ
     meets it.
 
-  Theorems include the Vertical Angles Theorem (`vertical_angles_theorem`) and
+  Theorems include the Vertical Angles Theorem (`vertical_angles_theorem`),
   that an angle is right exactly when its sides are perpendicular
-  (`angle_right_perpendicular`).
+  (`angle_right_perpendicular`), and the Reflexive, Symmetric, and
+  Transitive Properties of Angle Congruence
+  (`reflexive_property_of_angle_congruence`,
+  `symmetric_property_of_angle_congruence`,
+  `transitive_property_of_angle_congruence`; ∠ABC ≅ ∠CBA is
+  `angle_congruent_reverse`).
 
   The measure is computed from coordinates through `arg`, a private
   function postulated below with four postulates. They are the only
@@ -710,6 +719,18 @@ fun angle_bisects(D : Point, A : Point, B : Point, C : Point) {
   angle_interior(D, A, B, C) and m_angle(A, B, D) = m_angle(D, B, C)
 }
 
+// Angles ABD and DBC are a linear pair: B is between A and C, and D is
+// not on line AC (the hypotheses of `linear_pair_postulate`).
+fun linear_pair(A : Point, B : Point, C : Point, D : Point) {
+  between(A, B, C) and not collinear(A, B, D)
+}
+
+// Angles AEB and CED are vertical angles: lines AC and BD cross at E
+// (the hypotheses of `vertical_angles_theorem`).
+fun vertical_angles(A : Point, B : Point, C : Point, D : Point, E : Point) {
+  between(A, E, C) and between(B, E, D) and not collinear(A, E, B)
+}
+
 fun complementary(a : Angle, b : Angle) { a + b = deg(+90) }
 
 fun supplementary(a : Angle, b : Angle) { a + b = deg(+180) }
@@ -721,6 +742,47 @@ proof
   expand m_angle
   replace dot_swap[B, A, C] | cross_swap[B, A, C]
   symmetric meas_neg[dot(B, A, C), cross(B, A, C)]
+end
+
+// The Reflexive Property of Angle Congruence: ∠ABC ≅ ∠ABC. (Why the
+// properties of congruence are not auto rules: lib/Point.pf.)
+theorem reflexive_property_of_angle_congruence: all A:Point, B:Point, C:Point.
+  angle_congruent(A, B, C, A, B, C)
+proof
+  arbitrary A:Point, B:Point, C:Point
+  expand angle_congruent.
+end
+
+// ∠ABC ≅ ∠CBA.
+theorem angle_congruent_reverse: all A:Point, B:Point, C:Point.
+  angle_congruent(A, B, C, C, B, A)
+proof
+  arbitrary A:Point, B:Point, C:Point
+  expand angle_congruent
+  angle_measure_symmetric[A, B, C]
+end
+
+// The Symmetric Property of Angle Congruence.
+theorem symmetric_property_of_angle_congruence: all A:Point, B:Point, C:Point,
+    D:Point, E:Point, F:Point.
+  if angle_congruent(A, B, C, D, E, F) then angle_congruent(D, E, F, A, B, C)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
+  expand angle_congruent
+  assume e
+  symmetric e
+end
+
+// The Transitive Property of Angle Congruence.
+theorem transitive_property_of_angle_congruence: all A:Point, B:Point, C:Point,
+    D:Point, E:Point, F:Point, G:Point, H:Point, I:Point.
+  if angle_congruent(A, B, C, D, E, F) and angle_congruent(D, E, F, G, H, I)
+  then angle_congruent(A, B, C, G, H, I)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, G:Point, H:Point, I:Point
+  expand angle_congruent
+  assume prem
+  transitive (conjunct 0 of prem) (conjunct 1 of prem)
 end
 
 theorem angle_measure_range: all A:Point, B:Point, C:Point.

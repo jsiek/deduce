@@ -12,6 +12,10 @@ module Triangle
     (∠A ≅ ∠D, ∠B ≅ ∠E, ∠C ≅ ∠F, where ∠A is ∠CAB, ∠B is ∠ABC, and
     ∠C is ∠BCA). "Corresponding parts of congruent triangles are
     congruent" (CPCTC) is `cpctc`, which unfolds the definition.
+    Congruence of triangles is reflexive, symmetric, and transitive
+    (`reflexive_property_of_triangle_congruence`,
+    `symmetric_property_of_triangle_congruence`,
+    `transitive_property_of_triangle_congruence`).
 
   The congruence postulates and theorems of a geometry course are
   theorems here: SAS (`sas_congruence`), SSS (`sss_congruence`), ASA (`asa_congruence`),
@@ -321,6 +325,53 @@ proof
   assume h
   ((conjunct 1 of h), (conjunct 2 of h), (conjunct 0 of h),
    (conjunct 4 of h), (conjunct 5 of h), (conjunct 3 of h))
+end
+
+// The Reflexive Property of Triangle Congruence: △ABC ≅ △ABC.
+theorem reflexive_property_of_triangle_congruence: all A:Point, B:Point, C:Point.
+  tri_congruent(A, B, C, A, B, C)
+proof
+  arbitrary A:Point, B:Point, C:Point
+  expand tri_congruent | seg_congruent | angle_congruent.
+end
+
+// The Symmetric Property of Triangle Congruence.
+theorem symmetric_property_of_triangle_congruence: all A:Point, B:Point, C:Point,
+    D:Point, E:Point, F:Point.
+  if tri_congruent(A, B, C, D, E, F) then tri_congruent(D, E, F, A, B, C)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point
+  expand tri_congruent
+  assume h
+  ((apply symmetric_property_of_segment_congruence to conjunct 0 of h),
+   (apply symmetric_property_of_segment_congruence to conjunct 1 of h),
+   (apply symmetric_property_of_segment_congruence to conjunct 2 of h),
+   (apply symmetric_property_of_angle_congruence to conjunct 3 of h),
+   (apply symmetric_property_of_angle_congruence to conjunct 4 of h),
+   (apply symmetric_property_of_angle_congruence to conjunct 5 of h))
+end
+
+// The Transitive Property of Triangle Congruence.
+theorem transitive_property_of_triangle_congruence: all A:Point, B:Point, C:Point,
+    D:Point, E:Point, F:Point, G:Point, H:Point, I:Point.
+  if tri_congruent(A, B, C, D, E, F) and tri_congruent(D, E, F, G, H, I)
+  then tri_congruent(A, B, C, G, H, I)
+proof
+  arbitrary A:Point, B:Point, C:Point, D:Point, E:Point, F:Point, G:Point, H:Point, I:Point
+  assume h
+  have p: seg_congruent(A, B, D, E) and seg_congruent(B, C, E, F) and seg_congruent(C, A, F, D)
+          and angle_congruent(C, A, B, F, D, E) and angle_congruent(A, B, C, D, E, F)
+          and angle_congruent(B, C, A, E, F, D) by apply cpctc to conjunct 0 of h
+  have q: seg_congruent(D, E, G, H) and seg_congruent(E, F, H, I) and seg_congruent(F, D, I, G)
+          and angle_congruent(F, D, E, I, G, H) and angle_congruent(D, E, F, G, H, I)
+          and angle_congruent(E, F, D, H, I, G) by apply cpctc to conjunct 1 of h
+  expand tri_congruent
+  ((apply transitive_property_of_segment_congruence to conjunct 0 of p, conjunct 0 of q),
+   (apply transitive_property_of_segment_congruence to conjunct 1 of p, conjunct 1 of q),
+   (apply transitive_property_of_segment_congruence to conjunct 2 of p, conjunct 2 of q),
+   (apply transitive_property_of_angle_congruence to conjunct 3 of p, conjunct 3 of q),
+   (apply transitive_property_of_angle_congruence to conjunct 4 of p, conjunct 4 of q),
+   (apply transitive_property_of_angle_congruence to conjunct 5 of p, conjunct 5 of q))
 end
 
 // A triangle is determined up to congruence by AB², AC², and AB · AC.

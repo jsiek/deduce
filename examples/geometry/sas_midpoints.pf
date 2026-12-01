@@ -55,13 +55,13 @@ proof
   have step1: seg_congruent(M, A, M, D) by {
     // Def. of midpoint
     replace m_ad
-    apply point_seg_congruent_trans
+    apply transitive_property_of_segment_congruence
       to point_seg_congruent_reverse[midpoint(A, D), A], point_midpoint_seg_congruent[A, D]
   }
   have step2: seg_congruent(M, B, M, C) by {
     // Def. of midpoint
     replace m_bc
-    apply point_seg_congruent_trans
+    apply transitive_property_of_segment_congruence
       to point_seg_congruent_reverse[midpoint(B, C), B], point_midpoint_seg_congruent[B, C]
   }
   have step3: angle_congruent(A, M, B, D, M, C) by {

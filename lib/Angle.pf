@@ -14,6 +14,10 @@ module Angle
   The representation is private: angles are measured in degrees by a
   real number, but nothing outside this module can see that, so it can
   later become the rotation model of the geometry roadmap (#1186).
+  `degrees(a)` gives the number of degrees as a `Real`, for the
+  formulas that mix angles with lengths (lib/ArcLength.pf); it adds,
+  scales, and compares like the angles (`angle_degrees_add`,
+  `angle_degrees_mult`, `angle_degrees_le`, `angle_degrees_eq`).
 */
 
 import UInt
@@ -471,6 +475,77 @@ auto deg_neg_int
 auto deg_neg_rat
 auto deg_mult_int
 auto deg_mult_rat
+
+/*
+  The number of degrees
+*/
+
+// The number of degrees in a, a real number, for the formulas that
+// mix angles with lengths (arc length and sector area, lib/ArcLength.pf).
+opaque fun degrees(a : Angle) {
+  switch a { case angle_of(x) { x } }
+}
+
+theorem angle_degrees_int: all n:Int. degrees(deg(n)) = real(n)
+proof
+  arbitrary n:Int
+  expand deg | degrees.
+end
+
+theorem angle_degrees_rat: all q:Rat. degrees(deg(q)) = real(q)
+proof
+  arbitrary q:Rat
+  expand deg | degrees.
+end
+
+theorem angle_degrees_add: all a:Angle, b:Angle. degrees(a + b) = degrees(a) + degrees(b)
+proof
+  arbitrary a:Angle, b:Angle
+  switch a { case angle_of(x) { switch b { case angle_of(y) {
+    expand operator+ | degrees.
+  } } } }
+end
+
+theorem angle_degrees_neg: all a:Angle. degrees(- a) = - degrees(a)
+proof
+  arbitrary a:Angle
+  switch a { case angle_of(x) { expand operator- | degrees. } }
+end
+
+theorem angle_degrees_sub: all a:Angle, b:Angle. degrees(a - b) = degrees(a) - degrees(b)
+proof
+  arbitrary a:Angle, b:Angle
+  replace angle_sub_def | angle_degrees_add | angle_degrees_neg | real_sub_def.
+end
+
+theorem angle_degrees_mult: all q:Rat, a:Angle. degrees(q * a) = real(q) * degrees(a)
+proof
+  arbitrary q:Rat, a:Angle
+  switch a { case angle_of(x) { expand operator* | degrees. } }
+end
+
+theorem angle_degrees_le: all a:Angle, b:Angle. (degrees(a) ≤ degrees(b)) = (a ≤ b)
+proof
+  arbitrary a:Angle, b:Angle
+  switch a { case angle_of(x) { switch b { case angle_of(y) {
+    expand operator≤ | degrees.
+  } } } }
+end
+
+theorem angle_degrees_eq: all a:Angle, b:Angle. (degrees(a) = degrees(b)) = (a = b)
+proof
+  arbitrary a:Angle, b:Angle
+  switch a { case angle_of(x) { switch b { case angle_of(y) {
+    expand degrees
+    replace angle_of_eq.
+  } } } }
+end
+
+auto angle_degrees_int
+auto angle_degrees_rat
+auto angle_degrees_add
+auto angle_degrees_sub
+auto angle_degrees_mult
 
 /*
   Models
