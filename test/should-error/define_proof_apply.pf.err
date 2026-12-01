@@ -1,0 +1,13 @@
+./test/should-error/define_proof_apply.pf:15.3-15.36: could not deduce an instantiation for any of the variables for application of 
+	all a:Real, b:Real, c:Real. if a = b and b = c then a = c
+to
+	(conjunct 0 of h), h2: z = k and real(+2) * x = w
+because:
+./test/should-error/define_proof_apply.pf:15.3-15.36: formula: real(+2) * x
+does not match expected formula: k
+`k` stands for `real(+2) * x`, by `define k` in this proof. The define replaced `real(+2) * x` with `k` in the goal and the givens, and Deduce does not unfold `k` automatically. Ways to make them match:
+	* In formulas written after the define, write `k` instead of `real(+2) * x`.
+	* Unfold `k` in the goal with `expand k`, or in a given `g` with `expand k in g`.
+	* Fold `real(+2) * x` into `k` with the equation
+		have k_def: k = real(+2) * x by expand k.
+	  and then `replace symmetric k_def` in the goal, or `replace symmetric k_def in g` in a given `g`.
