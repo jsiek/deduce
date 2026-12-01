@@ -54,6 +54,7 @@ from abstract_syntax import (
     set_dont_reduce_opaque, set_reduce_only, set_unfold_depth, uintToInt,
 )
 from checker_concepts import find_model
+from checker_types import type_synth_term
 from error import UserError, user_error
 from flags import record_implicit_use
 from lark.tree import Meta
@@ -752,9 +753,33 @@ def _atom_equations(proof: AlgebraGoal, sides: list[Term], env: Env,
     # other factors, `real(+4) * x` and `real(+2) * (x * y)`, which
     # `lin` reads as multiples of the atoms `x` and `x * y` (#1375,
     # #1353).
-    fs = _product_factors(t)
+    # A quotient by a constant, such as `x / real(+2)` or
+    # `x * inv(real(+2))`, is a fraction constant times the other
+    # factors, `real(frac(+1, 2)) * x` (#1389).
+    match _call(t):
+      case ('/', [a, d]):
+        fs, dens = _product_factors(a), [d]
+      case _:
+        fs, dens = _product_factors(t), []
     lits = [f for f in fs if _literal(f) is not None]
     rest = [f for f in fs if _literal(f) is None]
+    dens += [i for f in rest if (i := _inverted(f)) is not None]
+    if dens:
+      rest = [f for f in rest if _inverted(f) is None]
+      if not rest or any(not _literal(d) for d in dens):
+        continue
+      q = Fraction(1)
+      for f in lits:
+        q *= cast(Fraction, _literal(f))
+      for d in dens:
+        q /= cast(Fraction, _literal(d))
+      mul = OverloadedVar(t.location, None, proof.names.get('*', []))
+      scaled = Call(t.location, None, mul, [_fraction(q, dens[0], bld), _product(rest, mul)])
+      try:
+        pairs.append((t, type_synth_term(scaled, env, None, [])))
+      except UserError:
+        pass
+      continue
     if len(lits) != 1 or not rest:
       continue
     op = cast(Call, t).rator
@@ -788,6 +813,30 @@ def _int_literal(t: Term, q: Fraction, bld: _Builder) -> Term | None:
     if isinstance(s, Term) and (lit := _int_literal(s, q, bld)) is not None:
       return lit
   return None
+
+
+def _inverted(t: Term) -> Term | None:
+  """``d`` if ``t`` is `inv(d)` for a constant ``d``."""
+  match _call(t):
+    case ('inv', [d]) if _literal(d) is not None:
+      return d
+  return None
+
+
+def _fraction(q: Fraction, like: Term, bld: _Builder) -> Term:
+  """The literal for ``q`` at the type of the constant ``like``:
+  `real(frac(+1, 2))` for a real constant, `frac(+1, 2)` for a rational."""
+  r = bld.rat(q)
+  if (c := _call(like)) is not None and c[0] == 'real':
+    return bld.call('real', cast(Call, r).args[0] if q.denominator == 1 else r)
+  return r
+
+
+def _product(fs: list[Term], mul: Term) -> Term:
+  out = fs[0]
+  for f in fs[1:]:
+    out = Call(f.location, None, mul, [out, f])
+  return out
 
 
 def _product_factors(t: Term) -> list[Term]:

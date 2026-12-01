@@ -1,0 +1,76 @@
+// #1389: linear mode reads a quotient by a constant, `x / real(+2)` or
+// `x * inv(real(+2))`, as a fraction constant times `x`.
+
+import Real
+import Linear
+import Ring
+
+theorem div_lit: all x:Real. if real(+0) ≤ x then real(+0) ≤ x / real(+2)
+proof
+  arbitrary x:Real
+  assume h
+  algebra with h
+end
+
+theorem mult_inv_lit: all x:Real. if real(+0) ≤ x then real(+0) ≤ x * inv(real(+2))
+proof
+  arbitrary x:Real
+  assume h
+  algebra with h
+end
+
+theorem inv_lit_mult: all x:Real. if real(+0) < x then real(+0) < inv(real(+3)) * x
+proof
+  arbitrary x:Real
+  assume h
+  algebra with h
+end
+
+theorem lit_mult_div_lit: all x:Real. if x ≤ real(+4) then real(+3) * x / real(+2) ≤ real(+6)
+proof
+  arbitrary x:Real
+  assume h
+  algebra with h
+end
+
+theorem product_div_lit: all x:Real, y:Real.
+  if real(+0) ≤ x * y then real(+0) ≤ (x * y) / real(+4)
+proof
+  arbitrary x:Real, y:Real
+  assume h
+  algebra with h
+end
+
+theorem div_frac_lit: all x:Real. if real(+1) ≤ x then real(+2) ≤ x / real(frac(+1, 2))
+proof
+  arbitrary x:Real
+  assume h
+  algebra with h
+end
+
+theorem div_neg_lit: all x:Real. if real(+0) ≤ x then x / real(-2) ≤ real(+0)
+proof
+  arbitrary x:Real
+  assume h
+  algebra with h
+end
+
+theorem div_lit_sum: all x:Real. x / real(+2) + x / real(+2) = x
+proof
+  arbitrary x:Real
+  algebra
+end
+
+theorem arc_fraction: all d:Real. if real(+0) ≤ d then real(+0) ≤ d / real(+360)
+proof
+  arbitrary d:Real
+  assume h
+  algebra with h
+end
+
+theorem rat_div_lit: all x:Rat. if rat(+0) ≤ x then rat(+0) ≤ x / rat(+2)
+proof
+  arbitrary x:Rat
+  assume h
+  algebra with h
+end

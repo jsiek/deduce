@@ -287,8 +287,10 @@ end
 
 The sides of the goal and the givens may use `+`, `-` (subtraction
 and negation), constants (`rat(+180)`, `frac(+1, 2)`, `real(+2)`,
-`deg(+90)`), and
-multiplication by a constant on the left (`rat(+2) * x`). Any other
+`deg(+90)`), multiplication by a constant (`rat(+2) * x` or
+`x * rat(+2)`), and, at `Rat` and `Real`, division by a nonzero
+constant (`x / real(+2)` or `x * inv(real(+2))`, read as
+`real(frac(+1, 2)) * x`). Any other
 subterm, such as `x * y` or `f(x)`, is treated as an unknown of its
 own. Two such subterms that are equal as polynomials, such as
 `x * y` and `y * x`, are the same unknown (at the types that model
