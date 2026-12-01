@@ -33,11 +33,13 @@ forms are parser/AST only today and most require
 - [Apply-To Proof (Modus Ponens)](#apply-to-proof-modus-ponens)
 - [Arbitrary (Forall Introduction)](#arbitrary-forall-introduction)
 - [Assert (Statement)](#assert-statement)
+- [Associative (Statement)](#associative-statement)
 - [Assume](#assume)
 - [Assumption and Assumption List](#assumption-and-assumption-list)
 - [At Symbol `@`](#at-symbol)
 - [Auto `auto` (Automatic Reduction)](#auto-auto-automatic-reduction)
 - [Biconditional (if and only if)](#biconditional-if-and-only-if)
+- [Big-O (Asymptotic Notation)](#big-o-asymptotic-notation)
 - [Bool (Type)](#bool-type)
 - [Braces (Proof)](#braces-proof)
 - [Call (Term)](#call-term)
@@ -58,6 +60,7 @@ forms are parser/AST only today and most require
 - [GCD](#gcd)
 - [Expand (Proof)](#expand-proof)
 - [Expand-In (Proof)](#expand-in-proof)
+- [Export (Statement)](#export-statement)
 - [Empty Set](#empty-set)
 - [Equal](#equal)
 - [Equations](#equations)
@@ -92,6 +95,7 @@ forms are parser/AST only today and most require
 - [Injective (Proof)](#injective-proof)
 - [Instantiation (Proof)](#instantiation-proof)
 - [Instantiation (Term)](#instantiation-term)
+- [Integer](#integer)
 - [Intersection](#intersection)
 - [Less-Than](#less-than)
 - [Less-Than or Equal](#less-than-or-equal)
@@ -100,6 +104,7 @@ forms are parser/AST only today and most require
 - [Mark](#mark)
 - [Model (Proof)](#model-proof)
 - [Model (Statement)](#model-statement)
+- [Module (Statement)](#module-statement)
 - [Modulo](#modulo)
 - [Modus Ponens](#modus-ponens)
 - [Multiply](#multiply)
@@ -110,7 +115,9 @@ forms are parser/AST only today and most require
 - [Obtain (Proof)](#obtain-proof)
 - [Opaque (Visibility)](#opaque-visibility)
 - [Operator Precedence](#operator-precedence)
+- [Option (Type)](#option-type)
 - [Or  (logical disjunction)](#or-logical-disjunction)
+- [Pair (Type)](#pair-type)
 - [Parentheses](#parentheses)
 - [Pattern](#pattern)
 - [Parameter List](#parameter-list)
@@ -541,6 +548,62 @@ containing one (such as a `Set`), or a term that cannot be evaluated
 than compared. To establish facts about those, prove a theorem.
 
 
+## Associative (Statement)
+
+```deduce-grammar
+statement ::= "associative" identifier type_params_opt "in" type
+```
+
+The `associative` statement tells Deduce that a binary operator is
+associative at a type, so that Deduce ignores how uses of the operator
+are grouped: from then on, `join(join(a, b), c)` and
+`join(a, join(b, c))` are the same term.
+
+A theorem that proves associativity, in the form
+`all x:T, y:T, z:T. op(op(x, y), z) = op(x, op(y, z))`, must already
+be in scope. Otherwise Deduce reports `Could not find a proof of` that
+formula.
+
+```{.deduce^#associative_example}
+union Path {
+  stay
+  step(UInt, Path)
+}
+
+recursive join(Path, Path) -> Path {
+  join(stay, q) = q
+  join(step(n, p), q) = step(n, join(p, q))
+}
+
+theorem join_assoc: all p:Path, q:Path, r:Path.
+  join(join(p, q), r) = join(p, join(q, r))
+proof
+  induction Path
+  case stay { arbitrary q:Path, r:Path  expand join. }
+  case step(n, p') assume IH {
+    arbitrary q:Path, r:Path
+    expand join
+    replace IH.
+  }
+end
+
+associative join in Path
+
+theorem join_regroup: all a:Path, b:Path, c:Path, d:Path.
+  join(join(a, b), join(c, d)) = join(a, join(join(b, c), d))
+proof
+  .
+end
+```
+
+For a generic operator, give the type parameters after the operator,
+as in `associative operator++ <T> in List<T>`. The standard library
+declares `+` and `*` associative on `UInt`, `Int`, `Rat`, and `Real`,
+as well as `++` on `List<T>`, `∪` on `Set<T>`, and `⨄` on
+`MultiSet<T>`. So, for example, `(xs ++ ys) ++ zs` and
+`xs ++ (ys ++ zs)` are the same term.
+
+
 ## Assume
 
 ```deduce-grammar
@@ -651,6 +714,39 @@ iff_term ::= iff_term "iff" logical_term
 
 The biconditional formula `P ⇔ Q` is syntactic sugar for
 `(if P then Q) and (if Q then P)`.
+
+## Big-O (Asymptotic Notation)
+
+```deduce-grammar
+comparison_term ::= comparison_term "≲" additive_term
+comparison_term ::= comparison_term "≈" additive_term
+```
+
+`BigO.pf` defines asymptotic notation for cost functions, that is,
+functions of type `fn UInt -> UInt`.
+
+| Notation | ASCII | Means |
+|----------|-------|-------|
+| `f ≲ g` | `f <~ g` | `some n0:UInt, c:UInt. all n:UInt. if n0 ≤ n then f(n) ≤ c * g(n)` (that is, `f` is in O(`g`)) |
+| `f ≈ g` | `f ~~ g` | `f ≲ g and g ≲ f` |
+| `f + g`, `f * g` | | the pointwise sum and product |
+| `k * g` | | `g` scaled by the constant `k:UInt` |
+| `log(f)` | | the pointwise logarithm |
+
+The common classes are named `O_1`, `O_log`, `O_n`, `O_n_log_n`, `O_n2`,
+`O_n3`, and `O_2pow_n`. To prove `f ≲ g`, expand `≲` and choose the
+threshold and the constant.
+
+```{.deduce^#bigo_example}
+theorem double_le_n: (fun n:UInt { 2 * n }) ≲ (fun n:UInt { n })
+proof
+  expand operator ≲
+  choose 0, 2
+  arbitrary n:UInt
+  assume _
+  uint_less_equal_refl
+end
+```
 
 ## Bool (Type)
 
@@ -1270,14 +1366,39 @@ proof
 end
 ```
 
+## Export (Statement)
+
+```deduce-grammar
+statement ::= "export" IDENT
+```
+
+The statement `export f` passes the imported name `f` on to every file
+that imports the current one. Use it to re-export a few names from a
+private import; to re-export everything from a module, use a `public`
+import instead (see [Import](#import-statement)).
+
+For example, suppose `Shapes.pf` defines `triangle_sides`, and
+`Reexport.pf` is
+
+```
+import Shapes
+
+export triangle_sides
+```
+
+Then a file that imports `Reexport` can use `triangle_sides`. Without
+the `export`, it would get the error `undefined variable:
+triangle_sides`.
+
 ## Empty Set
 
 ```deduce-grammar
 atomic_term ::= "∅"
+atomic_term ::= ".0."
 ```
 
 The empty set `∅` does not contain any elements and is defined in
-`Set.pf`.
+`Set.pf`. Its ASCII spelling is `.0.`.
 
 ## Equal
 
@@ -1384,13 +1505,16 @@ To prove that two functions are equal, it is sufficient to prove that
 they always produce equal outputs given equal inputs.
 
 ```{.deduce^#extensionality_example}
-define inc = fun x:UInt { pred(suc(suc(x))) }
+define inc = fun x:UInt { x + 1 }
+define add_one = fun x:UInt { 1 + x }
 
-theorem extensionality_example: inc = suc
+theorem extensionality_example: inc = add_one
 proof
   extensionality
   arbitrary x:UInt
-  conclude inc(x) = suc(x) by expand inc | pred.
+  show inc(x) = add_one(x)
+  expand inc | add_one
+  uint_add_commute
 end
 ```
 
@@ -1528,12 +1652,12 @@ produces a generic function with type parameters
 (e.g., using `fun`). It may have a [where clause](#where-clause) after
 the type parameters, as in `generic T where { Monoid<T> } { fun x:T { x + x } }`.
 
-An example use of `generic` is in `Maps.pf`, in the
-definition of function composition.
+For example, the following defines function composition, in the same
+way that `Maps.pf` defines the operator `∘`.
 
 ```{.deduce^#generic_example}
-define operator ∘ = generic T,U,V { fun g:fn U->V, f:fn T->U {
-                        fun x:T { g(f(x)) } } }
+define compose = generic T,U,V { fun g:fn U->V, f:fn T->U {
+                   fun x:T { g(f(x)) } } }
 ```
 
 Generic recursive functions can be defined using the `recursive`
@@ -1615,8 +1739,8 @@ proof
   assume given
   have congruent: ∠ABC ≅ ∠ACB
     by apply isosceles_triangle_theorem to conjunct 0 of given
-  have equal: m∠ABC = m∠ACB by expand operator ≅ in congruent
-  algebra with equal | conjunct 1 of given
+  have same_measure: m∠ABC = m∠ACB by expand operator ≅ in congruent
+  algebra with same_measure | conjunct 1 of given
 end
 ```
 
@@ -2055,6 +2179,35 @@ parameters with the given type arguments.
 define empty_nat_list = @empty<UInt>
 ```
 
+## Integer
+
+```deduce-grammar
+atomic_term ::= "+" INT
+atomic_term ::= "-" atomic_term
+```
+
+The type `Int` of integers is defined in the standard library module
+`Int` (`Int.pf`). An `Int` literal needs a sign: `+3` and `-3` are
+integers, while a bare `3` is an [unsigned integer](#unsigned-integer).
+Subtracting two `UInt`s produces an `Int` (see
+[Subtract](#subtract-producing-integers)), and `UInt` and `Int` may be
+mixed in `+`, `-`, and `*`.
+
+```{.deduce^#int_example}
+assert +3 + -5 = -2
+assert -2 * -3 = +6
+assert -(+4) = -4
+assert abs(-7) = 7
+```
+
+The operations on `Int` are `+`, `-` (binary and negation), `*`, `/`,
+`%`, `^` (with a `UInt` exponent), `<`, `≤`, `>`, `≥`, `max`, `min`,
+`abs` (which returns a `UInt`), `divides`, `gcd`, `lcm`, `Even`, and
+`Odd`. Division rounds toward zero; see [the rounding
+convention](#rounding-convention-for-signed-division). The theorems
+about integers are named with the prefix `int_`, such as
+`int_add_commute`.
+
 ## Intersection
 
 ```deduce-grammar
@@ -2286,6 +2439,34 @@ assert msum([pair(true, false), pair(false, false)]) = pair(true, false)
   not consider parameterized models; give the types, as in
   `msum_single<Pair<bool, bool>>`.
 
+## Module (Statement)
+
+```deduce-grammar
+statement ::= "module" identifier
+```
+
+Each file is a module, and by default the module's name is the file's
+name. The statement `module M`, at the start of a file, puts the file
+in module `M` instead. Files in the same module can see each other's
+`private` names and expand each other's `opaque` definitions (see
+[Visibility](#visibility)), so one module can be split across several
+files. For example, the standard library's `UIntDefs.pf`,
+`UIntAdd.pf`, `UIntMult.pf`, and so on all begin with `module UInt`.
+
+Suppose `Shapes.pf` is
+
+```
+module Geo
+
+import UInt
+
+private fun sides(n : UInt) { n + 2 }
+```
+
+Then another file that begins with `module Geo` and imports `Shapes`
+may use `sides`. A file in any other module gets the error
+`undefined variable: sides`.
+
 ## Modulo
 
 ```deduce-grammar
@@ -2497,6 +2678,27 @@ The authoritative sources for precedence are `Deduce.lark` and
 implement and names the corresponding public Lark rules.
 
 
+## Option (Type)
+
+The `Option` type, defined in `Option.pf`, represents a value that
+may be absent.
+
+```
+union Option<T> {
+  none
+  just(T)
+}
+```
+
+`default(o, y)` returns the value in `o`, or `y` when `o` is `none`.
+`after(o, f)` applies `f` to the value in `o`, if there is one.
+
+```{.deduce^#option_example}
+assert default(just(5), 0) = 5
+assert default(@none<UInt>, 0) = 0
+assert after(just(5), fun x:UInt { x + 1 }) = just(6)
+```
+
 ## Or  (logical disjunction)
 
 ```deduce-grammar
@@ -2537,6 +2739,26 @@ end
 To use a given of the form `P or Q`, use
 [Cases (Disjunction Elimination)](#cases-disjunction-elimination).
 
+
+## Pair (Type)
+
+The `Pair` type, defined in `Pair.pf`, holds two values, possibly of
+different types.
+
+```
+union Pair<T,U> {
+  pair(T,U)
+}
+```
+
+`first(p)` and `second(p)` return the two parts of `p`, and
+`pairfun(f, g)` is the function that applies `f` to the first part
+and `g` to the second.
+
+```{.deduce^#pair_example}
+assert first(pair(1, true)) = 1
+assert second(pair(1, true)) = true
+```
 
 ## Parentheses
 
@@ -3457,7 +3679,7 @@ Y
 ```
 
 is a proof of the formula `Q` if `X` is a proof that `P` implies `Q`
-and `Y` is a proof of `Q`.
+and `Y` is a proof of `P`.
 
 Use `suffices` to transform the goal formula into a simpler formula.
 Thus, the `suffices` feature enables reasoning backwards from the goal.
@@ -3487,6 +3709,28 @@ theorem suffices_example:
 proof
   suffices 1 + 0 = 1 by expand 2*length.
   uint_add_zero
+end
+```
+
+When `X` proves an `if`-`then` formula, you can leave `P` out by
+writing `__` (or `─`) in its place: `suffices __ by X` takes `P` to be
+the premise of `X`. If you write `?` in place of `P` instead, Deduce
+does the same and also prints the formula `P` as a warning.
+
+```deduce-grammar
+atomic_term ::= "__"
+atomic_term ::= "─"
+```
+
+```{.deduce^#suffices_omitted_example}
+theorem suffices_omitted_example: all P:bool, Q:bool.
+  if P and (if P then Q) then Q
+proof
+  arbitrary P:bool, Q:bool
+  assume prem: P and (if P then Q)
+  have pq: if P then Q by prem
+  suffices __ by pq
+  conclude P by prem
 end
 ```
 
@@ -4291,6 +4535,11 @@ import Set
 import MultiSet
 import Maps
 import Pair
+import Option
+import BigO
+import Rat
+import Real
+import Triangle
 
 <<function_length_example>>
 <<add_example>>
@@ -4362,5 +4611,24 @@ import Pair
 <<contradiction_example>>
 <<set_union_example>>
 <<contradict_example>>
+<<associative_example>>
+<<bigo_example>>
+<<extensionality_example>>
+<<function_term_example>>
+<<print_area>>
+<<generic_example>>
+<<geometry_notation_example>>
+<<implicit_reasoning_example>>
+<<int_example>>
+<<option_example>>
+<<pair_example>>
+<<power_example>>
+<<postulate_example>>
+<<rational_example>>
+<<real_example>>
+<<recfun_replicate_example>>
+<<suffices_omitted_example>>
+<<trace_example>>
+<<type_alias_example>>
 ```
 -->

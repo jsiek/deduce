@@ -359,7 +359,7 @@ COMPLETION_KEYWORDS: tuple[str, ...] = (
     "induction", "rule", "inversion", "switch", "replace", "expand",
     "algebra", "evaluate", "simplify", "equations", "recall", "reflexive", "symmetric",
     "transitive", "injective", "extensionality", "apply", "to", "conclude",
-    "conjunct", "contradict", "suffices", "choose", "stop", "help", "by", "of",
+    "conjunct", "contradict", "suffices", "choose", "help", "by", "of",
     # logical / control
     "if", "then", "else", "all", "some", "in",
     "not", "and", "or", "iff",

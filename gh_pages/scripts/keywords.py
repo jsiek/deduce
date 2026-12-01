@@ -163,7 +163,6 @@ known_tokens = {
     'SOME': 'keyword',
     'SORRY': 'keyword',
     'STAR': 'operator',
-    'STOP': 'keyword',
     'SUFFICES': 'keyword',
     'SUPPOSE': 'keyword',
     'SWITCH': 'keyword',
