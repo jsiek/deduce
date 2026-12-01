@@ -72,47 +72,63 @@ end
 
 auto lit_add_lit_pos
 
-// Cancellation step when adding a positive literal and a negative literal,
-// both with a successor magnitude: peel one unit off each side.
-theorem lit_add_pos_negsuc_suc: all x:Nat, y:Nat. pos(fromNat(lit(suc(y)))) + negsuc(fromNat(lit(suc(x)))) = pos(fromNat(lit(y))) + negsuc(fromNat(lit(x)))
+// `b + -(1 + a)`, decided by comparing the magnitudes once (#1376).
+lemma int_add_pos_negsuc: all a:UInt, b:UInt.
+  pos(b) + negsuc(a) = (if a < b then pos(b ∸ (1 + a)) else negsuc(a ∸ b))
 proof
-  arbitrary x:Nat, y:Nat
-  expand operator+
-  suc_uint_monuso[fromNat(lit(y)), fromNat(lit(suc(x)))]
+  arbitrary a:UInt, b:UInt
+  expand operator+ | operator⊝
+  switch a < b {
+    case true assume ab {
+      have not_b_a1: not (b < 1 + a) by {
+        assume b_a1
+        have b_a: b ≤ a by apply uint_less_add_one_implies_less_equal to b_a1
+        have not_b_a: not (b ≤ a)
+          by apply conjunct 1 of uint_not_less_equal_iff_greater[b, a] to ab
+        apply not_b_a to b_a
+      }
+      replace apply eq_false to not_b_a1.
+    }
+    case false assume not_ab {
+      have b_a: b ≤ a by apply uint_not_less_implies_less_equal to not_ab
+      have b_a1: b < 1 + a by {
+        replace uint_less_is_less_equal[b, 1 + a]
+        apply conjunct 1 of uint_add_both_sides_of_less_equal[1][b, a] to b_a
+      }
+      replace symmetric apply uint_monus_add_assoc[a, 1, b] to b_a
+      replace apply eq_true to b_a1
+      expand 2*operator-.
+    }
+  }
 end
 
-auto lit_add_pos_negsuc_suc
-
-// Symmetric cancellation: same as `lit_add_pos_negsuc_suc` with operands swapped.
-theorem lit_add_negsuc_pos_suc: all x:Nat, y:Nat. negsuc(fromNat(lit(suc(x)))) + pos(fromNat(lit(suc(y)))) = negsuc(fromNat(lit(x))) + pos(fromNat(lit(y)))
+// The sum of a positive and a negative literal, in one step: the
+// magnitudes are compared and subtracted as UInt literals (#1376).
+theorem lit_add_pos_negsuc: all x:Nat, y:Nat.
+  pos(fromNat(lit(y))) + negsuc(fromNat(lit(x)))
+  = (if fromNat(lit(x)) < fromNat(lit(y))
+     then pos(fromNat(lit(y)) ∸ (1 + fromNat(lit(x))))
+     else negsuc(fromNat(lit(x)) ∸ fromNat(lit(y))))
 proof
   arbitrary x:Nat, y:Nat
-  expand operator+
-  suc_uint_monuso[fromNat(lit(y)), fromNat(lit(suc(x)))]
+  int_add_pos_negsuc[fromNat(lit(x)), fromNat(lit(y))]
 end
 
-auto lit_add_negsuc_pos_suc
+auto lit_add_pos_negsuc
 
-// Base case of the cancellation: `pos(suc(y)) + negsuc(zero) = pos(y)`
-// (adding -1 to a positive successor literal decrements).
-theorem lit_add_pos_suc_negsuc_zero: all x:Nat, y:Nat. pos(fromNat(lit(suc(y)))) + negsuc(fromNat(lit(zero))) = pos(fromNat(lit(y)))
+// `lit_add_pos_negsuc` with the operands swapped.
+theorem lit_add_negsuc_pos: all x:Nat, y:Nat.
+  negsuc(fromNat(lit(x))) + pos(fromNat(lit(y)))
+  = (if fromNat(lit(x)) < fromNat(lit(y))
+     then pos(fromNat(lit(y)) ∸ (1 + fromNat(lit(x))))
+     else negsuc(fromNat(lit(x)) ∸ fromNat(lit(y))))
 proof
   arbitrary x:Nat, y:Nat
-  expand operator+
-  transitive suc_uint_monuso[fromNat(lit(y)), 0] int_monuso_zero[fromNat(lit(y))]
+  replace int_add_commute[negsuc(fromNat(lit(x))), pos(fromNat(lit(y)))]
+  int_add_pos_negsuc[fromNat(lit(x)), fromNat(lit(y))]
 end
 
-auto lit_add_pos_suc_negsuc_zero
-
-// Symmetric base case: `negsuc(zero) + pos(suc(y)) = pos(y)`.
-theorem lit_add_negsuc_zero_pos_suc: all x:Nat, y:Nat. negsuc(fromNat(lit(zero))) + pos(fromNat(lit(suc(y)))) = pos(fromNat(lit(y)))
-proof
-  arbitrary x:Nat, y:Nat
-  expand operator+
-  transitive suc_uint_monuso[fromNat(lit(y)), 0] int_monuso_zero[fromNat(lit(y))]
-end
-
-auto lit_add_negsuc_zero_pos_suc
+auto lit_add_negsuc_pos
 
 /*
   Auto-rules for Int literal negation.
