@@ -486,3 +486,9 @@ Translate the file to a self-contained C program instead of just
 checking it. Pair with `-o <path>` to control the output filename.
 See [Compiling Deduce Programs to C](./compiler.html) for the full
 walkthrough.
+
+<!--
+```{.deduce^file=GettingStarted.pf}
+<<hello_starting_example>>
+```
+-->

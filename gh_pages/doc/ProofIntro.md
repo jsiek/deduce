@@ -1553,5 +1553,14 @@ end
 
 <<take_zero_empty>>
 <<intro_addition_of_evens>>
+
+/* Unchecked on purpose: exercises left as ? for the reader.
+<<append_node_1_node_2>>
+<<append_node_x_node_y>>
+<<uint_equation_ex>>
+<<length_append>>
+<<equal_less_trans>>
+<<intro_addition_of_odds>>
+*/
 ```
 -->

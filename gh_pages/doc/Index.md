@@ -243,5 +243,9 @@ This open-source software is brought to you by the volunteer work of the followi
 ```{.deduce^file=Index.pf} 
 <<home_example3>>
 <<home_example2>>
+
+/* Unchecked on purpose: home_example3 defines and checks the same search.
+<<home_example1>>
+*/
 ```
 -->

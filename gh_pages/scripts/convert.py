@@ -300,6 +300,15 @@ class CodeBlockProcessor(BlockProcessor):  # type: ignore[misc]
                         data = f.read()
                         f.seek(0)
 
+                        # Every example must be listed in the page's
+                        # deduce^file block, or it would never be checked.
+                        # An example that is unchecked on purpose (an
+                        # exercise, or code that shows an error) is listed
+                        # inside a /* ... */ comment there.
+                        if f'<<{m.group(1)}>>' not in data:
+                            raise ValueError(
+                                f'{self.fname}.md: example {m.group(1)} is not listed as '
+                                f'<<{m.group(1)}>> in the deduce^file block')
                         data = data.replace(f'<<{m.group(1)}>>', joined_code_text)
 
                         f.write(data)
