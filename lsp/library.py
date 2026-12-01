@@ -513,7 +513,9 @@ def _check_file_impl(
                     "computing with a large Nat: Nat numbers are unary "
                     "(zero and suc), so a function on ℕ100000 recurses "
                     "100000 times. Use UInt for large numbers, or raise "
-                    "RECURSION_LIMIT in flags.py if you really need it."
+                    "RECURSION_LIMIT in flags.py if you really need it. "
+                    "Another cause is an `auto` rule that keeps rewriting "
+                    "forever, such as one that rewrites h(x) to h(x + 1)."
                 ),
                 error_traceback=None,
                 exception=e,
@@ -615,6 +617,7 @@ _SCOPED_STATE: tuple[_TrackedAttr, ...] = (
     (_abstract_syntax.terms, "recursion_depth"),
     (_abstract_syntax.terms, "shown_operations"),
     (_abstract_syntax.rewrite, "default_mark_LHS"),
+    (_abstract_syntax.rewrite, "rewriting"),
     (_error, "_active_sink"),
     (_error, "_active_warning_sink"),
     (_error, "_speculative_depth"),

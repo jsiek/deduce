@@ -1,0 +1,7 @@
+./test/should-error/auto_rule_loop.pf:20.6-20.31: the auto rule `swap` loops: it rewrites
+	seg_congruent(A, B, C, D)
+to
+	seg_congruent(C, D, A, B)
+and then back to
+	seg_congruent(A, B, C, D)
+so the rewriting never stops. Remove `auto swap` and use `replace` where you need the equation.
