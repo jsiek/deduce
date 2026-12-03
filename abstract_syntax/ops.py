@@ -31,6 +31,7 @@ from .declarations import *
 from .env import *
 from .literals import *
 from .rewrite import *
+from flags import get_check_invariants
 
 def type_names(loc: Meta, names: List[str]) -> list[ResolvedVar]:
   index = 0
@@ -240,6 +241,8 @@ def check_post_uniquify_invariants(ast_list: Sequence[Statement]) -> None:
   Imported module bodies are not walked: each was checked by the
   ``uniquify_deduce`` that built it (directly, or when it was cached),
   and re-walking the whole prelude cost most of a warm check (#1245).
+  ``uniquify_deduce`` runs it only under ``flags.check_invariants``,
+  because even one walk of each module cost 8% of a trivial check (#1387).
 
   Raises ``Exception`` listing up to 20 offending nodes on failure."""
   bad = []
@@ -351,7 +354,8 @@ def uniquify_deduce(ast: Sequence[Statement], ctx: UniquifyContext) -> list[Stat
   # leaves no residue in the surrounding statement's scope.
   ctx.scope = outer_scope
   ctx.name_id = outer_name_id
-  check_post_uniquify_invariants(result)
+  if get_check_invariants():
+    check_post_uniquify_invariants(result)
   return result
 
 def make_switch_for(meta: Meta, defs: Sequence[str], subject: Term,

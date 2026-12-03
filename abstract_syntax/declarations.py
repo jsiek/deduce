@@ -30,6 +30,7 @@ Does NOT go here:
 
 from __future__ import annotations
 
+import hashlib
 from typing import TYPE_CHECKING, ClassVar
 
 from .core import *
@@ -1695,9 +1696,29 @@ def get_uniquified_modules() -> "dict[str, List[Statement]]":
   global uniquified_modules
   return uniquified_modules
 
+# For each module in `uniquified_modules` that `Import.uniquify` read
+# from its file, a digest of what its uniquified body is made from: its
+# source, the scope its names were made in (see `generate_name`), and
+# its imports' digests. So equal digests mean equal bodies. A module
+# added by `add_uniquified_module` has none, and an import of it is
+# hashed by walking its body.
+module_digests: "dict[str, int]" = {}
+
+def _module_digest(src: str, scope: str,
+                   ast: "List[Statement]") -> Optional[int]:
+  h = hashlib.sha256(src.encode())
+  h.update(b'\0' + scope.encode())
+  for s in ast:
+    if isinstance(s, Import):
+      if s.digest is None:
+        return None
+      h.update(f'\0{s.name}\0{s.digest}'.encode())
+  return int.from_bytes(h.digest()[:8], 'big')
+
 def add_uniquified_module(module_name: str, ast: "List[Statement]") -> None:
   global uniquified_modules
   uniquified_modules[module_name] = ast
+  module_digests.pop(module_name, None)
 
 def find_private_lemma_definers(name: str) -> list[tuple[str, str | None, int | None]]:
   """Return a list of (module, filename, line) tuples for every private
@@ -1789,6 +1810,9 @@ class Import(Declaration):
   ast: Optional[List["Statement"]] = None
   using:  Optional[List[str]] = None    # whitelist; None means no whitelist
   hiding: Optional[List[str]] = None    # blacklist; None means no blacklist
+  # Stands for `ast` in the checker's cache keys, so hashing an import
+  # need not walk the module (#1387). See `module_digests`.
+  digest: Optional[int] = None
 
   def _filter_clause_str(self) -> str:
     # Operator names are stored bare (`≲`), but the parser only accepts
@@ -1882,6 +1906,9 @@ class Import(Declaration):
         set_filename(old_filename)
         new_ast = uniquify_deduce(parsed_ast, ctx)
         uniquified_modules[self.name] = new_ast
+        digest = _module_digest(src, ctx.scope, new_ast)
+        if digest is not None:
+          module_digests[self.name] = digest
 
       env['__module__' + self.name] = None
       if get_verbose():
@@ -1897,7 +1924,8 @@ class Import(Declaration):
       set_current_module(importing_module)
     return Import(self.location, self.name, new_ast,
                   visibility=self.visibility,
-                  using=self.using, hiding=self.hiding)
+                  using=self.using, hiding=self.hiding,
+                  digest=module_digests.get(self.name))
 
   def collect_exports(self, export_env: UniquifyEnv, importing_module: str) -> None:
     module_name = '__module__' + self.name

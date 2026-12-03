@@ -144,6 +144,7 @@ from abstract_syntax import Numeral, add_import_directory, init_import_directori
 from flags import (
     RECURSION_LIMIT,
     set_check_imports,
+    set_check_invariants,
     set_experimental_imperative,
     set_quiet_mode,
     set_recursive_descent,
@@ -2232,6 +2233,8 @@ def parse_args(argv: list[str]) -> ParsedFlags:
 def main(argv: list[str]) -> int:
     flags = parse_args(argv)
     setup_paths()
+    # The checker's self-checks are off by default (#1387); run them here.
+    set_check_invariants(True)
     lib_modules = discover_lib_modules()
     workers = flags["workers"]
 

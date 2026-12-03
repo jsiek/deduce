@@ -140,6 +140,13 @@ def _hash_ast(node: object) -> int:
     cached = getattr(node, "__hash_cache__", None)
     if isinstance(cached, int):
         return cached
+    if isinstance(node, Import) and node.digest is not None:
+        # The digest stands for the module body, which would otherwise
+        # be walked in full, prelude included (#1387).
+        return hash((
+            "Import", node.name, node.visibility, _hash_ast(node.using),
+            _hash_ast(node.hiding), node.digest,
+        ))
     if hasattr(node, "__dict__"):
         items = []
         for k, v in cast(dict[str, object], vars(node)).items():

@@ -558,6 +558,8 @@ def _content_matches_file(filename: str, content: str) -> bool:
 # it's a scalar and lives in ``_TRACKED_SCALARS`` below.
 _TRACKED_CONTAINERS: tuple[_TrackedAttr, ...] = (
     (_abstract_syntax, "uniquified_modules"),
+    # Kept in step with `uniquified_modules` (#1387).
+    (_abstract_syntax.declarations, "module_digests"),
     (_abstract_syntax, "_predicate_decls_by_unique_name"),
     # Concepts by unique name, read by where clauses and models (#1264).
     (_abstract_syntax, "concept_decls"),

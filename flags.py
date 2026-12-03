@@ -191,6 +191,20 @@ def set_check_proofs(b: bool) -> None:
   global check_proofs
   check_proofs = b
 
+# Self-checks of the checker's own passes, such as
+# `check_post_uniquify_invariants`. They walk every module, prelude
+# included, so they are too slow for every run (#1387); the test harness
+# `test-deduce.py` turns them on.
+
+check_invariants: bool = False
+
+def get_check_invariants() -> bool:
+  return check_invariants
+
+def set_check_invariants(b: bool) -> None:
+  global check_invariants
+  check_invariants = b
+
 # flag for LSP-targeted hole queries: when set to (line, column), the
 # proof checker treats every `?` hole at a different location as a
 # successful proof of its goal, and only raises IncompleteProof at the
