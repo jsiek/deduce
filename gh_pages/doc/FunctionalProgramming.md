@@ -572,5 +572,15 @@ The division operator `/`  is defined in `UInt.pf`.
 <<is_even_lambda>>
 <<all_elements>>
 <<Pair>>
+<<zip_example>>
+
+/* Unchecked on purpose: broken_front shows an error, and the
+   test_* blocks need the reader's answers to the exercises.
+<<broken_front>>
+<<test_sum>>
+<<test_dot>>
+<<test_last>>
+<<test_remove_if>>
+*/
 ```
 -->

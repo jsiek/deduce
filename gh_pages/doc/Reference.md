@@ -4630,5 +4630,6 @@ import Triangle
 <<suffices_omitted_example>>
 <<trace_example>>
 <<type_alias_example>>
+<<two_column_example>>
 ```
 -->

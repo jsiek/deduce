@@ -16,5 +16,5 @@ def test_unique_names_keeps_binder_suffixes() -> None:
         [sys.executable, "deduce.py", "--no-stdlib", "--unique-names",
          "test/should-error/assume_body_binders_base_names_1311.pf"],
         cwd=ROOT, capture_output=True, text=True, timeout=300)
-    assert ("assume q.1T_3{arbitrary x.1T_4 : bool "
+    assert ("assume q.1T_3 arbitrary x.1T_4 : bool "
             "obtain y.1T_5 where h.1T_6 : y.1T_5") in result.stdout, result.stdout
