@@ -32,7 +32,9 @@ from abstract_syntax import (  # noqa: E402
     add_import_directory,
     init_import_directories,
 )
-from flags import RECURSION_LIMIT, set_quiet_mode  # noqa: E402
+from flags import (  # noqa: E402
+    RECURSION_LIMIT, set_check_invariants, set_quiet_mode,
+)
 
 
 LIB_DIR = REPO_ROOT / "lib"
@@ -41,8 +43,10 @@ TEST_IMPORTS_DIR = REPO_ROOT / "test" / "test-imports"
 
 @pytest.fixture(scope="session", autouse=True)
 def _set_up_globals():
-    """Mirror what ``deduce.py``'s ``__main__`` does once at startup."""
+    """Mirror what ``deduce.py``'s ``__main__`` does once at startup,
+    and turn on the checker's self-checks (#1387)."""
     set_quiet_mode(True)
+    set_check_invariants(True)
     init_import_directories()
     add_import_directory(str(LIB_DIR))
     add_import_directory(str(TEST_IMPORTS_DIR))

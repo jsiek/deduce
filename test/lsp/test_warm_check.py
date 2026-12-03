@@ -114,6 +114,64 @@ def test_sanity_walks_skip_imported_module_bodies(check):
         check([stray])
 
 
+def test_hashing_an_import_does_not_walk_the_module(mini_prelude):
+    """The cache key of an import is its module's digest, not a hash of
+    the module's whole body (#1387)."""
+    assert library.check_file("user.pf", content=USER, prelude=("Mini",)).ok
+    import abstract_syntax.declarations as decls
+    assert "Mini" in decls.module_digests
+    body = decls.uniquified_modules["Mini"]
+    assert not any(hasattr(s, "__hash_cache__") for s in body)
+
+
+DEP = """\
+union Bit { o  i }
+
+fun flip(b : Bit) {
+  switch b {
+    case o { i }
+    case i { o }
+  }
+}
+"""
+
+USES_DEP = """\
+import Dep
+
+theorem flip_o: flip(o) = i
+proof
+  evaluate
+end
+"""
+
+
+def test_editing_an_imported_module_invalidates_the_cache(tmp_path, monkeypatch):
+    """An unchanged import keeps the importer's cache entries. Editing
+    the imported file on disk changes its digest, so the importer is
+    checked again, even though its own statements, and every name they
+    refer to, are unchanged (#1387)."""
+    dep = tmp_path / "Dep.pf"
+    dep.write_text(DEP)
+    monkeypatch.setattr(
+        flags, "import_directories", [*flags.import_directories, str(tmp_path)]
+    )
+    library.reset_prelude_cache()
+    try:
+        assert library.check_file("u.pf", content=USES_DEP, prelude=()).ok
+        checker_cache.reset_stmt_cache()
+        assert library.check_file("u.pf", content=USES_DEP, prelude=()).ok
+        assert library.check_file("u.pf", content=USES_DEP, prelude=()).ok
+        assert checker_cache.get_cache_stats()["hits"].get("check_proofs", 0) > 0
+
+        # Now `flip(o)` is `o`, so `flip_o` is false.
+        dep.write_text(DEP.replace("case o { i }", "case o { o }"))
+        result = library.check_file("u.pf", content=USES_DEP, prelude=())
+        assert not result.ok
+        assert "u.pf" in (result.error_message or "")
+    finally:
+        library.reset_prelude_cache()
+
+
 MINI_IND = """\
 union Bit { o  i }
 
