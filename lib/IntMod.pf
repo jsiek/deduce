@@ -30,6 +30,8 @@ import IntDiv
   `IntDiv.pf`, reducing each quadrant to the corresponding `UInt` remainder.
 */
 
+// Remainder on integers; it takes the sign of the dividend:
+// `-pos(7) % pos(2) = -pos(1)`. See also `int_mod_less_abs`.
 opaque fun operator %(n : Int, m : Int) {
   sign(n) * (abs(n) % abs(m))
 }

@@ -4,9 +4,10 @@ This is a comprehensive reference for Deduce. It describes each
 feature in alphabetical order by keyword. It gives the grammar rule
 (syntax) and describes its meaning and/or how it is used in a proof.
 
-Each entry also has a page of its own, and the
-[A–Z index](./ref/index.html) lists every language feature together
-with every name in the standard library.
+Each entry also has a page of its own. Functions and operators of the
+standard library, such as `++`, `∸`, and `gcd`, are not entries here:
+the [A–Z index](./ref/index.html) lists every language feature together
+with every name in the standard library, and its documentation.
 
 In the grammar rules, an unquoted asterisk means zero-or more
 repetitions of the grammar item that it follows.
@@ -28,12 +29,9 @@ forms are parser/AST only today and most require
 
 ## Contents
 
-- [Add](#add)
-- [Add (Multiset)](#add-multiset)
 - [Algebra (Proof)](#algebra)
 - [All (Universal Quantifier)](#all)
 - [And (logical conjunction)](#and)
-- [Append](#append)
 - [Apply-To Proof (Modus Ponens)](#apply-to)
 - [Arbitrary (Forall Introduction)](#arbitrary)
 - [Assert (Statement)](#assert)
@@ -50,7 +48,6 @@ forms are parser/AST only today and most require
 - [Cases (Disjunction Elimination)](#cases)
 - [Choose (Proof)](#choose)
 - [Comma (Logical And Introduction)](#comma)
-- [Compose (Functions)](#compose)
 - [Concept (Statement)](#concept)
 - [Conclude (Proof)](#conclude)
 - [Conclusion (Proof)](#conclusion)
@@ -60,12 +57,9 @@ forms are parser/AST only today and most require
 - [Define (Statement)](#define-statement)
 - [Define (Term)](#define-term)
 - [Define (Proof)](#define-proof)
-- [Divide](#divide)
-- [GCD](#gcd)
 - [Expand (Proof)](#expand)
 - [Expand-In (Proof)](#expand-in)
 - [Export (Statement)](#export)
-- [Empty Set](#empty-set)
 - [Equal](#equal)
 - [Equations](#equations)
 - [Evaluate (Proof)](#evaluate)
@@ -81,8 +75,6 @@ forms are parser/AST only today and most require
 - [Generic Function (Term)](#generic-function)
 - [Geometry Notation](#geometry-notation)
 - [Given](#given)
-- [Greater-Than](#greater-than)
-- [Greater-Than or Equal](#greater-than-or-equal)
 - [Have (Proof Statement)](#have)
 - [Help (Proof)](#help)
 - [Identifier](#identifier)
@@ -93,26 +85,19 @@ forms are parser/AST only today and most require
 - [If Then Else (Term)](#if-then-else)
 - [Implicit Reasoning](#implicit-reasoning)
 - [Import (Statement)](#import)
-- [In (Set Membership)](#in)
 - [Induction](#induction)
 - [Inductive (Statement)](#inductive)
 - [Injective (Proof)](#injective)
 - [Instantiation (Proof)](#instantiation-proof)
 - [Instantiation (Term)](#instantiation-term)
 - [Integer](#integer)
-- [Intersection](#intersection)
-- [Less-Than](#less-than)
-- [Less-Than or Equal](#less-than-or-equal)
 - [List (Term)](#list-term)
 - [List (Type)](#list-type)
 - [Mark](#mark)
 - [Model (Proof)](#model-proof)
 - [Model (Statement)](#model-statement)
 - [Module (Statement)](#module)
-- [Modulo](#modulo)
 - [Modus Ponens](#modus-ponens)
-- [Monus `∸` (Truncated Subtraction)](#monus)
-- [Multiply](#multiply)
 - [MultiSet (Type)](#multiset)
 - [Natural Number](#natural-number)
 - [Not](#not)
@@ -127,7 +112,6 @@ forms are parser/AST only today and most require
 - [Pattern](#pattern)
 - [Parameter List](#parameter-list)
 - [Period (Proof of True)](#period)
-- [Power](#power)
 - [Private (Visibility)](#private)
 - [Public (Visibility)](#public)
 - [Proof](#proof)
@@ -154,8 +138,6 @@ forms are parser/AST only today and most require
 - [Show (Proof)](#show)
 - [Some (Formula)](#some)
 - [Sorry (Proof)](#sorry)
-- [Subset or Equal](#subset-or-equal)
-- [Subtract (Producing Integers)](#subtract)
 - [Suffices (Proof Statement)](#suffices)
 - [Suppose](#suppose)
 - [Switch (Term)](#switch-term)
@@ -172,29 +154,11 @@ forms are parser/AST only today and most require
 - [Type List](#type-list)
 - [Type Parameters](#type-parameters)
 - [Union (Statement)](#union)
-- [Union (Operator on Sets)](#set-union)
 - [Unsigned Integer](#unsigned-integer)
 - [Variable List](#variable-list)
 - [View (Statement)](#view)
 - [Visibility](#visibility)
 - [Where Clause](#where-clause)
-
-## Add {#add}
-
-```deduce-grammar
-additive_term ::= additive_term "+" multiplicative_term
-```
-
-The addition operator for unsigned integers is defined in `UInt.pf`
-and the one for integers is defined in `Int.pf`. Addition of
-[rational](#rational-number) and [real](#real-number) numbers is
-defined in `Rat.pf` and `Real.pf`.
-
-Example:
-
-```{.deduce^#add_example}
-assert 2 + 3 = 5
-```
 
 ## Algebra (Proof) {#algebra}
 
@@ -318,33 +282,6 @@ coefficients, and Deduce checks them by instantiating the theorems
 goal's type. When there are no such coefficients, `algebra` lists the
 givens it used.
 
-## Add (Multiset) {#add-multiset}
-
-```deduce-grammar
-additive_term ::= additive_term "⨄" multiplicative_term
-additive_term ::= additive_term ".+." multiplicative_term
-```
-
-Addition on multisets is defined in `MultiSet.pf`.  The main theorem
-about multiset addition is `cnt_sum`, which says that the count for
-each item in `A ⨄ B` is the sum of (1) the count for that item in `A`
-and (2) the count for that item in `B`.
-The ASCII spelling `.+.` is equivalent to `⨄`.
-
-```
-cnt_sum: all T:type. all A:MultiSet<T>, B:MultiSet<T>, x:T.
-  cnt(A ⨄ B)(x) = cnt(A)(x) + cnt(B)(x)
-```
-
-Example:
-
-```{.deduce^#add_multiset_example}
-define X = m_one(5) ⨄ m_one(3) ⨄ m_one(5)
-assert cnt(X)(3) = 1
-assert cnt(X)(5) = 2
-assert cnt(X)(7) = 0
-```
-
 ## All (Universal Quantifier) {#all}
 
 ```deduce-grammar
@@ -442,27 +379,6 @@ proof
 end
 ```
 
-
-## Append {#append}
-
-```deduce-grammar
-additive_term ::= additive_term "++" multiplicative_term
-```
-
-The append function, i.e., `operator ++`, is defined in `List.pf` as follows.
-
-```
-function operator ++ <E>(List<E>, List<E>) -> List<E> {
-  operator ++(empty, ys) = ys
-  operator ++(node(n, xs), ys) = node(n, xs ++ ys)
-}
-```
-
-Example:
-
-```{.deduce^#append_example}
-assert [1,2] ++ [3,4] = [1,2,3,4]
-```
 
 ## Apply-To Proof (Modus Ponens) {#apply-to}
 
@@ -854,28 +770,6 @@ proof ::= conclusion "," proof
 
 See the entry for [And](#and).
 
-## Compose (Functions) {#compose}
-
-```deduce-grammar
-multiplicative_term ::= multiplicative_term "∘" exponent_term
-multiplicative_term ::= multiplicative_term ".o." exponent_term
-```
-
-The composition of two functions `g ∘ f` is defined in `Maps.pf`
-so that `(g ∘ f)(x) = g(f(x))`.
-The ASCII spelling `.o.` is equivalent to `∘`.
-
-Example:
-
-The composition of the `add1` with itself produces a function that
-adds `2`. So applying that to `3` yields `5`.
-
-```{.deduce^#compose_example}
-fun add1(x : UInt) { 1 + x }
-
-assert (add1 ∘ add1)(3) = 5
-```
-
 ## Concept (Statement) {#concept}
 
 ```deduce-grammar
@@ -1214,99 +1108,6 @@ name, prove the equation `have y_def: y = x + x + x by expand y.` and
 use `replace symmetric y_def` on the goal, or `replace symmetric y_def
 in` a given.
 
-## Divide {#divide}
-
-```deduce-grammar
-multiplicative_term ::= multiplicative_term "/" exponent_term
-```
-
-The division function for `UInt` is defined in `UInt.pf`.  The main
-theorem is `uint_div_mod` which states, assuming `m` is positive, that
-
-```
-(n / m) * m + (n % m) = n
-```
-
-Useful companion theorems include `uint_mult_div_inverse`,
-`uint_mult_div_left_inverse`, `uint_mult_add_div`, `uint_add_mult_div`,
-`uint_div_less_equal`, and `uint_div_less`.
-
-Division of [rational](#rational-number) and [real](#real-number)
-numbers is multiplication by the reciprocal `inv`, with division by
-zero giving zero (`rat_div_def`, `real_div_def`).
-
-Example:
-
-```{.deduce^#division_example}
-assert 6 / 3 = 2
-assert 7 / 3 = 2
-assert 8 / 3 = 2
-assert 9 / 3 = 3
-```
-
-### Rounding convention for signed division
-
-Division and modulo are also defined for `Nat` (`Nat.pf`) and `Int`
-(`IntDefs.pf` / `IntMod.pf`). For `Nat` and `UInt` both operands are
-non-negative, so every rounding convention agrees and there is nothing
-to choose.
-
-For `Int` the convention only matters when the dividend is negative, and
-Deduce uses **truncated** (round-toward-zero, "T-") division. `Int /` is
-defined in `IntDefs.pf` as
-
-```
-n / m = (sign(n) * sign(m)) * (abs(n) / abs(m))
-```
-
-so the quotient rounds toward zero and the remainder `n % m` (see
-[Modulo](#modulo)) takes the sign of the dividend. The two are linked by
-`int_div_mod`: for `m ≠ 0`,
-
-```
-(n / m) * m + (n % m) = n
-```
-
-and `int_mod_less_abs` bounds the remainder by `abs(n % m) < abs(m)`.
-
-Lean's `ediv` / `emod` instead use the **Euclidean** (E-) convention,
-whose remainder is always non-negative (`0 ≤ n % m < abs(m)`); the two
-conventions agree whenever the dividend is non-negative and differ in
-sign otherwise (e.g. `-7 / 2` is `-3` truncated but `-4` Euclidean, with
-remainders `-1` and `+1` respectively). Truncated division was chosen
-because it falls straight out of the sign/magnitude definition of `Int`,
-keeps the four `pos`/`negsuc` case lemmas symmetric, and matches the `/`
-and `%` of C, Java, Go, and Rust; the trade-off is that the remainder
-can be negative, so proofs that need a canonical non-negative residue
-must add `abs` or a case split. See issue #1024 for the discussion.
-
-```{.deduce^#int_division_example}
-assert pos(7) / pos(2) = pos(3)     // 7 / 2 = 3
-assert -pos(7) / pos(2) = -pos(3)   // -7 / 2 = -3 (toward zero)
-assert pos(7) / -pos(2) = -pos(3)   // 7 / -2 = -3
-assert -pos(7) / -pos(2) = pos(3)   // -7 / -2 = 3
-```
-
-## GCD {#gcd}
-
-The `UInt` library provides Euclid's algorithm as `gcd(a, b)`. It is
-implemented over `UInt`, so it keeps the binary representation used by
-unsigned integer arithmetic.
-
-The theorem `uint_gcd_divides` proves that `gcd(a, b)` divides both
-arguments. The helper theorems `uint_gcd_divides_left` and
-`uint_gcd_divides_right` project the two sides. The theorem
-`uint_gcd_greatest` proves that any common divisor divides the gcd.
-The `divides(a, b)` predicate means there is some `k:UInt` with
-`a * k = b`.
-
-Example:
-
-```{.deduce^#gcd_example}
-assert gcd(12, 8) = 4
-assert gcd(17, 13) = 1
-```
-
 ## Expand (Proof) {#expand}
 
 ```deduce-grammar
@@ -1393,16 +1194,6 @@ export triangle_sides
 Then a file that imports `Reexport` can use `triangle_sides`. Without
 the `export`, it would get the error `undefined variable:
 triangle_sides`.
-
-## Empty Set {#empty-set}
-
-```deduce-grammar
-atomic_term ::= "∅"
-atomic_term ::= ".0."
-```
-
-The empty set `∅` does not contain any elements and is defined in
-`Set.pf`. Its ASCII spelling is `.0.`.
 
 ## Equal {#equal}
 
@@ -1754,50 +1545,6 @@ An assumption or fact that is known to be true at a specific step
 within a proof. The `Given:` header of a
 [two-column proof](#two-column-proof) restates givens.
 
-## Greater-Than {#greater-than}
-
-```deduce-grammar
-comparison_term ::= comparison_term ">" additive_term
-```
-
-The greater-than operator on unsigned integers is defined in `UInt.pf`
-and is defined in terms of less-than as follows
-
-```
-x > y = y < x
-```
-
-
-Example:
-
-```{.deduce^#greater_example}
-assert 2 > 1
-assert not (1 > 1)
-assert not (0 > 1)
-```
-
-## Greater-Than or Equal {#greater-than-or-equal}
-
-```deduce-grammar
-comparison_term ::= comparison_term "≥" additive_term
-comparison_term ::= comparison_term ">=" additive_term
-```
-
-The greater-than-or-equal operator on unsigned integers is defined in `UInt.pf`
-and is defined in terms of less-than-or-equal as follows
-
-```
-x ≥ y = y ≤ x
-```
-
-Example:
-
-```{.deduce^#greater_equal_example}
-assert 2 ≥ 1
-assert 1 ≥ 1
-assert not (0 ≥ 1)
-```
-
 ## Have (Proof Statement) {#have}
 
 ```deduce-grammar
@@ -2001,22 +1748,6 @@ If the import is `public`, the `using`/`hiding` filter also applies to
 the re-exports.
 
 
-## In (Set Membership) {#in}
-
-```deduce-grammar
-comparison_term ::= comparison_term "∈" additive_term
-comparison_term ::= comparison_term "in" additive_term
-```
-
-The formula `x ∈ S` is true when element `x` is contained in the set `S`.
-
-Example:
-
-```{.deduce^#membership_example}
-define S = single(1) ∪ single(2) ∪ single(3)
-assert 1 ∈ S and 2 ∈ S and 3 ∈ S and not (4 ∈ S)
-```
-
 ## Induction {#induction}
 
 ```deduce-grammar
@@ -2193,86 +1924,61 @@ atomic_term ::= "-" atomic_term
 The type `Int` of integers is defined in the standard library module
 `Int` (`Int.pf`). An `Int` literal needs a sign: `+3` and `-3` are
 integers, while a bare `3` is an [unsigned integer](#unsigned-integer).
-Subtracting two `UInt`s produces an `Int` (see
-[Subtract](#subtract)), and `UInt` and `Int` may be
-mixed in `+`, `-`, and `*`.
+Subtracting two `UInt`s produces an `Int`, as in `2 - 3 = -1`,
+and `UInt` and `Int` may be mixed in `+`, `-`, and `*`.
 
 ```{.deduce^#int_example}
 assert +3 + -5 = -2
 assert -2 * -3 = +6
 assert -(+4) = -4
 assert abs(-7) = 7
+assert 2 - 3 = -1
 ```
 
 The operations on `Int` are `+`, `-` (binary and negation), `*`, `/`,
 `%`, `^` (with a `UInt` exponent), `<`, `≤`, `>`, `≥`, `max`, `min`,
 `abs` (which returns a `UInt`), `divides`, `gcd`, `lcm`, `Even`, and
-`Odd`. Division rounds toward zero; see [the rounding
-convention](#rounding-convention-for-signed-division). The theorems
-about integers are named with the prefix `int_`, such as
-`int_add_commute`.
+`Odd`. The theorems about integers are named with the prefix `int_`,
+such as `int_add_commute`.
 
-## Intersection {#intersection}
+### Division rounds toward zero
 
-```deduce-grammar
-additive_term ::= additive_term "∩" multiplicative_term
-additive_term ::= additive_term "&" multiplicative_term
+`Int /` uses **truncated** (round-toward-zero) division. It is
+defined in `IntDefs.pf` as
+
+```
+n / m = (sign(n) * sign(m)) * (abs(n) / abs(m))
 ```
 
-Set intersection is defined in `Set.pf`.
-The intersection of sets `A` and `B`, written `A ∩ B`,
-contains the items that occur both sets.
+and `Int %` is defined in `IntMod.pf` as `sign(n) * (abs(n) % abs(m))`,
+so the remainder takes the sign of the dividend. The two are linked by
+`int_div_mod`: if `m ≠ 0` then
 
-Example:
-
-```{.deduce^#intersect_example}
-define C = single(1) ∪ single(2)
-define D = single(2) ∪ single(3)
-assert 2 ∈ C ∩ D
-assert not (1 ∈ C ∩ D)
-assert not (3 ∈ C ∩ D)
+```
+(n / m) * m + (n % m) = n
 ```
 
-## Less-Than {#less-than}
+and `int_mod_less_abs` bounds the remainder by `abs(n % m) < abs(m)`.
 
-```deduce-grammar
-comparison_term ::= comparison_term "<" additive_term
+```{.deduce^#int_division_example}
+assert pos(7) / pos(2) = pos(3)     // 7 / 2 = 3
+assert -pos(7) / pos(2) = -pos(3)   // -7 / 2 = -3 (toward zero)
+assert pos(7) / -pos(2) = -pos(3)   // 7 / -2 = -3
+assert -pos(7) / -pos(2) = pos(3)   // -7 / -2 = 3
+assert -pos(7) % pos(2) = -pos(1)   // -7 % 2 = -1 (sign of dividend)
+assert pos(7) % -pos(2) = pos(1)    // 7 % -2 = 1
 ```
 
-The less-than operator on unsigned integers is defined in `UInt.pf`.
-To find theorems about the less-than operator in `UInt.thm`, search for
-theorems with `less` in the name. The less-than operators on
-[rational](#rational-number) and [real](#real-number) numbers are
-defined in `Rat.pf` and `Real.pf`.
-
-Example:
-
-```{.deduce^#less_than_example}
-assert 1 < 2
-assert not (1 < 1)
-assert not (2 < 1)
-```
-
-## Less-Than or Equal {#less-than-or-equal}
-
-```deduce-grammar
-comparison_term ::= comparison_term "≤" additive_term
-comparison_term ::= comparison_term "<=" additive_term
-```
-
-The less-than-or-equal operator on unsigned integers is defined in `UInt.pf`.
-To find theorems about the less-than operator in `UInt.thm`, search for
-theorems with `less_equal` in the name. The operators on
-[rational](#rational-number) and [real](#real-number) numbers are
-defined in `Rat.pf` and `Real.pf`.
-
-Example:
-
-```{.deduce^#less_equal_example}
-assert 1 ≤ 1
-assert 1 ≤ 2
-assert not (2 ≤ 1)
-```
+Lean's `ediv` / `emod` instead use the **Euclidean** convention,
+whose remainder is never negative (`0 ≤ n % m < abs(m)`). The two
+conventions agree if the dividend is non-negative and differ otherwise
+(e.g. `-7 / 2` is `-3` truncated but `-4` Euclidean, with remainders
+`-1` and `+1`). Truncated division falls straight out of the
+sign/magnitude definition of `Int`, keeps the four `pos`/`negsuc` case
+lemmas symmetric, and matches the `/` and `%` of C, Java, Go, and Rust.
+The trade-off is that the remainder can be negative, so a proof that
+needs a non-negative residue must add `abs` or a case split. See issue
+#1024 for the discussion.
 
 ## List (Term) {#list-term}
 
@@ -2471,89 +2177,9 @@ Then another file that begins with `module Geo` and imports `Shapes`
 may use `sides`. A file in any other module gets the error
 `undefined variable: sides`.
 
-## Modulo {#modulo}
-
-```deduce-grammar
-multiplicative_term ::= multiplicative_term "%" exponent_term
-```
-
-The modulo operator is defined in `UInt.pf` as follows. 
-
-```
-n % m = n ∸ (n / m) * m
-```
-
-Useful companion theorems include `uint_mod_less_divisor`,
-`uint_mod_small`, `uint_mult_mod_right_zero`, `uint_mult_mod_left_zero`,
-`uint_mult_add_mod`, `uint_add_mult_mod`, `uint_mod_mod`,
-`uint_add_mod`, and `uint_mult_mod`.
-
-Example:
-
-```{.deduce^#mod_example}
-assert 1 % 2 = 1
-assert 2 % 2 = 0
-assert 3 % 2 = 1
-assert 4 % 2 = 0
-```
-
-`Int %` is defined in `IntMod.pf` as `sign(n) * (abs(n) % abs(m))`, so it
-follows the same **truncated** convention as `Int /`
-(see [the rounding-convention note](#rounding-convention-for-signed-division)):
-the remainder takes the sign of the dividend rather than always being
-non-negative. Companion theorems include `int_div_mod`,
-`int_mod_less_abs`, `int_abs_mod`, and `int_mod_small`.
-
-```{.deduce^#int_mod_example}
-assert pos(7) % pos(2) = pos(1)     // 7 % 2 = 1
-assert -pos(7) % pos(2) = -pos(1)   // -7 % 2 = -1 (sign of dividend)
-assert pos(7) % -pos(2) = pos(1)    // 7 % -2 = 1
-assert -pos(7) % -pos(2) = -pos(1)  // -7 % -2 = -1
-```
-
 ## Modus Ponens {#modus-ponens}
 
 See the entry for [Apply-To](#apply-to).
-
-## Monus `∸` (Truncated Subtraction) {#monus}
-
-```deduce-grammar
-additive_term ::= additive_term "∸" multiplicative_term
-additive_term ::= additive_term ".-." multiplicative_term
-```
-
-Monus is subtraction on unsigned integers. It differs from ordinary
-subtraction on integers because there are no negative unsigned
-integers: if you subtract a larger unsigned integer from a smaller
-one, the result of monus is `0`.
-The ASCII spelling `.-.` is equivalent to `∸`.
-
-```{.deduce^#monus_example}
-assert 3 ∸ 2 = 1
-assert 3 ∸ 3 = 0
-assert 2 ∸ 3 = 0
-assert 3 .-. 2 = 1
-```
-
-To search for theorems about monus in `UInt.thm`, search for
-theorems with `monus` in the name.
-
-## Multiply {#multiply}
-
-```deduce-grammar
-multiplicative_term ::= multiplicative_term "*" exponent_term
-```
-
-Multiplication on unsigned integers is defined in `UInt.pf`.
-To find theorems about multiplication, search for `mult` in `UInt.thm`.
-Multiplication of [rational](#rational-number) and
-[real](#real-number) numbers is defined in `Rat.pf` and `Real.pf`.
-
-Example:
-
-```{.deduce^#multiply_example}
-assert 2 * 3 = 6
-```
 
 ## MultiSet (Type) {#multiset}
 
@@ -2665,9 +2291,47 @@ following atom — for example, `not P and Q` means `(not P) and Q`, and
 use parentheses when mixing annotations with logical connectives.
 
 The ASCII aliases `|` for `∪`, `||` for `∥`, and `_|_` for `⊥` cannot
-appear in the table above because `|` is the Markdown column separator;
-they are documented at [Union (Operator on Sets)](#set-union)
-and [Geometry Notation](#geometry-notation).
+appear in the table above because `|` is the Markdown column separator.
+
+The language fixes only the syntax of these operators; the standard
+library defines what each one means for each type, such as `+` on
+`UInt`, `Int`, `Rat`, and `Real`. Look up an operator in the
+[A–Z index](./ref/index.html) to find its definitions and theorems.
+The grammar of the arithmetic, list, and set operators is
+
+```deduce-grammar
+exponent_term ::= exponent_term "^" atomic_term
+multiplicative_term ::= multiplicative_term "*" exponent_term
+multiplicative_term ::= multiplicative_term "/" exponent_term
+multiplicative_term ::= multiplicative_term "%" exponent_term
+multiplicative_term ::= multiplicative_term "∘" exponent_term
+multiplicative_term ::= multiplicative_term ".o." exponent_term
+additive_term ::= additive_term "+" multiplicative_term
+additive_term ::= additive_term "-" multiplicative_term
+additive_term ::= additive_term "∸" multiplicative_term
+additive_term ::= additive_term ".-." multiplicative_term
+additive_term ::= additive_term "++" multiplicative_term
+additive_term ::= additive_term "∪" multiplicative_term
+additive_term ::= additive_term "|" multiplicative_term
+additive_term ::= additive_term "∩" multiplicative_term
+additive_term ::= additive_term "&" multiplicative_term
+additive_term ::= additive_term "⨄" multiplicative_term
+additive_term ::= additive_term ".+." multiplicative_term
+comparison_term ::= comparison_term "<" additive_term
+comparison_term ::= comparison_term ">" additive_term
+comparison_term ::= comparison_term "≤" additive_term
+comparison_term ::= comparison_term "<=" additive_term
+comparison_term ::= comparison_term "≥" additive_term
+comparison_term ::= comparison_term ">=" additive_term
+comparison_term ::= comparison_term "⊆" additive_term
+comparison_term ::= comparison_term "(=" additive_term
+comparison_term ::= comparison_term "∈" additive_term
+comparison_term ::= comparison_term "in" additive_term
+atomic_term ::= "∅"
+atomic_term ::= ".0."
+```
+
+and the empty set `∅` (ASCII `.0.`) stands for `empty_set()` from `Set.pf`.
 
 The most common surprise is that **(in)equality binds tighter than the
 logical connectives**, so
@@ -2835,24 +2499,6 @@ atomic_proof ::= "."
 
 A period is a proof of the formula `true` in Deduce.
 
-
-## Power {#power}
-
-```deduce-grammar
-exponent_term ::= exponent_term "^" atomic_term
-```
-
-The exponentiation operator `x ^ y` computes `x` raised to the power
-`y`. It binds more tightly than the multiplicative operators, so
-`2 * 3 ^ 2` is `2 * (3 ^ 2)`. Exponentiation on unsigned integers is
-defined in `UInt.pf`; the one for integers is defined in `Int.pf`.
-
-Example:
-
-```{.deduce^#power_example}
-assert 2 ^ 3 = 8
-assert 2 ^ 0 = 1
-```
 
 ## Private (Visibility) {#private}
 
@@ -3629,47 +3275,6 @@ atomic_proof ::= "sorry"
 `sorry` is the get-out-of-jail free card. It can prove anything.
 However, it prints a warning message with the location of the `sorry`.
 
-## Subset or Equal {#subset-or-equal}
-
-```deduce-grammar
-comparison_term ::= comparison_term "⊆" additive_term
-comparison_term ::= comparison_term "(=" additive_term
-```
-
-The formula `A ⊆ B` is true when every element of set `A` is
-contained in set `B`. That is, given `A` and `B` of type `Set<T>`,
-the definition of `A ⊆ B` is as follows.
-```
-A ⊆ B = (all x:T. if x ∈ A then x ∈ B)
-```
-
-Example:
-
-```{.deduce^#subset_example}
-define E = single(1)
-define F = single(1) ∪ single(2)
-
-theorem subset_example: E ⊆ F
-proof
-  expand E | F | operator ⊆
-  arbitrary x:UInt
-  assume x1: x ∈ single(1)
-  x1
-end
-```
-
-## Subtract (Producing Integers) {#subtract}
-
-```deduce-grammar
-additive_term ::= additive_term "-" multiplicative_term
-```
-
-```{.deduce^#subtract_example}
-assert 3 - 2 = +1
-assert 3 - 3 = +0
-assert 2 - 3 = -1
-```
-
 ## Suffices (Proof Statement) {#suffices}
 
 ```deduce-grammar
@@ -4153,28 +3758,6 @@ define T2 : Tree = Leaf(7)
 define T3 : Tree = Internal(T1, 5, T2)
 ```
 
-## Union (Operator on Sets) {#set-union}
-
-```deduce-grammar
-additive_term ::= additive_term "∪" multiplicative_term
-additive_term ::= additive_term "|" multiplicative_term
-```
-
-Set union is defined in `Set.pf`.
-The union of sets `A` and `B`, written `A ∪ B`,
-contains the items that occur in either set.
-
-Example:
-
-```{.deduce^#set_union_example}
-define C' = single(1) ∪ single(2)
-define D' = single(2) ∪ single(3)
-assert 1 ∈ C' ∪ D'
-assert 2 ∈ C' ∪ D'
-assert 3 ∈ C' ∪ D'
-assert not (4 ∈ C' ∪ D')
-```
-
 ## Unsigned Integer {#unsigned-integer}
 
 ```deduce-grammar
@@ -4554,15 +4137,12 @@ import Real
 import Triangle
 
 <<function_length_example>>
-<<add_example>>
-<<add_multiset_example>>
 <<all_example_bool>>
 <<all_example_intro>>
 <<all_example_elim>>
 <<and_example>>
 <<and_example_intro>>
 <<and_example_elim>>
-<<append_example>>
 <<apply_to_example>>
 <<arbitrary_example>>
 <<assert_example>>
@@ -4570,7 +4150,6 @@ import Triangle
 <<list_example>>
 <<call_example>>
 <<choose_example>>
-<<compose_example>>
 <<conclude_example>>
 <<conjunct_example>>
 <<define_example>>
@@ -4578,25 +4157,15 @@ import Triangle
 <<define_proof_example>>
 <<expand_example>>
 <<expand_in_example>>
-<<division_example>>
 <<int_division_example>>
-<<gcd_example>>
 <<equations_example>>
 <<equations_expand_example>>
-<<greater_example>>
-<<greater_equal_example>>
 <<if_then_else_example>>
-<<membership_example>>
 <<induction_example>>
 <<injective_example>>
 <<instantiate_proof_example>>
 <<instantiate_example>>
-<<intersect_example>>
-<<less_than_example>>
-<<less_equal_example>>
 <<mark_example>>
-<<mod_example>>
-<<int_mod_example>>
 <<obtain_example>>
 <<or_example>>
 <<or_example_intro1>>
@@ -4610,18 +4179,13 @@ import Triangle
 <<switch_example>>
 <<switch_proof_list_example>>
 <<switch_proof_example>>
-<<subset_example>>
 <<suffices_example>>
-<<subtract_example>>
-<<monus_example>>
-<<multiply_example>>
 <<true_example>>
 <<union_example>>
 <<view_example>>
 <<fun_interchange_example>>
 <<generic_fun_example>>
 <<contradiction_example>>
-<<set_union_example>>
 <<contradict_example>>
 <<associative_example>>
 <<bigo_example>>
@@ -4634,7 +4198,6 @@ import Triangle
 <<int_example>>
 <<option_example>>
 <<pair_example>>
-<<power_example>>
 <<postulate_example>>
 <<rational_example>>
 <<real_example>>

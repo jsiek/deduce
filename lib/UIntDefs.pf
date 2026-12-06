@@ -43,6 +43,8 @@ assert toNat(dub_inc(bzero))          = ℕ2    //  10
 assert toNat(inc_dub(inc_dub(bzero))) = ℕ3    //  11
 assert toNat(dub_inc(inc_dub(bzero))) = ℕ4    // 100
 
+// Less-than on unsigned integers: `1 < 2` but not `1 < 1`.
+// Theorems about it have `less` in their names.
 opaque recursive operator< (Binary, Binary) -> bool {
   operator < (bzero, y) =
     switch y {
@@ -64,14 +66,18 @@ opaque recursive operator< (Binary, Binary) -> bool {
     }
 }
 
+// Less-than-or-equal: `x ≤ y` means `x < y or x = y`.
+// Theorems about it have `less_equal` in their names.
 fun operator ≤ (x:Binary, y:Binary) {
   x < y or x = y
 }
 
+// Greater-than: `x > y` means `y < x`.
 fun operator > (x:Binary, y:Binary) {
   y < x
 }
 
+// Greater-than-or-equal: `x ≥ y` means `y ≤ x`.
 fun operator ≥ (x:Binary, y:Binary) {
   y ≤ x
 }
@@ -95,6 +101,8 @@ opaque recursive fromNat(Nat) -> Binary {
   fromNat(suc(n)) = inc(fromNat(n))
 }
 
+// Addition on unsigned integers: `2 + 3 = 5`.
+// Theorems about it have `add` in their names.
 opaque recursive operator+(Binary, Binary) -> Binary {
   operator+(bzero, y) = y
   operator+(dub_inc(x), y) =
@@ -257,6 +265,10 @@ opaque fun log(b : UInt) {
   cnt_dubs(pred(b))
 }
 
+// Monus (truncated subtraction): if `y` is larger than `x` then `x ∸ y`
+// is `0`, as there are no negative unsigned integers. For example
+// `3 ∸ 2 = 1` and `2 ∸ 3 = 0`. Theorems about it have `monus` in their
+// names. For subtraction that can go negative, `x - y` gives an `Int`.
 opaque recursive operator ∸ (Binary, Binary) -> Binary {
   operator∸(bzero, y) = bzero
   operator∸(dub_inc(x), y) =
@@ -280,6 +292,8 @@ opaque recursive operator ∸ (Binary, Binary) -> Binary {
     }
 }
 
+// Multiplication on unsigned integers: `2 * 3 = 6`.
+// Theorems about it have `mult` in their names.
 opaque recursive operator *(Binary, Binary) -> Binary {
   operator*(bzero, y) = bzero
   operator*(dub_inc(x), y) =
@@ -323,6 +337,8 @@ private recursive expt(Binary, Binary) -> Binary {
   expt(inc_dub(p), a) = a * sqr(expt(p, a))  // a^(1+2*p) = a * (a^p)^2
 }
 
+// `a ^ b` is `a` raised to the power `b`: `2 ^ 3 = 8` and `2 ^ 0 = 1`.
+// It binds more tightly than `*`, so `2 * 3 ^ 2` is `2 * (3 ^ 2)`.
 opaque fun operator ^(a : UInt, b : UInt)  {
   expt(b, a)
 }

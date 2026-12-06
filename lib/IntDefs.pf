@@ -115,6 +115,8 @@ opaque fun operator + (n:Int, m:UInt) { n + pos(m) }
 fun operator - (n:Int, m:Int) { n + (- m) }
 opaque fun operator - (n:UInt, m:Int) { pos(n) - m }
 opaque fun operator - (n:Int, m:UInt) { n - pos(m) }
+// Subtracting unsigned integers gives an integer: `3 - 2 = +1` and
+// `2 - 3 = -1`. For subtraction that stays in `UInt`, use `∸`.
 opaque fun operator -(x:UInt, y:UInt) { pos(x) - pos(y) }
 
 // Multiplication
@@ -129,6 +131,8 @@ opaque fun operator * (n:Int, m:UInt) { n * pos(m) }
 
 // Division
 
+// Division on integers rounds toward zero: `-pos(7) / pos(2) = -pos(3)`.
+// With `%`, `int_div_mod` says if `m ≠ 0` then `(n / m) * m + (n % m) = n`.
 opaque fun operator / (n:Int, m:Int) {
   (sign(n) * sign(m)) * (abs(n) / abs(m))
 }

@@ -311,16 +311,22 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
     for name, defs in grouped.items():
         words = ', '.join([*aliases.get(name, []), *SYMBOL_WORDS.get(name, '').split(', ')])
         words = words.strip(', ')
-        places = ', '.join(
-            f'<a href="../stdlib/{d.file}.pf.html#{escape(d.anchor)}">{d.file}</a>'
-            for d in defs)
+        # One line per file that defines the name, with that file's doc
+        # comment, since `+` on UInt and `+` on cost functions differ.
+        files: dict[str, LibName] = {}
+        for d in defs:
+            if d.file not in files or (d.doc and not files[d.file].doc):
+                files[d.file] = d
+        places = [f'<a href="../stdlib/{d.file}.pf.html#{escape(d.anchor)}">{d.file}</a>'
+                  + (f' — {code_spans(d.doc)}' if d.doc else '') for d in files.values()]
         kinds = ', '.join(dict.fromkeys(d.kind for d in defs))
-        doc = next((d.doc for d in defs if d.doc), '')
         rows.append((name, (
             f'<li><code>{escape(name)}</code>'
             + (f' ({escape(words)})' if words else '')
-            + f' <span class="az-kind">{escape(kinds)} in {places}</span>'
-            + (f' — {code_spans(doc)}' if doc else '') + '</li>')))
+            + f' <span class="az-kind">{escape(kinds)} in</span> '
+            + (places[0] if len(places) == 1 else
+               '<ul>' + ''.join(f'<li>{p}</li>' for p in places) + '</ul>')
+            + '</li>')))
     rows.sort(key=lambda r: sort_key(r[0]))
     sections: dict[str, list[str]] = {}
     for label, li in rows:

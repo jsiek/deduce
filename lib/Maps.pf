@@ -8,7 +8,7 @@ import Option
   `x`, where it returns `v`.
 */
 
-// Function composition.
+// Function composition (ASCII `.o.`): `(g ∘ f)(x) = g(f(x))`.
 fun operator ∘ <T,U,V>(g:fn U->V, f:fn T->U) {
   fun x:T { g(f(x)) }
 }
