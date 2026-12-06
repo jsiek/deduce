@@ -14,6 +14,14 @@ import style
 if TYPE_CHECKING:
   from abstract_syntax import Env, Term
 
+# Where the documentation lives. A Reference entry's page is
+# ``doc_url(id)``, for the id in its heading in gh_pages/doc/Reference.md,
+# such as ``## Suffices (Proof Statement) {#suffices}``.
+DOCS_BASE = 'https://jsiek.github.io/deduce/pages/'
+
+def doc_url(entry: str) -> str:
+  return f'{DOCS_BASE}ref/{entry}.html'
+
 class Diagnostic(Exception):
   """Base class for exceptions that represent user-facing diagnostics.
   ``ErrorSink`` and the per-statement / sibling-recovery sites catch
@@ -40,6 +48,18 @@ class UserError(Diagnostic):
   # incidental ``exc.depth`` access keeps type-checking. Dead-code
   # removal is its own cleanup.
   depth: int
+  # The Reference entry to link to: that of the innermost proof whose
+  # check raised this error (``Proof.doc_entry``), set by ``tag_doc_entry``.
+  doc_entry: Optional[str] = None
+
+def tag_doc_entry(exc: UserError, entry: Optional[str]) -> None:
+  if exc.doc_entry is None:
+    exc.doc_entry = entry
+
+def doc_link(exc: Optional[BaseException]) -> str:
+  """The line that sends the reader of ``exc`` to its Reference entry."""
+  entry = getattr(exc, 'doc_entry', None)
+  return f'\nsee {doc_url(entry)}' if entry else ''
 
 class InternalError(Exception):
   pass
@@ -247,6 +267,7 @@ def wrap_user_error(inner: BaseException, context: str) -> UserError:
   if inner_body is None:
     inner_body = str(inner)
   new_exc.message_body = inner_body + context
+  new_exc.doc_entry = getattr(inner, 'doc_entry', None)
   return new_exc
 
 # ---------------------------------------------------------------------------

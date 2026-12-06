@@ -7,3 +7,4 @@ because
 ./test/should-error/forgot_replace_all.pf:7.8-7.19: formula: n
 does not match expected formula: n + m + n
 Did you mean `replace add_commute`?
+see ref/conclude.html

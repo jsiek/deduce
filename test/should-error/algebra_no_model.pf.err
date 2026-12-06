@@ -1,1 +1,2 @@
 ./test/should-error/algebra_no_model.pf:9.3-9.10: algebra works at the types that model LinearArith (such as Rat, Real, and Angle), not Int
+see ref/algebra.html

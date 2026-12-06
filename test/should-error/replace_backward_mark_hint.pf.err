@@ -9,3 +9,4 @@ while trying to replace using the below equation, left to right
 	xs = ys
 The right-hand side does contain a match, but `replace` only rewrites inside the marked subterm. Inside an `equations` block, the left-hand side of each step is implicitly marked. To rewrite the right-hand side instead, wrap that side in `#...#`:
 	# node(x, xs) #
+see ref/replace.html

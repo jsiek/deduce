@@ -151,7 +151,8 @@ from flags import (
 )
 
 sys.setrecursionlimit(RECURSION_LIMIT)
-from lsp.library import check_file, reset_prelude_cache
+from lsp.library import CheckResult, check_file, reset_prelude_cache
+from error import DOCS_BASE, doc_link
 from two_column import render as render_two_column
 import parser as _equiv_lark_parser
 import rec_desc_parser as _equiv_rd_parser
@@ -866,6 +867,13 @@ def _worker_prelude(task: tuple[str, bool]) -> tuple[str, bool, str, str]:
     return (f, result.ok, label, result.error_message or "")
 
 
+def _cli_error(result: CheckResult) -> str:
+    """The error ``deduce.py`` prints for ``result``, with its docs link
+    relative to ``DOCS_BASE`` so the fixtures survive moving the site."""
+    return (str(result.error_message)
+            + doc_link(result.exception).replace(DOCS_BASE, ''))
+
+
 def _diff_against_fixture(fixture: str, actual: str) -> str | None:
     """Diff ``actual`` stdout against the golden ``fixture`` file with the
     historical ``diff --ignore-space-change`` semantics shared by the ``.err``,
@@ -906,7 +914,7 @@ def _check_against_err(f: str) -> tuple[str, bool, str]:
         with contextlib.redirect_stdout(buf):
             result = check_file(f, prewarm_modules=_WORKER_PREWARM)
             if not result.ok:
-                print(result.error_message)
+                print(_cli_error(result))
     finally:
         set_experimental_imperative(False)
     if result.ok:
@@ -1946,7 +1954,7 @@ def run_imperative_errors() -> list[tuple[str, str, str]]:
                 with contextlib.redirect_stdout(buf):
                     result = check_file(f, prelude=())
                     if not result.ok:
-                        print(result.error_message)
+                        print(_cli_error(result))
                 if result.ok:
                     failures.append((
                         f, label, "expected error but file was valid"))
@@ -2073,7 +2081,7 @@ def _capture_err_output(path: str) -> str:
         with contextlib.redirect_stdout(buf):
             result = check_file(path, prewarm_modules=_WORKER_PREWARM)
             if not result.ok:
-                print(result.error_message)
+                print(_cli_error(result))
     finally:
         set_experimental_imperative(False)
     return buf.getvalue()

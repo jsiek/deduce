@@ -6,3 +6,4 @@ b = false
 In a `switch <expr>` where `<expr>` is a boolean, `case true` introduces
 an assumption of formula `<expr>` directly (here: `b`), not `<expr> = true`.
 `case false` introduces `not <expr>`.
+see ref/switch-proof.html

@@ -13,17 +13,17 @@ The Deduce language includes four kinds of phrases:
 
 A deduce file contains a list of statements. Each statement can be one of:
 
-1. [Theorem](./Reference.md#theorem-statement)
-2. [Union](./Reference.md#union-statement)
-3. [Predicate](./Reference.md#predicate-statement) (or [Relation](./Reference.md#relation-statement))
+1. [Theorem](./Reference.md#theorem)
+2. [Union](./Reference.md#union)
+3. [Predicate](./Reference.md#predicate) (or [Relation](./Reference.md#relation))
 4. [Function](./Reference.md#function-statement)
-5. [Recursive Function](./Reference.md#recursive-function-statement)
-6. [View](./Reference.md#view-statement)
+5. [Recursive Function](./Reference.md#recursive-function)
+6. [View](./Reference.md#view)
 7. [Define](./Reference.md#define-statement)
-8. [Import](./Reference.md#import-statement)
-9. [Assert](./Reference.md#assert-statement)
-10. [Print](./Reference.md#print-statement)
-11. [Concept](./Reference.md#concept-statement)
+8. [Import](./Reference.md#import)
+9. [Assert](./Reference.md#assert)
+10. [Print](./Reference.md#print)
+11. [Concept](./Reference.md#concept)
 12. [Model](./Reference.md#model-statement)
 
 Deduce also has an experimental imperative surface — `proc`,

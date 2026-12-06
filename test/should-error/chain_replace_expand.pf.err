@@ -3,3 +3,4 @@
 If you wrote something like `replace eq | expand ...` or `expand f | expand ...`, note that `|` separates arguments to the leading tactic, not a sequence of tactics. To run tactics in sequence, write them as separate proof steps:
 	replace eq
 	expand ...
+see ref/expand.html

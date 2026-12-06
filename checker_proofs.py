@@ -59,7 +59,7 @@ from error import (
     Diagnostic, IncompleteProof, InternalError, MatchFailed, UserError,
     add_diagnostic, add_incomplete, get_active_sink,
     incomplete_error, internal_error, match_failed,
-    speculative_probe, user_error, warning, wrap_user_error,
+    speculative_probe, tag_doc_entry, user_error, warning, wrap_user_error,
 )
 from flags import get_proof_outline, get_target_hole_location, get_verbose
 import style
@@ -744,6 +744,13 @@ _CHECK_PROOF_HANDLERS = {
 }
 
 def check_proof(proof: Proof, env: Env) -> CheckedFormula:
+  try:
+    return _check_proof(proof, env)
+  except UserError as e:
+    tag_doc_entry(e, proof.doc_entry)
+    raise
+
+def _check_proof(proof: Proof, env: Env) -> CheckedFormula:
   if get_verbose():
     print('check_proof:')
     print('\t' + str(proof))
@@ -2442,6 +2449,13 @@ _CHECK_PROOF_OF_HANDLERS = {
 }
 
 def check_proof_of(proof: Proof, formula: CheckedFormula, env: Env) -> None:
+  try:
+    _check_proof_of(proof, formula, env)
+  except UserError as e:
+    tag_doc_entry(e, proof.doc_entry)
+    raise
+
+def _check_proof_of(proof: Proof, formula: CheckedFormula, env: Env) -> None:
   if get_verbose():
     print('check_proof_of: ' + str(formula) + '?')
     print('\t' + str(proof))

@@ -8,3 +8,4 @@ while trying to replace using the below equation, left to right
 The goal has been simplified to `true`, possibly by an earlier transformation
 in this chain or an `auto` rewrite rule. Drop the remaining transformation(s)
 and end the step with `.`, or replace the whole step with `evaluate`.
+see ref/replace.html

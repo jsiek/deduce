@@ -12,3 +12,4 @@ because
 	* Fold `real(+2) * x` into `k` with the equation
 		have k_def: k = real(+2) * x by expand k.
 	  and then `replace symmetric k_def` in the goal, or `replace symmetric k_def in g` in a given `g`.
+see ref/have.html

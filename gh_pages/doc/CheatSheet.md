@@ -3,17 +3,17 @@
 Here is some advice about what to do next in a proof. Options 1, 5,
 and 6 make use of the table below.
 
-1. Prove the goal by decomposing it into sub-goals. In the table below, look at the entry in the row for the current goal formula and the `Prove` column. The entry suggests the proof statement to use next. (This is the advice that Deduce outputs when you write [`?`](./Reference.md#question-mark-proof).) When the goal is an `all` formula on a `union` type, you need to choose between `arbitrary` or `induction`. If the `all` variable in your goal appears in the formula as the first argument of a recursive function, then `induction` is a good choice. Otherwise choose `arbitrary`.
+1. Prove the goal by decomposing it into sub-goals. In the table below, look at the entry in the row for the current goal formula and the `Prove` column. The entry suggests the proof statement to use next. (This is the advice that Deduce outputs when you write [`?`](./Reference.md#question-mark).) When the goal is an `all` formula on a `union` type, you need to choose between `arbitrary` or `induction`. If the `all` variable in your goal appears in the formula as the first argument of a recursive function, then `induction` is a good choice. Otherwise choose `arbitrary`.
 
 2. If the goal formula involves a function that is defined using a [`switch`](./Reference.md#switch-term), then it is a good idea to use the [`switch`](./Reference.md#switch-proof) proof statement.
 
-3. If a [`recursive`](./Reference.md#recursive-function-statement) function's first parameter type is a [`view`](./Reference.md#view-statement), reason about the view's target constructors. The view declaration itself requires a theorem of the form `into(out(v)) = v`.
+3. If a [`recursive`](./Reference.md#recursive-function) function's first parameter type is a [`view`](./Reference.md#view), reason about the view's target constructors. The view declaration itself requires a theorem of the form `into(out(v)) = v`.
 
-4. Work backwards from the goal using a [`suffices`](./Reference.md#suffices-proof-statement) statement. After the `by` keyword, write the reason, often [`expand`](./Reference.md#expand-proof) and/or [`replace`](./Reference.md#replace-proof), which transform the goal formula.
+4. Work backwards from the goal using a [`suffices`](./Reference.md#suffices) statement. After the `by` keyword, write the reason, often [`expand`](./Reference.md#expand) and/or [`replace`](./Reference.md#replace), which transform the goal formula.
 
-5. Work forwards from a [given](./Reference.md#given) with a [`have`](./Reference.md#have-proof-statement) statement. Look at the entry in the row for the given formula and the `Use` column. The table entry suggests what to write for the reason after the `by` keyword of your `have` statement. (This is the advice that Deduce outputs when you write [`help L`](./Reference.md#help-proof) where `L` is the label for the given.)
+5. Work forwards from a [given](./Reference.md#given) with a [`have`](./Reference.md#have) statement. Look at the entry in the row for the given formula and the `Use` column. The table entry suggests what to write for the reason after the `by` keyword of your `have` statement. (This is the advice that Deduce outputs when you write [`help L`](./Reference.md#help) where `L` is the label for the given.)
 
-6. [`conclude`](./Reference.md#conclude-proof) the proof of the goal formula. For the reason after the `by` keyword, one can use a given according to the `Use` column in the table below, or one can prove the goal formula according to the `Prove` column.
+6. [`conclude`](./Reference.md#conclude) the proof of the goal formula. For the reason after the `by` keyword, one can use a given according to the `Use` column in the table below, or one can prove the goal formula according to the `Prove` column.
 
 
 
@@ -21,15 +21,15 @@ and 6 make use of the table below.
 | -------------- | ------------- | -------- |
 | `true`         | `.`           | No uses  |
 | `false`        | [Contradiction](./Reference.md#contradiction) | implicitly proves anything |
-| `P and Q`      |  `,` [Comma](./Reference.md#comma-logical-and-introduction) | (1) implicitly proves `P`, (2) implicitly proves `Q` |
-| `P or Q`      | (1) implicit from `P`, (2) implicit from `Q` | [`cases`](./Reference.md#cases-disjunction-elimination) |
-| `if P then Q` | [`assume`](./Reference.md#assume) | [`apply`-`to`](./Reference.md#apply-to-proof-modus-ponens) |
-| `not P`       | [`assume`](./Reference.md#assume) | [`contradict`](./Reference.md#contradict-proof), [`apply`-`to`](./Reference.md#apply-to-proof-modus-ponens) |
-| `all x:T. P`  | [`arbitrary`](./Reference.md#arbitrary-forall-introduction), [`induction`](./Reference.md#induction) | [brackets](./Reference.md#instantiation-proof) |
-| `some x:T. P` | [`choose`](./Reference.md#choose-exists-introduction) | [`obtain`](./Reference.md#obtain-exists-elimination) |
-| `x = y`    | [`symmetric`](./Reference.md#symmetric-proof), [`transitive`](./Reference.md#transitive-proof), [`equations`](./Reference.md#equations), [`expand`](./Reference.md#expand-proof), [`replace`](./Reference.md#replace-proof) | [`symmetric`](./Reference.md#symmetric-proof), [`transitive`](./Reference.md#transitive-proof), [`replace`](./Reference.md#replace-proof), [`replace`-`in`](./Reference.md#replace-in-proof) |
-| `a ≤ b`, `a < b` | [`expand`](./Reference.md#expand-proof) / [`replace`](./Reference.md#replace-proof) to reduce to a base lemma (e.g. `uint_less_equal_add`); [`apply`-`to`](./Reference.md#apply-to-proof-modus-ponens) with a transitivity lemma (e.g. `uint_less_equal_trans[a,b,c]`) to chain | [`apply`-`to`](./Reference.md#apply-to-proof-modus-ponens) with a transitivity lemma to chain with another inequality; [`replace`](./Reference.md#replace-proof) with a cancellation lemma (e.g. `uint_add_both_sides_of_less_equal[k]`) to strip an additive prefix |
-| `pred(args)` | one of `pred`'s rule-name proofs (auto-generated by [`predicate`](./Reference.md#predicate-statement) / [`relation`](./Reference.md#relation-statement)) | [`rule induction`](./Reference.md#rule-induction-proof), [`rule inversion`](./Reference.md#rule-inversion-proof) |
+| `P and Q`      |  `,` [Comma](./Reference.md#comma) | (1) implicitly proves `P`, (2) implicitly proves `Q` |
+| `P or Q`      | (1) implicit from `P`, (2) implicit from `Q` | [`cases`](./Reference.md#cases) |
+| `if P then Q` | [`assume`](./Reference.md#assume) | [`apply`-`to`](./Reference.md#apply-to) |
+| `not P`       | [`assume`](./Reference.md#assume) | [`contradict`](./Reference.md#contradict), [`apply`-`to`](./Reference.md#apply-to) |
+| `all x:T. P`  | [`arbitrary`](./Reference.md#arbitrary), [`induction`](./Reference.md#induction) | [brackets](./Reference.md#instantiation-proof) |
+| `some x:T. P` | [`choose`](./Reference.md#choose) | [`obtain`](./Reference.md#obtain) |
+| `x = y`    | [`symmetric`](./Reference.md#symmetric), [`transitive`](./Reference.md#transitive), [`equations`](./Reference.md#equations), [`expand`](./Reference.md#expand), [`replace`](./Reference.md#replace) | [`symmetric`](./Reference.md#symmetric), [`transitive`](./Reference.md#transitive), [`replace`](./Reference.md#replace), [`replace`-`in`](./Reference.md#replace-in) |
+| `a ≤ b`, `a < b` | [`expand`](./Reference.md#expand) / [`replace`](./Reference.md#replace) to reduce to a base lemma (e.g. `uint_less_equal_add`); [`apply`-`to`](./Reference.md#apply-to) with a transitivity lemma (e.g. `uint_less_equal_trans[a,b,c]`) to chain | [`apply`-`to`](./Reference.md#apply-to) with a transitivity lemma to chain with another inequality; [`replace`](./Reference.md#replace) with a cancellation lemma (e.g. `uint_add_both_sides_of_less_equal[k]`) to strip an additive prefix |
+| `pred(args)` | one of `pred`'s rule-name proofs (auto-generated by [`predicate`](./Reference.md#predicate) / [`relation`](./Reference.md#relation)) | [`rule induction`](./Reference.md#rule-induction), [`rule inversion`](./Reference.md#rule-inversion) |
 
 ## Equations: targeting the right-hand side
 
@@ -45,7 +45,7 @@ If you see `could not find a place to expand definition of f in: ...` and the di
 
 ## Equations involving `+` that look trivial
 
-`+` on `UInt` (and `Int`, `Nat`) is declared `associative`, which lets Deduce normalize chains like `(a + b) + c` and `a + (b + c)` to the same flat form — so `by .` closes any goal that differs only by re-parenthesization. **But `+` is not registered as commutative** (this would cause an `auto` rule to loop — see the discussion of [`auto`](./Reference.md#auto-auto-automatic-reduction)), so any swap of summands still needs an explicit [`replace`](./Reference.md#replace-proof) step. If your `by .` fails on what looks like a trivial arithmetic identity, look for an out-of-order pair.
+`+` on `UInt` (and `Int`, `Nat`) is declared `associative`, which lets Deduce normalize chains like `(a + b) + c` and `a + (b + c)` to the same flat form — so `by .` closes any goal that differs only by re-parenthesization. **But `+` is not registered as commutative** (this would cause an `auto` rule to loop — see the discussion of [`auto`](./Reference.md#auto)), so any swap of summands still needs an explicit [`replace`](./Reference.md#replace) step. If your `by .` fails on what looks like a trivial arithmetic identity, look for an out-of-order pair.
 
 For example, `a + (1 + b) = 1 + (a + b)` does *not* close with `by .` — associativity flattens both sides to `a + 1 + b` and `1 + a + b`, which differ by swapping the first two summands. Close it with:
 

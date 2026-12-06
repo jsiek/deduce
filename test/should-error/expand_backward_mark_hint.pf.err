@@ -2,3 +2,4 @@
 	node(x, xs ++ @[]<UInt>)
 The right-hand side contains `++`, but `expand` only unfolds inside the marked subterm. Inside an `equations` block, the left-hand side of each step is implicitly marked. To unfold the right-hand side instead, wrap that side in `#...#`:
 	# node(x, xs) ++ @[]<UInt> #
+see ref/expand.html

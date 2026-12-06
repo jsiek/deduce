@@ -339,7 +339,7 @@ class PrecedenceRow:
 def extract_precedence_table(path: Path) -> list[PrecedenceRow]:
     lines = path.read_text(encoding="utf-8").splitlines()
     start = next(
-        (i for i, l in enumerate(lines) if l.strip() == "## Operator Precedence"),
+        (i for i, l in enumerate(lines) if l.startswith("## Operator Precedence")),
         None,
     )
     if start is None:

@@ -8,3 +8,4 @@ While trying to prove that
 	all P:bool. P
 implies
 	all Q:bool. not Q
+see ref/assume.html

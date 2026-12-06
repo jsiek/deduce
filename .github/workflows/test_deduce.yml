@@ -45,6 +45,9 @@ jobs:
       - name: Check reference grammar snippets
         run: python ./gh_pages/scripts/reference_grammar.py
 
+      - name: Check links into the Reference
+        run: python ./gh_pages/scripts/doc_links.py
+
   regression:
     name: regression (${{ matrix.name }})
     runs-on: ubuntu-latest

@@ -11,7 +11,7 @@
     <title>Deduce | Home</title>
 
     <!-- Social cards -->
-    <meta property="og:url" content="https://jsiek.github.io/deduce/pages/index.html" />
+    <meta property="og:url" content="https://jsiek.github.io/deduce/index.html" />
     <meta property="og:type" content="website"/>
     <meta property="og:title" content="Deduce | Home" />
     <meta property="og:description" content="Deduce is an automated proof checker meant for use in education to help students" />
@@ -46,7 +46,64 @@
         <deduce-nav>
             <!-- custom component defined in script.js -->
         </deduce-nav>
-    <section class="header">
+    <!-- 
+How index generation works:
+  For the most part this is just a regular  markdown file
+  However, there's extra "comments" to specify the structure
+  of the html content. 
+
+  Any links to images or pages should be relative to the gh_pages 
+  directory, not the gh_pages/doc  directory. Do not link to 
+  '../pages/blah'. Instead  link to './pages/blah'
+
+There are four kinds of html "comments":
+  - section : to separate large sections of the page
+  - block   : next level separation within sections
+  - figure  : next level separation within block
+  - buttons : to create inline button groups
+
+The syntax for the html "comments" is as follows:
+  Start a type of divider with the name of the divider along with
+  a potential class name. example:
+
+    type
+      or
+    type: blah
+
+  Then end that divider with end followed by the name of the type
+  example:
+
+    end type
+
+There are four main sections whose structure should NOT change:
+
+Header:
+  Header contains a block with two bold headers and a button 
+  group. You can add as many links to the button group as you 
+  want! The header also contains an extra side image (the logo)
+
+About:
+  About contains two blocks which each contain a figure and a
+  code block. This section appears with a gray background
+
+Blocks:
+  Blocks is the 4 information blocks that appear in a grid on
+  the site. Each block in blocks contains a header, some text
+  and a button group (again this group can have as many buttons
+  as you want (just make sure they fit in the page))
+
+Example:
+  Example contains a bold header, some text, and a large code
+  block. This section also appears with a gray background.
+
+You can add as many additional sections as you want. For example,
+the credits section, but I wouldn't recommend adding blocks or
+figures within them since no css rules are written for that.
+Feel free to add as many paragraphs and lists as you want!
+
+-->
+
+<section class="header">
 <article class="">
 <h1 id="a-proof-checker-meant-for-education">A proof checker meant for education</h1>
 <h2 id="teaching-correctness-proofs-of-functional-programs-to-students">Teaching correctness proofs of functional programs to students.</h2>
@@ -103,8 +160,13 @@
 <h2 id="need-help">Need Help?</h2>
 <p>The Deduce Reference manual provides an alphabetical list of all the features in Deduce.</p>
 <p>The Cheat Sheet gives some advice regarding proof strategy and which Deduce keyword to use next in a proof.</p>
+<p>The Compiler page walks through translating a checked Deduce program into a self-contained C binary.</p>
+<p>The Debugger page walks through stepping through Deduce programs with the gdb-style command-line debugger.</p>
 <div class="buttons"><a href="./pages/reference.html#" target="_self">Reference Manual</a>
-<a href="./pages/cheat-sheet.html#" target="_self">Cheat Sheet</a></div>
+<a href="./pages/cheat-sheet.html#" target="_self">Cheat Sheet</a>
+<a href="./pages/tactics-cheat-sheet.html#" target="_self">Tactics Cheat Sheet</a>
+<a href="./pages/compiler.html#" target="_self">Compile to C</a>
+<a href="./pages/debugger.html#" target="_self">Debugger</a></div>
 </article>
 </section>
 <section class="example">
@@ -125,16 +187,13 @@
 <!--
 
 !!!{.deduce^file=Index.pf} 
-import Nat
-import List
-import Set
-import MultiSet
-import Maps
-
-&lt;&lt;home_example2&gt;&gt;
 &lt;&lt;home_example3&gt;&gt;
-!!!
+&lt;&lt;home_example2&gt;&gt;
 
+/* Unchecked on purpose: home_example3 defines and checks the same search.
+&lt;&lt;home_example1&gt;&gt;
+*/
+!!!
 
 -->
         <deduce-footer>
@@ -146,7 +205,8 @@ import Maps
     <script src="./js/cache.js"></script>
     <script src="./js/script.js"></script>
     <script src="./js/code.js"></script>
-    <script src="./js/codeUtils.js"></script>
+    <script src="./js/codeKeywords.js" type="module"></script>
+    <script src="./js/codeUtils.js" type="module"></script>
 </body>
 
 </html>

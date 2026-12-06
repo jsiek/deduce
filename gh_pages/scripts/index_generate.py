@@ -9,6 +9,8 @@ from convert import CodeExtension
 from convert import prelude
 from convert import conclusion
 from convert import update_code_js
+from convert import mdToDescription
+from convert import DOCS_BASE
 
 class IndexPreprocessor(Preprocessor):
     '''
@@ -92,7 +94,8 @@ if __name__ == '__main__':
     # write to html file
     print('Writing html to ' + 'index.html')
     with open('./gh_pages/index.html', 'w') as f:
-        f.write(prelude(fname, False))
+        f.write(prelude('Deduce | Home', mdToDescription[fname],
+                        DOCS_BASE.removesuffix('pages/') + 'index.html', '.'))
         f.write(html)
-        f.write(conclusion(False))
+        f.write(conclusion('.'))
     update_code_js()

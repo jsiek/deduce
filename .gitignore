@@ -19,6 +19,7 @@ deduce-release.zip
 # Generated content for site
 gh_pages/pages
 gh_pages/deduce-code
+gh_pages/llms.txt
 
 # temp error file
 actual_error.tmp

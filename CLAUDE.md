@@ -111,7 +111,7 @@ In `lsp/lsp_server.py`, pygls's I/O loop reads messages and talks to the client,
 ### Tests directory layout
 
 - `test/should-validate/` — must check successfully.
-- `test/should-error/` — must produce an error whose stdout matches the sibling `*.pf.err` file (diffed with `--ignore-space-change`). Update fixtures via `--generate-error`.
+- `test/should-error/` — must produce an error whose stdout matches the sibling `*.pf.err` file (diffed with `--ignore-space-change`). Update fixtures via `--generate-error`. An error raised while checking a proof form ends with a link to its Reference entry (`see https://…/pages/ref/<id>.html`); the fixtures hold it relative to `error.DOCS_BASE` (`see ref/<id>.html`).
 - `test/should-warn/` — must check successfully AND emit warning text matching the sibling `*.pf.warn` file (same diff semantics as `should-error`). Update fixtures via `--generate-warn`.
 - `test/parse/` — same idea but for parser-error messages (only run via `--parser`).
 - `test/test-imports/` — auxiliary modules referenced by `should-validate`/`should-error` tests; passed in as `--dir` so cross-module behavior can be exercised.

@@ -7,3 +7,4 @@ The goal still contains `sum_test`. To unfold it again, chain another expand:
 	expand sum_test | sum_test.
 or equivalently
 	expand 2*sum_test.
+see ref/period.html

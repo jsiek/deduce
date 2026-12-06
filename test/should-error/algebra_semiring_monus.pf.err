@@ -5,3 +5,4 @@ as polynomials, the two sides are
 and
 	x
 (UInt is a semiring, so subtraction is not normalized)
+see ref/algebra.html
