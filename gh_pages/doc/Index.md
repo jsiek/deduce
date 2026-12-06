@@ -157,7 +157,7 @@ Explore all of the features of the Deduce proof language in this comprehensive g
 <!-- block -->
 ## Need Help?
 
-The Deduce Reference manual provides an alphabetical list of all the features in Deduce.
+The Deduce Reference lists every feature of the language and every name in the standard library, from A to Z.
 
 The Cheat Sheet gives some advice regarding proof strategy and which Deduce keyword to use next in a proof.
 
@@ -166,7 +166,7 @@ The Compiler page walks through translating a checked Deduce program into a self
 The Debugger page walks through stepping through Deduce programs with the gdb-style command-line debugger.
 
 <!-- buttons -->
-[Reference Manual](./pages/reference.html)
+[Reference](./pages/reference.html)
 [Cheat Sheet](./pages/cheat-sheet.html)
 [Tactics Cheat Sheet](./pages/tactics-cheat-sheet.html)
 [Compile to C](./pages/compiler.html)

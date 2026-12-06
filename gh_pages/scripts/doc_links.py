@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the links into the Reference manual (#1400).
+"""Check the links into the Reference (#1400).
 
 * Every ``##`` entry of Reference.md has a unique ``{#id}``.
 * Every link to a Reference entry, from Reference.md itself
@@ -28,7 +28,7 @@ def main() -> int:
     for n, line in enumerate(text.splitlines(), start=1):
         if line.startswith('```'):
             in_fence = not in_fence
-        elif not in_fence and line.startswith('## ') and line.strip() != '## Contents' \
+        elif not in_fence and line.startswith('## ') \
                 and not re.search(r' \{#[a-z0-9-]+\}\s*$', line):
             failures.append(f'{REFERENCE_MD.name}:{n}: entry has no {{#id}}: {line}')
     ids = [e.id for e in reference_entries(text)]

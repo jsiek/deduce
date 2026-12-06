@@ -1,164 +1,21 @@
-# Reference Manual
-
-This is a comprehensive reference for Deduce. It describes each
-feature in alphabetical order by keyword. It gives the grammar rule
-(syntax) and describes its meaning and/or how it is used in a proof.
-
-Each entry also has a page of its own. Functions and operators of the
-standard library, such as `++`, `∸`, and `gcd`, are not entries here:
-the [A–Z index](./ref/index.html) lists every language feature together
-with every name in the standard library, and its documentation.
-
-In the grammar rules, an unquoted asterisk means zero-or more
-repetitions of the grammar item that it follows.
-The symbol ε means the empty string.
+# Reference
 
 <!--
 Note to maintainers:
+This file is not a web page of its own. gh_pages/scripts/reference_pages.py
+turns each `## Title {#id}` entry into the page pages/ref/<id>.html and
+lists the entries, with every public name of the standard library, on the
+Reference's front page, pages/reference.html. Keep each entry's id when
+renaming its title: error messages and other pages link to it.
+
+Document the language here, in alphabetical order. A function or operator
+of the standard library is documented by the `//` comment above its
+definition in lib/, which the front page shows.
+
 Grammar blocks marked `deduce-grammar` are checked against `Deduce.lark`
 by CI. Unmarked grammar blocks may intentionally use a simplified
 presentation while they are migrated to the strict check.
 -->
-
-Deduce's experimental imperative surface (`proc`, `observer`,
-`object`, mutable arrays `[T]!`, and frame expressions) is documented
-separately in the
-[Experimental Imperative Reference](./ImperativeReference.md). Those
-forms are parser/AST only today and most require
-`--experimental-imperative`.
-
-## Contents
-
-- [Algebra (Proof)](#algebra)
-- [All (Universal Quantifier)](#all)
-- [And (logical conjunction)](#and)
-- [Apply-To Proof (Modus Ponens)](#apply-to)
-- [Arbitrary (Forall Introduction)](#arbitrary)
-- [Assert (Statement)](#assert)
-- [Associative (Statement)](#associative)
-- [Assume](#assume)
-- [Assumption and Assumption List](#assumption)
-- [At Symbol `@`](#at-symbol)
-- [Auto `auto` (Automatic Reduction)](#auto)
-- [Biconditional (if and only if)](#biconditional)
-- [Big-O (Asymptotic Notation)](#big-o)
-- [Bool (Type)](#bool)
-- [Braces (Proof)](#braces)
-- [Call (Term)](#call)
-- [Cases (Disjunction Elimination)](#cases)
-- [Choose (Proof)](#choose)
-- [Comma (Logical And Introduction)](#comma)
-- [Concept (Statement)](#concept)
-- [Conclude (Proof)](#conclude)
-- [Conclusion (Proof)](#conclusion)
-- [Conjunct](#conjunct)
-- [Contradict (Proof)](#contradict)
-- [Contradiction](#contradiction)
-- [Define (Statement)](#define-statement)
-- [Define (Term)](#define-term)
-- [Define (Proof)](#define-proof)
-- [Expand (Proof)](#expand)
-- [Expand-In (Proof)](#expand-in)
-- [Export (Statement)](#export)
-- [Equal](#equal)
-- [Equations](#equations)
-- [Evaluate (Proof)](#evaluate)
-- [Evaluate-In (Proof)](#evaluate-in)
-- [Extensionality](#extensionality)
-- [False](#false)
-- [Formula](#formula)
-- [Function (Term)](#function-term)
-- [Function (Statement)](#function-statement)
-- [Function Type](#function-type)
-- [Generic (Formula)](#generic-formula)
-- [Generic (Term)](#generic-term)
-- [Generic Function (Term)](#generic-function)
-- [Geometry Notation](#geometry-notation)
-- [Given](#given)
-- [Have (Proof Statement)](#have)
-- [Help (Proof)](#help)
-- [Identifier](#identifier)
-- [Identifier List](#identifier-list)
-- [Identifier List Bar](#identifier-list-bar)
-- [If and only if (iff)](#iff)
-- [If Then (Conditional Formula)](#if-then)
-- [If Then Else (Term)](#if-then-else)
-- [Implicit Reasoning](#implicit-reasoning)
-- [Import (Statement)](#import)
-- [Induction](#induction)
-- [Inductive (Statement)](#inductive)
-- [Injective (Proof)](#injective)
-- [Instantiation (Proof)](#instantiation-proof)
-- [Instantiation (Term)](#instantiation-term)
-- [Integer](#integer)
-- [List (Term)](#list-term)
-- [List (Type)](#list-type)
-- [Mark](#mark)
-- [Model (Proof)](#model-proof)
-- [Model (Statement)](#model-statement)
-- [Module (Statement)](#module)
-- [Modus Ponens](#modus-ponens)
-- [MultiSet (Type)](#multiset)
-- [Natural Number](#natural-number)
-- [Not](#not)
-- [Not Equal](#not-equal)
-- [Obtain (Proof)](#obtain)
-- [Opaque (Visibility)](#opaque)
-- [Operator Precedence](#operator-precedence)
-- [Option (Type)](#option)
-- [Or  (logical disjunction)](#or)
-- [Pair (Type)](#pair)
-- [Parentheses](#parentheses)
-- [Pattern](#pattern)
-- [Parameter List](#parameter-list)
-- [Period (Proof of True)](#period)
-- [Private (Visibility)](#private)
-- [Public (Visibility)](#public)
-- [Proof](#proof)
-- [Proof List](#proof-list)
-- [Proof Statement](#proof-statement)
-- [Postulate (Statement)](#postulate)
-- [Predicate (Statement)](#predicate)
-- [Print (Statement)](#print)
-- [Question Mark `?` (Proof)](#question-mark)
-- [Rational Number](#rational-number)
-- [Real Number](#real-number)
-- [Reason](#reason)
-- [Recall (Proof)](#recall)
-- [Recfun (Statement)](#recfun)
-- [Recursive Function (Statement)](#recursive-function)
-- [Relation (Statement)](#relation)
-- [Reflexive (Proof)](#reflexive)
-- [Replace (Proof)](#replace)
-- [Replace-In (Proof)](#replace-in)
-- [Rule Induction (Proof)](#rule-induction)
-- [Rule Inversion (Proof)](#rule-inversion)
-- [Simplify (Proof)](#simplify)
-- [Set (Type)](#set)
-- [Show (Proof)](#show)
-- [Some (Formula)](#some)
-- [Sorry (Proof)](#sorry)
-- [Suffices (Proof Statement)](#suffices)
-- [Suppose](#suppose)
-- [Switch (Term)](#switch-term)
-- [Switch (Proof)](#switch-proof)
-- [Symmetric (Proof)](#symmetric)
-- [Theorem (Statement)](#theorem)
-- [Term List](#term-list)
-- [Trace (Statement)](#trace)
-- [Transitive (Proof)](#transitive)
-- [True (Formula)](#true)
-- [Two-Column Proof](#two-column-proof)
-- [Type](#type)
-- [Type Alias (Statement)](#type-alias)
-- [Type List](#type-list)
-- [Type Parameters](#type-parameters)
-- [Union (Statement)](#union)
-- [Unsigned Integer](#unsigned-integer)
-- [Variable List](#variable-list)
-- [View (Statement)](#view)
-- [Visibility](#visibility)
-- [Where Clause](#where-clause)
 
 ## Algebra (Proof) {#algebra}
 
@@ -2296,7 +2153,7 @@ appear in the table above because `|` is the Markdown column separator.
 The language fixes only the syntax of these operators; the standard
 library defines what each one means for each type, such as `+` on
 `UInt`, `Int`, `Rat`, and `Real`. Look up an operator in the
-[A–Z index](./ref/index.html) to find its definitions and theorems.
+[A–Z list](./Reference.md) to find its definitions and theorems.
 The grammar of the arithmetic, list, and set operators is
 
 ```deduce-grammar

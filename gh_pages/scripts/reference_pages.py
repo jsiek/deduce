@@ -1,17 +1,19 @@
-"""One web page per Reference entry, the A-Z index, and llms.txt (#1400).
+"""The Deduce Reference on the web (#1400): one page per entry, the A-Z
+front page, and llms.txt.
 
-``Reference.md`` stays the single file people edit. Each ``##`` heading
-carries a stable id, as in ``## Suffices (Proof Statement) {#suffices}``;
-the id names the entry's page, ``pages/ref/suffices.html``, so renaming
-a heading's title keeps its page and every link to it. Error messages
-link to entries by these ids (``doc_entry`` on AST classes, rendered by
-``error.doc_url``).
+``Reference.md`` is the file people edit, but it is not a web page of
+its own. Each ``##`` heading carries a stable id, as in
+``## Suffices (Proof Statement) {#suffices}``; the id names the entry's
+page, ``pages/ref/suffices.html``, so renaming a heading's title keeps
+its page and every link to it. Error messages link to entries by these
+ids (``doc_entry`` on AST classes, rendered by ``error.doc_url``).
 
-The A-Z index (``pages/ref/index.html``) lists every Reference entry
-and every public name in the standard library, so a student can look up
-any name without knowing whether it is part of the language or the
-library. It is generated, so a new stdlib name appears without anyone
-editing it.
+The Reference's front page, ``pages/reference.html``, lists every entry
+and every public name in the standard library from A to Z, so a student
+can look up any name without knowing whether it is part of the language
+or the library. Each entry's row carries the anchors the entry had when
+the whole manual was this one page, so old links such as
+``reference.html#suffices-proof-statement`` still land on it.
 """
 
 from __future__ import annotations
@@ -28,7 +30,8 @@ sys.path.insert(0, str(REPO_ROOT))
 from error import DOCS_BASE  # noqa: E402
 
 REFERENCE_MD = REPO_ROOT / 'gh_pages' / 'doc' / 'Reference.md'
-REF_DIR = REPO_ROOT / 'gh_pages' / 'pages' / 'ref'
+PAGES_DIR = REPO_ROOT / 'gh_pages' / 'pages'
+REF_DIR = PAGES_DIR / 'ref'
 LIB_DIR = REPO_ROOT / 'lib'
 
 HEADING_RE = re.compile(r'^## (.*?) \{#([a-z0-9-]+)\}\s*$')
@@ -92,6 +95,32 @@ def reference_entries(text: str | None = None) -> list[Entry]:
     return entries
 
 
+def anchor_pages(text: str | None = None) -> dict[str, str]:
+    """Map each anchor of Reference.md to the page under pages/ref/ that
+    holds it: an entry's id, its old title-derived anchor (such as
+    ``suffices-proof-statement``, from when the manual was one page),
+    and each ``###`` subheading."""
+    from markdown.extensions.toc import slugify
+    if text is None:
+        text = REFERENCE_MD.read_text(encoding='utf-8')
+    pages: dict[str, str] = {}
+    current = None
+    in_fence = False
+    for line in text.splitlines():
+        if line.startswith('```'):
+            in_fence = not in_fence
+        elif in_fence:
+            continue
+        elif (m := HEADING_RE.match(line)):
+            current = m.group(2)
+            pages[current] = f'{current}.html'
+            pages.setdefault(slugify(m.group(1).replace('`', ''), '-'), pages[current])
+        elif current and line.startswith('### '):
+            sub = slugify(line[4:].strip(), '-')
+            pages.setdefault(sub, f'{current}.html#{sub}')
+    return pages
+
+
 def entry_syntax(text: str) -> dict[str, list[str]]:
     """Map each entry id to the quoted tokens of its deduce-grammar
     blocks, such as ``∸`` and ``.-.`` for monus."""
@@ -151,16 +180,15 @@ def summary(section_html: str, limit: int = 160) -> str:
     return text
 
 
-def relink(section_html: str, ids: set[str]) -> str:
-    """Make the links of a section of reference.html work from
-    pages/ref/<id>.html."""
+def relink(section_html: str, pages: dict[str, str]) -> str:
+    """Make the links of a section of the converted Reference.md work
+    from pages/ref/<id>.html."""
     own = set(re.findall(r' id="([^"]+)"', section_html))
 
     def fix(m: re.Match[str]) -> str:
         attr, url = m.group(1), m.group(2)
         if url.startswith('#') and url[1:] not in own:
-            anchor = url[1:]
-            url = f'{anchor}.html' if anchor in ids else f'../reference.html{url}'
+            url = pages.get(url[1:], '../reference.html')
         elif url.startswith('./'):
             url = '../' + url[2:]
         elif url.startswith('../'):
@@ -176,26 +204,14 @@ def split_sections(html: str) -> dict[str, str]:
             for a, b in zip(starts, starts[1:])}
 
 
-def keep_old_anchors(html: str) -> str:
-    """Keep each entry's old title-derived anchor on reference.html (such
-    as ``#suffices-proof-statement``), so links made before the entries
-    had ids still land on them."""
-    from markdown.extensions.toc import slugify
-
-    def anchor(m: re.Match[str]) -> str:
-        old = slugify(plain_text(m.group(2)), '-')
-        return (f'<span id="{old}"></span>' if old != m.group(1) else '') + m.group(0)
-    return H2_RE.sub(anchor, html)
-
-
 def write_entry_pages(html: str, prelude, conclusion) -> list[tuple[Entry, str]]:
     """Write pages/ref/<id>.html for each entry of the converted
-    Reference. Returns each entry with its one-line summary."""
+    Reference.md. Returns each entry with its one-line summary."""
     REF_DIR.mkdir(parents=True, exist_ok=True)
     for old in REF_DIR.glob('*.html'):
         old.unlink()
     entries = reference_entries()
-    ids = {e.id for e in entries}
+    pages = anchor_pages()
     sections = split_sections(html)
     summaries = []
     for e in entries:
@@ -206,10 +222,9 @@ def write_entry_pages(html: str, prelude, conclusion) -> list[tuple[Entry, str]]
         if (m := re.search(r'defined in <code[^>]*>(\w+)\.pf</code>', section, re.I)):
             facts.append(f'Defined in: <a href="../stdlib/{m.group(1)}.pf.html">'
                          f'<code>{m.group(1)}.pf</code></a>')
-        heading, rest = relink(section, ids).split('</h2>', 1)
+        heading, rest = relink(section, pages).split('</h2>', 1)
         body = (
-            '<p class="entry-nav"><a href="index.html">A–Z index</a> · '
-            f'<a href="../reference.html#{e.id}">Full reference manual</a></p>\n'
+            f'<p class="entry-nav"><a href="../reference.html#{e.id}">Deduce Reference, A–Z</a></p>\n'
             + heading + '</h2>\n'
             + (f'<p class="entry-facts">{" · ".join(facts)}</p>' if facts else '')
             + rest
@@ -291,9 +306,15 @@ def sort_key(label: str) -> tuple[int, str]:
 
 
 def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None:
+    """Write pages/reference.html, the Reference's front page."""
     text = REFERENCE_MD.read_text(encoding='utf-8')
     syntax = entry_syntax(text)
     aliases = ascii_aliases(text)
+    old_anchors: dict[str, list[str]] = {}
+    for anchor, page in anchor_pages(text).items():
+        entry = page.split('.html')[0]
+        if anchor != entry:
+            old_anchors.setdefault(entry, []).append(anchor)
     rows: list[tuple[str, str]] = []  # (sort label, <li> html)
     for e, desc in summaries:
         toks = syntax.get(e.id, [])
@@ -301,7 +322,9 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
                          if not t.isalpha() or t.lower() not in e.plain_title.lower())
         kind = e.kind or 'language'
         rows.append((e.plain_title, (
-            f'<li><a href="{e.id}.html">{escape(e.plain_title)}</a>'
+            f'<li id="{e.id}">'
+            + ''.join(f'<span id="{a}"></span>' for a in old_anchors.get(e.id, []))
+            + f'<a href="ref/{e.id}.html">{escape(e.plain_title)}</a>'
             f' <span class="az-kind">{kind}</span>'
             + (f' <span class="az-syntax">{extra}</span>' if extra else '')
             + (f' — {escape(desc)}' if desc else '') + '</li>')))
@@ -317,7 +340,7 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
         for d in defs:
             if d.file not in files or (d.doc and not files[d.file].doc):
                 files[d.file] = d
-        places = [f'<a href="../stdlib/{d.file}.pf.html#{escape(d.anchor)}">{d.file}</a>'
+        places = [f'<a href="stdlib/{d.file}.pf.html#{escape(d.anchor)}">{d.file}</a>'
                   + (f' — {code_spans(d.doc)}' if d.doc else '') for d in files.values()]
         kinds = ', '.join(dict.fromkeys(d.kind for d in defs))
         rows.append((name, (
@@ -334,23 +357,28 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
         sections.setdefault(letter, []).append(li)
     jump = ' '.join(f'<a href="#az-{k}">{k}</a>' for k in sections)
     body = [
-        '<h1>Deduce A–Z</h1>',
-        '<p>Every feature of the Deduce language and every public name in '
-        'its standard library, in alphabetical order. Language entries link to '
-        'their page in the <a href="../reference.html">Reference Manual</a>; '
-        'library names link to their definition in the '
-        '<a href="../stdlib.html">standard library</a>.</p>',
+        '<h1>Deduce Reference</h1>',
+        '<p>Every feature of the Deduce language and every public name in its '
+        '<a href="stdlib.html">standard library</a>, from A to Z. Each language '
+        'feature has a page of its own. Each library name links to its definition, '
+        'and the comment above the definition says what it means.</p>',
+        '<p>In the grammar rules, an unquoted asterisk means zero or more '
+        'repetitions of the item it follows, and ε means the empty string. The '
+        'experimental imperative features (<code>proc</code>, <code>observer</code>, '
+        '<code>object</code>, mutable arrays) are in the '
+        '<a href="imperative-reference.html">Experimental Imperative Reference</a>.</p>',
         f'<p class="az-jump">{jump}</p>',
     ]
     for letter, items in sections.items():
         body.append(f'<h2 id="az-{letter}">{letter}</h2>\n<ul class="az">')
         body.extend(items)
         body.append('</ul>')
-    page = prelude('Deduce A–Z: language and standard library index',
+    page = prelude('Deduce Reference, A–Z',
                    'Every Deduce language feature and standard-library name, '
-                   'from A to Z.', f'{DOCS_BASE}ref/index.html', '../..', 'md reference')
-    (REF_DIR / 'index.html').write_text(page + '\n'.join(body) + conclusion('../..'),
-                                        encoding='utf-8')
+                   'from A to Z, each with a one-line summary.',
+                   f'{DOCS_BASE}reference.html', '..', 'md reference')
+    (PAGES_DIR / 'reference.html').write_text(page + '\n'.join(body) + conclusion('..'),
+                                              encoding='utf-8')
 
 
 def write_llms_txt(summaries: list[tuple[Entry, str]], guides: list[tuple[str, str, str]]) -> None:
@@ -362,10 +390,18 @@ def write_llms_txt(summaries: list[tuple[Entry, str]], guides: list[tuple[str, s
         '## Guides', '',
         *(f'- [{t}]({DOCS_BASE}{page}.html): {d}' for page, t, d in guides),
         '', '## Reference', '',
-        f'- [Deduce A–Z]({DOCS_BASE}ref/index.html): every language feature '
-        'and standard-library name, in alphabetical order',
+        f'- [Deduce Reference, A–Z]({DOCS_BASE}reference.html): every language '
+        'feature and standard-library name, in alphabetical order',
         *(f'- [{e.plain_title}]({DOCS_BASE}ref/{e.id}.html)' + (f': {d}' if d else '')
           for e, d in summaries),
     ]
     (REPO_ROOT / 'gh_pages' / 'llms.txt').write_text('\n'.join(lines) + '\n',
                                                      encoding='utf-8')
+
+
+def write_reference(html: str, prelude, conclusion, guides: list[tuple[str, str, str]]) -> None:
+    """Write the Reference's pages from the converted Reference.md, and
+    llms.txt, which lists them with the guides."""
+    summaries = write_entry_pages(html, prelude, conclusion)
+    write_index(summaries, prelude, conclusion)
+    write_llms_txt(summaries, guides)

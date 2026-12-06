@@ -5,7 +5,7 @@ A dense reference for the proof-language constructs in Deduce — every tactic w
 This page complements two other documents:
 
 - The [Cheat Sheet](./CheatSheet.md) — strategy advice keyed by the *shape of the goal* ("if my goal is `P and Q`, what do I do?").
-- The [Reference Manual](./Reference.md) — the full alphabetical entry for each construct.
+- The [Reference](./Reference.md) — every construct and standard-library name from A to Z, each construct with a page of its own.
 
 If a name on this page is unfamiliar, follow the link in the Reference column for the long-form description.
 

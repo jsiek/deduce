@@ -5,7 +5,7 @@ This section provides links to the theorems defined in the Deduce standard libra
 Only the top-level module files (such as `UInt.pf`) are listed below. Each module may be split internally across several private helper files (for example, `UIntAdd.pf`, `UIntMult.pf`, ...) that are publicly imported from the main module file; users should import the module by its top-level name.
 
 The modules are grouped into [Numbers](#numbers); [Lists, Sets, and Maps](#lists-sets-and-maps); [Logic and Algorithms](#logic-and-algorithms); and plane geometry, which has its own page: the [Geometry Library](./StdlibGeometry.md).
-Every public name in these files is also listed in the [A–Z index](./ref/index.html).
+Every public name in these files is also listed, with its documentation, in the [Deduce Reference](./Reference.md).
 
 ## Numbers
 

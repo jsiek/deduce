@@ -17,6 +17,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import reference_pages  # noqa: E402
 from reference_pages import DOCS_BASE  # noqa: E402
 
+# A link to `Reference.md#x` goes to the page under pages/ref/ holding `x`.
+REFERENCE_ANCHORS = reference_pages.anchor_pages()
+
 
 html_dir = './gh_pages/pages'
 
@@ -44,7 +47,7 @@ mdToTitle = {
     'WorkedExamples' : 'Worked Examples',
     'FunctionalProgramming' : 'Programming',
     'ProofIntro' : 'Proofs',
-    'Reference' : 'Reference Manual',
+    'Reference' : 'Reference',
     'ImperativeReference' : 'Imperative Reference (experimental)',
     'SyntaxGrammar' : 'Syntax Overview',
     'GettingStarted' : 'Getting Started',
@@ -62,7 +65,7 @@ mdToDescription = {
     'WorkedExamples' : 'Concrete short proofs demonstrating each Deduce construct, organized by goal shape.',
     'FunctionalProgramming' : 'A guide on deduce programming with exercises.',
     'ProofIntro' : 'A guide on writing proofs in deduce with exercises.',
-    'Reference' : 'Full reference manual for the deduce language.',
+    'Reference' : 'Every Deduce language feature and standard-library name, from A to Z.',
     'ImperativeReference' : 'Reference for Deduce\'s experimental imperative surface (proc, observer, object, mutable arrays, frame expressions).',
     'SyntaxGrammar' : 'Syntax and grammar overview for the deduce language.',
     'GettingStarted' : 'Getting started with deduce.',
@@ -233,6 +236,9 @@ class BetterAnchorPostprocessor(Postprocessor):  # type: ignore[misc]
         if is_local_md and len(file) > 0:
             file = file[len('./'):-3]
             link = './' + mdToHtmlName[file] + '.html'
+            if file == 'Reference' and m.group(3):
+                # Straight to the entry's own page.
+                return f'<a href="./ref/{REFERENCE_ANCHORS[m.group(3)]}" target="_self">'
         if is_local_lib and len(file) > 0:
             file = file[len('../lib/'):]
             link = './stdlib/' + file + '.html'
@@ -447,7 +453,11 @@ def convert_file(fname, generate_html):
     if not generate_html:
         return
     if fname == 'Reference':
-        html = reference_pages.keep_old_anchors(html)
+        print("Writing the Reference to reference.html and ref/")
+        reference_pages.write_reference(html, prelude, conclusion, [
+            (mdToHtmlName[k], mdToTitle[k], mdToDescription[k])
+            for k in mdToHtmlName if k not in ('Index', 'Reference')])
+        return
     print("Writing html to " + f'{mdToHtmlName[fname]}.html')
     with open(os.path.join(html_dir, mdToHtmlName[fname] + '.html'), 'w') as f:
         f.write(prelude(f'Deduce | {mdToTitle[fname]}', mdToDescription[fname],
@@ -455,12 +465,6 @@ def convert_file(fname, generate_html):
                         f'md {mdToHtmlName[fname]}'))
         f.write(html)
         f.write(conclusion('..'))
-    if fname == 'Reference':
-        summaries = reference_pages.write_entry_pages(html, prelude, conclusion)
-        reference_pages.write_index(summaries, prelude, conclusion)
-        reference_pages.write_llms_txt(summaries, [
-            (mdToHtmlName[k], mdToTitle[k], mdToDescription[k])
-            for k in mdToHtmlName if k != 'Index'])
 
 def convert_dir(dir, generate_html=True):
     if not os.path.exists(html_dir):
