@@ -520,10 +520,9 @@ proof
 ... = +1 + #+2 * (b + a * (+1 + +2 * b))#                by replace int_dist_mult_add[+2, b, a * (+1 + +2 * b)].
 end
 
-// Parity via `abs`: an Int is Even iff its absolute value is UInt-Even.
-// Forward uses the multiplicative form of abs on `x = +2 * m`; backward
-// splits on `x`, reusing `int_even_pos` for the `pos` case and combining
-// it with `int_even_neg_fwd` and `neg_pos` for the `negsuc` case.
+// An integer is even exactly when its absolute value, a `UInt`, is even:
+// `-6` is even because `6` is. Use it to move a parity fact between
+// `Int` and `UInt`.
 theorem int_Even_iff_abs_Even: all x:Int. Even(x) ⇔ Even(abs(x))
 proof
   arbitrary x:Int
