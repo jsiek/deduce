@@ -6,3 +6,4 @@ Expected cases:
 	case suc(B1) {
 	  ?
 	}
+see ref/induction.html

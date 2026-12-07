@@ -1,3 +1,4 @@
 ./test/should-error/givens_switch_missing_false.pf:5.3-7.4: missing case for false
 Givens:
 	p: P
+see ref/switch-proof.html

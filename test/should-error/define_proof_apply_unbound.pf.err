@@ -5,3 +5,4 @@ to
 because:
 ./test/should-error/define_proof_apply_unbound.pf:13.20-13.34: formula: k
 does not match expected formula: real(+2) * a
+see ref/apply-to.html

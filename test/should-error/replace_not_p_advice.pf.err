@@ -7,3 +7,4 @@ Since this hypothesis is `not P`, try `simplify with` instead,
 which substitutes
 	x = y
 with `false` in the goal.
+see ref/replace.html

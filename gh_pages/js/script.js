@@ -75,7 +75,7 @@ class DeduceNav extends HTMLElement {
                     <div class="dropdown">
                         <a class="link-btn" href="${urlPrefix}/pages/reference.html">Reference</a>
                         <div id="get-started-dropdown" class="dropdown-content">
-                            <a href="${urlPrefix}/pages/reference.html">Reference manual</a>
+                            <a href="${urlPrefix}/pages/reference.html">Reference, A–Z</a>
                             <a href="${urlPrefix}/pages/cheat-sheet.html">Cheat sheet</a>
                             <a href="${urlPrefix}/pages/syntax.html">Syntax and grammar</a>
                             <a href="${urlPrefix}/pages/stdlib.html">Standard library</a>

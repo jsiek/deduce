@@ -22,3 +22,4 @@ While trying to prove that
 implies
 	all a:UInt, x:UInt, y:UInt. a * x + a * y = a * (x + y)
 Did you mean `replace uint_dist_mult_add`?
+see ref/symmetric.html

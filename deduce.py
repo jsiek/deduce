@@ -17,6 +17,7 @@ from abstract_syntax import print_theorems
 from postulate_report import format_report, has_statement
 from two_column import render as render_two_column
 from lsp.library import check_file
+from error import doc_link
 from signal import signal, SIGINT
 import sys
 import os
@@ -72,7 +73,7 @@ def deduce_file(filename: str, error_expected: bool,
         if error_expected:
             print(filename + ' caught an error as expected')
         else:
-            print(result.error_message)
+            print(str(result.error_message) + doc_link(result.exception))
             if traceback_flag:
                 print(result.error_traceback)
             exit(1)

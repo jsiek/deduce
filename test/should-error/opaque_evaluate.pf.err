@@ -1,2 +1,3 @@
 ./test/should-error/opaque_evaluate.pf:5.5-5.13: the goal did not evaluate to `true`, but instead:
 	f_id(Z) = Z
+see ref/evaluate.html

@@ -1,2 +1,3 @@
 ./test/should-error/eval-goal2.pf:4.3-4.11: the goal did not evaluate to `true`, but instead:
 	P = Q
+see ref/evaluate.html

@@ -1,198 +1,23 @@
-# Reference Manual
-
-This is a comprehensive reference for Deduce. It describes each
-feature in alphabetical order by keyword. It gives the grammar rule
-(syntax) and describes its meaning and/or how it is used in a proof.
-
-In the grammar rules, an unquoted asterisk means zero-or more
-repetitions of the grammar item that it follows.
-The symbol ε means the empty string.
+# Reference
 
 <!--
 Note to maintainers:
+This file is not a web page of its own. gh_pages/scripts/reference_pages.py
+turns each `## Title {#id}` entry into the page pages/ref/<id>.html and
+lists the entries, with every public name of the standard library, on the
+Reference's front page, pages/reference.html. Keep each entry's id when
+renaming its title: error messages and other pages link to it.
+
+Document the language here, in alphabetical order. A function or operator
+of the standard library is documented by the `//` comment above its
+definition in lib/, which the front page shows.
+
 Grammar blocks marked `deduce-grammar` are checked against `Deduce.lark`
 by CI. Unmarked grammar blocks may intentionally use a simplified
 presentation while they are migrated to the strict check.
 -->
 
-Deduce's experimental imperative surface (`proc`, `observer`,
-`object`, mutable arrays `[T]!`, and frame expressions) is documented
-separately in the
-[Experimental Imperative Reference](./ImperativeReference.md). Those
-forms are parser/AST only today and most require
-`--experimental-imperative`.
-
-## Contents
-
-- [Add](#add)
-- [Add (Multiset)](#add-multiset)
-- [Algebra (Proof)](#algebra-proof)
-- [All (Universal Quantifier)](#all-universal-quantifier)
-- [And (logical conjunction)](#and-logical-conjunction)
-- [Append](#append)
-- [Apply-To Proof (Modus Ponens)](#apply-to-proof-modus-ponens)
-- [Arbitrary (Forall Introduction)](#arbitrary-forall-introduction)
-- [Assert (Statement)](#assert-statement)
-- [Associative (Statement)](#associative-statement)
-- [Assume](#assume)
-- [Assumption and Assumption List](#assumption-and-assumption-list)
-- [At Symbol `@`](#at-symbol)
-- [Auto `auto` (Automatic Reduction)](#auto-auto-automatic-reduction)
-- [Biconditional (if and only if)](#biconditional-if-and-only-if)
-- [Big-O (Asymptotic Notation)](#big-o-asymptotic-notation)
-- [Bool (Type)](#bool-type)
-- [Braces (Proof)](#braces-proof)
-- [Call (Term)](#call-term)
-- [Cases (Disjunction Elimination)](#cases-disjunction-elimination)
-- [Choose (Proof)](#choose-proof)
-- [Comma (Logical And Introduction)](#comma-logical-and-introduction)
-- [Compose (Functions)](#compose-functions)
-- [Concept (Statement)](#concept-statement)
-- [Conclude (Proof)](#conclude-proof)
-- [Conclusion (Proof)](#conclusion-proof)
-- [Conjunct](#conjunct)
-- [Contradict (Proof)](#contradict-proof)
-- [Contradiction](#contradiction)
-- [Define (Statement)](#define-statement)
-- [Define (Term)](#define-term)
-- [Define (Proof)](#define-proof)
-- [Divide](#divide)
-- [GCD](#gcd)
-- [Expand (Proof)](#expand-proof)
-- [Expand-In (Proof)](#expand-in-proof)
-- [Export (Statement)](#export-statement)
-- [Empty Set](#empty-set)
-- [Equal](#equal)
-- [Equations](#equations)
-- [Evaluate (Proof)](#evaluate-proof)
-- [Evaluate-In (Proof)](#evaluate-in-proof)
-- [Extensionality](#extensionality)
-- [False](#false)
-- [Formula](#formula)
-- [Function (Term)](#function-term)
-- [Function (Statement)](#function-statement)
-- [Function Type](#function-type)
-- [Generic (Formula)](#generic-formula)
-- [Generic (Term)](#generic-term)
-- [Generic Function (Term)](#generic-function-term)
-- [Geometry Notation](#geometry-notation)
-- [Given](#given)
-- [Greater-Than](#greater-than)
-- [Greater-Than or Equal](#greater-than-or-equal)
-- [Have (Proof Statement)](#have-proof-statement)
-- [Help (Proof)](#help-proof)
-- [Identifier](#identifier)
-- [Identifier List](#identifier-list)
-- [Identifier List Bar](#identifier-list-bar)
-- [If and only if (iff)](#if-and-only-if-iff)
-- [If Then (Conditional Formula)](#if-then-conditional-formula)
-- [If Then Else (Term)](#if-then-else-term)
-- [Implicit Reasoning](#implicit-reasoning)
-- [Import (Statement)](#import-statement)
-- [In (Set Membership)](#in-set-membership)
-- [Induction](#induction)
-- [Inductive (Statement)](#inductive-statement)
-- [Injective (Proof)](#injective-proof)
-- [Instantiation (Proof)](#instantiation-proof)
-- [Instantiation (Term)](#instantiation-term)
-- [Integer](#integer)
-- [Intersection](#intersection)
-- [Less-Than](#less-than)
-- [Less-Than or Equal](#less-than-or-equal)
-- [List (Term)](#list-term)
-- [List (Type)](#list-type)
-- [Mark](#mark)
-- [Model (Proof)](#model-proof)
-- [Model (Statement)](#model-statement)
-- [Module (Statement)](#module-statement)
-- [Modulo](#modulo)
-- [Modus Ponens](#modus-ponens)
-- [Multiply](#multiply)
-- [MultiSet (Type)](#multiset-type)
-- [Natural Number](#natural-number)
-- [Not](#not)
-- [Not Equal](#not-equal)
-- [Obtain (Proof)](#obtain-proof)
-- [Opaque (Visibility)](#opaque-visibility)
-- [Operator Precedence](#operator-precedence)
-- [Option (Type)](#option-type)
-- [Or  (logical disjunction)](#or-logical-disjunction)
-- [Pair (Type)](#pair-type)
-- [Parentheses](#parentheses)
-- [Pattern](#pattern)
-- [Parameter List](#parameter-list)
-- [Period (Proof of True)](#period-proof-of-true)
-- [Power](#power)
-- [Private (Visibility)](#private-visibility)
-- [Public (Visibility)](#public-visibility)
-- [Proof](#proof)
-- [Proof List](#proof-list)
-- [Proof Statement](#proof-statement)
-- [Postulate (Statement)](#postulate-statement)
-- [Predicate (Statement)](#predicate-statement)
-- [Print (Statement)](#print-statement)
-- [Question Mark `?` (Proof)](#question-mark-proof)
-- [Rational Number](#rational-number)
-- [Real Number](#real-number)
-- [Reason](#reason)
-- [Recall (Proof)](#recall-proof)
-- [Recfun (Statement)](#recfun-statement)
-- [Recursive Function (Statement)](#recursive-function-statement)
-- [Relation (Statement)](#relation-statement)
-- [Reflexive (Proof)](#reflexive-proof)
-- [Replace (Proof)](#replace-proof)
-- [Replace-In (Proof)](#replace-in-proof)
-- [Rule Induction (Proof)](#rule-induction-proof)
-- [Rule Inversion (Proof)](#rule-inversion-proof)
-- [Simplify (Proof)](#simplify-proof)
-- [Set (Type)](#set-type)
-- [Show (Proof)](#show-proof)
-- [Some (Formula)](#some-formula)
-- [Sorry (Proof)](#sorry-proof)
-- [Subset or Equal](#subset-or-equal)
-- [Subtract (Producing Integers)](#subtract-producing-integers)
-- [Subtraction of Unsigned Integers (aka. monus or truncated subtraction)](#subtraction-of-unsigned-integers-aka-monus-or-truncated-subtraction)
-- [Suffices (Proof Statement)](#suffices-proof-statement)
-- [Suppose](#suppose)
-- [Switch (Term)](#switch-term)
-- [Switch (Proof)](#switch-proof)
-- [Symmetric (Proof)](#symmetric-proof)
-- [Theorem (Statement)](#theorem-statement)
-- [Term List](#term-list)
-- [Trace (Statement)](#trace-statement)
-- [Transitive (Proof)](#transitive-proof)
-- [True (Formula)](#true-formula)
-- [Two-Column Proof](#two-column-proof)
-- [Type](#type)
-- [Type Alias (Statement)](#type-alias-statement)
-- [Type List](#type-list)
-- [Type Parameters](#type-parameters)
-- [Union (Statement)](#union-statement)
-- [Union (Operator on Sets)](#union-operator-on-sets)
-- [Unsigned Integer](#unsigned-integer)
-- [Variable List](#variable-list)
-- [View (Statement)](#view-statement)
-- [Visibility](#visibility)
-- [Where Clause](#where-clause)
-
-## Add
-
-```deduce-grammar
-additive_term ::= additive_term "+" multiplicative_term
-```
-
-The addition operator for unsigned integers is defined in `UInt.pf`
-and the one for integers is defined in `Int.pf`. Addition of
-[rational](#rational-number) and [real](#real-number) numbers is
-defined in `Rat.pf` and `Real.pf`.
-
-Example:
-
-```{.deduce^#add_example}
-assert 2 + 3 = 5
-```
-
-## Algebra (Proof)
+## Algebra (Proof) {#algebra}
 
 ```deduce-grammar
 conclusion ::= "algebra" optional_proof_list
@@ -314,48 +139,21 @@ coefficients, and Deduce checks them by instantiating the theorems
 goal's type. When there are no such coefficients, `algebra` lists the
 givens it used.
 
-## Add (Multiset)
-
-```deduce-grammar
-additive_term ::= additive_term "⨄" multiplicative_term
-additive_term ::= additive_term ".+." multiplicative_term
-```
-
-Addition on multisets is defined in `MultiSet.pf`.  The main theorem
-about multiset addition is `cnt_sum`, which says that the count for
-each item in `A ⨄ B` is the sum of (1) the count for that item in `A`
-and (2) the count for that item in `B`.
-The ASCII spelling `.+.` is equivalent to `⨄`.
-
-```
-cnt_sum: all T:type. all A:MultiSet<T>, B:MultiSet<T>, x:T.
-  cnt(A ⨄ B)(x) = cnt(A)(x) + cnt(B)(x)
-```
-
-Example:
-
-```{.deduce^#add_multiset_example}
-define X = m_one(5) ⨄ m_one(3) ⨄ m_one(5)
-assert cnt(X)(3) = 1
-assert cnt(X)(5) = 2
-assert cnt(X)(7) = 0
-```
-
-## All (Universal Quantifier)
+## All (Universal Quantifier) {#all}
 
 ```deduce-grammar
 atomic_term ::= "all" type_annotation_list "." term
 atomic_term ::= "all" type_annotation_list "where" "{" where_constraints "}" "." term
 ```
 
-The second form quantifies over types that model some concepts; see
-[Where Clause](#where-clause).
-
 A formula of the form `all x1:T1,...,xn:Tn. P` is true
 when `P` is true for all possible choices of `x1`...`xn`.
 
+The second form quantifies over types that model some concepts; see
+[Where Clause](#where-clause).
+
 To prove an `all` formula, use `arbitrary` (see entry for
-[Arbitrary](#arbitrary-forall-introduction)) or `induction` (see entry
+[Arbitrary](#arbitrary)) or `induction` (see entry
 for [Induction](#induction)). Induction is only allowed when the `all`
 has a single variable, as in `all x:T. P`, and the type `T` must be a
 union type.
@@ -393,7 +191,7 @@ proof
 end
 ```
 
-## And (logical conjunction)
+## And (logical conjunction) {#and}
 
 ```deduce-grammar
 logical_term ::= logical_term "and" sep_term
@@ -439,28 +237,7 @@ end
 ```
 
 
-## Append
-
-```deduce-grammar
-additive_term ::= additive_term "++" multiplicative_term
-```
-
-The append function, i.e., `operator ++`, is defined in `List.pf` as follows.
-
-```
-function operator ++ <E>(List<E>, List<E>) -> List<E> {
-  operator ++(empty, ys) = ys
-  operator ++(node(n, xs), ys) = node(n, xs ++ ys)
-}
-```
-
-Example:
-
-```{.deduce^#append_example}
-assert [1,2] ++ [3,4] = [1,2,3,4]
-```
-
-## Apply-To Proof (Modus Ponens)
+## Apply-To Proof (Modus Ponens) {#apply-to}
 
 ```deduce-grammar
 conclusion ::= "apply" proof "to" proof
@@ -492,17 +269,14 @@ proof
 end
 ```
 
-## Arbitrary (Forall Introduction)
+## Arbitrary (Forall Introduction) {#arbitrary}
 
 ```deduce-grammar
 proof_stmt ::= "arbitrary" type_annotation_list
 proof_stmt ::= "arbitrary" type_annotation_list "where" "{" where_constraints "}"
 ```
 
-The second form proves an `all` formula with a where clause; see
-[Where Clause](#where-clause).
-
-A proof of the form
+Use `arbitrary` to prove an `all` formula. A proof of the form
 
 ```
 arbitrary x1:T1, ..., xn:Tn
@@ -512,6 +286,9 @@ X
 is a proof of `all x1:T1, ..., xn:Tn. P` so long as
 * `X` is a proof of `P`.
 The variables `x1`, ..., `xn` may appear in the formula `P` and the proof `X`.
+
+The second form proves an `all` formula with a where clause; see
+[Where Clause](#where-clause).
 
 Example:
 
@@ -526,7 +303,7 @@ proof
 end
 ```
 
-## Assert (Statement)
+## Assert (Statement) {#assert}
 
 ```deduce-grammar
 statement ::= "assert" term
@@ -548,7 +325,7 @@ containing one (such as a `Set`), or a term that cannot be evaluated
 than compared. To establish facts about those, prove a theorem.
 
 
-## Associative (Statement)
+## Associative (Statement) {#associative}
 
 ```deduce-grammar
 statement ::= "associative" identifier type_params_opt "in" type
@@ -604,7 +381,7 @@ as well as `++` on `List<T>`, `∪` on `Set<T>`, and `⨄` on
 `xs ++ (ys ++ zs)` are the same term.
 
 
-## Assume
+## Assume {#assume}
 
 ```deduce-grammar
 proof_stmt ::= "assume" identifier
@@ -637,7 +414,7 @@ proof
 end
 ```
 
-## Assumption and Assumption List
+## Assumption and Assumption List {#assumption}
 
 ```deduce-grammar
 assumption_list ::= ε
@@ -651,11 +428,11 @@ assumption_list ::= ":" term "," assumption_list
 
 See the entry for [Assume](#assume) to see how assumptions are used.
 
-## At Symbol `@`
+## At Symbol `@` {#at-symbol}
 
 See the entry for [Instantiation](#instantiation-term).
 
-## Auto `auto` (Automatic Reduction)
+## Auto `auto` (Automatic Reduction) {#auto}
 
 ```deduce-grammar
 statement ::= "auto" atomic_proof
@@ -704,7 +481,7 @@ If an `auto` rule (or a group of them) rewrites a term back to itself
 like this, Deduce stops with an error that names the rules and shows
 the terms in the loop.
 
-## Biconditional (if and only if)
+## Biconditional (if and only if) {#biconditional}
 
 ```deduce-grammar
 iff_term ::= iff_term "⇔" logical_term
@@ -715,7 +492,7 @@ iff_term ::= iff_term "iff" logical_term
 The biconditional formula `P ⇔ Q` is syntactic sugar for
 `(if P then Q) and (if Q then P)`.
 
-## Big-O (Asymptotic Notation)
+## Big-O (Asymptotic Notation) {#big-o}
 
 ```deduce-grammar
 comparison_term ::= comparison_term "≲" additive_term
@@ -748,7 +525,7 @@ proof
 end
 ```
 
-## Bool (Type)
+## Bool (Type) {#bool}
 
 ```deduce-grammar
 type ::= "bool"
@@ -757,7 +534,7 @@ type ::= "bool"
 The type `bool` classifies the values `true` and `false`.
 A *formula* is a term of type `bool`.
 
-## Braces (Proof)
+## Braces (Proof) {#braces}
 
 ```deduce-grammar
 atomic_proof ::= "{" proof "}"
@@ -765,7 +542,7 @@ atomic_proof ::= "{" proof "}"
 
 A proof may be surrounded in curly braces.
 
-## Call (Term)
+## Call (Term) {#call}
 
 ```deduce-grammar
 atomic_term ::= atomic_term "(" term_list ")"
@@ -778,7 +555,7 @@ term `t0` on the arguments `t1`,...,`tn`.
 assert length(list_example) = 3
 ```
 
-## Cases (Disjunction Elimination)
+## Cases (Disjunction Elimination) {#cases}
 
 ```deduce-grammar
 conclusion ::= "cases" proof case_list
@@ -816,7 +593,7 @@ case y_l_x: y < x {
 
 
 
-## Choose (Proof)
+## Choose (Proof) {#choose}
 
 ```deduce-grammar
 proof_stmt ::= "choose" term_list
@@ -842,37 +619,15 @@ proof
 end
 ```
 
-## Comma (Logical And Introduction)
+## Comma (Logical And Introduction) {#comma}
 
 ```deduce-grammar
 proof ::= conclusion "," proof
 ```
 
-See the entry for [And](#and-logical-conjunction).
+See the entry for [And](#and).
 
-## Compose (Functions)
-
-```deduce-grammar
-multiplicative_term ::= multiplicative_term "∘" exponent_term
-multiplicative_term ::= multiplicative_term ".o." exponent_term
-```
-
-The composition of two functions `g ∘ f` is defined in `Maps.pf`
-so that `(g ∘ f)(x) = g(f(x))`.
-The ASCII spelling `.o.` is equivalent to `∘`.
-
-Example:
-
-The composition of the `add1` with itself produces a function that
-adds `2`. So applying that to `3` yields `5`.
-
-```{.deduce^#compose_example}
-fun add1(x : UInt) { 1 + x }
-
-assert (add1 ∘ add1)(3) = 5
-```
-
-## Concept (Statement)
+## Concept (Statement) {#concept}
 
 ```deduce-grammar
 statement ::= visibility "concept" IDENT "<" identifier_list ">" "{" concept_member_list "}"
@@ -999,7 +754,7 @@ Concepts, models, and where clauses follow System F<sup>G</sup>
 (Siek and Lumsdaine, *Essential Language Support for Generic
 Programming*, PLDI 2005), with theorems as concept members.
 
-## Conclude (Proof)
+## Conclude (Proof) {#conclude}
 
 ```deduce-grammar
 conclusion ::= "conclude" term reason
@@ -1026,34 +781,34 @@ proof
 end
 ```
 
-## Conclusion (Proof)
+## Conclusion (Proof) {#conclusion}
 
 The last statement in a proof (the `conclusion` symbol in the grammar)
 must be one of the following:
 
-* [Algebra](#algebra-proof)
-* [Cases](#cases-disjunction-elimination)
-* [Comma (Logical-And Introduction)](#comma-logical-and-introduction)
-* [Conclude](#conclude-proof)
+* [Algebra](#algebra)
+* [Cases](#cases)
+* [Comma (Logical-And Introduction)](#comma)
+* [Conclude](#conclude)
 * [Conjunct](#conjunct)
-* [Contradict](#contradict-proof)
-* [Expand-In](#expand-in-proof)
+* [Contradict](#contradict)
+* [Expand-In](#expand-in)
 * [Equations](#equations)
-* [Evaluate](#evaluate-proof)
-* [Evaluate-In](#evaluate-in-proof)
-* [Help](#help-proof)
+* [Evaluate](#evaluate)
+* [Evaluate-In](#evaluate-in)
+* [Help](#help)
 * [Identifier](#identifier)
 * [Induction](#induction)
 * [Instantiation](#instantiation-proof)
-* [Period](#period-proof-of-true)
-* [Question Mark](#question-mark-proof)
-* [Recall](#recall-proof)
-* [Sorry](#sorry-proof)
+* [Period](#period)
+* [Question Mark](#question-mark)
+* [Recall](#recall)
+* [Sorry](#sorry)
 * [Switch](#switch-proof)
-* [Symmetric](#symmetric-proof)
-* [Transitive](#transitive-proof)
+* [Symmetric](#symmetric)
+* [Transitive](#transitive)
 
-## Conjunct
+## Conjunct {#conjunct}
 
 ```deduce-grammar
 conclusion ::= "conjunct" number "of" conclusion
@@ -1085,7 +840,7 @@ proof
 end
 ```
 
-## Contradict (Proof)
+## Contradict (Proof) {#contradict}
 
 ```deduce-grammar
 conclusion ::= "contradict" proof
@@ -1106,7 +861,7 @@ end
 ```
 
 
-## Contradiction
+## Contradiction {#contradiction}
 
 During a proof, one sometimes encounters assumptions that contradict
 each other. In these situations, you can prove `false` and from that,
@@ -1133,7 +888,7 @@ conclude false by X
 ```
 
 (2) If you have a proof of `P` and a proof of `not P`,
-then you can prove `false` using [`contradict`](#contradict-proof).
+then you can prove `false` using [`contradict`](#contradict).
 
 ```
 have X: P by ...
@@ -1150,7 +905,7 @@ proof
 end
 ```
 
-## Define (Statement)
+## Define (Statement) {#define-statement}
 
 ```deduce-grammar
 definition ::= visibility "define" identifier "=" term
@@ -1169,7 +924,7 @@ define six : UInt = 1 + five
 Optionally, the type can be specified after the name, following a
 colon.  In the above, `six` holds an unsigned integer, so its type is `UInt`.
 
-## Define (Term)
+## Define (Term) {#define-term}
 
 ```deduce-grammar
 atomic_term ::= "define" identifier "=" term ";" term
@@ -1181,7 +936,7 @@ This associates a name with a term for use in the term after the semicolon.
 assert 5 = (define x = 3; 2 + x)
 ```
 
-## Define (Proof)
+## Define (Proof) {#define-proof}
 
 ```deduce-grammar
 proof_stmt ::= "define" identifier "=" term
@@ -1210,100 +965,7 @@ name, prove the equation `have y_def: y = x + x + x by expand y.` and
 use `replace symmetric y_def` on the goal, or `replace symmetric y_def
 in` a given.
 
-## Divide
-
-```deduce-grammar
-multiplicative_term ::= multiplicative_term "/" exponent_term
-```
-
-The division function for `UInt` is defined in `UInt.pf`.  The main
-theorem is `uint_div_mod` which states, assuming `m` is positive, that
-
-```
-(n / m) * m + (n % m) = n
-```
-
-Useful companion theorems include `uint_mult_div_inverse`,
-`uint_mult_div_left_inverse`, `uint_mult_add_div`, `uint_add_mult_div`,
-`uint_div_less_equal`, and `uint_div_less`.
-
-Division of [rational](#rational-number) and [real](#real-number)
-numbers is multiplication by the reciprocal `inv`, with division by
-zero giving zero (`rat_div_def`, `real_div_def`).
-
-Example:
-
-```{.deduce^#division_example}
-assert 6 / 3 = 2
-assert 7 / 3 = 2
-assert 8 / 3 = 2
-assert 9 / 3 = 3
-```
-
-### Rounding convention for signed division
-
-Division and modulo are also defined for `Nat` (`Nat.pf`) and `Int`
-(`IntDefs.pf` / `IntMod.pf`). For `Nat` and `UInt` both operands are
-non-negative, so every rounding convention agrees and there is nothing
-to choose.
-
-For `Int` the convention only matters when the dividend is negative, and
-Deduce uses **truncated** (round-toward-zero, "T-") division. `Int /` is
-defined in `IntDefs.pf` as
-
-```
-n / m = (sign(n) * sign(m)) * (abs(n) / abs(m))
-```
-
-so the quotient rounds toward zero and the remainder `n % m` (see
-[Modulo](#modulo)) takes the sign of the dividend. The two are linked by
-`int_div_mod`: for `m ≠ 0`,
-
-```
-(n / m) * m + (n % m) = n
-```
-
-and `int_mod_less_abs` bounds the remainder by `abs(n % m) < abs(m)`.
-
-Lean's `ediv` / `emod` instead use the **Euclidean** (E-) convention,
-whose remainder is always non-negative (`0 ≤ n % m < abs(m)`); the two
-conventions agree whenever the dividend is non-negative and differ in
-sign otherwise (e.g. `-7 / 2` is `-3` truncated but `-4` Euclidean, with
-remainders `-1` and `+1` respectively). Truncated division was chosen
-because it falls straight out of the sign/magnitude definition of `Int`,
-keeps the four `pos`/`negsuc` case lemmas symmetric, and matches the `/`
-and `%` of C, Java, Go, and Rust; the trade-off is that the remainder
-can be negative, so proofs that need a canonical non-negative residue
-must add `abs` or a case split. See issue #1024 for the discussion.
-
-```{.deduce^#int_division_example}
-assert pos(7) / pos(2) = pos(3)     // 7 / 2 = 3
-assert -pos(7) / pos(2) = -pos(3)   // -7 / 2 = -3 (toward zero)
-assert pos(7) / -pos(2) = -pos(3)   // 7 / -2 = -3
-assert -pos(7) / -pos(2) = pos(3)   // -7 / -2 = 3
-```
-
-## GCD
-
-The `UInt` library provides Euclid's algorithm as `gcd(a, b)`. It is
-implemented over `UInt`, so it keeps the binary representation used by
-unsigned integer arithmetic.
-
-The theorem `uint_gcd_divides` proves that `gcd(a, b)` divides both
-arguments. The helper theorems `uint_gcd_divides_left` and
-`uint_gcd_divides_right` project the two sides. The theorem
-`uint_gcd_greatest` proves that any common divisor divides the gcd.
-The `divides(a, b)` predicate means there is some `k:UInt` with
-`a * k = b`.
-
-Example:
-
-```{.deduce^#gcd_example}
-assert gcd(12, 8) = 4
-assert gcd(17, 13) = 1
-```
-
-## Expand (Proof)
+## Expand (Proof) {#expand}
 
 ```deduce-grammar
 proof_stmt ::= "expand" identifier_list_bar
@@ -1326,7 +988,7 @@ proof
 end
 ```
 
-## Expand-In (Proof)
+## Expand-In (Proof) {#expand-in}
 
 ```deduce-grammar
 conclusion ::= "expand" identifier_list_bar "in" proof
@@ -1366,7 +1028,7 @@ proof
 end
 ```
 
-## Export (Statement)
+## Export (Statement) {#export}
 
 ```deduce-grammar
 statement ::= "export" IDENT
@@ -1375,7 +1037,7 @@ statement ::= "export" IDENT
 The statement `export f` passes the imported name `f` on to every file
 that imports the current one. Use it to re-export a few names from a
 private import; to re-export everything from a module, use a `public`
-import instead (see [Import](#import-statement)).
+import instead (see [Import](#import)).
 
 For example, suppose `Shapes.pf` defines `triangle_sides`, and
 `Reexport.pf` is
@@ -1390,17 +1052,7 @@ Then a file that imports `Reexport` can use `triangle_sides`. Without
 the `export`, it would get the error `undefined variable:
 triangle_sides`.
 
-## Empty Set
-
-```deduce-grammar
-atomic_term ::= "∅"
-atomic_term ::= ".0."
-```
-
-The empty set `∅` does not contain any elements and is defined in
-`Set.pf`. Its ASCII spelling is `.0.`.
-
-## Equal
+## Equal {#equal}
 
 ```deduce-grammar
 equality_term ::= equality_term "=" comparison_term
@@ -1413,7 +1065,7 @@ the same.
 as there is in Java because there is no concept of identity in
 Deduce.)
 
-## Equations
+## Equations {#equations}
 
 ```deduce-grammar
 conclusion ::= "equations" equation equation_list
@@ -1475,7 +1127,7 @@ end
 ```
 
 
-## Evaluate (Proof)
+## Evaluate (Proof) {#evaluate}
 
 ```deduce-grammar
 conclusion ::= "evaluate"
@@ -1485,7 +1137,7 @@ The `evaluate` proof method simplifies the goal formula by expanding
 all definitions (except for opaque ones). It succeeds if the formula is
 simplified to `true`.
 
-## Evaluate-In (Proof)
+## Evaluate-In (Proof) {#evaluate-in}
 
 ```deduce-grammar
 conclusion ::= "evaluate" "in" proof
@@ -1495,7 +1147,7 @@ The `evaluate`-`in` proof method simplifies the formula of the given
 proof by expanding all definitions (except for opaque ones), producing
 a proof of the simplified formula.
 
-## Extensionality
+## Extensionality {#extensionality}
 
 ```deduce-grammar
 proof_stmt ::= "extensionality"
@@ -1519,7 +1171,7 @@ end
 ```
 
 
-## False
+## False {#false}
 
 ```deduce-grammar
 atomic_term ::= "false"
@@ -1535,7 +1187,7 @@ See the entry for [Contradiction](#contradiction) for an example
 of both proving `false` and using `false` to prove something else.
 
 
-## Formula
+## Formula {#formula}
 
 A formula is any term of type `bool`.
 
@@ -1543,7 +1195,7 @@ A formula is any term of type `bool`.
 formula ::= term
 ```
 
-## Function (Term)
+## Function (Term) {#function-term}
 
 ```deduce-grammar
 atomic_term ::= "fun" type_params_opt ne_variable_list "{" term "}"
@@ -1569,9 +1221,9 @@ print area(3, 4)
 The output is `12`.
 
 To add type parameters to a function (to make it generic), see
-[Generic Function](#generic-function-term).
+[Generic Function](#generic-function).
 
-## Function (Statement)
+## Function (Statement) {#function-statement}
 
 ```deduce-grammar
 statement ::= visibility "fun" identifier type_params_opt "(" variable_list ")" "{" term "}"
@@ -1595,7 +1247,7 @@ fun interchange(p : Pair<UInt,UInt>) {
 assert interchange(pair(1,2)) = pair(2,1)
 ```
 
-## Function Type
+## Function Type {#function-type}
 
 ```deduce-grammar
 type ::= "fn" type_params_opt type_list "->" type
@@ -1618,7 +1270,7 @@ A single-argument paren type (`fn (A) -> B`) was already accepted via
 the existing parenthesized atomic type and continues to mean a unary
 function from `A` to `B`.
 
-## Generic (Formula)
+## Generic (Formula) {#generic-formula}
 
 ```deduce-grammar
 atomic_term ::= "<" identifier_list ">" term
@@ -1634,7 +1286,7 @@ this formula applies to lists with any element type.
 ```
 
 
-## Generic (Term)
+## Generic (Term) {#generic-term}
 
 ```deduce-grammar
 atomic_term ::= "generic" identifier_list "{" term "}"
@@ -1661,9 +1313,9 @@ define compose = generic T,U,V { fun g:fn U->V, f:fn T->U {
 ```
 
 Generic recursive functions can be defined using the `recursive`
-statement (see [Recursive Function](#recursive-function-statement)).
+statement (see [Recursive Function](#recursive-function)).
 
-## Generic Function (Term)
+## Generic Function (Term) {#generic-function}
 
 ```deduce-grammar
 atomic_term ::= "fun" type_params_opt ne_variable_list "{" term "}"
@@ -1681,7 +1333,7 @@ assert first(swap(pair(1,2))) = 2
 assert second(swap(pair(1,2))) = 1
 ```
 
-## Geometry Notation
+## Geometry Notation {#geometry-notation}
 
 ```deduce-grammar
 atomic_term ::= ANGLE_FIGURE
@@ -1744,57 +1396,13 @@ proof
 end
 ```
 
-## Given
+## Given {#given}
 
 An assumption or fact that is known to be true at a specific step
 within a proof. The `Given:` header of a
 [two-column proof](#two-column-proof) restates givens.
 
-## Greater-Than
-
-```deduce-grammar
-comparison_term ::= comparison_term ">" additive_term
-```
-
-The greater-than operator on unsigned integers is defined in `UInt.pf`
-and is defined in terms of less-than as follows
-
-```
-x > y = y < x
-```
-
-
-Example:
-
-```{.deduce^#greater_example}
-assert 2 > 1
-assert not (1 > 1)
-assert not (0 > 1)
-```
-
-## Greater-Than or Equal
-
-```deduce-grammar
-comparison_term ::= comparison_term "≥" additive_term
-comparison_term ::= comparison_term ">=" additive_term
-```
-
-The greater-than-or-equal operator on unsigned integers is defined in `UInt.pf`
-and is defined in terms of less-than-or-equal as follows
-
-```
-x ≥ y = y ≤ x
-```
-
-Example:
-
-```{.deduce^#greater_equal_example}
-assert 2 ≥ 1
-assert 1 ≥ 1
-assert not (0 ≥ 1)
-```
-
-## Have (Proof Statement)
+## Have (Proof Statement) {#have}
 
 ```deduce-grammar
 proof_stmt ::= "have" identifier ":" term reason
@@ -1818,7 +1426,7 @@ Inside the proof `X` the goal changes to `P`.
 After the `have` statement, the formula `P` becomes a given and can be
 used inside the proof `Y`.
 
-## Help (Proof)
+## Help (Proof) {#help}
 
 ```deduce-grammar
 conclusion ::= "help" proof
@@ -1829,7 +1437,7 @@ of the supplied proof. Typically the supplied proof is the label for a
 given.
 
 
-## Identifier 
+## Identifier {#identifier}
 
 ```deduce-grammar
 atomic_term ::= identifier
@@ -1851,7 +1459,7 @@ followed by one of the following operators: `+`, `-`, `*`, `/`, `%`,
 `∪`, `|`, `⨄`, `.+.`, `⊆`, `(=`, `∘`, `.o.`.
 
 
-## Identifier List
+## Identifier List {#identifier-list}
 
 A comma-separated sequence of one or more identifiers.
 
@@ -1860,10 +1468,10 @@ identifier_list ::= identifier
 identifier_list ::= identifier "," identifier_list
 ```
 
-## Identifier List Bar
+## Identifier List Bar {#identifier-list-bar}
 
 A bar-separated sequence of identifiers used in the syntax for
-[Expand](#expand-proof) and [Expand-Int](#expand-in-proof) to specify
+[Expand](#expand) and [Expand-Int](#expand-in) to specify
 which definitions to expand.  To tell Deduce to expand a definition
 multiple times (e.g. for a recursive function), preceed the identifier
 by a number and the multiplication sign.
@@ -1876,11 +1484,11 @@ identifier_list_bar ::= identifier "|" identifier_list_bar
 identifier_list_bar ::= number "*" identifier "|" identifier_list_bar
 ```
 
-## If and only if (iff)
+## If and only if (iff) {#iff}
 
-See the entry for [Biconditional](#biconditional-if-and-only-if).
+See the entry for [Biconditional](#biconditional).
 
-## If Then (Conditional Formula)
+## If Then (Conditional Formula) {#if-then}
 
 ```deduce-grammar
 atomic_term ::= "if" term "then" term
@@ -1892,9 +1500,9 @@ is true when `P` is false.
 To prove a conditional formula, use `assume`. (See the entry for [Assume](#assume).)
 
 To use a given that is a conditional formula, use `apply`-`to`.
-(See the entry for [Apply-To](#apply-to-proof-modus-ponens).)
+(See the entry for [Apply-To](#apply-to).)
 
-## If Then Else (Term)
+## If Then Else (Term) {#if-then-else}
 
 ```deduce-grammar
 atomic_term ::= "if" term "then" term "else" term
@@ -1925,7 +1533,7 @@ proof
 end
 ```
 
-## Implicit Reasoning
+## Implicit Reasoning {#implicit-reasoning}
 
 In many places, Deduce accepts a proof of one formula where a different
 formula is needed: in a `conclude`, a `have`, an `apply`-`to`, or as the
@@ -1970,10 +1578,10 @@ proof
 end
 ```
 
-(See also [Auto](#auto-auto-automatic-reduction), which rewrites formulas
+(See also [Auto](#auto), which rewrites formulas
 automatically using equations marked `auto`.)
 
-## Import (Statement)
+## Import (Statement) {#import}
 
 ```deduce-grammar
 import ::= visibility "import" IDENT
@@ -1997,23 +1605,7 @@ If the import is `public`, the `using`/`hiding` filter also applies to
 the re-exports.
 
 
-## In (Set Membership)
-
-```deduce-grammar
-comparison_term ::= comparison_term "∈" additive_term
-comparison_term ::= comparison_term "in" additive_term
-```
-
-The formula `x ∈ S` is true when element `x` is contained in the set `S`.
-
-Example:
-
-```{.deduce^#membership_example}
-define S = single(1) ∪ single(2) ∪ single(3)
-assert 1 ∈ S and 2 ∈ S and 3 ∈ S and not (4 ∈ S)
-```
-
-## Induction
+## Induction {#induction}
 
 ```deduce-grammar
 conclusion ::= "induction" type induction_case_list
@@ -2060,9 +1652,9 @@ end
 ```
 
 For induction over an inductively-defined predicate (rather than a
-union type), see [`rule induction`](#rule-induction-proof).
+union type), see [`rule induction`](#rule-induction).
 
-## Inductive (Statement)
+## Inductive (Statement) {#inductive}
 ```deduce-grammar
 statement ::= "inductive" type "by" atomic_proof
 ```
@@ -2076,8 +1668,8 @@ do induction with the binary definition of the type.
 Note: `inductive` is for installing a custom induction principle on
 an *existing* type. To define an inductive predicate or relation —
 i.e. a set characterized by a list of introduction rules — use
-[`predicate`](#predicate-statement) or
-[`relation`](#relation-statement) instead.
+[`predicate`](#predicate) or
+[`relation`](#relation) instead.
 
 ```
 theorem uint_induction: all P:fn UInt -> bool.
@@ -2111,7 +1703,7 @@ If a custom induction proof has the wrong number of cases, or if a
 `with` pattern does not match the custom induction theorem, Deduce reports
 the expected case shape in the error message.
 
-## Injective (Proof)
+## Injective (Proof) {#injective}
 
 ```deduce-grammar
 proof_stmt ::= "injective" term
@@ -2138,7 +1730,7 @@ end
 ```
 
 
-## Instantiation (Proof)
+## Instantiation (Proof) {#instantiation-proof}
 
 ```deduce-grammar
 atomic_proof ::= atomic_proof "<" type_list ">"
@@ -2166,7 +1758,7 @@ end
 ```
 
 
-## Instantiation (Term)
+## Instantiation (Term) {#instantiation-term}
 
 ```deduce-grammar
 atomic_term ::= "@" atomic_term "<" type_list ">"
@@ -2179,7 +1771,7 @@ parameters with the given type arguments.
 define empty_nat_list = @empty<UInt>
 ```
 
-## Integer
+## Integer {#integer}
 
 ```deduce-grammar
 atomic_term ::= "+" INT
@@ -2189,88 +1781,63 @@ atomic_term ::= "-" atomic_term
 The type `Int` of integers is defined in the standard library module
 `Int` (`Int.pf`). An `Int` literal needs a sign: `+3` and `-3` are
 integers, while a bare `3` is an [unsigned integer](#unsigned-integer).
-Subtracting two `UInt`s produces an `Int` (see
-[Subtract](#subtract-producing-integers)), and `UInt` and `Int` may be
-mixed in `+`, `-`, and `*`.
+Subtracting two `UInt`s produces an `Int`, as in `2 - 3 = -1`,
+and `UInt` and `Int` may be mixed in `+`, `-`, and `*`.
 
 ```{.deduce^#int_example}
 assert +3 + -5 = -2
 assert -2 * -3 = +6
 assert -(+4) = -4
 assert abs(-7) = 7
+assert 2 - 3 = -1
 ```
 
 The operations on `Int` are `+`, `-` (binary and negation), `*`, `/`,
 `%`, `^` (with a `UInt` exponent), `<`, `≤`, `>`, `≥`, `max`, `min`,
 `abs` (which returns a `UInt`), `divides`, `gcd`, `lcm`, `Even`, and
-`Odd`. Division rounds toward zero; see [the rounding
-convention](#rounding-convention-for-signed-division). The theorems
-about integers are named with the prefix `int_`, such as
-`int_add_commute`.
+`Odd`. The theorems about integers are named with the prefix `int_`,
+such as `int_add_commute`.
 
-## Intersection
+### Division rounds toward zero
 
-```deduce-grammar
-additive_term ::= additive_term "∩" multiplicative_term
-additive_term ::= additive_term "&" multiplicative_term
+`Int /` uses **truncated** (round-toward-zero) division. It is
+defined in `IntDefs.pf` as
+
+```
+n / m = (sign(n) * sign(m)) * (abs(n) / abs(m))
 ```
 
-Set intersection is defined in `Set.pf`.
-The intersection of sets `A` and `B`, written `A ∩ B`,
-contains the items that occur both sets.
+and `Int %` is defined in `IntMod.pf` as `sign(n) * (abs(n) % abs(m))`,
+so the remainder takes the sign of the dividend. The two are linked by
+`int_div_mod`: if `m ≠ 0` then
 
-Example:
-
-```{.deduce^#intersect_example}
-define C = single(1) ∪ single(2)
-define D = single(2) ∪ single(3)
-assert 2 ∈ C ∩ D
-assert not (1 ∈ C ∩ D)
-assert not (3 ∈ C ∩ D)
+```
+(n / m) * m + (n % m) = n
 ```
 
-## Less-Than
+and `int_mod_less_abs` bounds the remainder by `abs(n % m) < abs(m)`.
 
-```deduce-grammar
-comparison_term ::= comparison_term "<" additive_term
+```{.deduce^#int_division_example}
+assert pos(7) / pos(2) = pos(3)     // 7 / 2 = 3
+assert -pos(7) / pos(2) = -pos(3)   // -7 / 2 = -3 (toward zero)
+assert pos(7) / -pos(2) = -pos(3)   // 7 / -2 = -3
+assert -pos(7) / -pos(2) = pos(3)   // -7 / -2 = 3
+assert -pos(7) % pos(2) = -pos(1)   // -7 % 2 = -1 (sign of dividend)
+assert pos(7) % -pos(2) = pos(1)    // 7 % -2 = 1
 ```
 
-The less-than operator on unsigned integers is defined in `UInt.pf`.
-To find theorems about the less-than operator in `UInt.thm`, search for
-theorems with `less` in the name. The less-than operators on
-[rational](#rational-number) and [real](#real-number) numbers are
-defined in `Rat.pf` and `Real.pf`.
+Lean's `ediv` / `emod` instead use the **Euclidean** convention,
+whose remainder is never negative (`0 ≤ n % m < abs(m)`). The two
+conventions agree if the dividend is non-negative and differ otherwise
+(e.g. `-7 / 2` is `-3` truncated but `-4` Euclidean, with remainders
+`-1` and `+1`). Truncated division falls straight out of the
+sign/magnitude definition of `Int`, keeps the four `pos`/`negsuc` case
+lemmas symmetric, and matches the `/` and `%` of C, Java, Go, and Rust.
+The trade-off is that the remainder can be negative, so a proof that
+needs a non-negative residue must add `abs` or a case split. See issue
+#1024 for the discussion.
 
-Example:
-
-```{.deduce^#less_than_example}
-assert 1 < 2
-assert not (1 < 1)
-assert not (2 < 1)
-```
-
-## Less-Than or Equal
-
-```deduce-grammar
-comparison_term ::= comparison_term "≤" additive_term
-comparison_term ::= comparison_term "<=" additive_term
-```
-
-The less-than-or-equal operator on unsigned integers is defined in `UInt.pf`.
-To find theorems about the less-than operator in `UInt.thm`, search for
-theorems with `less_equal` in the name. The operators on
-[rational](#rational-number) and [real](#real-number) numbers are
-defined in `Rat.pf` and `Real.pf`.
-
-Example:
-
-```{.deduce^#less_equal_example}
-assert 1 ≤ 1
-assert 1 ≤ 2
-assert not (2 ≤ 1)
-```
-
-## List (Term)
+## List (Term) {#list-term}
 
 ```deduce-grammar
 atomic_term ::= "[" term_list "]"
@@ -2280,7 +1847,7 @@ Deduce treats `[t1,t2,...,tn]` as syntactic sugar for
 `node(t1, node(t2, ... node(tn, empty)))`.
 
 
-## List (Type)
+## List (Type) {#list-type}
 
 The `List` type represents a singly-linked list of items and is
 defined in `List.pf` as follows.
@@ -2299,7 +1866,7 @@ nodes that are composed in the following way.
 define list_example = node(3, node(8, node(4, empty)))
 ```
 
-## Mark 
+## Mark {#mark}
 
 ```deduce-grammar
 atomic_term ::= "#" term "#"
@@ -2327,7 +1894,7 @@ proof
 end
 ```
 
-## Model (Proof)
+## Model (Proof) {#model-proof}
 
 ```deduce-grammar
 proof_stmt ::= "model" model_head "{" model_member_list "}"
@@ -2359,7 +1926,7 @@ still adds. The model's theorems are checked where the model is
 declared, and the model is not visible outside the proof, e.g. after
 the braces of a `have`.
 
-## Model (Statement)
+## Model (Statement) {#model-statement}
 
 ```deduce-grammar
 statement ::= visibility "model" model_head "{" model_member_list "}"
@@ -2373,7 +1940,7 @@ model_member ::= "fun" identifier "=" term
 model_member ::= "theorem" IDENT "=" proof
 ```
 
-A model says that a type satisfies a [concept](#concept-statement), by
+A model says that a type satisfies a [concept](#concept), by
 giving the concept's operations at that type and proving its theorems
 about them.
 
@@ -2439,7 +2006,7 @@ assert msum([pair(true, false), pair(false, false)]) = pair(true, false)
   not consider parameterized models; give the types, as in
   `msum_single<Pair<bool, bool>>`.
 
-## Module (Statement)
+## Module (Statement) {#module}
 
 ```deduce-grammar
 statement ::= "module" identifier
@@ -2467,75 +2034,18 @@ Then another file that begins with `module Geo` and imports `Shapes`
 may use `sides`. A file in any other module gets the error
 `undefined variable: sides`.
 
-## Modulo
+## Modus Ponens {#modus-ponens}
 
-```deduce-grammar
-multiplicative_term ::= multiplicative_term "%" exponent_term
-```
+See the entry for [Apply-To](#apply-to).
 
-The modulo operator is defined in `UInt.pf` as follows. 
-
-```
-n % m = n ∸ (n / m) * m
-```
-
-Useful companion theorems include `uint_mod_less_divisor`,
-`uint_mod_small`, `uint_mult_mod_right_zero`, `uint_mult_mod_left_zero`,
-`uint_mult_add_mod`, `uint_add_mult_mod`, `uint_mod_mod`,
-`uint_add_mod`, and `uint_mult_mod`.
-
-Example:
-
-```{.deduce^#mod_example}
-assert 1 % 2 = 1
-assert 2 % 2 = 0
-assert 3 % 2 = 1
-assert 4 % 2 = 0
-```
-
-`Int %` is defined in `IntMod.pf` as `sign(n) * (abs(n) % abs(m))`, so it
-follows the same **truncated** convention as `Int /`
-(see [the rounding-convention note](#rounding-convention-for-signed-division)):
-the remainder takes the sign of the dividend rather than always being
-non-negative. Companion theorems include `int_div_mod`,
-`int_mod_less_abs`, `int_abs_mod`, and `int_mod_small`.
-
-```{.deduce^#int_mod_example}
-assert pos(7) % pos(2) = pos(1)     // 7 % 2 = 1
-assert -pos(7) % pos(2) = -pos(1)   // -7 % 2 = -1 (sign of dividend)
-assert pos(7) % -pos(2) = pos(1)    // 7 % -2 = 1
-assert -pos(7) % -pos(2) = -pos(1)  // -7 % -2 = -1
-```
-
-## Modus Ponens
-
-See the entry for [Apply-To](#apply-to-proof-modus-ponens).
-
-## Multiply
-
-```deduce-grammar
-multiplicative_term ::= multiplicative_term "*" exponent_term
-```
-
-Multiplication on unsigned integers is defined in `UInt.pf`.
-To find theorems about multiplication, search for `mult` in `UInt.thm`.
-Multiplication of [rational](#rational-number) and
-[real](#real-number) numbers is defined in `Rat.pf` and `Real.pf`.
-
-Example:
-
-```{.deduce^#multiply_example}
-assert 2 * 3 = 6
-```
-
-## MultiSet (Type)
+## MultiSet (Type) {#multiset}
 
 The `MultiSet<T>` type represents the standard mathematical notion of
 a multiset, which is a set that may contain duplicates of an
 element. The `MultiSet<T>` type is defined in `MultiSet.pf`.
 
 
-## Natural Number
+## Natural Number {#natural-number}
 
 ```deduce-grammar
 atomic_term ::= natural_number
@@ -2547,7 +2057,7 @@ one or more digits.
 The operations on natural numbers and theorems about them are in `Nat.thm`.
 
 
-## Not
+## Not {#not}
 
 ```deduce-grammar
 atomic_term ::= "not" atomic_term
@@ -2557,7 +2067,7 @@ The formula `not P` is true when `P` is false.
 Deduce treats `not P` as syntactic sugar for `(if P then false)`.
 
 
-## Not Equal
+## Not Equal {#not-equal}
 
 ```deduce-grammar
 equality_term ::= equality_term "≠" comparison_term
@@ -2566,7 +2076,7 @@ equality_term ::= equality_term "/=" comparison_term
 
 Deduce treats `x ≠ y` as syntactic sugar for `not (x = y)`.
 
-## Obtain (Proof)
+## Obtain (Proof) {#obtain}
 
 ```deduce-grammar
 proof_stmt ::= "obtain" identifier_list "where" identifier "from" proof
@@ -2602,7 +2112,7 @@ proof
 end
 ```
 
-## Opaque (Visibility)
+## Opaque (Visibility) {#opaque}
 
 ```deduce-grammar
 visibility ::= "opaque"
@@ -2611,7 +2121,7 @@ visibility ::= "opaque"
 See [Visibility](#visibility).
 
 
-## Operator Precedence
+## Operator Precedence {#operator-precedence}
 
 When parentheses are omitted, Deduce's terms group according to the
 precedence levels below, listed from **tightest** (binds first) to
@@ -2638,9 +2148,47 @@ following atom — for example, `not P and Q` means `(not P) and Q`, and
 use parentheses when mixing annotations with logical connectives.
 
 The ASCII aliases `|` for `∪`, `||` for `∥`, and `_|_` for `⊥` cannot
-appear in the table above because `|` is the Markdown column separator;
-they are documented at [Union (Operator on Sets)](#union-operator-on-sets)
-and [Geometry Notation](#geometry-notation).
+appear in the table above because `|` is the Markdown column separator.
+
+The language fixes only the syntax of these operators; the standard
+library defines what each one means for each type, such as `+` on
+`UInt`, `Int`, `Rat`, and `Real`. Look up an operator in the
+[A–Z list](./Reference.md) to find its definitions and theorems.
+The grammar of the arithmetic, list, and set operators is
+
+```deduce-grammar
+exponent_term ::= exponent_term "^" atomic_term
+multiplicative_term ::= multiplicative_term "*" exponent_term
+multiplicative_term ::= multiplicative_term "/" exponent_term
+multiplicative_term ::= multiplicative_term "%" exponent_term
+multiplicative_term ::= multiplicative_term "∘" exponent_term
+multiplicative_term ::= multiplicative_term ".o." exponent_term
+additive_term ::= additive_term "+" multiplicative_term
+additive_term ::= additive_term "-" multiplicative_term
+additive_term ::= additive_term "∸" multiplicative_term
+additive_term ::= additive_term ".-." multiplicative_term
+additive_term ::= additive_term "++" multiplicative_term
+additive_term ::= additive_term "∪" multiplicative_term
+additive_term ::= additive_term "|" multiplicative_term
+additive_term ::= additive_term "∩" multiplicative_term
+additive_term ::= additive_term "&" multiplicative_term
+additive_term ::= additive_term "⨄" multiplicative_term
+additive_term ::= additive_term ".+." multiplicative_term
+comparison_term ::= comparison_term "<" additive_term
+comparison_term ::= comparison_term ">" additive_term
+comparison_term ::= comparison_term "≤" additive_term
+comparison_term ::= comparison_term "<=" additive_term
+comparison_term ::= comparison_term "≥" additive_term
+comparison_term ::= comparison_term ">=" additive_term
+comparison_term ::= comparison_term "⊆" additive_term
+comparison_term ::= comparison_term "(=" additive_term
+comparison_term ::= comparison_term "∈" additive_term
+comparison_term ::= comparison_term "in" additive_term
+atomic_term ::= "∅"
+atomic_term ::= ".0."
+```
+
+and the empty set `∅` (ASCII `.0.`) stands for `empty_set()` from `Set.pf`.
 
 The most common surprise is that **(in)equality binds tighter than the
 logical connectives**, so
@@ -2678,7 +2226,7 @@ The authoritative sources for precedence are `Deduce.lark` and
 implement and names the corresponding public Lark rules.
 
 
-## Option (Type)
+## Option (Type) {#option}
 
 The `Option` type, defined in `Option.pf`, represents a value that
 may be absent.
@@ -2699,7 +2247,7 @@ assert default(@none<UInt>, 0) = 0
 assert after(just(5), fun x:UInt { x + 1 }) = just(6)
 ```
 
-## Or  (logical disjunction)
+## Or  (logical disjunction) {#or}
 
 ```deduce-grammar
 logical_term ::= logical_term "or" sep_term
@@ -2737,10 +2285,10 @@ end
 ```
 
 To use a given of the form `P or Q`, use
-[Cases (Disjunction Elimination)](#cases-disjunction-elimination).
+[Cases (Disjunction Elimination)](#cases).
 
 
-## Pair (Type)
+## Pair (Type) {#pair}
 
 The `Pair` type, defined in `Pair.pf`, holds two values, possibly of
 different types.
@@ -2760,7 +2308,7 @@ assert first(pair(1, true)) = 1
 assert second(pair(1, true)) = true
 ```
 
-## Parentheses
+## Parentheses {#parentheses}
 
 ```deduce-grammar
 atomic_term ::= "(" term ")"
@@ -2772,7 +2320,7 @@ A term, formula, or a proof may be surrounded in parentheses.
 For the binding strength of the built-in operators when parentheses
 are omitted, see [Operator Precedence](#operator-precedence).
 
-## Pattern
+## Pattern {#pattern}
 
 ```deduce-grammar
 pattern ::= identifier
@@ -2788,7 +2336,7 @@ This syntax is used in [Switch (Term)](#switch-term), [Switch (Proof)](#switch-p
 and [Recursive Function (Statement)](#function-statement) via a Parameter List.
 
 
-## Parameter List
+## Parameter List {#parameter-list}
 
 ```deduce-grammar
 pattern_list ::= ε
@@ -2800,7 +2348,7 @@ A parameter list begins with a pattern (for the first function
 parameter) and then continues with a comma-separated sequence of zero
 or more identifiers (for the rest of the function parameters).
 
-## Period (Proof of True)
+## Period (Proof of True) {#period}
 
 ```deduce-grammar
 atomic_proof ::= "."
@@ -2809,25 +2357,7 @@ atomic_proof ::= "."
 A period is a proof of the formula `true` in Deduce.
 
 
-## Power
-
-```deduce-grammar
-exponent_term ::= exponent_term "^" atomic_term
-```
-
-The exponentiation operator `x ^ y` computes `x` raised to the power
-`y`. It binds more tightly than the multiplicative operators, so
-`2 * 3 ^ 2` is `2 * (3 ^ 2)`. Exponentiation on unsigned integers is
-defined in `UInt.pf`; the one for integers is defined in `Int.pf`.
-
-Example:
-
-```{.deduce^#power_example}
-assert 2 ^ 3 = 8
-assert 2 ^ 0 = 1
-```
-
-## Private (Visibility)
+## Private (Visibility) {#private}
 
 ```deduce-grammar
 visibility ::= "private"
@@ -2836,7 +2366,7 @@ visibility ::= "private"
 See [Visibility](#visibility).
 
 
-## Public (Visibility)
+## Public (Visibility) {#public}
 
 ```deduce-grammar
 visibility ::= "public"
@@ -2845,7 +2375,7 @@ visibility ::= "public"
 See [Visibility](#visibility).
 
 
-## Proof
+## Proof {#proof}
 
 ```deduce-grammar
 proof ::= conclusion
@@ -2854,9 +2384,9 @@ proof ::= proof_stmt proof?
 ```
 
 A proof is a sequence of zero or more [proof statements](#proof-statement)
-that finishes with a [conclusion](#conclusion-proof).
+that finishes with a [conclusion](#conclusion).
 
-## Proof Or Hole
+## Proof Or Hole {#proof-or-hole}
 
 ```deduce-grammar
 proof_or_hole ::= proof
@@ -2868,10 +2398,10 @@ treated as an implicit `?` hole, so the surrounding construct still
 parses (and the user gets an `incomplete proof` diagnostic instead of a
 parse error). The positions are: a `reason` after `by` or between
 `proof` … `end`, the body of an [`induction`](#induction),
-[`cases`](#cases-disjunction-elimination),
-[`switch`](#switch-proof), or [`rule induction`](#rule-induction-proof) case.
+[`cases`](#cases),
+[`switch`](#switch-proof), or [`rule induction`](#rule-induction) case.
 
-## Proof List
+## Proof List {#proof-list}
 
 ```deduce-grammar
 proof_list ::= proof
@@ -2879,29 +2409,29 @@ proof_list ::= proof "|" proof_list
 ```
 
 A list of proofs separated by vertical bars. This syntax is used
-in [Replace (Proof)](#replace-proof).
+in [Replace (Proof)](#replace).
 
-## Proof Statement
+## Proof Statement {#proof-statement}
 
 The following are proof statements (`proof_stmt` symbol in the grammar).
 A proof begins with zero or more proof statements, but it must end
-with a [Conclusion](#conclusion-proof) (not a proof statement).
+with a [Conclusion](#conclusion) (not a proof statement).
 
-* [Arbitrary](#arbitrary-forall-introduction)
+* [Arbitrary](#arbitrary)
 * [Assume](#assume)
-* [Choose](#choose-proof)
+* [Choose](#choose)
 * [Define](#define-proof)
-* [Expand](#expand-proof)
+* [Expand](#expand)
 * [Extensionality](#extensionality)
-* [Have](#have-proof-statement)
-* [Injective](#injective-proof)
-* [Obtain](#obtain-exists-elimination)
-* [Replace](#replace-proof)
-* [Show](#show-proof)
-* [Suffices](#suffices-proof-statement)
+* [Have](#have)
+* [Injective](#injective)
+* [Obtain](#obtain)
+* [Replace](#replace)
+* [Show](#show)
+* [Suffices](#suffices)
 * [Suppose](#suppose)
 
-## Postulate (Statement)
+## Postulate (Statement) {#postulate}
 
 ```
 postulate name: formula
@@ -2909,7 +2439,7 @@ postulate type T
 postulate fun f : type
 ```
 
-(See the `theorem` grammar under [Theorem](#theorem-statement).)
+(See the `theorem` grammar under [Theorem](#theorem).)
 
 A postulate is assumed rather than defined or proved. There are three
 forms:
@@ -2955,7 +2485,7 @@ statement named `NAME` is considered. Because it follows uses through every
 import, this option re-checks all imported modules, so it is slower
 than a normal run.
 
-## Predicate (Statement)
+## Predicate (Statement) {#predicate}
 
 ```deduce-grammar
 statement ::= visibility "predicate" identifier type_params_opt ":" type "{" predicate_rule_list "}"
@@ -2968,7 +2498,7 @@ The `predicate` statement defines an inductively-defined set: the
 predicate holds for some arguments exactly when one of the listed
 introduction rules can produce a derivation showing it does. This is
 the standard inductive-predicate construct from logic and PL
-semantics; it is distinct from [`inductive`](#inductive-statement),
+semantics; it is distinct from [`inductive`](#inductive),
 which declares a custom induction principle for an *existing* type.
 
 The signature must end in `bool`, and each rule's conclusion must
@@ -2977,7 +2507,7 @@ conjunction of atoms — each atom is either a recursive call to the
 predicate (giving the rule access to a sub-derivation) or a
 non-recursive formula (a side condition).
 
-The keyword [`relation`](#relation-statement) is an exact synonym;
+The keyword [`relation`](#relation) is an exact synonym;
 each is preferred for its natural reading (a unary `predicate`, an
 n-ary `relation`).
 
@@ -3009,11 +2539,11 @@ Each `predicate` declaration auto-generates the following:
       then all n:UInt. if even(n) then M(n)
   ```
   Use it directly via `apply`, or via the
-  [`rule induction`](#rule-induction-proof) proof form.
+  [`rule induction`](#rule-induction) proof form.
 * **Rule-inversion theorem.** A theorem named `<pred>_rule_inversion`
   whose statement is the strictly-weaker companion (rule premises
   stay in their original form, with no induction hypothesis paired
-  with recursive premises). See [`rule inversion`](#rule-inversion-proof).
+  with recursive premises). See [`rule inversion`](#rule-inversion).
 
 ### Strict positivity
 
@@ -3035,7 +2565,7 @@ suggesting `relation`; the reverse hint fires for an arity-1
   in a later commit" diagnostic.
 * Mutual `predicate ... and predicate ...` is not supported.
 
-## Print (Statement)
+## Print (Statement) {#print}
 
 ```deduce-grammar
 statement ::= "print" term
@@ -3054,7 +2584,7 @@ Like `assert`, `print` handles only data built from constructors;
 printing a function, or a term that cannot be evaluated, is an error.
 
 
-## Question Mark `?` (Proof)
+## Question Mark `?` (Proof) {#question-mark}
 
 ```deduce-grammar
 atomic_proof ::= "?"
@@ -3069,7 +2599,7 @@ proved, as well as some advice about how to prove it. Named holes are
 useful for editor and MCP tools because `?name` can be addressed by its
 name even if nearby edits move the line and column.
 
-## Rational Number
+## Rational Number {#rational-number}
 
 The type `Rat` of rational numbers is defined in the standard library
 module `Rat` (`Rat.pf`). There is no special literal syntax: write
@@ -3104,14 +2634,14 @@ proof
 end
 ```
 
-## Real Number
+## Real Number {#real-number}
 
 The type `Real` of real numbers is defined in the standard library
 module `Real` (`Real.pf`). It is axiomatized as a real closed field: the
 type, its primitive operations, and all of its axioms are `postulate`s,
 and they are collected in `RealAxioms.pf`. Everything else about `Real`
 is proved from them. Run `python deduce.py --postulates file.pf` to list
-the axioms a file depends on (see [Postulate](#postulate-statement)).
+the axioms a file depends on (see [Postulate](#postulate)).
 
 Write reals with the embeddings `real(n)` for an `Int` or `UInt` `n` and
 `real(q)` for a `Rat` `q`, for example `real(+3)` or `real(frac(+1, 2))`.
@@ -3142,14 +2672,14 @@ proof
 end
 ```
 
-## Reason
+## Reason {#reason}
 
 ```deduce-grammar
 reason ::= "by" proof_or_hole
 reason ::= "proof" proof_or_hole "end"
 ```
 
-## Recall (Proof)
+## Recall (Proof) {#recall}
 
 ```deduce-grammar
 conclusion ::= "recall" term_list
@@ -3164,7 +2694,7 @@ is a proof of the formula `P1 and ... and Pn`. The formulas
 `P1`,...,`Pn` must be in the givens at the current point in the proof.
 
 
-## Recfun (Statement)
+## Recfun (Statement) {#recfun}
 
 ```deduce-grammar
 statement ::= visibility "recfun" identifier type_params_opt "(" variable_list ")" "->" type "measure" term "of" type "{" term "}" "terminates" proof
@@ -3173,7 +2703,7 @@ statement ::= visibility "recfun" identifier "<" identifier_list ">" "where" "{"
 
 The `recfun` statement defines a function by general recursion: the
 recursive calls may pass any arguments, not only a part of a union
-constructor as in a [`recursive` function](#recursive-function-statement).
+constructor as in a [`recursive` function](#recursive-function).
 Instead, the definition gives a *measure*, a term over the parameters,
 and a proof, after `terminates`, that the measure gets smaller at every
 recursive call. So every call terminates.
@@ -3248,7 +2778,7 @@ type parameters, as in `recfun mpow<T> where { Monoid<T> } (n : UInt, x : T) -> 
 The where clause is in scope in the body and in the `terminates` proof,
 so the proof can use the concepts' operations and theorems.
 
-## Recursive Function (Statement)
+## Recursive Function (Statement) {#recursive-function}
 
 ```deduce-grammar
 statement ::= visibility "recursive" identifier type_params_opt "(" type_list ")" "->" type "{" fun_case_list "}"
@@ -3294,16 +2824,16 @@ Recursive functions may have more than one parameter but pattern
 matching is only supported for the first parameter. 
 If you need to pattern match on a parameter that is not the first, you
 can use a `switch` statement. For recursion that doesn't follow the
-structure of a union, use [`recfun`](#recfun-statement).
+structure of a union, use [`recfun`](#recfun).
 
 
-## Relation (Statement)
+## Relation (Statement) {#relation}
 
 ```deduce-grammar
 statement ::= visibility "relation" identifier type_params_opt ":" type "{" predicate_rule_list "}"
 ```
 
-`relation` is an exact synonym for [`predicate`](#predicate-statement).
+`relation` is an exact synonym for [`predicate`](#predicate).
 The two keywords parse to the same AST and produce identical output;
 the choice is purely stylistic. The convention is `predicate` for
 unary properties and `relation` for n-ary relations:
@@ -3320,11 +2850,11 @@ Declaring a `predicate` whose arity is ≥ 2 — or a `relation` whose
 arity is 1 — emits a non-blocking style hint suggesting the other
 keyword.
 
-See [`predicate`](#predicate-statement) for the full description of
+See [`predicate`](#predicate) for the full description of
 the construct.
 
 
-## Reflexive (Proof)
+## Reflexive (Proof) {#reflexive}
 
 ```deduce-grammar
 conclusion ::= "reflexive"
@@ -3332,7 +2862,7 @@ conclusion ::= "reflexive"
 
 The proof `reflexive` proves that `a = a` for any term `a`.
 
-## Replace (Proof)
+## Replace (Proof) {#replace}
 
 ```deduce-grammar
 proof_stmt ::= "replace" proof_list
@@ -3361,7 +2891,7 @@ proof
 end
 ```
 
-## Replace-In (Proof)
+## Replace-In (Proof) {#replace-in}
 
 ```deduce-grammar
 conclusion ::= "replace" proof_list "in" proof
@@ -3371,7 +2901,7 @@ In the formula of the given proof, replace according to the equalities
 proved by the specified [Proof List](#proof-list), resulting in the
 formula that is proved by this `replace`-`in` statement. 
 The algorithm for rewriting described in the entry for
-[Replace (Proof)](#replace-proof).
+[Replace (Proof)](#replace).
 
 ```{.deduce^#replace_in_example}
 theorem replace_in_example: all x:UInt, y:UInt.
@@ -3385,7 +2915,7 @@ proof
 end
 ```
 
-## Rule Induction (Proof)
+## Rule Induction (Proof) {#rule-induction}
 
 ```deduce-grammar
 conclusion ::= "rule" "induction" identifier rule_induction_case_list
@@ -3409,8 +2939,8 @@ is a proof of the formula
 all x1:T1, ..., xn:Tn. if P(x1,...,xn) then Q(x1,...,xn)
 ```
 
-where `P` is a [`predicate`](#predicate-statement) (or
-[`relation`](#relation-statement)), and each `r_i` is one of `P`'s
+where `P` is a [`predicate`](#predicate) (or
+[`relation`](#relation)), and each `r_i` is one of `P`'s
 rules. The motive `Q` is inferred from the goal. Each case proof
 `X_i` proves the i-th rule's conjunct of the rule-induction
 principle: with the rule's outer-quantified variables introduced via
@@ -3422,7 +2952,7 @@ must include the outer `all` and the `if P(...)` premise, so that
 the motive can be inferred and the rule-induction theorem applied.
 
 `rule induction P` desugars to applying the auto-generated
-[`<P>_rule_induction`](#predicate-statement) theorem with the
+[`<P>_rule_induction`](#predicate) theorem with the
 inferred motive:
 
 ```
@@ -3457,22 +2987,22 @@ induction hypothesis `even(k)` (since the motive in this proof is
 If a case names a rule that doesn't belong to `P`, or omits a rule
 that does, an error reports the offending rule and the predicate.
 
-Compare with [`rule inversion`](#rule-inversion-proof), which uses
+Compare with [`rule inversion`](#rule-inversion), which uses
 the same shape but does not pair recursive premises with an
 induction hypothesis.
 
-## Rule Inversion (Proof)
+## Rule Inversion (Proof) {#rule-inversion}
 
 ```deduce-grammar
 conclusion ::= "rule" "inversion" identifier rule_induction_case_list
 ```
 
-See [Rule Induction (Proof)](#rule-induction-proof) for the syntax of
+See [Rule Induction (Proof)](#rule-induction) for the syntax of
 `rule_induction_case` and `rule_induction_case_list`.
 
 The structurally-identical companion to
-[`rule induction`](#rule-induction-proof). It desugars to applying
-the auto-generated [`<P>_rule_inversion`](#predicate-statement)
+[`rule induction`](#rule-induction). It desugars to applying
+the auto-generated [`<P>_rule_inversion`](#predicate)
 theorem, which is the strictly-weaker variant of the rule-induction
 principle: rule premises stay in their *original* form, without the
 motive's induction hypothesis paired with recursive premises.
@@ -3498,10 +3028,10 @@ end
 
 In the `ev_ss` case, the assumed hypothesis is `even(k)` alone — no
 induction hypothesis paired. Compare with the
-[`rule induction`](#rule-induction-proof) example above, where the
+[`rule induction`](#rule-induction) example above, where the
 analogous case body assumes `even(k) and even(k)`.
 
-## Simplify (Proof)
+## Simplify (Proof) {#simplify}
 
 ```deduce-grammar
 proof_stmt ::= "simplify" optional_proof_list
@@ -3559,7 +3089,7 @@ proof
 end
 ```
 
-## Set (Type)
+## Set (Type) {#set}
 
 The `Set<T>` type defined in `Set.pf` represents the standard
 mathematical notion of a set. The empty set is written `∅` and the
@@ -3569,7 +3099,7 @@ usual set operations such as union `∪`, intersection `∩`, membership
 are proved in `Set.pf`.
 
 
-## Show (Proof)
+## Show (Proof) {#show}
 
 ```deduce-grammar
 proof_stmt ::= "show" term
@@ -3579,7 +3109,7 @@ Use `show` to document the current goal formula. Deduce checks to make
 sure that the given formula matches the current goal.
 
 
-## Some (Formula)
+## Some (Formula) {#some}
 
 ```deduce-grammar
 atomic_term ::= "some" type_annotation_list "." term
@@ -3589,11 +3119,11 @@ The formula `some x1:T1,...,xn:Tn. P` is true when there exists
 a choice for `x1`,...,`xn` such that `P` is true.
 
 To prove a `some` formula, see the entry for
-[Choose](#choose-proof).
+[Choose](#choose).
 
-To use a `some` formula, see the entry for [Obtain](#obtain-exists-elimination)
+To use a `some` formula, see the entry for [Obtain](#obtain)
 
-## Sorry (Proof)
+## Sorry (Proof) {#sorry}
 
 ```deduce-grammar
 atomic_proof ::= "sorry"
@@ -3602,70 +3132,7 @@ atomic_proof ::= "sorry"
 `sorry` is the get-out-of-jail free card. It can prove anything.
 However, it prints a warning message with the location of the `sorry`.
 
-## Subset or Equal
-
-```deduce-grammar
-comparison_term ::= comparison_term "⊆" additive_term
-comparison_term ::= comparison_term "(=" additive_term
-```
-
-The formula `A ⊆ B` is true when every element of set `A` is
-contained in set `B`. That is, given `A` and `B` of type `Set<T>`,
-the definition of `A ⊆ B` is as follows.
-```
-A ⊆ B = (all x:T. if x ∈ A then x ∈ B)
-```
-
-Example:
-
-```{.deduce^#subset_example}
-define E = single(1)
-define F = single(1) ∪ single(2)
-
-theorem subset_example: E ⊆ F
-proof
-  expand E | F | operator ⊆
-  arbitrary x:UInt
-  assume x1: x ∈ single(1)
-  x1
-end
-```
-
-## Subtract (Producing Integers)
-
-```deduce-grammar
-additive_term ::= additive_term "-" multiplicative_term
-```
-
-```{.deduce^#subtract_example}
-assert 3 - 2 = +1
-assert 3 - 3 = +0
-assert 2 - 3 = -1
-```
-
-## Subtraction of Unsigned Integers (aka. monus or truncated subtraction)
-
-```deduce-grammar
-additive_term ::= additive_term "∸" multiplicative_term
-additive_term ::= additive_term ".-." multiplicative_term
-```
-
-The monus operator is different from ordanary subtraction on integers
-because there are no negative unsigned integers. If you subtract a larger
-unsigned integer from a smaller one, the result of monus is `0`.
-The ASCII spelling `.-.` is equivalent to `∸`.
-
-```{.deduce^#monus_example}
-assert 3 ∸ 2 = 1
-assert 3 ∸ 3 = 0
-assert 2 ∸ 3 = 0
-assert 3 .-. 2 = 1
-```
-
-To search for theorems about monus in `UInt.thy`, search for
-theorems with `monus` in the name.
-
-## Suffices (Proof Statement)
+## Suffices (Proof Statement) {#suffices}
 
 ```deduce-grammar
 proof_stmt ::= "suffices" term reason
@@ -3734,11 +3201,11 @@ proof
 end
 ```
 
-## Suppose
+## Suppose {#suppose}
 
 See the entry for [Assume](#assume).
 
-## Switch (Term)
+## Switch (Term) {#switch-term}
 
 ```deduce-grammar
 atomic_term ::= "switch" term "{" switch_list "}"
@@ -3770,7 +3237,7 @@ assert flip(false)
 assert not flip(true)
 ```
 
-## Switch (Proof)
+## Switch (Proof) {#switch-proof}
 
 ```deduce-grammar
 conclusion ::= "switch" term "{" switch_proof_case_list "}"
@@ -3847,9 +3314,9 @@ end
 
 For case analysis on a member of an inductively-defined predicate
 (rather than a union value), see
-[`rule inversion`](#rule-inversion-proof).
+[`rule inversion`](#rule-inversion).
 
-## Symmetric (Proof)
+## Symmetric (Proof) {#symmetric}
 
 ```deduce-grammar
 conclusion ::= "symmetric" proof
@@ -3861,7 +3328,7 @@ as `all x. a = b`, then `symmetric X` proves `all x. b = a`, so
 `replace symmetric X` rewrites any instance of `b` to `a`.
 
 
-## Theorem (Statement)
+## Theorem (Statement) {#theorem}
 
 ```deduce-grammar
 theorem ::= visibility "theorem" IDENT ":" term reason
@@ -3871,11 +3338,11 @@ theorem ::= visibility "postulate" "type" IDENT
 theorem ::= visibility "postulate" "fun" identifier ":" type
 ```
 
-See [Postulate](#postulate-statement) for the three `postulate` forms,
-which are assumed rather than proved.
-
 A theorem (or lemma) proves that a formula is true. The theorem's name
 can then be used later when one needs to prove the formula again.
+
+See [Postulate](#postulate) for the three `postulate` forms,
+which are assumed rather than proved.
 
 A theorem has the form
 
@@ -3889,12 +3356,12 @@ end
 The proof `X` must prove the formula `P`. After the theorem, the `label` can be used
 as a proof of `P`.
 
-A [`predicate`](#predicate-statement) declaration auto-generates
+A [`predicate`](#predicate) declaration auto-generates
 several theorems with predictable names: one per rule (the intro
 lemma), plus `<pred>_rule_induction` and `<pred>_rule_inversion`.
 
 
-## Term List
+## Term List {#term-list}
 
 A term list is a comma-separated sequence of zero or more terms. A trailing
 comma is not allowed.
@@ -3906,7 +3373,7 @@ ne_term_list ::= term
 ne_term_list ::= term "," ne_term_list
 ```
 
-## Trace (Statement)
+## Trace (Statement) {#trace}
 
 ```deduce-grammar
 statement ::= "trace" identifier
@@ -3937,7 +3404,7 @@ The output of this program will be:
 
 Where `bzero`, `3`, `5`, and `6` are the return values of `sum`.
 
-## Transitive (Proof)
+## Transitive (Proof) {#transitive}
 
 ```deduce-grammar
 conclusion ::= "transitive" proof proof
@@ -3950,7 +3417,7 @@ variables, as in `all x. a = b` and `all y. b = c`, then
 `transitive X Y` proves `all x. a = c`. To chain instances of them
 instead, instantiate them, as in `transitive X[t] Y[t]`.
 
-## True (Formula)
+## True (Formula) {#true}
 
 ```deduce-grammar
 atomic_term ::= "true"
@@ -3966,7 +3433,7 @@ proof
 end
 ```
 
-## Two-Column Proof
+## Two-Column Proof {#two-column-proof}
 
 ```deduce-grammar
 proof ::= two_column
@@ -4006,10 +3473,10 @@ end
 * The last row proves the goal: as for `conclude`, its statement must
   be the goal or a formula that implies it.
 * `Prove: Q` is optional. It states the goal, and Deduce checks that it
-  implies the goal, as for [`conclude`](#conclude-proof).
+  implies the goal, as for [`conclude`](#conclude).
 * `Given: G1, ..., Gn` is optional. It restates givens that are already
   in scope (it does not introduce them), and Deduce checks that each
-  one is a given, as for [`recall`](#recall-proof). After `assume given`
+  one is a given, as for [`recall`](#recall). After `assume given`
   for the premise `if A and B then ...`, write `Given: A and B`. After
   `assume a: A` and `assume b: B`, write `Given: A, B`.
 * An error in the reason of row 4 begins with `row 4:`.
@@ -4043,7 +3510,7 @@ Theorem two_column_example
   3. Q and P | 2, 1
 ```
 
-## Type
+## Type {#type}
 
 ```deduce-grammar
 type ::= "bool"                                        // type of a Boolean
@@ -4059,10 +3526,13 @@ type ::= "fn" "<" identifier_list ">" "where" "{" where_constraints "}" type_lis
 type ::= "(" type ")"
 ```
 
+A type classifies the values a term may produce, such as `bool`,
+`UInt`, `List<UInt>`, or `fn UInt -> bool`.
+
 The mutable-array form `[T]!` is currently parser-only and requires
 `--experimental-imperative`.
 
-## Type Alias (Statement)
+## Type Alias (Statement) {#type-alias}
 
 ```deduce-grammar
 statement ::= visibility "type" IDENT type_params_opt "=" type
@@ -4086,7 +3556,7 @@ type BoxOf<T> = Box<Id<T>>
 define boxed_true : BoxOf<Truth> = box(true)
 ```
 
-## Type List
+## Type List {#type-list}
 
 ```deduce-grammar
 type_list ::= type
@@ -4096,7 +3566,7 @@ type_list ::= type "," type_list
 A type list is a comma-separated list of one or more types.
 
 
-## Type Parameters
+## Type Parameters {#type-parameters}
 
 ```deduce-grammar
 type_params_opt ::= ε
@@ -4107,7 +3577,7 @@ Specifies the type parameters of a generic union, type alias, or generic
 function.
 
 
-## Union (Statement)
+## Union (Statement) {#union}
 
 ```deduce-grammar
 statement ::= visibility "union" IDENT type_params_opt "{" constructor_list "}"
@@ -4145,29 +3615,7 @@ define T2 : Tree = Leaf(7)
 define T3 : Tree = Internal(T1, 5, T2)
 ```
 
-## Union (Operator on Sets)
-
-```deduce-grammar
-additive_term ::= additive_term "∪" multiplicative_term
-additive_term ::= additive_term "|" multiplicative_term
-```
-
-Set union is defined in `Set.pf`.
-The union of sets `A` and `B`, written `A ∪ B`,
-contains the items that occur in either set.
-
-Example:
-
-```{.deduce^#set_union_example}
-define C' = single(1) ∪ single(2)
-define D' = single(2) ∪ single(3)
-assert 1 ∈ C' ∪ D'
-assert 2 ∈ C' ∪ D'
-assert 3 ∈ C' ∪ D'
-assert not (4 ∈ C' ∪ D')
-```
-
-## Unsigned Integer
+## Unsigned Integer {#unsigned-integer}
 
 ```deduce-grammar
 atomic_term ::= unsigned_integer
@@ -4175,7 +3623,7 @@ atomic_term ::= unsigned_integer
 
 An unsigned integer literal is a sequence of one or more digits.
 
-## Variable List
+## Variable List {#variable-list}
 
 ```deduce-grammar
 variable_list ::= ε
@@ -4192,7 +3640,7 @@ optionally be annotated with its type. A `variable_list` may be empty
 `ne_variable_list` (used for the parameters of a `fun`/`λ` term) must
 declare at least one variable.
 
-## View (Statement)
+## View (Statement) {#view}
 
 ```deduce-grammar
 statement ::= visibility "view" IDENT type_params_opt "{" "source" type "target" type "into" identifier "out" identifier "roundtrip" identifier view_inverse_opt "}"
@@ -4311,7 +3759,7 @@ the recursive call
 `unary_length(p)` is allowed because the `ViewSucc` case binds
 `p : Unary`.
 
-## Visibility
+## Visibility {#visibility}
 
 ```deduce-grammar
 visibility ::= ε
@@ -4328,7 +3776,7 @@ used outside of the current module.
 * An `opaque` name can be mentioned in other modules but it cannot be expanded (via the `expand` or `evaluate` statements). The constructors of an `opaque` union are always private.
 
 
-## Where Clause
+## Where Clause {#where-clause}
 
 ```deduce-grammar
 where_constraints ::= where_constraint
@@ -4336,6 +3784,10 @@ where_constraints ::= where_constraint "," where_constraints
 where_constraint ::= concept_ref
 where_constraint ::= type "=" type
 ```
+
+A where clause, written `where { ... }` after the variables of an
+`all`, a generic function, or an `arbitrary`, requires the types to
+model the listed concepts, such as `where { Container<C> }`.
 
 A constraint `σ = τ` is a same-type constraint. It makes two types the
 same in the scope of the where clause:
@@ -4372,7 +3824,7 @@ define moved : List<bool> = move(pair(true, false))
 ```
 
 A where clause on an `all` formula over types restricts the types to
-those that satisfy some [concepts](#concept-statement):
+those that satisfy some [concepts](#concept):
 
 ```
 theorem zero_zero: all T:type where { Monoid<T> }. (zero:T) + zero = zero
@@ -4542,15 +3994,12 @@ import Real
 import Triangle
 
 <<function_length_example>>
-<<add_example>>
-<<add_multiset_example>>
 <<all_example_bool>>
 <<all_example_intro>>
 <<all_example_elim>>
 <<and_example>>
 <<and_example_intro>>
 <<and_example_elim>>
-<<append_example>>
 <<apply_to_example>>
 <<arbitrary_example>>
 <<assert_example>>
@@ -4558,7 +4007,6 @@ import Triangle
 <<list_example>>
 <<call_example>>
 <<choose_example>>
-<<compose_example>>
 <<conclude_example>>
 <<conjunct_example>>
 <<define_example>>
@@ -4566,25 +4014,15 @@ import Triangle
 <<define_proof_example>>
 <<expand_example>>
 <<expand_in_example>>
-<<division_example>>
 <<int_division_example>>
-<<gcd_example>>
 <<equations_example>>
 <<equations_expand_example>>
-<<greater_example>>
-<<greater_equal_example>>
 <<if_then_else_example>>
-<<membership_example>>
 <<induction_example>>
 <<injective_example>>
 <<instantiate_proof_example>>
 <<instantiate_example>>
-<<intersect_example>>
-<<less_than_example>>
-<<less_equal_example>>
 <<mark_example>>
-<<mod_example>>
-<<int_mod_example>>
 <<obtain_example>>
 <<or_example>>
 <<or_example_intro1>>
@@ -4598,18 +4036,13 @@ import Triangle
 <<switch_example>>
 <<switch_proof_list_example>>
 <<switch_proof_example>>
-<<subset_example>>
 <<suffices_example>>
-<<subtract_example>>
-<<monus_example>>
-<<multiply_example>>
 <<true_example>>
 <<union_example>>
 <<view_example>>
 <<fun_interchange_example>>
 <<generic_fun_example>>
 <<contradiction_example>>
-<<set_union_example>>
 <<contradict_example>>
 <<associative_example>>
 <<bigo_example>>
@@ -4622,7 +4055,6 @@ import Triangle
 <<int_example>>
 <<option_example>>
 <<pair_example>>
-<<power_example>>
 <<postulate_example>>
 <<rational_example>>
 <<real_example>>

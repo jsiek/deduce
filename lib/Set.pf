@@ -37,7 +37,7 @@ opaque fun set_of_pred<T>(f : fn T -> bool) {
   empty_set()
 */
 
-// The empty set — its characteristic predicate is constantly `false`.
+// The empty set, written `∅` (ASCII `.0.`). Nothing is a member of it.
 opaque fun empty_set<T>() {
   char_fun(λx:T{false})
 }
@@ -47,22 +47,23 @@ opaque fun single<V>(x : V) {
   char_fun(fun y:V {x = y})
 }
 
-// Set union.
+// Set union (ASCII `|`): `x ∈ A ∪ B` if and only if `x ∈ A or x ∈ B`.
 opaque fun operator ∪ <E>(P: Set<E>, Q: Set<E>) {
   char_fun(fun x:E { rep(P)(x) or rep(Q)(x) })
 }
 
-// Set intersection.
+// Set intersection (ASCII `&`): `x ∈ A ∩ B` if and only if `x ∈ A and x ∈ B`.
 opaque fun operator ∩ <T>(P : Set<T>, Q : Set<T>) {
   char_fun(fun x:T { rep(P)(x) and rep(Q)(x) })
 }
 
-// Membership.
+// Membership (ASCII `in`): `x ∈ S` is true when `S` contains `x`.
 opaque fun operator ∈ <T>(x : T, S : Set<T>) {
   rep(S)(x)
 }
 
-// Subset relation.
+// Subset or equal (ASCII `(=`): `A ⊆ B` means
+// `all x:T. if x ∈ A then x ∈ B`; prove it with `expand operator ⊆`.
 fun operator ⊆ <T>(P : Set<T>, Q : Set<T>) {
   all x:T. if x ∈ P then x ∈ Q
 }

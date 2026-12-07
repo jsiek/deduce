@@ -2,3 +2,4 @@
 	where { Container<C>, Container<D>, @Container<C>.Elem = @Container<D>.Elem }
 but got
 	where { Container<C>, Container<D> }
+see ref/arbitrary.html

@@ -1,3 +1,4 @@
 ./test/should-error/two_column_last_row.pf:7.3-7.23: row 2: P
 does not imply the goal
 	Q and P
+see ref/have.html

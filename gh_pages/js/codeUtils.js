@@ -135,7 +135,7 @@ for (let cb of codeBlocks) {
         } 
         // else make fetch and cache result
         else {
-            const url = `${loc.includes("/pages") ? "../" : "./" }deduce-code/${cb}.pf`
+            const url = `${urlPrefix}/deduce-code/${cb}.pf`
             fetch(url)
             .then(res => {if (res.ok) return res.text(); else throw new Error()})
             .then(codeText => {

@@ -7,8 +7,19 @@ from markdown.treeprocessors import Treeprocessor
 from markdown.extensions import Extension
 
 import xml.etree.ElementTree as etree
+from html import escape
 import re
 import os
+import sys
+
+# test-deduce.py imports this file as gh_pages.scripts.convert.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import reference_pages  # noqa: E402
+from reference_pages import DOCS_BASE  # noqa: E402
+
+# A link to `Reference.md#x` goes to the page under pages/ref/ holding `x`.
+REFERENCE_ANCHORS = reference_pages.anchor_pages()
+
 
 html_dir = './gh_pages/pages'
 
@@ -23,6 +34,7 @@ mdToHtmlName = {
     'SyntaxGrammar' : 'syntax',
     'GettingStarted' : 'getting-started',
     'StandardLib' : 'stdlib',
+    'StdlibGeometry' : 'stdlib-geometry',
     'Compiler' : 'compiler',
     'Debugger' : 'debugger',
     'Emacs' : 'emacs',
@@ -35,11 +47,12 @@ mdToTitle = {
     'WorkedExamples' : 'Worked Examples',
     'FunctionalProgramming' : 'Programming',
     'ProofIntro' : 'Proofs',
-    'Reference' : 'Reference Manual',
+    'Reference' : 'Reference',
     'ImperativeReference' : 'Imperative Reference (experimental)',
     'SyntaxGrammar' : 'Syntax Overview',
     'GettingStarted' : 'Getting Started',
     'StandardLib' : 'Standard Library',
+    'StdlibGeometry' : 'Geometry Library',
     'Compiler' : 'Compiler',
     'Debugger' : 'Debugger',
     'Emacs' : 'Emacs Mode',
@@ -52,11 +65,12 @@ mdToDescription = {
     'WorkedExamples' : 'Concrete short proofs demonstrating each Deduce construct, organized by goal shape.',
     'FunctionalProgramming' : 'A guide on deduce programming with exercises.',
     'ProofIntro' : 'A guide on writing proofs in deduce with exercises.',
-    'Reference' : 'Full reference manual for the deduce language.',
+    'Reference' : 'Every Deduce language feature and standard-library name, from A to Z.',
     'ImperativeReference' : 'Reference for Deduce\'s experimental imperative surface (proc, observer, object, mutable arrays, frame expressions).',
     'SyntaxGrammar' : 'Syntax and grammar overview for the deduce language.',
     'GettingStarted' : 'Getting started with deduce.',
     'StandardLib' : 'Documentation for the deduce standard library.',
+    'StdlibGeometry' : 'The plane geometry modules of the Deduce standard library: points, lines, angles, triangles, quadrilaterals, and circles.',
     'Compiler' : 'Compile Deduce programs to a self-contained C binary.',
     'Debugger' : 'Step through Deduce programs with the gdb-style debugger.',
     'Emacs' : 'Setup and AI-assisted proof completion for Deduce\'s Emacs mode.',
@@ -74,6 +88,7 @@ mdToDeduceCode = {
     'SyntaxGrammar' : 'syntax-grammar',
     'GettingStarted' : 'getting-started',
     'StandardLib' : 'stdlib',
+    'StdlibGeometry' : 'stdlib-geometry',
     'Compiler' : 'compiler',
     'Debugger' : 'debugger',
     'Emacs' : 'emacs',
@@ -221,6 +236,9 @@ class BetterAnchorPostprocessor(Postprocessor):  # type: ignore[misc]
         if is_local_md and len(file) > 0:
             file = file[len('./'):-3]
             link = './' + mdToHtmlName[file] + '.html'
+            if file == 'Reference' and m.group(3):
+                # Straight to the entry's own page.
+                return f'<a href="./ref/{REFERENCE_ANCHORS[m.group(3)]}" target="_self">'
         if is_local_lib and len(file) > 0:
             file = file[len('../lib/'):]
             link = './stdlib/' + file + '.html'
@@ -357,31 +375,29 @@ class CodeExtension(Extension):  # type: ignore[misc]
         md.treeprocessors.register(CodeBlockTreeProcessor(), 'code-block-tree', 10000)
         md.postprocessors.register(BetterAnchorPostprocessor(), 'anchor', 10000)
 
-def prelude(fname, md = True):
-    relative_path = '..' if md else '.'
-    classes = 'container ' +  (f'md {mdToHtmlName[fname]}' if md else '')
+def prelude(title, description, url, relative_path, classes=''):
     return f'''
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="{mdToDescription[fname]}">
+    <meta name="description" content="{escape(description)}">
     <meta name="keywords" content="Deduce, Proof, Programming">
     <meta name="author" content="Jeremy Siek">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deduce | {mdToTitle[fname]}</title>
+    <title>{escape(title)}</title>
 
     <!-- Social cards -->
-    <meta property="og:url" content="https://jsiek.github.io/deduce/pages/{mdToHtmlName[fname]}.html" />
+    <meta property="og:url" content="{url}" />
     <meta property="og:type" content="website"/>
-    <meta property="og:title" content="Deduce | {mdToTitle[fname]}" />
-    <meta property="og:description" content="{mdToDescription[fname]}" />
+    <meta property="og:title" content="{escape(title)}" />
+    <meta property="og:description" content="{escape(description)}" />
     <meta property="og:site_name" content="Deduce">
     <meta property="og:image" content="https://jsiek.github.io/deduce/images/logo.svg" />
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Deduce | {mdToTitle[fname]}">
-    <meta name="twitter:description" content="{mdToDescription[fname]}">
+    <meta name="twitter:title" content="{escape(title)}">
+    <meta name="twitter:description" content="{escape(description)}">
     <meta name="twitter:image" content="https://jsiek.github.io/deduce/images/logo.svg">
 
     <!-- Favicon -->
@@ -404,14 +420,13 @@ def prelude(fname, md = True):
 
 <body>
 
-    <div class="{classes}">
+    <div class="container {classes}">
         <deduce-nav>
             <!-- custom component defined in script.js -->
         </deduce-nav>
     '''
 
-def conclusion(md=True):
-    relative_path = '..' if md else '.'
+def conclusion(relative_path):
     return f'''
         <deduce-footer>
             <!-- custom component defined in script.js -->
@@ -431,20 +446,25 @@ def conclusion(md=True):
 
 
 def convert_file(fname, generate_html):
-
-    # read the md file
     with open(f'./gh_pages/doc/{fname}.md', 'r') as f:
         text = f.read()
-        html = markdown.markdown(text, extensions=['tables', 'fenced_code', 'toc', CodeExtension(fname)])
-        html = html.replace("&amp;", "&") # Post postprocessing
-
-    # write to html file
-    if generate_html:
-        print("Writing html to " + f'{mdToHtmlName[fname]}.html')
-        with open(os.path.join(html_dir, mdToHtmlName[fname] + '.html'), 'w') as f:
-            f.write(prelude(fname))
-            f.write(html)
-            f.write(conclusion())
+    html = markdown.markdown(text, extensions=['tables', 'fenced_code', 'toc', 'attr_list', CodeExtension(fname)])
+    html = html.replace("&amp;", "&") # Post postprocessing
+    if not generate_html:
+        return
+    if fname == 'Reference':
+        print("Writing the Reference to reference.html and ref/")
+        reference_pages.write_reference(html, prelude, conclusion, [
+            (mdToHtmlName[k], mdToTitle[k], mdToDescription[k])
+            for k in mdToHtmlName if k not in ('Index', 'Reference')])
+        return
+    print("Writing html to " + f'{mdToHtmlName[fname]}.html')
+    with open(os.path.join(html_dir, mdToHtmlName[fname] + '.html'), 'w') as f:
+        f.write(prelude(f'Deduce | {mdToTitle[fname]}', mdToDescription[fname],
+                        f'{DOCS_BASE}{mdToHtmlName[fname]}.html', '..',
+                        f'md {mdToHtmlName[fname]}'))
+        f.write(html)
+        f.write(conclusion('..'))
 
 def convert_dir(dir, generate_html=True):
     if not os.path.exists(html_dir):

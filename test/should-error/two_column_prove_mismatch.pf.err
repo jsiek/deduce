@@ -1,3 +1,4 @@
 ./test/should-error/two_column_prove_mismatch.pf:6.3-6.11: Prove: P
 does not imply the goal
 	Q and P
+see ref/conclude.html

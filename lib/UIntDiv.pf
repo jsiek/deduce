@@ -17,7 +17,10 @@ import UIntMult
   bounds, inverse facts, and divisibility lemmas.
 */
 
-// Quotient by repeated subtraction, returning zero for division by zero.
+// Division, rounding down: `7 / 3 = 2`; division by zero gives zero.
+// The main theorem is `uint_div_mod`: if `0 < m` then
+// `(n / m) * m + (n % m) = n`. See also `uint_mult_div_inverse`,
+// `uint_mult_add_div`, `uint_div_less_equal`, and `uint_div_less`.
 recfun operator /(n : UInt, m : UInt) -> UInt
   measure n of UInt
 {
@@ -41,7 +44,9 @@ terminates {
   }
 }
 
-// Remainder after removing the quotient times the divisor.
+// Remainder: `n % m = n ∸ (n / m) * m`, so `7 % 3 = 1`. See also
+// `uint_mod_less_divisor`, `uint_mod_small`, `uint_mod_mod`,
+// `uint_add_mod`, and `uint_mult_mod`.
 fun operator % (n:UInt, m:UInt) {
   n ∸ (n / m) * m
 }
@@ -268,7 +273,9 @@ proof
   apply uint_divides_monus[d, m, (m / n) * n] to both
 end
 
-// Euclidean algorithm for the greatest common divisor.
+// Euclidean algorithm for the greatest common divisor: `gcd(12, 8) = 4`.
+// `uint_gcd_divides` proves that it divides both arguments, and
+// `uint_gcd_greatest` that every common divisor divides it.
 recfun gcd(a : UInt, b : UInt) -> UInt
   measure b of UInt
 {

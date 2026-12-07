@@ -35,7 +35,8 @@ recursive contains<E>(List<E>, E) -> bool {
 }
 
 // List concatenation (append). `xs ++ ys` is the list whose elements
-// are those of `xs` followed by those of `ys`.
+// are those of `xs` followed by those of `ys`, so
+// `[1, 2] ++ [3, 4] = [1, 2, 3, 4]`.
 recursive operator ++ <E>(List<E>, List<E>) -> List<E> {
   operator ++([], ys) = ys
   operator ++(node(n, xs), ys) = node(n, xs ++ ys)

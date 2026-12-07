@@ -509,7 +509,7 @@ end
 ```
 
 If you want to skip the proof of one of the earlier steps, you can use
-[`sorry`](./Reference.md#sorry-proof) for the reason.
+[`sorry`](./Reference.md#sorry) for the reason.
 
 Inside an `equations` block, `replace` and `expand` apply to the
 **left-hand side** of each step by default. If you need to transform

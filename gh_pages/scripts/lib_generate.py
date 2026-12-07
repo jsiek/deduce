@@ -149,11 +149,10 @@ conclusion = '''
 </body>
 </html>'''
 
-name_id = 0
+# A definition's anchor is its name (`operator∸` for an operator), so
+# links into these pages, such as the A-Z index's, stay stable.
 def generate_name(name):
-    global name_id
-    name_id += 1
-    return str(name + str(name_id))
+    return str(name)
 
 def get_basename(f, dir_path=lib_deduce_dir, extension='.pf'):
     return f[len(dir_path)+1:-len(extension)]
@@ -195,8 +194,19 @@ def lex_file(filename, lark_parser):
 
         return program_text, tokens
     
+# Is tokens[i] the keyword that introduces a type (other than a
+# union), a theorem, or a function? The name after it gets an anchor.
+def is_toks_type(tokens, i):
+    return tokens[i] == 'concept' or (tokens[i] == 'type' and tokens[i-1] == 'postulate')
+
+def is_toks_theorem(tokens, i):
+    return tokens[i] in ('theorem', 'lemma') or \
+           (tokens[i] == 'postulate' and tokens[i+1] not in ('type', 'fun'))
+
 def is_toks_function(tokens, i):
-    return tokens[i] == 'recursive' or \
+    return tokens[i] in ('recursive', 'recfun') or \
+           (tokens[i] == 'fun' and tokens[i-1] == 'postulate') or \
+           (tokens[i] == 'define' and (tokens[i].column == 1 or tokens[i-1] in ('private', 'opaque'))) or \
            tokens[i] == 'function' or \
            (i-2 < len(tokens) and tokens[i] == 'fun' and tokens[i+2] != ':') or \
            (i-3 < len(tokens) and tokens[i] == 'define' and tokens[i+2] == ':' and tokens[i+3] == 'fn') or \
@@ -219,11 +229,13 @@ def get_names_and_imports(tokens, filename):
                 constructors['0'] = {'id' : union_id, 'file': filename}
             for constr_tok in get_constructors(i, tokens):
                 constructors[constr_tok] = {'id': union_id, 'file': filename}
+        elif is_toks_type(tokens, i):
+            unions[tokens[i+1]] = {'id': generate_name(tokens[i+1]), 'file': filename}
         elif is_toks_function(tokens, i) and not tokens[i+1] == 'operator': 
             functions[tokens[i+1]] = {'id': generate_name(tokens[i+1]), 'file': filename}
         elif is_toks_function(tokens, i): # operators
             functions[tokens[i+1] + tokens[i+2]] = {'id': generate_name(tokens[i+1] + tokens[i+2]), 'file': filename}
-        elif tokens[i] == 'theorem' or tokens[i] == 'lemma': 
+        elif is_toks_theorem(tokens, i):
             theorems[tokens[i+1]] = {'id': generate_name(tokens[i+1]), 'file': filename}
         elif tokens[i] == 'import':
             imports.append(tokens[i+1])    
@@ -287,7 +299,7 @@ def generate_html(html_file, known_tokens, lib_pf_files, lib_thm_files, program_
                     pre = f'<a href="{str(tok)}.pf.html"><span class="stdlib-import"">'
                     post = '</span></a>'
                 # unions
-                elif tokens[cur_tok - 1] == 'union':
+                elif tokens[cur_tok - 1] == 'union' or is_toks_type(tokens, cur_tok - 1):
                     pre = f'<a href="{unions[tok]['file']}.pf.html#{unions[tok]['id']}"><span id="{unions[tok]['id']}" class="stdlib-union">'
                     post = '</span></a>'
                 elif tok in unions: 
@@ -318,7 +330,7 @@ def generate_html(html_file, known_tokens, lib_pf_files, lib_thm_files, program_
                     pre = f'<a href="{operators[tok]['file']}.pf.html#{operators[tok]['id']}"><span class="stdlib-operator">'
                     post = '</span></a>'
                 # theorems
-                elif tokens[cur_tok-1] == 'theorem' or tokens[cur_tok-1] == 'lemma' :
+                elif is_toks_theorem(tokens, cur_tok - 1):
                     pre = f'<a href="{theorems[tok]['file']}.pf.html#{theorems[tok]['id']}"><span id="{theorems[tok]['id']}" class="stdlib-theorem">'
                     post = '</span></a>'
                 elif tok in theorems: 

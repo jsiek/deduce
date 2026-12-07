@@ -89,6 +89,7 @@ class PVar(Proof):
     
 @dataclass
 class PLet(Proof):
+  doc_entry = 'have'
   label: str
   proved: Formula
   because: Proof
@@ -195,6 +196,7 @@ def goal_errors(claim: str, goal: Formula) -> Iterator[None]:
 
 @dataclass
 class PTLetNew(Proof):
+  doc_entry = 'define-proof'
   var: str
   rhs : Term
   body: Proof
@@ -218,6 +220,7 @@ class PTLetNew(Proof):
 
 @dataclass
 class PRecall(Proof):
+  doc_entry = 'recall'
   facts: List[Formula]
   # The `Given:` of a two-column proof.
   header: bool = field(default=False, kw_only=True)
@@ -228,6 +231,7 @@ class PRecall(Proof):
 
 @dataclass
 class PAnnot(Proof):
+  doc_entry = 'conclude'
   claim: Formula
   body: Proof
   # The `Prove:` of a two-column proof.
@@ -248,6 +252,7 @@ class PAnnot(Proof):
 
 @dataclass
 class Suffices(Proof):
+  doc_entry = 'suffices'
   claim: Formula
   reason: Proof
   body: Proof
@@ -263,6 +268,7 @@ class Suffices(Proof):
 
 @dataclass
 class Cases(Proof):
+  doc_entry = 'cases'
   subject: Proof
   cases: List[Tuple[str,Optional[Formula],Proof]]
 
@@ -302,6 +308,7 @@ class Cases(Proof):
       
 @dataclass
 class ModusPonens(Proof):
+  doc_entry = 'apply-to'
   implication: Proof
   arg: Proof
 
@@ -352,6 +359,7 @@ def _proof_arg_needs_block(proof: Proof) -> bool:
 
 @dataclass
 class ImpIntro(Proof):
+  doc_entry = 'assume'
   label: str
   premise: Optional[Formula]
   body: Proof
@@ -376,6 +384,7 @@ class ImpIntro(Proof):
 
 @dataclass
 class AllIntro(Proof):
+  doc_entry = 'arbitrary'
   var: Tuple[str,Type]
   # Position (s, e), where
   #  e : The number of vars in the all intro list
@@ -443,6 +452,7 @@ def _postfix_base_str(p: Proof) -> str:
 
 @dataclass
 class AllElimTypes(Proof):
+  doc_entry = 'instantiation-proof'
   univ: Proof
   arg: Type
   # Position (s, e), where
@@ -472,6 +482,7 @@ class AllElimTypes(Proof):
 
 @dataclass
 class AllElim(Proof):
+  doc_entry = 'instantiation-proof'
   univ: Proof
   arg: Term
   # Position (s, e), where
@@ -493,6 +504,7 @@ class AllElim(Proof):
 
 @dataclass
 class SomeIntro(Proof):
+  doc_entry = 'choose'
   witnesses: List[Term]
   body: Proof
 
@@ -506,6 +518,7 @@ class SomeIntro(Proof):
 
 @dataclass
 class SomeElim(Proof):
+  doc_entry = 'obtain'
   witnesses: List[str]
   label: str
   prop: Optional[Formula]
@@ -543,6 +556,7 @@ class SomeElim(Proof):
     
 @dataclass
 class PTuple(Proof):
+  doc_entry = 'comma'
   args: List[Proof]
 
   def __str__(self) -> str:
@@ -557,6 +571,7 @@ def extract_tuple(pf: Proof) -> List[Proof]:
    
 @dataclass
 class PAndElim(Proof):
+  doc_entry = 'conjunct'
   which: int
   subject: Proof
 
@@ -565,30 +580,35 @@ class PAndElim(Proof):
 
 @dataclass
 class PTrue(Proof):
+  doc_entry = 'period'
 
   def __str__(self) -> str:
     return '.'
 
 @dataclass
 class PReflexive(Proof):
+  doc_entry = 'reflexive'
 
   def __str__(self) -> str:
     return 'reflexive'
 
 @dataclass
 class PHole(Proof):
+  doc_entry = 'question-mark'
 
   def __str__(self) -> str:
       return '?'
 
 @dataclass
 class PSorry(Proof):
+  doc_entry = 'sorry'
 
   def __str__(self) -> str:
       return 'sorry'
 
 @dataclass
 class PHelpUse(Proof):
+  doc_entry = 'help'
   proof : Proof
 
   def __str__(self) -> str:
@@ -596,6 +616,7 @@ class PHelpUse(Proof):
 
 @dataclass
 class PSymmetric(Proof):
+  doc_entry = 'symmetric'
   body: Proof
 
   def __str__(self) -> str:
@@ -603,6 +624,7 @@ class PSymmetric(Proof):
 
 @dataclass
 class PTransitive(Proof):
+  doc_entry = 'transitive'
   first: Proof
   second: Proof
 
@@ -611,6 +633,7 @@ class PTransitive(Proof):
 
 @dataclass
 class PInjective(Proof):
+  doc_entry = 'injective'
   constr: Type
   body: Proof
 
@@ -623,6 +646,7 @@ class PInjective(Proof):
 
 @dataclass
 class PExtensionality(Proof):
+  doc_entry = 'extensionality'
   body: Proof
 
   def pretty_print(self, indent: int) -> str:
@@ -703,6 +727,7 @@ class IndCase(AST):
 
 @dataclass
 class Induction(Proof):
+  doc_entry = 'induction'
   typ: Type
   cases: List[IndCase]
 
@@ -760,6 +785,7 @@ class RuleInductionCase(AST):
 
 @dataclass
 class RuleInduction(Proof):
+  doc_entry = 'rule-induction'
   # `rule induction <pred> case <r1> { ... } ...`
   # Desugars to `apply <pred>_rule_induction[<motive>] to (<case_1>, ...,
   # <case_k>)`. The motive is inferred from the goal, which must have
@@ -786,6 +812,7 @@ class RuleInduction(Proof):
 
 @dataclass
 class RuleInversion(Proof):
+  doc_entry = 'rule-inversion'
   # `rule inversion <pred> case <r1> { ... } ...`
   # Same shape as RuleInduction, but desugars to applying the
   # `<pred>_rule_inversion` theorem instead — the cases prove the
@@ -848,6 +875,7 @@ class SwitchProofCase(AST):
 
 @dataclass
 class SwitchProof(Proof):
+  doc_entry = 'switch-proof'
   subject: Term
   cases: List[SwitchProofCase]
 
@@ -862,12 +890,14 @@ class SwitchProof(Proof):
 
 @dataclass
 class EvaluateGoal(Proof):
+  doc_entry = 'evaluate'
 
   def __str__(self) -> str:
     return 'evaluate'
 
 @dataclass
 class EvaluateFact(Proof):
+  doc_entry = 'evaluate-in'
   subject: Proof
 
   def __str__(self) -> str:
@@ -933,6 +963,7 @@ def _proof_list_item_str(p: Proof) -> str:
 
 @dataclass
 class SimplifyGoal(Proof):
+  doc_entry = 'simplify'
   body: Proof
   givens: List[Proof]
 
@@ -980,6 +1011,7 @@ ALGEBRA_NAMES = (
 class AlgebraGoal(Proof):
   """`algebra` and `algebra with p1 | ... | pn`: prove a linear equation or
   inequality from the givens and the ``givens`` (#1189)."""
+  doc_entry = 'algebra'
   givens: List[Proof]
   # Recorded by uniquify: the unique names of ``ALGEBRA_NAMES``, and the
   # models in scope.
@@ -1001,6 +1033,7 @@ class AlgebraGoal(Proof):
 
 @dataclass
 class SimplifyFact(Proof):
+  doc_entry = 'simplify'
   subject: Proof
   givens: List[Proof]
 
@@ -1013,6 +1046,7 @@ class SimplifyFact(Proof):
 
 @dataclass
 class ApplyDefsGoal(Proof):
+  doc_entry = 'expand'
   definitions: List[Term]
   body: Proof
 
@@ -1027,6 +1061,7 @@ class ApplyDefsGoal(Proof):
 
 @dataclass
 class ApplyDefsFact(Proof):
+  doc_entry = 'expand-in'
   definitions: List[Term]
   subject: Proof
 
@@ -1036,6 +1071,7 @@ class ApplyDefsFact(Proof):
 
 @dataclass
 class RewriteGoal(Proof):
+  doc_entry = 'replace'
   equations: List[Proof]
   body: Proof
 
@@ -1051,6 +1087,7 @@ class RewriteGoal(Proof):
 
 @dataclass
 class RewriteFact(Proof):
+  doc_entry = 'replace-in'
   subject: Proof
   equations: List[Proof]
 

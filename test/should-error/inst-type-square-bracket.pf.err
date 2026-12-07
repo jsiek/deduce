@@ -3,3 +3,4 @@
 with type arguments, instead write:
 	prem<Nat>
 
+see ref/instantiation-proof.html

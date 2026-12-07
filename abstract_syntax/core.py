@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, fields as dc_fields
 from lark.tree import Meta
-from typing import Any, Callable, Iterator, Tuple, List, Mapping, Optional, Protocol, Set, Self, overload, TextIO, Sequence, cast, Iterable, NotRequired, TypedDict, TYPE_CHECKING
+from typing import Any, Callable, ClassVar, Iterator, Tuple, List, Mapping, Optional, Protocol, Set, Self, overload, TextIO, Sequence, cast, Iterable, NotRequired, TypedDict, TYPE_CHECKING
 from error import (
     InternalError,
     MatchFailed,
@@ -297,6 +297,10 @@ class Formula(Term):
 
 @dataclass
 class Proof(AST):
+  # The id of this proof form's Reference entry, such as 'suffices' for
+  # ``## Suffices (Proof Statement) {#suffices}`` in gh_pages/doc/Reference.md.
+  # An error raised while checking the proof links to that entry.
+  doc_entry: ClassVar[Optional[str]] = None
 
   def pretty_print(self, indent: int) -> str:
       return str(self)

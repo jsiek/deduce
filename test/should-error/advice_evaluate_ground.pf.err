@@ -4,3 +4,4 @@ You provided a proof of:
 but that is different from what you need to prove:
 	mirror(mirror(@empty_tree<T>)) = @empty_tree<T>
 The goal is a closed term but is not yet reduced. Try `evaluate`, or `expand mirror` to unfold the definition.
+see ref/period.html

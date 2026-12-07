@@ -18,3 +18,4 @@ because
 	* Fold `k + real(+1)` into `n` with the equation
 		have n_def: n = k + real(+1) by expand n.
 	  and then `replace symmetric n_def` in the goal, or `replace symmetric n_def in g` in a given `g`.
+see ref/have.html

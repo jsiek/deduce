@@ -5,3 +5,4 @@ To use this "some" formula, proceed with:
 	obtain A where label: A = true from s1
 where A is a new name of your choice,
 followed by a proof of the goal.
+see ref/help.html

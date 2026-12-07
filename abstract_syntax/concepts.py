@@ -649,6 +649,7 @@ class PModel(Proof):
   """A `model` statement inside a proof (#1321): the model is in scope
   for the rest of the proof, where it wins over outer models of the same
   concept instance."""
+  doc_entry = 'model-proof'
   model: ModelDecl
   body: Proof
 

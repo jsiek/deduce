@@ -7,3 +7,4 @@ because
 	≠ bxor
 
 Did you mean `replace monoid_zero_zero<Bit>`?
+see ref/instantiation-proof.html
