@@ -150,7 +150,7 @@ conclusion = '''
 </html>'''
 
 # A definition's anchor is its name (`operator∸` for an operator), so
-# links into these pages, such as the A-Z index's, stay stable.
+# links into these pages, such as the Reference front page's, stay stable.
 def generate_name(name):
     return str(name)
 
@@ -197,7 +197,8 @@ def lex_file(filename, lark_parser):
 # Is tokens[i] the keyword that introduces a type (other than a
 # union), a theorem, or a function? The name after it gets an anchor.
 def is_toks_type(tokens, i):
-    return tokens[i] == 'concept' or (tokens[i] == 'type' and tokens[i-1] == 'postulate')
+    return tokens[i] == 'concept' or (tokens[i] == 'type' and tokens[i-1] == 'postulate') \
+        or (tokens[i] == 'view' and tokens[i].column == 1)
 
 def is_toks_theorem(tokens, i):
     return tokens[i] in ('theorem', 'lemma') or \

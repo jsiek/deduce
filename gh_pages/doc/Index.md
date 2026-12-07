@@ -157,7 +157,7 @@ Explore all of the features of the Deduce proof language in this comprehensive g
 <!-- block -->
 ## Need Help?
 
-The Deduce Reference lists every feature of the language and every name in the standard library, from A to Z.
+The Deduce Reference lists every feature of the language and every name in the standard library, grouped by kind: language forms, types, functions, concepts, axioms and theorems.
 
 The Cheat Sheet gives some advice regarding proof strategy and which Deduce keyword to use next in a proof.
 

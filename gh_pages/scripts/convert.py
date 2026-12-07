@@ -65,7 +65,7 @@ mdToDescription = {
     'WorkedExamples' : 'Concrete short proofs demonstrating each Deduce construct, organized by goal shape.',
     'FunctionalProgramming' : 'A guide on deduce programming with exercises.',
     'ProofIntro' : 'A guide on writing proofs in deduce with exercises.',
-    'Reference' : 'Every Deduce language feature and standard-library name, from A to Z.',
+    'Reference' : 'Every Deduce language feature and standard-library name, grouped by kind.',
     'ImperativeReference' : 'Reference for Deduce\'s experimental imperative surface (proc, observer, object, mutable arrays, frame expressions).',
     'SyntaxGrammar' : 'Syntax and grammar overview for the deduce language.',
     'GettingStarted' : 'Getting started with deduce.',

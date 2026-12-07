@@ -1771,7 +1771,7 @@ parameters with the given type arguments.
 define empty_nat_list = @empty<UInt>
 ```
 
-## Integer {#integer}
+## Integer (Type) {#integer}
 
 ```deduce-grammar
 atomic_term ::= "+" INT
@@ -2045,7 +2045,7 @@ a multiset, which is a set that may contain duplicates of an
 element. The `MultiSet<T>` type is defined in `MultiSet.pf`.
 
 
-## Natural Number {#natural-number}
+## Natural Number (Type) {#natural-number}
 
 ```deduce-grammar
 atomic_term ::= natural_number
@@ -2152,8 +2152,9 @@ appear in the table above because `|` is the Markdown column separator.
 
 The language fixes only the syntax of these operators; the standard
 library defines what each one means for each type, such as `+` on
-`UInt`, `Int`, `Rat`, and `Real`. Look up an operator in the
-[A–Z list](./Reference.md) to find its definitions and theorems.
+`UInt`, `Int`, `Rat`, and `Real`. Look up an operator under
+Functions and operators on the [Reference's front page](./Reference.md)
+to find its definitions.
 The grammar of the arithmetic, list, and set operators is
 
 ```deduce-grammar
@@ -2599,7 +2600,7 @@ proved, as well as some advice about how to prove it. Named holes are
 useful for editor and MCP tools because `?name` can be addressed by its
 name even if nearby edits move the line and column.
 
-## Rational Number {#rational-number}
+## Rational Number (Type) {#rational-number}
 
 The type `Rat` of rational numbers is defined in the standard library
 module `Rat` (`Rat.pf`). There is no special literal syntax: write
@@ -2634,7 +2635,7 @@ proof
 end
 ```
 
-## Real Number {#real-number}
+## Real Number (Type) {#real-number}
 
 The type `Real` of real numbers is defined in the standard library
 module `Real` (`Real.pf`). It is axiomatized as a real closed field: the
@@ -3615,7 +3616,7 @@ define T2 : Tree = Leaf(7)
 define T3 : Tree = Internal(T1, 5, T2)
 ```
 
-## Unsigned Integer {#unsigned-integer}
+## Unsigned Integer (Type) {#unsigned-integer}
 
 ```deduce-grammar
 atomic_term ::= unsigned_integer
