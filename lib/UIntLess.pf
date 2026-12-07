@@ -612,7 +612,7 @@ proof
   uint_less_equal_refl[y]
 end
 
-// Literal-level form of `uint_bzero_le`: the UInt literal `0` is the minimum.
+// `0` is the least unsigned integer.
 theorem uint_zero_le: all x:UInt.
   0 ≤ x
 proof
@@ -634,7 +634,7 @@ end
 
 auto uint_zero_less_equal_true
 
-// Literal-level form of `uint_less_equal_bzero`: only `0` itself is `≤ 0`.
+// Only `0` itself is `≤ 0`, since `0` is the least unsigned integer.
 theorem uint_less_equal_zero: all x:UInt.
   if x ≤ 0 then x = 0
 proof

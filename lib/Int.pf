@@ -274,7 +274,8 @@ end
 
 auto mult_lit_neg_lit
 
-// `negsuc(x) * pos(y) = -(y + y*x)`: commute then reuse `mult_pos_negsuc`.
+// Auto rule that lets `.` multiply a negative literal by a positive one:
+// `-2 * +3 = -6`.
 theorem mult_neg_lit_pos: all x:Nat, y:Nat.
   negsuc(fromNat(lit(x))) * pos(fromNat(lit(y)))
   = - pos(fromNat(lit(y)) + fromNat(lit(y)) * fromNat(lit(x)))

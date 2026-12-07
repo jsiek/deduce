@@ -29,6 +29,12 @@ private recursive expt_nat(Nat, Int) -> Int {
   expt_nat(suc(p), a) = a * expt_nat(p, a)
 }
 
+// Power with a `UInt` exponent. `x ^ 0 = +1` for every `x`, even
+// `+0 ^ 0 = +1` (`int_pow_zero`). `.` does not compute `-2 ^ 3`; unfold
+// one factor at a time with `int_pow_one_add` (`n ^ (1 + k) = n * n ^ k`).
+// `int_pow_add` says `n ^ (j + k) = n ^ j * n ^ k`, and
+// `int_pow_neg_base_even` and `int_pow_neg_base_odd` give the sign of a
+// negative base.
 opaque fun operator ^(a : Int, b : UInt) {
   expt_nat(toNat(b), a)
 }

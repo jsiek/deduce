@@ -1063,8 +1063,8 @@ proof
   expand P in apply uint_k_induction[P, 4] to base, ind
 end
 
-// Quadratic is bounded by exponential: O(n^2) ≲ O(2^n). Threshold n0 = 4,
-// constant c = 1 (uint_quad_le_2pow gives the pointwise inequality directly).
+// Quadratic is bounded by exponential: O(n^2) ≲ O(2^n), with threshold
+// n0 = 4 and constant c = 1, because `n * n ≤ 2 ^ n` once `4 ≤ n`.
 theorem bigo_quadratic_le_2pow_n: O_n2 ≲ O_2pow_n
 proof
   expand operator≲ | O_n2 | O_2pow_n
@@ -1199,8 +1199,8 @@ proof
   expand P in apply uint_k_induction[P, 10] to base, ind
 end
 
-// Cubic is bounded by exponential: O(n^3) ≲ O(2^n). Threshold n0 = 10,
-// constant c = 1 (uint_cube_le_2pow gives the pointwise inequality directly).
+// Cubic is bounded by exponential: O(n^3) ≲ O(2^n), with threshold
+// n0 = 10 and constant c = 1, because `n * n * n ≤ 2 ^ n` once `10 ≤ n`.
 theorem bigo_cubic_le_2pow_n: O_n3 ≲ O_2pow_n
 proof
   expand operator≲ | O_n3 | O_2pow_n

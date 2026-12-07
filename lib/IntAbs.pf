@@ -368,10 +368,8 @@ proof
   apply (conjunct 1 of int_abs_le_iff[x + y, abs(x) + abs(y)]) to lb, ub
 end
 
-// `abs(x - y) = abs(y - x)`: subtraction is symmetric inside absolute
-// value. Use case analysis on the `pos`/`negsuc` representation: the
-// `pos`/`pos` and `negsuc`/`negsuc` cases reduce to a `⊝` swap via
-// `neg_monuso`; the cross-sign cases reduce after commuting addends.
+// The distance between two integers does not depend on their order:
+// `abs(-2 - +5) = abs(+5 - -2) = 7`.
 theorem int_abs_sub_symm: all x:Int, y:Int. abs(x - y) = abs(y - x)
 proof
   arbitrary x:Int, y:Int

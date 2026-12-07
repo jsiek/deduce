@@ -61,7 +61,7 @@ proof
   expand operator*.
 end
 
-// Literal-form of `suc_mult`, registered as an auto rewrite.
+// Auto rule that lets `.` multiply Nat literals: `(1 + m) * n = n + m * n`.
 theorem lit_suc_mult: all m:Nat, n:Nat.
   lit(suc(m)) * lit(n) = lit(n) + lit(m) * lit(n)
 proof

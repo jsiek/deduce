@@ -56,6 +56,8 @@ private fun operator*(s1 : Sign, s2 : Sign) {
 
 // Negation
 
+// Negation: `-(-2) = +2` and `- +0 = +0`. `neg_involutive` says
+// `- - n = n`; `neg_distr_add` says `-(x + y) = (- x) + (- y)`.
 opaque fun operator -(x : Int) {
   switch x {
     case pos(n) {
@@ -66,6 +68,8 @@ opaque fun operator -(x : Int) {
   }
 }
 
+// Negating an unsigned integer gives an `Int`: `- (3:UInt) = -3`.
+// It is `- pos(n)`.
 opaque fun operator -(n:UInt) {
   - pos(n)
 }
@@ -91,6 +95,9 @@ private fun operator ⊝(x:UInt, y:UInt) {
   
 // Addition
   
+// Addition on integers: `+5 + -3 = +2`, which `.` computes. Laws:
+// `int_add_commute`, `int_add_assoc`, `int_add_zero` (`n + +0 = n`)
+// and `int_add_inverse` (`x + -x = +0`).
 opaque fun operator +(x : Int, m :Int) {
   switch x {
     case pos(n) {
@@ -107,13 +114,25 @@ opaque fun operator +(x : Int, m :Int) {
     }
   }
 }
+// Adds a `UInt` to an `Int`, as `pos(n) + m`. `.` does not compute it on
+// literals: for `(2:UInt) + -5`, write `+2 + -5`. `add_commute_uint_int`
+// swaps the arguments.
 opaque fun operator + (n:UInt, m:Int) { pos(n) + m }
+// Adds an `Int` and a `UInt`, as `n + pos(m)`. `.` does not compute it
+// on literals: for `-5 + (2:UInt)`, write `-5 + +2`.
 opaque fun operator + (n:Int, m:UInt) { n + pos(m) }
 
 // Subtraction
 
+// Subtraction on integers is `n + (- m)`: `-7 - -2 = -5`. See
+// `int_sub_cancel` (`x - x = +0`) and `int_sub_add_cancel`
+// (`(x - y) + y = x`).
 fun operator - (n:Int, m:Int) { n + (- m) }
+// Subtracts an `Int` from a `UInt`, as `pos(n) - m`; the result is an
+// `Int`. `.` does not compute it on literals.
 opaque fun operator - (n:UInt, m:Int) { pos(n) - m }
+// Subtracts a `UInt` from an `Int`, as `n - pos(m)`. `.` does not
+// compute it on literals.
 opaque fun operator - (n:Int, m:UInt) { n - pos(m) }
 // Subtracting unsigned integers gives an integer: `3 - 2 = +1` and
 // `2 - 3 = -1`. For subtraction that stays in `UInt`, use `∸`.
@@ -121,12 +140,20 @@ opaque fun operator -(x:UInt, y:UInt) { pos(x) - pos(y) }
 
 // Multiplication
 
+// Multiplication on integers multiplies the absolute values and
+// combines the signs: `-2 * -3 = +6`. Laws: `int_mult_commute`,
+// `int_mult_assoc`, `int_dist_mult_add`, and `int_abs_mult`
+// (`abs(x * y) = abs(x) * abs(y)`).
 opaque fun operator *(x : Int, y : Int) {
   (sign(x) * sign(y)) * (abs(x) * abs(y))
 }
 
+// Multiplies a `UInt` by an `Int`, as `pos(n) * m`. `.` does not
+// compute it on literals.
 opaque fun operator * (n:UInt, m:Int) { pos(n) * m }
 
+// Multiplies an `Int` by a `UInt`, as `n * pos(m)`. `.` does not
+// compute it on literals.
 opaque fun operator * (n:Int, m:UInt) { n * pos(m) }
 
 // Division
@@ -137,6 +164,8 @@ opaque fun operator / (n:Int, m:Int) {
   (sign(n) * sign(m)) * (abs(n) / abs(m))
 }
 
+// Divides an `Int` by a `UInt`, rounding toward zero like `/` on two
+// integers: `-7 / (2:UInt) = -3`.
 opaque fun operator / (n:Int, m:UInt) {
   sign(n) * (abs(n) / m)
 }
@@ -144,6 +173,9 @@ opaque fun operator / (n:Int, m:UInt) {
 
 // Less Than
 
+// Order on integers: `-3 ≤ -2` and `-1 ≤ +0`, which `.` decides.
+// `int_less_equal_iff_less_or_equal` says `x ≤ y ⇔ (x < y or x = y)`;
+// `int_le_iff_diff_nonneg` says `a ≤ b ⇔ +0 ≤ b - a`.
 opaque fun operator ≤(a : Int, y : Int) {
   switch a {
     case pos(x) {
@@ -161,6 +193,9 @@ opaque fun operator ≤(a : Int, y : Int) {
   }
 }
 
+// Strict order on integers: `-3 < -2`, which `.` decides.
+// `int_trichotomy` says `x < y or x = y or y < x`;
+// `int_less_iff_diff_pos` says `a < b ⇔ +0 < b - a`.
 opaque fun operator <(a : Int, y : Int) {
   switch a {
     case pos(x) {
@@ -178,10 +213,12 @@ opaque fun operator <(a : Int, y : Int) {
   }
 }
 
+// `x > y` means `y < x`, so the order theorems are stated with `<`.
 fun operator >(x : Int, y : Int) {
   y < x
 }
 
+// `x ≥ y` means `y ≤ x`, so the order theorems are stated with `≤`.
 fun operator ≥(x : Int, y : Int) {
   y ≤ x
 }

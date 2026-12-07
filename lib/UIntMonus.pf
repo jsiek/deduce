@@ -338,7 +338,7 @@ proof
   lnm
 end
 
-// Literal-form of `uint_monus_bzero`.
+// Auto rule, so `.` removes `∸ 0` from any term.
 theorem uint_monus_zero: all n:UInt. n ∸ 0 = n
 proof
   expand lit | fromNat
@@ -347,7 +347,7 @@ end
 
 auto uint_monus_zero
 
-// Literal-form of `uint_monus_cancel_bzero`.
+// Auto rule, so `.` proves `n ∸ n = 0` for any `n`.
 theorem uint_monus_cancel: all n:UInt. n ∸ n = 0
 proof
   expand lit | fromNat

@@ -93,7 +93,7 @@ proof
   expand operator+.
 end
 
-// Literal-friendly form of `suc_add` for arithmetic on Nat literals.
+// Auto rule that lets `.` add Nat literals one successor at a time.
 theorem lit_suc_add: all x:Nat, y:Nat.
   lit(suc(x)) + lit(y) = lit(suc(lit(x) + lit(y)))
 proof
@@ -114,7 +114,7 @@ proof
        ... = suc(zero) + n         by symmetric suc_add[zero, n]
 end
 
-// Literal form of `suc_one_add`.
+// `suc(n) = 1 + n`, with `1` written as the Nat literal `lit(suc(zero))`.
 theorem nat_suc_one_add: all n:Nat.
   suc(n) = lit(suc(zero)) + n
 proof

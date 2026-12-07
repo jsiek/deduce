@@ -311,10 +311,8 @@ proof
     }
 end
 
-// Geometric sum closed form: Σ_{i<n} 2^i = 2^n − 1, stated additively
-// as `1 + Σ = 2^n` to stay in Nat (no monus). Proved by induction on n,
-// peeling off the final term via `summation_suc_add` and reducing
-// `2^(suc n') = 2 * 2^n'` to `2^n' + 2^n'`.
+// Geometric sum: 2^0 + 2^1 + ... + 2^(n-1) = 2^n − 1, stated as
+// `1 + Σ = 2^n` so that no subtraction is needed.
 theorem summation_pow2_succ: all n:Nat.
   ℕ1 + summation(n, ℕ0, λ i:Nat { ℕ2 ^ i }) = ℕ2 ^ n
 proof

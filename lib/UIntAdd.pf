@@ -304,7 +304,7 @@ proof
   evaluate
 end
 
-// User-facing restatement of `inc_one_add` with the numeric literal `1`.
+// `inc(n) = 1 + n`, with `1` as a numeric literal.
 theorem inc_add_one: all n:UInt.
   inc(n) = 1 + n
 proof
@@ -599,8 +599,8 @@ end
   
 auto uint_add_zero
 
-// If `n + m = 0` then both `n` and `m` are `0` (user-facing version of
-// `uint_add_to_bzero`).
+// Unsigned integers have no negatives, so a sum is `0` only when both
+// terms are: if `n + m = 0` then `n = 0` and `m = 0`.
 theorem uint_add_to_zero: all n:UInt, m:UInt.
   if n + m = 0
   then n = 0 and m = 0
