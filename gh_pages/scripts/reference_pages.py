@@ -249,7 +249,8 @@ class LibName:
     name: str      # as written in source: `length`, `++`
     anchor: str    # the anchor lib_generate.py gives it
     kind: str
-    file: str      # `List`, for lib/List.pf
+    file: str      # `UIntDefs`, for lib/UIntDefs.pf
+    module: str    # what a student imports: `UInt`, from `module UInt`
     doc: str       # the comment above the definition
 
 
@@ -265,7 +266,7 @@ def doc_comment(lines: list[str], line: int) -> str:
 
 def stdlib_names() -> list[LibName]:
     import rec_desc_parser
-    from abstract_syntax import (ConceptDecl, Define, GenRecFun, Postulate,
+    from abstract_syntax import (ConceptDecl, Define, GenRecFun, Module, Postulate,
                                  PostulateFun, PostulateType, RecFun, Theorem,
                                  TypeAlias, Union)
     from abstract_syntax.core import is_operator_name
@@ -279,18 +280,22 @@ def stdlib_names() -> list[LibName]:
     for path in sorted(LIB_DIR.glob('*.pf')):
         text = path.read_text(encoding='utf-8')
         lines = text.splitlines()
+        # `UIntDefs.pf` declares `module UInt`; a student imports `UInt`.
+        module = path.stem
         for stmt in rec_desc_parser.parse(text):
+            if isinstance(stmt, Module):
+                module = stmt.name
             kind = next((k for cls, k in kinds if isinstance(stmt, cls)), None)
             if kind is None or getattr(stmt, 'visibility', '') == 'private' \
                or getattr(stmt, 'isLemma', False):
                 continue
             name = stmt.name
             anchor = 'operator' + name if is_operator_name(name) else name
-            names.append(LibName(name, anchor, kind, path.stem,
+            names.append(LibName(name, anchor, kind, path.stem, module,
                                  doc_comment(lines, stmt.location.line)))
             if isinstance(stmt, Union):
                 names.extend(LibName(c.name, stmt.name, f'constructor of {stmt.name}',
-                                     path.stem, '')
+                                     path.stem, module, '')
                              for c in stmt.alternatives)
     return names
 
@@ -340,13 +345,14 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
         for d in defs:
             if d.file not in files or (d.doc and not files[d.file].doc):
                 files[d.file] = d
-        places = [f'<a href="stdlib/{d.file}.pf.html#{escape(d.anchor)}">{d.file}</a>'
+        places = [f'<a href="stdlib/{d.file}.pf.html#{escape(d.anchor)}">'
+                  f'<code>import {d.module}</code></a>'
                   + (f' — {code_spans(d.doc)}' if d.doc else '') for d in files.values()]
         kinds = ', '.join(dict.fromkeys(d.kind for d in defs))
         rows.append((name, (
             f'<li><code>{escape(name)}</code>'
             + (f' ({escape(words)})' if words else '')
-            + f' <span class="az-kind">{escape(kinds)} in</span> '
+            + f' <span class="az-kind">{escape(kinds)}</span> '
             + (places[0] if len(places) == 1 else
                '<ul>' + ''.join(f'<li>{p}</li>' for p in places) + '</ul>')
             + '</li>')))
@@ -360,8 +366,9 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
         '<h1>Deduce Reference</h1>',
         '<p>Every feature of the Deduce language and every public name in its '
         '<a href="stdlib.html">standard library</a>, from A to Z. Each language '
-        'feature has a page of its own. Each library name links to its definition, '
-        'and the comment above the definition says what it means.</p>',
+        'feature has a page of its own. Each library name says which module to '
+        'import, links to its definition, and quotes the comment above the '
+        'definition.</p>',
         '<p>In the grammar rules, an unquoted asterisk means zero or more '
         'repetitions of the item it follows, and ε means the empty string. The '
         'experimental imperative features (<code>proc</code>, <code>observer</code>, '
