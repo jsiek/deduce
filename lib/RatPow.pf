@@ -17,6 +17,10 @@ private recursive expt_nat(Nat, Rat) -> Rat {
   expt_nat(suc(p), a) = a * expt_nat(p, a)
 }
 
+// Power with a `UInt` exponent; for a negative exponent, write
+// `inv(x) ^ k`. `x ^ 0 = rat(+1)` for every `x`, even `rat(+0)`
+// (`rat_pow_zero`). Laws: `rat_pow_one_add`, `rat_pow_add`,
+// `rat_pow_mul_base` (`(x * y) ^ k = x ^ k * y ^ k`).
 opaque fun operator ^(a : Rat, b : UInt) {
   expt_nat(toNat(b), a)
 }

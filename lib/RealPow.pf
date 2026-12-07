@@ -19,6 +19,10 @@ private recursive expt_nat(Nat, Real) -> Real {
   expt_nat(suc(p), a) = a * expt_nat(p, a)
 }
 
+// Power with a `UInt` exponent; for a negative exponent, write
+// `inv(x) ^ k`. `x ^ 0 = real(+1)` for every `x`, even `real(+0)`
+// (`real_pow_zero`). Laws: `real_pow_one_add`, `real_pow_add`,
+// `real_pow_mul_base` (`(x * y) ^ k = x ^ k * y ^ k`).
 opaque fun operator ^(a : Real, b : UInt) {
   expt_nat(toNat(b), a)
 }

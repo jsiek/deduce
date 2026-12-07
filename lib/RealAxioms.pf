@@ -44,10 +44,24 @@ postulate type Real
 private postulate fun real_zero : Real
 private postulate fun real_one : Real
 
+// Addition is a primitive with no definition, known only through the
+// axioms below: `real_add_commute`, `real_add_assoc`, `real_add_zero`,
+// `real_add_inverse`. On embedded literals `.` computes it:
+// `real(+1) + real(+2) = real(+3)` (RealLit.pf).
 postulate fun operator+ : fn (Real, Real) -> Real
+// Negation is a primitive; `real_add_inverse` says
+// `x + - x = real(+0)`. On literals, `- real(+2) = real(-2)`.
 postulate fun operator- : fn Real -> Real
+// Multiplication is a primitive. Axioms: `real_mult_commute`,
+// `real_mult_assoc`, `real_mult_one`, `real_dist_mult_add`, and
+// `real_mult_inv` (if `not (x = real(+0))` then `x * inv(x) = real(+1)`).
+// On literals, `real(+2) * real(frac(+1, 2)) = real(+1)`.
 postulate fun operator* : fn (Real, Real) -> Real
 postulate fun inv : fn Real -> Real
+// The order is a primitive: a total order (`real_less_equal_total`)
+// compatible with `+` (`real_add_le_right_mono`) and with products of
+// nonnegatives (`real_mult_nonneg`). On literals,
+// `real(-1) ≤ real(+0)`.
 postulate fun operator≤ : fn (Real, Real) -> bool
 postulate fun sqrt : fn Real -> Real
 

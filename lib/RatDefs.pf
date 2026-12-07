@@ -56,6 +56,8 @@ opaque fun rat(n : UInt) { frac(pos(n), 1) }
 
 // Negation
 
+// Negation: `- frac(+1, 2) = frac(-1, 2)`. See `rat_neg_involutive` and
+// `rat_neg_distr_add` (`- (x + y) = - x + - y`).
 opaque fun operator -(x : Rat) {
   switch x {
     case rzero { rzero }
@@ -66,14 +68,25 @@ opaque fun operator -(x : Rat) {
 
 // Addition and subtraction
 
+// Addition: `frac(+1, 2) + frac(+1, 3) = frac(+5, 6)`, which `.`
+// computes when the denominators are literals (RatLit.pf). For symbolic
+// denominators, `rat_add_frac` says if `0 < d` and `0 < e` then
+// `frac(n, d) + frac(m, e) = frac(n * pos(e) + m * pos(d), d * e)`.
+// Laws: `rat_add_commute`, `rat_add_assoc`, `rat_add_zero`.
 opaque fun operator +(x : Rat, y : Rat) {
   frac(num(x) * pos(den(y)) + num(y) * pos(den(x)), den(x) * den(y))
 }
 
+// Subtraction is `x + - y` (`rat_sub_def`):
+// `frac(+1, 2) - frac(+1, 3) = frac(+1, 6)`.
 opaque fun operator -(x : Rat, y : Rat) { x + (- y) }
 
 // Multiplication
 
+// Multiplication: `frac(+2, 3) * frac(+3, 4) = frac(+1, 2)`. Rationals
+// are stored in lowest terms, so `=` compares values. `rat_mult_frac`
+// multiplies symbolic fractions; laws: `rat_mult_commute`,
+// `rat_mult_assoc`, `rat_dist_mult_add`.
 opaque fun operator *(x : Rat, y : Rat) {
   frac(num(x) * num(y), den(x) * den(y))
 }
@@ -88,20 +101,32 @@ opaque fun inv(x : Rat) {
   }
 }
 
+// Division is `x * inv(y)`: `frac(+1, 2) / frac(+3, 4) = frac(+2, 3)`.
+// Dividing by zero gives zero (`rat_div_zero`), so cancelling needs a
+// nonzero divisor: `rat_div_mult_cancel` says
+// if `not (y = rat(+0))` then `(x / y) * y = x`.
 opaque fun operator /(x : Rat, y : Rat) { x * inv(y) }
 
 // Order
 
+// Order on rationals, by cross-multiplying: `frac(-1, 2) ≤ rat(+0)`.
+// It is total (`rat_less_equal_total`), and `rat_le_iff_sub_nonneg`
+// says `(x ≤ y) = (rat(+0) ≤ y - x)`.
 opaque fun operator ≤(x : Rat, y : Rat) {
   num(x) * pos(den(y)) ≤ num(y) * pos(den(x))
 }
 
+// Strict order on rationals: `frac(+1, 3) < frac(+1, 2)`.
+// `rat_trichotomy` says `x < y or x = y or y < x`; `rat_less_iff_sub_pos`
+// says `(x < y) = (rat(+0) < y - x)`.
 opaque fun operator <(x : Rat, y : Rat) {
   num(x) * pos(den(y)) < num(y) * pos(den(x))
 }
 
+// `x > y` means `y < x`, so the order theorems are stated with `<`.
 fun operator >(x : Rat, y : Rat) { y < x }
 
+// `x ≥ y` means `y ≤ x`, so the order theorems are stated with `≤`.
 fun operator ≥(x : Rat, y : Rat) { y ≤ x }
 
 fun max(x : Rat, y : Rat) {

@@ -12,14 +12,24 @@ import RealAxioms
   Each is opaque; use the matching `_def` theorem to unfold it.
 */
 
+// Subtraction is `x + - y`; unfold it with `real_sub_def`. On literals,
+// `real(+1) - real(+3) = real(-2)`.
 opaque fun operator -(x : Real, y : Real) { x + - y }
 
+// Division is `x * inv(y)` (`real_div_def`). Dividing by zero gives
+// zero (`real_div_zero`), so `real_div_mult_cancel` needs
+// `not (y = real(+0))` to conclude `(x / y) * y = x`.
 opaque fun operator /(x : Real, y : Real) { x * inv(y) }
 
+// `x < y` is `x ≤ y and not (x = y)` (`real_less_def`):
+// `real(frac(+1, 2)) < real(+1)`. `real_trichotomy` says
+// `x < y or x = y or y < x`.
 opaque fun operator <(x : Real, y : Real) { x ≤ y and not (x = y) }
 
+// `x > y` means `y < x`, so the order theorems are stated with `<`.
 fun operator >(x : Real, y : Real) { y < x }
 
+// `x ≥ y` means `y ≤ x`, so the order theorems are stated with `≤`.
 fun operator ≥(x : Real, y : Real) { y ≤ x }
 
 opaque fun max(x : Real, y : Real) {
