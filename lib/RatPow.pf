@@ -1,4 +1,4 @@
-module RatPow
+module Rat
 
 import Nat
 import UInt
