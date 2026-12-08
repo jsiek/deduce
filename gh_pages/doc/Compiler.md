@@ -451,7 +451,7 @@ The standard library is structured to nudge you toward `UInt`/`Int`
 for compute. `Nat` is intended for proofs, not for performance.
 
 (Faster `Nat` is on the roadmap but isn't implemented yet — see
-[`docs/compile-plan.md`](../../docs/compile-plan.md) Phase 4.)
+[`docs/compile-plan.md`](https://github.com/jsiek/deduce/blob/main/docs/compile-plan.md) Phase 4.)
 
 ## Limitations and known issues
 
@@ -472,7 +472,7 @@ These are the rough edges to be aware of:
   the only emitter implemented today. JavaScript and Rust backends
   are planned.
 
-The compile plan in [`docs/compile-plan.md`](../../docs/compile-plan.md)
+The compile plan in [`docs/compile-plan.md`](https://github.com/jsiek/deduce/blob/main/docs/compile-plan.md)
 tracks the open performance/runtime items, and the separate-compile
-plan in [`docs/separate-compile-plan.md`](../../docs/separate-compile-plan.md)
+plan in [`docs/separate-compile-plan.md`](https://github.com/jsiek/deduce/blob/main/docs/separate-compile-plan.md)
 covers the per-module / archive workflow described above.

@@ -223,19 +223,19 @@ Deduce exposes the same debugger over the
 so graphical IDEs can drive it.  Two editor packages ship in this
 repository:
 
-- **Emacs** — [`editor/emacs/deduce-dap.el`](../../editor/emacs/deduce-dap.el)
+- **Emacs** — [`editor/emacs/deduce-dap.el`](https://github.com/jsiek/deduce/blob/main/editor/emacs/deduce-dap.el)
   registers a `dap-mode` debug template.  Install it alongside
   `deduce-mode` / `deduce-lsp` (see
-  [`editor/emacs/README.md`](../../editor/emacs/README.md)), then
+  [`editor/emacs/README.md`](https://github.com/jsiek/deduce/blob/main/editor/emacs/README.md)), then
   press `C-c C-d` in any `.pf` buffer to launch.  Requires the
   `dap-mode` package from MELPA.
-- **VS Code** — [`editor/vscode/`](../../editor/vscode/) contains a
+- **VS Code** — [`editor/vscode/`](https://github.com/jsiek/deduce/tree/main/editor/vscode) contains a
   minimal extension that registers the `deduce` debugger type.  Run
   it standalone with
   `code --extensionDevelopmentPath=editor/vscode`, or package it
   into a `.vsix` and install permanently.  Drop the sample
   `launch.json` into your workspace and press F5.  See
-  [`editor/vscode/README.md`](../../editor/vscode/README.md) for the
+  [`editor/vscode/README.md`](https://github.com/jsiek/deduce/blob/main/editor/vscode/README.md) for the
   full instructions.
 
 Both packages launch `python -m lsp.dap_server` as the adapter and

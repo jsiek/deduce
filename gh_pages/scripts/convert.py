@@ -450,7 +450,7 @@ def convert_file(fname, generate_html):
         text = f.read()
     html = markdown.markdown(text, extensions=['tables', 'fenced_code', 'toc', 'attr_list', CodeExtension(fname)])
     html = html.replace("&amp;", "&") # Post postprocessing
-    if not generate_html:
+    if not generate_html or fname == 'Index':  # index_generate.py writes the home page
         return
     if fname == 'Reference':
         print("Writing the Reference to reference.html and ref/")

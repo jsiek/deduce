@@ -2,7 +2,7 @@
 
 This page documents Deduce's imperative-verification surface. The
 design is described in
-[docs/imperative-verification-plan.md](../../docs/imperative-verification-plan.md)
+[docs/imperative-verification-plan.md](https://github.com/jsiek/deduce/blob/main/docs/imperative-verification-plan.md)
 and tracked by [issue #854](https://github.com/jsiek/deduce/issues/854).
 
 **Status:** Phase 1 (parser/AST + declaration plumbing). The grammar
