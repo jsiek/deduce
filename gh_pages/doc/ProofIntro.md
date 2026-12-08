@@ -17,7 +17,7 @@ examples of their use.
 * [Reasoning about `and` (Conjunction)](#reasoning-about-and-conjunction)
 * [Reasoning about `or` (Disjunction)](#reasoning-about-or-disjunction)
 * [The `switch` Proof Statement](#the-switch-proof-statement)
-* [Conditional Formulas (Implication) and Applying Definitions to Facts](#conditional-formulas-implication-and-applying-definitions-to-facts)
+* [Conditional Formulas (Implication) and Expanding Definitions in Facts](#conditional-formulas-implication-and-expanding-definitions-in-facts)
 * [Reasoning about `true`](#reasoning-about-true)
 * [Reasoning about `false`](#reasoning-about-false)
 * [Reasoning about `not`](#reasoning-about-not)
@@ -362,7 +362,7 @@ because that would trigger an infinite loop.
 
 We have not yet discussed how to use the `if`-`then` formula in
 `uint_less_trans`, but we will get to that in the section below on
-[Conditional Formulas (Implication)](#conditional-formulas-implication-and-applying-definitions-to-facts).
+[Conditional Formulas (Implication)](#conditional-formulas-implication-and-expanding-definitions-in-facts).
 
 ### Exercise
 
