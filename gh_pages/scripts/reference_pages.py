@@ -356,20 +356,24 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
         grouped.setdefault((LIB_SECTION[n.kind], n.name), []).append(n)
     # One line per file that defines a name, with that file's doc comment,
     # since `+` on UInt and `+` on cost functions differ.
-    places: dict[tuple[str, str], list[str]] = {}
+    # Each place is (link to the definition, the rest of its line).
+    places: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for key, defs in grouped.items():
         files: dict[str, LibName] = {}
         for d in defs:
             if d.file not in files or (d.doc and not files[d.file].doc):
                 files[d.file] = d
-        places[key] = [f'<a href="stdlib/{d.file}.pf.html#{escape(d.anchor)}">'
-                       f'<code>import {d.module}</code></a>'
-                       + (' constructors ' + ', '.join(f'<code>{escape(c)}</code>' for c in cs)
-                          if (cs := constructors.get((d.file, d.name))) else '')
-                       + (f' — {code_spans(d.doc)}' if d.doc else '') for d in files.values()]
+        places[key] = [(f'stdlib/{d.file}.pf.html#{escape(d.anchor)}',
+                        f'<code>import {d.module}</code>'
+                        + (' constructors ' + ', '.join(f'<code>{escape(c)}</code>' for c in cs)
+                           if (cs := constructors.get((d.file, d.name))) else '')
+                        + (f' — {code_spans(d.doc)}' if d.doc else '')) for d in files.values()]
 
-    def place_list(ps: list[str]) -> str:
-        return ps[0] if len(ps) == 1 else '<ul>' + ''.join(f'<li>{p}</li>' for p in ps) + '</ul>'
+    def name_link(name: str, href: str) -> str:
+        return f'<a href="{href}"><code>{escape(name)}</code></a>'
+
+    def place_list(name: str, ps: list[tuple[str, str]]) -> str:
+        return '<ul>' + ''.join(f'<li>{name_link(name, h)} {t}</li>' for h, t in ps) + '</ul>'
 
     rows: dict[str, list[tuple[str, str]]] = {s: [] for s in SECTIONS}  # (label, <li>)
     for e, desc in summaries:
@@ -388,16 +392,17 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
             + (f' <span class="az-kind">{e.kind}</span>' if e.kind else '')
             + (f' <span class="az-syntax">{extra}</span>' if extra else '')
             + (f' — {escape(desc)}' if desc else '')
-            + (f'<ul><li>{place_list(lib)}</li></ul>' if lib else '') + '</li>')))
+            + (place_list(lib_name, lib) if lib else '') + '</li>')))
     for (section, name), ps in places.items():
         words = ', '.join([*aliases.get(name, []), *SYMBOL_WORDS.get(name, '').split(', ')])
         words = words.strip(', ')
         kinds = ', '.join(dict.fromkeys(d.kind for d in grouped[(section, name)]))
+        # The name links to its definition, or to each of them in a sublist.
         rows[section].append((name, (
-            f'<li><code>{escape(name)}</code>'
+            '<li>' + (name_link(name, ps[0][0]) if len(ps) == 1 else f'<code>{escape(name)}</code>')
             + (f' ({escape(words)})' if words else '')
             + f' <span class="az-kind">{escape(kinds)}</span> '
-            + place_list(ps) + '</li>')))
+            + (ps[0][1] if len(ps) == 1 else place_list(name, ps)) + '</li>')))
     jump = ' · '.join(f'<a href="#{s}">{h}</a> ({len(rows[s])})' for s, h in SECTIONS.items())
     body = [
         '<h1>Deduce Reference</h1>',
