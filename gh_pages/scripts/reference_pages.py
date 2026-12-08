@@ -1,4 +1,4 @@
-"""The Deduce Reference on the web (#1400): one page per entry, the A-Z
+"""The Deduce Reference on the web (#1400): one page per entry, the
 front page, and llms.txt.
 
 ``Reference.md`` is the file people edit, but it is not a web page of
@@ -9,9 +9,10 @@ its page and every link to it. Error messages link to entries by these
 ids (``doc_entry`` on AST classes, rendered by ``error.doc_url``).
 
 The Reference's front page, ``pages/reference.html``, lists every entry
-and every public name in the standard library from A to Z, so a student
-can look up any name without knowing whether it is part of the language
-or the library. Each entry's row carries the anchors the entry had when
+and every public name in the standard library, grouped by kind
+(language forms, types, functions, concepts, axioms, theorems) and A to
+Z within each group, so the many theorems do not bury the types and
+functions. Each entry's row carries the anchors the entry had when
 the whole manual was this one page, so old links such as
 ``reference.html#suffices-proof-statement`` still land on it.
 """
@@ -77,6 +78,8 @@ class Entry:
 
     @property
     def kind(self) -> str:
+        if self.title.endswith(' Type'):  # Function Type
+            return 'type'
         m = re.search(r'\(([^)]*)\)\s*$', self.title)
         return KINDS.get(m.group(1), '') if m else ''
 
@@ -224,7 +227,7 @@ def write_entry_pages(html: str, prelude, conclusion) -> list[tuple[Entry, str]]
                          f'<code>{m.group(1)}.pf</code></a>')
         heading, rest = relink(section, pages).split('</h2>', 1)
         body = (
-            f'<p class="entry-nav"><a href="../reference.html#{e.id}">Deduce Reference, A–Z</a></p>\n'
+            f'<p class="entry-nav"><a href="../reference.html#{e.id}">Deduce Reference</a></p>\n'
             + heading + '</h2>\n'
             + (f'<p class="entry-facts">{" · ".join(facts)}</p>' if facts else '')
             + rest
@@ -268,10 +271,10 @@ def stdlib_names() -> list[LibName]:
     import rec_desc_parser
     from abstract_syntax import (ConceptDecl, Define, GenRecFun, Module, Postulate,
                                  PostulateFun, PostulateType, RecFun, Theorem,
-                                 TypeAlias, Union)
+                                 TypeAlias, Union, ViewDecl)
     from abstract_syntax.core import is_operator_name
     kinds = [(Theorem, 'theorem'), (Union, 'type'), (TypeAlias, 'type'),
-             (PostulateType, 'type'), (ConceptDecl, 'concept'),
+             (PostulateType, 'type'), (ViewDecl, 'type'), (ConceptDecl, 'concept'),
              (Postulate, 'axiom'), (RecFun, 'function'), (GenRecFun, 'function'),
              (PostulateFun, 'function'), (Define, 'definition')]
     rec_desc_parser.set_deduce_directory(str(REPO_ROOT))
@@ -293,14 +296,15 @@ def stdlib_names() -> list[LibName]:
             anchor = 'operator' + name if is_operator_name(name) else name
             names.append(LibName(name, anchor, kind, path.stem, module,
                                  doc_comment(lines, stmt.location.line)))
-            if isinstance(stmt, Union):
+            # An opaque union's constructors are private to its module.
+            if isinstance(stmt, Union) and stmt.visibility != 'opaque':
                 names.extend(LibName(c.name, stmt.name, f'constructor of {stmt.name}',
                                      path.stem, module, '')
                              for c in stmt.alternatives)
     return names
 
 
-# --- the A-Z index -----------------------------------------------------------
+# --- the front page ----------------------------------------------------------
 
 def code_spans(text: str) -> str:
     return re.sub(r'`([^`]+)`', r'<code>\1</code>', escape(text))
@@ -308,6 +312,28 @@ def code_spans(text: str) -> str:
 
 def sort_key(label: str) -> tuple[int, str]:
     return (0 if label[:1].isalpha() else 1, label.lower())
+
+
+# The front page's sections, in page order: id -> heading. Theorems come
+# last because there are many more of them than of everything else.
+SECTIONS = {
+    'kind-language': 'Language forms', 'kind-types': 'Types',
+    'kind-functions': 'Functions and operators', 'kind-concepts': 'Concepts',
+    'kind-axioms': 'Axioms', 'kind-theorems': 'Theorems',
+}
+LIB_SECTION = {
+    'type': 'kind-types', 'function': 'kind-functions',
+    'definition': 'kind-functions', 'concept': 'kind-concepts', 'axiom': 'kind-axioms',
+    'theorem': 'kind-theorems',
+}
+# The library type that a Reference type entry describes, when its title
+# does not name it (`List (Type)` names `List`).
+ENTRY_LIB_TYPE = {
+    'integer': 'Int', 'natural-number': 'Nat', 'rational-number': 'Rat',
+    'real-number': 'Real', 'unsigned-integer': 'UInt',
+}
+# A section with more rows than this gets a heading per letter.
+LETTER_HEADINGS_OVER = 60
 
 
 def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None:
@@ -320,55 +346,66 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
         entry = page.split('.html')[0]
         if anchor != entry:
             old_anchors.setdefault(entry, []).append(anchor)
-    rows: list[tuple[str, str]] = []  # (sort label, <li> html)
-    for e, desc in summaries:
-        toks = syntax.get(e.id, [])
-        extra = ' '.join(f'<code>{escape(t)}</code>' for t in toks
-                         if not t.isalpha() or t.lower() not in e.plain_title.lower())
-        kind = e.kind or 'language'
-        rows.append((e.plain_title, (
-            f'<li id="{e.id}">'
-            + ''.join(f'<span id="{a}"></span>' for a in old_anchors.get(e.id, []))
-            + f'<a href="ref/{e.id}.html">{escape(e.plain_title)}</a>'
-            f' <span class="az-kind">{kind}</span>'
-            + (f' <span class="az-syntax">{extra}</span>' if extra else '')
-            + (f' — {escape(desc)}' if desc else '') + '</li>')))
-    grouped: dict[str, list[LibName]] = {}
+    grouped: dict[tuple[str, str], list[LibName]] = {}
+    # A type's constructors are listed in the type's row, not as rows.
+    constructors: dict[tuple[str, str], list[str]] = {}  # (file, type) -> names
     for n in stdlib_names():
-        grouped.setdefault(n.name, []).append(n)
-    for name, defs in grouped.items():
-        words = ', '.join([*aliases.get(name, []), *SYMBOL_WORDS.get(name, '').split(', ')])
-        words = words.strip(', ')
-        # One line per file that defines the name, with that file's doc
-        # comment, since `+` on UInt and `+` on cost functions differ.
+        if n.kind.startswith('constructor of '):
+            constructors.setdefault((n.file, n.anchor), []).append(n.name)
+            continue
+        grouped.setdefault((LIB_SECTION[n.kind], n.name), []).append(n)
+    # One line per file that defines a name, with that file's doc comment,
+    # since `+` on UInt and `+` on cost functions differ.
+    places: dict[tuple[str, str], list[str]] = {}
+    for key, defs in grouped.items():
         files: dict[str, LibName] = {}
         for d in defs:
             if d.file not in files or (d.doc and not files[d.file].doc):
                 files[d.file] = d
-        places = [f'<a href="stdlib/{d.file}.pf.html#{escape(d.anchor)}">'
-                  f'<code>import {d.module}</code></a>'
-                  + (f' — {code_spans(d.doc)}' if d.doc else '') for d in files.values()]
-        kinds = ', '.join(dict.fromkeys(d.kind for d in defs))
-        rows.append((name, (
+        places[key] = [f'<a href="stdlib/{d.file}.pf.html#{escape(d.anchor)}">'
+                       f'<code>import {d.module}</code></a>'
+                       + (' constructors ' + ', '.join(f'<code>{escape(c)}</code>' for c in cs)
+                          if (cs := constructors.get((d.file, d.name))) else '')
+                       + (f' — {code_spans(d.doc)}' if d.doc else '') for d in files.values()]
+
+    def place_list(ps: list[str]) -> str:
+        return ps[0] if len(ps) == 1 else '<ul>' + ''.join(f'<li>{p}</li>' for p in ps) + '</ul>'
+
+    rows: dict[str, list[tuple[str, str]]] = {s: [] for s in SECTIONS}  # (label, <li>)
+    for e, desc in summaries:
+        toks = syntax.get(e.id, [])
+        extra = ' '.join(f'<code>{escape(t)}</code>' for t in toks
+                         if not t.isalpha() or t.lower() not in e.plain_title.lower())
+        section = 'kind-types' if e.kind == 'type' else 'kind-language'
+        # A Reference type entry such as `List (Type)` takes in the
+        # library's row for that type.
+        lib_name = ENTRY_LIB_TYPE.get(e.id, e.plain_title.removesuffix(' (Type)'))
+        lib = places.pop((section, lib_name), None)
+        rows[section].append((e.plain_title, (
+            f'<li id="{e.id}">'
+            + ''.join(f'<span id="{a}"></span>' for a in old_anchors.get(e.id, []))
+            + f'<a href="ref/{e.id}.html">{escape(e.plain_title)}</a>'
+            + (f' <span class="az-kind">{e.kind}</span>' if e.kind else '')
+            + (f' <span class="az-syntax">{extra}</span>' if extra else '')
+            + (f' — {escape(desc)}' if desc else '')
+            + (f'<ul><li>{place_list(lib)}</li></ul>' if lib else '') + '</li>')))
+    for (section, name), ps in places.items():
+        words = ', '.join([*aliases.get(name, []), *SYMBOL_WORDS.get(name, '').split(', ')])
+        words = words.strip(', ')
+        kinds = ', '.join(dict.fromkeys(d.kind for d in grouped[(section, name)]))
+        rows[section].append((name, (
             f'<li><code>{escape(name)}</code>'
             + (f' ({escape(words)})' if words else '')
             + f' <span class="az-kind">{escape(kinds)}</span> '
-            + (places[0] if len(places) == 1 else
-               '<ul>' + ''.join(f'<li>{p}</li>' for p in places) + '</ul>')
-            + '</li>')))
-    rows.sort(key=lambda r: sort_key(r[0]))
-    sections: dict[str, list[str]] = {}
-    for label, li in rows:
-        letter = label[0].upper() if label[:1].isalpha() else 'Symbols'
-        sections.setdefault(letter, []).append(li)
-    jump = ' '.join(f'<a href="#az-{k}">{k}</a>' for k in sections)
+            + place_list(ps) + '</li>')))
+    jump = ' · '.join(f'<a href="#{s}">{h}</a> ({len(rows[s])})' for s, h in SECTIONS.items())
     body = [
         '<h1>Deduce Reference</h1>',
         '<p>Every feature of the Deduce language and every public name in its '
-        '<a href="stdlib.html">standard library</a>, from A to Z. Each language '
-        'feature has a page of its own. Each library name says which module to '
-        'import, links to its definition, and quotes the comment above the '
-        'definition.</p>',
+        '<a href="stdlib.html">standard library</a>, grouped by kind and listed '
+        'from A to Z within each group. Each language feature has a page of its '
+        'own. Each library name says which module to import, links to its '
+        'definition, and quotes the comment above the definition.</p>',
         '<p>In the grammar rules, an unquoted asterisk means zero or more '
         'repetitions of the item it follows, and ε means the empty string. The '
         'experimental imperative features (<code>proc</code>, <code>observer</code>, '
@@ -376,13 +413,24 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
         '<a href="imperative-reference.html">Experimental Imperative Reference</a>.</p>',
         f'<p class="az-jump">{jump}</p>',
     ]
-    for letter, items in sections.items():
-        body.append(f'<h2 id="az-{letter}">{letter}</h2>\n<ul class="az">')
-        body.extend(items)
-        body.append('</ul>')
-    page = prelude('Deduce Reference, A–Z',
+    for section, heading in SECTIONS.items():
+        items = sorted(rows[section], key=lambda r: sort_key(r[0]))
+        body.append(f'<h2 id="{section}">{heading}</h2>')
+        if len(items) <= LETTER_HEADINGS_OVER:
+            body += ['<ul class="az">', *(li for _, li in items), '</ul>']
+            continue
+        letters: dict[str, list[str]] = {}
+        for label, li in items:
+            letter = label[0].upper() if label[:1].isalpha() else 'Symbols'
+            letters.setdefault(letter, []).append(li)
+        body.append('<p class="az-jump">' + ' '.join(
+            f'<a href="#{section}-{k}">{k}</a>' for k in letters) + '</p>')
+        for letter, lis in letters.items():
+            body += [f'<h3 id="{section}-{letter}">{letter}</h3>', '<ul class="az">', *lis, '</ul>']
+    page = prelude('Deduce Reference',
                    'Every Deduce language feature and standard-library name, '
-                   'from A to Z, each with a one-line summary.',
+                   'grouped by kind: language forms, types, functions, concepts, '
+                   'axioms and theorems.',
                    f'{DOCS_BASE}reference.html', '..', 'md reference')
     (PAGES_DIR / 'reference.html').write_text(page + '\n'.join(body) + conclusion('..'),
                                               encoding='utf-8')
@@ -397,8 +445,9 @@ def write_llms_txt(summaries: list[tuple[Entry, str]], guides: list[tuple[str, s
         '## Guides', '',
         *(f'- [{t}]({DOCS_BASE}{page}.html): {d}' for page, t, d in guides),
         '', '## Reference', '',
-        f'- [Deduce Reference, A–Z]({DOCS_BASE}reference.html): every language '
-        'feature and standard-library name, in alphabetical order',
+        f'- [Deduce Reference]({DOCS_BASE}reference.html): every language '
+        'feature and standard-library name, grouped by kind (language forms, '
+        'types, functions, concepts, axioms, theorems)',
         *(f'- [{e.plain_title}]({DOCS_BASE}ref/{e.id}.html)' + (f': {d}' if d else '')
           for e, d in summaries),
     ]

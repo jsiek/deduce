@@ -243,7 +243,7 @@ When working through the programming examples, note that bare numeric
 literals such as `5` are `UInt` values. `Nat` literals use the `ℕ`
 prefix, for example `ℕ5`.
 
-The Deduce Reference is linked below. It lists every feature of the language and every name in the standard library, from A to Z. The Cheat Sheet gives some advice regarding proof strategy and which Deduce keyword to use next in a proof. The Syntax Overview page provides a brief overview of the syntax structure of deduce.
+The Deduce Reference is linked below. It lists every feature of the language and every name in the standard library, grouped by kind: language forms, types, functions, concepts, axioms and theorems. The Cheat Sheet gives some advice regarding proof strategy and which Deduce keyword to use next in a proof. The Syntax Overview page provides a brief overview of the syntax structure of deduce.
 
 * [Reference](./Reference.md)
 * [Cheat Sheet](./CheatSheet.md)

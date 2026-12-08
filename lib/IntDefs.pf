@@ -11,7 +11,11 @@ import Base
   integers and `negsuc(n)` represents `-(1+n)`.
 */
 
-// Can't make Int opaque right now because the parser uses pos.
+/* Can't make Int opaque right now because the parser uses pos. */
+
+// An integer: `pos(n)` is `+n` and `negsuc(n)` is `-(1 + n)`, so each
+// integer has exactly one representation and `=` compares values.
+// Literals are written `+3` and `-3`.
 union Int {
     pos(UInt)    // pos(n) = +n
     negsuc(UInt) // negsuc(n) = -(1+n) 
