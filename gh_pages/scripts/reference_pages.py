@@ -127,29 +127,36 @@ def anchor_pages(text: str | None = None) -> dict[str, str]:
 def entry_syntax(text: str) -> dict[str, list[str]]:
     """Map each entry id to the tokens a student would see in an example
     of it, from its deduce-grammar blocks: a terminal that begins a rule
-    (``assume``), and a terminal whose rule is another of the entry's
-    rules with just that terminal swapped (``suppose``, ``λ``, ``<=>``).
-    Operator Precedence is a table of every operator, so it gets none."""
-    rules: dict[str, list[list[str]]] = {}
-    current = None
+    of the entry's first block, which defines the form itself (``assume``,
+    but not ``...`` of an equations step); and a terminal whose rule is
+    another rule for the same nonterminal with just that terminal swapped
+    (``suppose``, ``λ``, ``<=>``). Operator Precedence is a table of every
+    operator, so it gets none."""
+    rules: dict[str, list[tuple[bool, list[str]]]] = {}  # (in first block, rule)
+    blocks: dict[str, int] = {}
+    current = ''
     in_grammar = False
     for line in text.splitlines():
         if (m := HEADING_RE.match(line)):
             current = m.group(2)
         elif line.startswith('```'):
             in_grammar = not in_grammar and 'deduce-grammar' in line
+            blocks[current] = blocks.get(current, 0) + in_grammar
         elif in_grammar and current != 'operator-precedence' and '::=' in line:
-            # A rule's right side alternates between text and "terminals".
-            rhs = re.split(r'("[^"]+")', line.split('::=', 1)[1].strip())
-            rules.setdefault(current, []).append(rhs)  # type: ignore[arg-type]
+            # A rule alternates between text and "terminals", starting with
+            # its left side and ::=.
+            rules.setdefault(current, []).append(
+                (blocks[current] == 1, re.split(r'("[^"]+")', line.strip())))
     tokens: dict[str, list[str]] = {}
-    for entry, rs in rules.items():
+    for entry, frs in rules.items():
         found = tokens.setdefault(entry, [])
-        for r in rs:
+        rs = [r for _, r in frs]
+        for first, r in frs:
             for i in range(1, len(r), 2):
+                leads = first and i == 1 and r[0].rstrip().endswith('::=')
                 swapped = any(q != r and len(q) == len(r) and q[:i] + q[i + 1:] == r[:i] + r[i + 1:]
                               for q in rs)
-                if (i == 1 and r[0] == '' or swapped) and r[i].strip('"') not in found:
+                if (leads or swapped) and r[i].strip('"') not in found:
                     found.append(r[i].strip('"'))
     return tokens
 
