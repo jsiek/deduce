@@ -1,0 +1,5 @@
+// ShelfInner is `private module ShelfInner in Shelf`, so only files of
+// Shelf may import it (#1412).
+import ShelfInner
+
+assert inner_flag

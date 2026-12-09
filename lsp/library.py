@@ -92,6 +92,7 @@ from abstract_syntax import (
     add_uniquified_module,
     get_recursive_descent,
     get_uniquified_modules,
+    set_current_module,
 )
 from error import ErrorSink, WarningRecord, get_active_warning_sink, set_active_warning_sink
 from flags import (
@@ -436,6 +437,10 @@ def _check_file_impl(
                 for name in tracing_functions
             ]
 
+            # A file is in the module named after it until a `module`
+            # statement says otherwise, not in the module of the file
+            # checked before it.
+            set_current_module(module_name)
             ast = uniquify_deduce(ast, ctx)
             if use_cache:
                 add_uniquified_module(module_name, ast)

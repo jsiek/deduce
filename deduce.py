@@ -13,7 +13,7 @@ from flags import (
     set_unique_names,
     set_verbose,
 )
-from abstract_syntax import print_theorems
+from abstract_syntax import print_theorems, stdlib_prelude
 from postulate_report import format_report, has_statement
 from two_column import render as render_two_column
 from lsp.library import check_file
@@ -338,11 +338,7 @@ if __name__ == "__main__":
     prelude = []
     if add_stdlib:
         add_import_directory(stdlib_dir)
-        # Find files in the prelude
-        # For now we consider the entire stdlib the prelude
-        for file in sorted(os.listdir(stdlib_dir)):
-            if file.endswith('.pf'):
-                prelude.append(file.removesuffix('.pf'))
+        prelude = stdlib_prelude(stdlib_dir)
 
     if len(deducables) == 0:
         print("Couldn't find a file to deduce!")

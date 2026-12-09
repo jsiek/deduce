@@ -31,6 +31,7 @@ Does NOT go here:
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import TYPE_CHECKING, ClassVar
 
 from .core import *
@@ -1777,6 +1778,22 @@ class Print(Statement):
     pass
 
 
+_MODULE_LINE = re.compile(r'^(private\s+)?module\s+(\w+)', re.M)
+
+def stdlib_prelude(lib_dir: str) -> list[str]:
+  """The files of ``lib_dir`` that a program may import, and so the
+  prelude: each file that is its module's entry point (its name is the
+  module's name, or it declares no module), except the entry of a
+  private submodule (#1412)."""
+  prelude = []
+  for file in sorted(os.listdir(lib_dir)):
+    if file.endswith('.pf'):
+      with open(os.path.join(lib_dir, file), encoding='utf-8') as f:
+        m = _MODULE_LINE.search(f.read())
+      if m is None or (m.group(2) == file[:-3] and not m.group(1)):
+        prelude.append(file[:-3])
+  return prelude
+
 def find_file(loc: Meta, name: str) -> str:
   folder = get_workspace_folder()
   for dir in ([folder] if folder else []) + get_import_directories():
@@ -1873,6 +1890,25 @@ class Import(Declaration):
                    "import " + clause + ": '" + name
                    + "' is not exported by module '" + self.name + "'")
 
+  def _check_access(self, new_ast: List[Statement], importing_module: str) -> None:
+    """A file of module M whose name is not M is internal to M, and only
+    files of M may import it. The entry of `private module M in P` may be
+    imported only by files of M or P, and not publicly (#1412)."""
+    decl = next((s for s in new_ast if isinstance(s, Module)), None)
+    if decl is None or importing_module == decl.name:
+      return
+    if self.name != decl.name:
+      user_error(self.location, f'{self.name} is internal to module {decl.name}; '
+                 f'import {decl.name} instead.')
+    if decl.parent is None:
+      return
+    if importing_module != decl.parent:
+      user_error(self.location, f'{decl.name} is private to module {decl.parent}; '
+                 f'import {decl.parent} instead.')
+    if self.visibility == 'public':
+      user_error(self.location, f'{decl.name} is private to module {decl.parent}, '
+                 'so a file of that module may not import it publicly.')
+
   def uniquify(self, env: object, ctx: object) -> Import:
     env = cast(UniquifyEnv, env)
     ctx = cast(UniquifyContext, ctx)
@@ -1910,6 +1946,7 @@ class Import(Declaration):
         if digest is not None:
           module_digests[self.name] = digest
 
+      self._check_access(new_ast, importing_module)
       env['__module__' + self.name] = None
       if get_verbose():
           print('collecting exports from ' + self.name + ' for import to ' + importing_module + '\n')
@@ -1972,13 +2009,21 @@ class Inductive(Statement):
 @dataclass
 class Module(Statement):
   name: str
+  # `private module Nat in UInt`: only files of module UInt (or of Nat)
+  # may import Nat (#1412).
+  parent: Optional[str] = None
+
+  def __str__(self) -> str:
+    if self.parent is None:
+      return 'module ' + self.name
+    return 'private module ' + self.name + ' in ' + self.parent
 
   def pretty_print(self, indent: int) -> str:
-      return indent*' ' + 'module ' + self.name + '\n'
-  
+      return indent*' ' + str(self) + '\n'
+
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> Module:
       set_current_module(self.name)
-      return Module(self.location, self.name)
+      return Module(self.location, self.name, self.parent)
 
   def collect_exports(self, export_env: UniquifyEnv, importing_module: str) -> None:
       set_current_module(self.name)

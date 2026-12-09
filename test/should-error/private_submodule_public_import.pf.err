@@ -1,0 +1,1 @@
+./test/should-error/private_submodule_public_import.pf:5.1-5.25: ShelfInner is private to module Shelf, so a file of that module may not import it publicly.

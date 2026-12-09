@@ -1591,7 +1591,9 @@ import_filter_list ::= identifier ("|" identifier)*
 ```
 
 Import all of the definitions and theorems from the specified file
-(without the file extension).
+(without the file extension). Only a module's entry point may be
+imported from outside the module, and a private module only from the
+module it is private to; see [Module](#module).
 
 The optional `using` clause restricts the import to a whitelist of
 top-level names; `hiding` excludes a blacklist. The names are matched
@@ -2010,6 +2012,7 @@ assert msum([pair(true, false), pair(false, false)]) = pair(true, false)
 
 ```deduce-grammar
 statement ::= "module" identifier
+statement ::= "private" "module" identifier "in" identifier
 ```
 
 Each file is a module, and by default the module's name is the file's
@@ -2019,6 +2022,16 @@ in module `M` instead. Files in the same module can see each other's
 [Visibility](#visibility)), so one module can be split across several
 files. For example, the standard library's `UIntDefs.pf`,
 `UIntAdd.pf`, `UIntMult.pf`, and so on all begin with `module UInt`.
+
+The file named after the module, such as `UInt.pf`, is the module's
+entry point, and it `public import`s the module's other files. Those
+files are internal to the module: only a file of the same module may
+import them. So a program writes `import UInt`, and `import UIntDefs`
+is an error:
+
+```
+UIntDefs is internal to module UInt; import UInt instead.
+```
 
 Suppose `Shapes.pf` is
 
@@ -2030,9 +2043,20 @@ import UInt
 private fun sides(n : UInt) { n + 2 }
 ```
 
-Then another file that begins with `module Geo` and imports `Shapes`
-may use `sides`. A file in any other module gets the error
-`undefined variable: sides`.
+Then another file that begins with `module Geo` may import `Shapes`
+and use `sides`. A file in any other module may not import `Shapes`,
+and gets the error `undefined variable: sides` if it imports `Geo`.
+
+A module can be private to another module. If `Inner.pf` begins with
+
+```
+private module Inner in Outer
+```
+
+then only files of module `Outer` (and of `Inner` itself) may import
+`Inner`, and they may not import it publicly, so `Inner`'s names never
+reach a program that imports `Outer`. A private module is not part of
+the prelude.
 
 ## Modus Ponens {#modus-ponens}
 

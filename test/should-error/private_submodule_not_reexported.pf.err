@@ -1,0 +1,1 @@
+./test/should-error/private_submodule_not_reexported.pf:5.8-5.18: undefined variable: inner_flag

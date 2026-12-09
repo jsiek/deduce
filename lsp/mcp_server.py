@@ -91,17 +91,16 @@ if _TEST_IMPORTS_DIR.is_dir():
 
 
 def _default_prelude() -> tuple[str, ...]:
-    """Module names for every ``.pf`` in ``lib/`` -- the standard
-    library prelude, mirroring ``deduce.py`` without ``--no-stdlib``.
-    Returns ``()`` when ``DEDUCE_NO_STDLIB=1`` or ``lib/`` is missing.
+    """The standard library prelude, mirroring ``deduce.py`` without
+    ``--no-stdlib``. Returns ``()`` when ``DEDUCE_NO_STDLIB=1`` or
+    ``lib/`` is missing.
     """
     if os.environ.get("DEDUCE_NO_STDLIB") == "1":
         return ()
     if not _LIB_DIR.is_dir():
         return ()
-    return tuple(
-        sorted(p.stem for p in _LIB_DIR.glob("*.pf"))
-    )
+    from abstract_syntax import stdlib_prelude
+    return tuple(stdlib_prelude(str(_LIB_DIR)))
 
 
 _PRELUDE = _default_prelude()

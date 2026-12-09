@@ -1,0 +1,5 @@
+// A file of Shelf may import its private submodule ShelfInner, but not
+// publicly, which would pass ShelfInner on to every importer (#1412).
+module Shelf
+
+public import ShelfInner

@@ -2450,7 +2450,7 @@ _CHECK_PROOF_OF_HANDLERS = {
 
 def check_proof_of(proof: Proof, formula: CheckedFormula, env: Env) -> None:
   try:
-    _check_proof_of(proof, formula, env)
+    return _check_proof_of(proof, formula, env)
   except UserError as e:
     tag_doc_entry(e, proof.doc_entry)
     raise

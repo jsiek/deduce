@@ -16,6 +16,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
+from abstract_syntax import stdlib_prelude  # noqa: E402
 from lsp.library import check_file  # noqa: E402
 
 
@@ -26,10 +27,7 @@ from lsp.library import check_file  # noqa: E402
 # observable. Modules that ARE transitively re-imported (e.g. ``Nat``)
 # would still leak through other prelude entries; that's a known
 # limitation noted in #365.
-LIB_DIR = REPO_ROOT / "lib"
-PRELUDE = tuple(
-    sorted(p.stem for p in LIB_DIR.glob("*.pf"))
-)
+PRELUDE = tuple(stdlib_prelude(str(REPO_ROOT / "lib")))
 
 
 def _check(tmp_path: Path, source: str):

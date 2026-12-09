@@ -118,9 +118,9 @@ def _set_up_query_environment() -> tuple[Callable[[str], None], tuple[str, ...]]
     add_import_directory(str(REPO_ROOT / "test" / "test-imports"))
 
     from lsp.query import check as query_check
+    from abstract_syntax import stdlib_prelude
 
-    lib_dir = REPO_ROOT / "lib"
-    prelude = tuple(sorted(p.stem for p in lib_dir.glob("*.pf")))
+    prelude = tuple(stdlib_prelude(str(REPO_ROOT / "lib")))
 
     def runner(path: str) -> None:
         with open(path, "r", encoding="utf-8") as f:

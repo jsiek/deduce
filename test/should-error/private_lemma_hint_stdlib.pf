@@ -1,6 +1,4 @@
-import NatDefs
-import NatAdd
-import NatMult
+import Nat
 
 // `zero_mult` is a `lemma` in `lib/NatMult.pf` (module Nat), so it is
 // module-private. Referencing it from this file (no `module` declaration,

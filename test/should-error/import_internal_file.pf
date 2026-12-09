@@ -1,0 +1,5 @@
+// UIntDefs declares `module UInt`, so it is internal to UInt; a program
+// imports UInt (#1412).
+import UIntDefs
+
+assert 2 + 3 = 5

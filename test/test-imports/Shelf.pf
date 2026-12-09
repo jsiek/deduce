@@ -1,0 +1,8 @@
+// The entry of module Shelf (#1412). ShelfDefs is internal to Shelf,
+// and ShelfInner is a private submodule of Shelf.
+module Shelf
+
+public import ShelfDefs
+import ShelfInner
+
+define shelf_two : bool = inner_flag

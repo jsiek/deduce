@@ -2453,10 +2453,21 @@ def parse_statement() -> Statement:
 
 
   elif token.type == 'MODULE':
+    start = vis_token or token
+    if visibility not in ('default', 'private'):
+      raise ParseError(meta_from_tokens(start, token),
+                       f'a module may be private, but not {visibility}')
     advance()
     name = parse_identifier()
-    meta = meta_from_tokens(token, previous_token())
-    return Module(meta, name)
+    parent = None
+    if visibility == 'private':
+      if end_of_file() or current_token().type != 'IN':
+        raise ParseError(meta_from_tokens(start, previous_token()),
+                         f'expected "in" and the module that {name} is private to, '
+                         f'as in: private module {name} in UInt')
+      advance()
+      parent = parse_identifier()
+    return Module(meta_from_tokens(start, previous_token()), name, parent)
 
   elif token.type == 'TRACE':
     advance()
