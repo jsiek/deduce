@@ -125,9 +125,12 @@ def anchor_pages(text: str | None = None) -> dict[str, str]:
 
 
 def entry_syntax(text: str) -> dict[str, list[str]]:
-    """Map each entry id to the quoted tokens of its deduce-grammar
-    blocks, such as ``∸`` and ``.-.`` for monus."""
-    tokens: dict[str, list[str]] = {}
+    """Map each entry id to the tokens a student would see in an example
+    of it, from its deduce-grammar blocks: a terminal that begins a rule
+    (``assume``), and a terminal whose rule is another of the entry's
+    rules with just that terminal swapped (``suppose``, ``λ``, ``<=>``).
+    Operator Precedence is a table of every operator, so it gets none."""
+    rules: dict[str, list[list[str]]] = {}
     current = None
     in_grammar = False
     for line in text.splitlines():
@@ -135,10 +138,19 @@ def entry_syntax(text: str) -> dict[str, list[str]]:
             current = m.group(2)
         elif line.startswith('```'):
             in_grammar = not in_grammar and 'deduce-grammar' in line
-        elif in_grammar and current is not None:
-            for tok in re.findall(r'"([^"]+)"', line):
-                if tok not in tokens.setdefault(current, []):
-                    tokens[current].append(tok)
+        elif in_grammar and current != 'operator-precedence' and '::=' in line:
+            # A rule's right side alternates between text and "terminals".
+            rhs = re.split(r'("[^"]+")', line.split('::=', 1)[1].strip())
+            rules.setdefault(current, []).append(rhs)  # type: ignore[arg-type]
+    tokens: dict[str, list[str]] = {}
+    for entry, rs in rules.items():
+        found = tokens.setdefault(entry, [])
+        for r in rs:
+            for i in range(1, len(r), 2):
+                swapped = any(q != r and len(q) == len(r) and q[:i] + q[i + 1:] == r[:i] + r[i + 1:]
+                              for q in rs)
+                if (i == 1 and r[0] == '' or swapped) and r[i].strip('"') not in found:
+                    found.append(r[i].strip('"'))
     return tokens
 
 
@@ -341,11 +353,17 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
     text = REFERENCE_MD.read_text(encoding='utf-8')
     syntax = entry_syntax(text)
     aliases = ascii_aliases(text)
+    pages = anchor_pages(text)
     old_anchors: dict[str, list[str]] = {}
-    for anchor, page in anchor_pages(text).items():
+    for anchor, page in pages.items():
         entry = page.split('.html')[0]
         if anchor != entry:
             old_anchors.setdefault(entry, []).append(anchor)
+    # An entry whose whole body is "See the entry for [X](#x)." links X in
+    # its row, since the row's plain-text summary would drop the link.
+    redirects = {m.group(1): f'see <a href="ref/{pages[m.group(3)]}">{escape(m.group(2))}</a>'
+                 for m in re.finditer(r'^## .*\{#([a-z0-9-]+)\}\s*\n\s*\nSee the entry for '
+                                      r'\[([^\]]+)\]\(#([^)]+)\)\.\s*\n+(?=## |\Z)', text, re.M)}
     grouped: dict[tuple[str, str], list[LibName]] = {}
     # A type's constructors are listed in the type's row, not as rows.
     constructors: dict[tuple[str, str], list[str]] = {}  # (file, type) -> names
@@ -377,9 +395,9 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
 
     rows: dict[str, list[tuple[str, str]]] = {s: [] for s in SECTIONS}  # (label, <li>)
     for e, desc in summaries:
-        toks = syntax.get(e.id, [])
-        extra = ' '.join(f'<code>{escape(t)}</code>' for t in toks
-                         if not t.isalpha() or t.lower() not in e.plain_title.lower())
+        # The tokens in code, except those the heading already shows in code.
+        extra = ' '.join(f'<code>{escape(t)}</code>' for t in syntax.get(e.id, [])
+                         if t not in re.findall(r'`([^`]+)`', e.title))
         section = 'kind-types' if e.kind == 'type' else 'kind-language'
         # A Reference type entry such as `List (Type)` takes in the
         # library's row for that type.
@@ -388,10 +406,10 @@ def write_index(summaries: list[tuple[Entry, str]], prelude, conclusion) -> None
         rows[section].append((e.plain_title, (
             f'<li id="{e.id}">'
             + ''.join(f'<span id="{a}"></span>' for a in old_anchors.get(e.id, []))
-            + f'<a href="ref/{e.id}.html">{escape(e.plain_title)}</a>'
+            + f'<a href="ref/{e.id}.html">{code_spans(e.title)}</a>'
             + (f' <span class="az-kind">{e.kind}</span>' if e.kind else '')
             + (f' <span class="az-syntax">{extra}</span>' if extra else '')
-            + (f' — {escape(desc)}' if desc else '')
+            + (f' — {redirects.get(e.id) or escape(desc)}' if desc else '')
             + (place_list(lib_name, lib) if lib else '') + '</li>')))
     for (section, name), ps in places.items():
         words = ', '.join([*aliases.get(name, []), *SYMBOL_WORDS.get(name, '').split(', ')])
