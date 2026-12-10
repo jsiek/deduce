@@ -16,7 +16,6 @@ on header generation. Run from the repo root:
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from pathlib import Path
 
@@ -27,6 +26,7 @@ from compiler import closure, emit_c, lower, prune  # noqa: E402
 from abstract_syntax import (  # noqa: E402
     add_import_directory,
     init_import_directories,
+    stdlib_prelude,
 )
 from flags import set_check_imports  # noqa: E402
 from lsp.library import check_file  # noqa: E402
@@ -47,11 +47,7 @@ def headers_for(path: Path) -> str:
     needs_prelude = _needs_prelude(path)
     prelude: list[str] = []
     if needs_prelude:
-        prelude = sorted(
-            f.removesuffix(".pf")
-            for f in os.listdir(ROOT / "lib")
-            if f.endswith(".pf")
-        )
+        prelude = stdlib_prelude(str(ROOT / "lib"))
 
     result = check_file(str(path), prelude=prelude)
     if not result.ok:
