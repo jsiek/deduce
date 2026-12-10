@@ -12,7 +12,6 @@ module Algebra
   every model: use it at a type with `thm<Rat>` or `thm<Real>`.
 */
 
-import Nat
 import UInt
 import Int
 import Base
