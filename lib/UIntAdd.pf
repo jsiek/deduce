@@ -305,7 +305,7 @@ proof
 end
 
 // `inc(n) = 1 + n`, with `1` as a numeric literal.
-theorem inc_add_one: all n:UInt.
+lemma inc_add_one: all n:UInt.
   inc(n) = 1 + n
 proof
   arbitrary n:UInt

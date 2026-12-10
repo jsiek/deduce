@@ -1,0 +1,5 @@
+// A private submodule: only files of Shelf (or of ShelfInner) may
+// import it, and not publicly (#1412).
+private module ShelfInner in Shelf
+
+define inner_flag : bool = true

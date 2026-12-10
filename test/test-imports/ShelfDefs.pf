@@ -1,0 +1,6 @@
+// Internal to module Shelf: only files of Shelf may import it (#1412).
+module Shelf
+
+define shelf_one : bool = true
+
+private define shelf_secret : bool = true

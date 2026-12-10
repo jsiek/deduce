@@ -1,0 +1,5 @@
+// Shelf imports its private submodule ShelfInner privately, so importing
+// Shelf does not bring in ShelfInner's names (#1412).
+import Shelf
+
+assert inner_flag

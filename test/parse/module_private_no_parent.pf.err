@@ -1,0 +1,5 @@
+
+
+private module ShelfInner
+^^^^^^^^^^^^^^^^^^^^^^^^^
+./test/parse/module_private_no_parent.pf:1.1-1.26: expected "in" and the module that ShelfInner is private to, as in: private module ShelfInner in UInt

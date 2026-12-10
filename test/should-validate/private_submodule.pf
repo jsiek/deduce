@@ -1,0 +1,7 @@
+// Importing a module's entry brings in its internal files' public names
+// (shelf_one) and names it built from its private submodule (shelf_two).
+// See test/test-imports/Shelf.pf (#1412).
+import Shelf
+
+assert shelf_one
+assert shelf_two

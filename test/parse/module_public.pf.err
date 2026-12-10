@@ -1,0 +1,5 @@
+
+
+public module Shelf
+^^^^^^^^^^^^^
+./test/parse/module_public.pf:1.1-1.14: a module may be private, but not public

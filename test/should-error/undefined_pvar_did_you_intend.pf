@@ -1,5 +1,4 @@
-import NatDefs
-import NatAdd
+import Nat
 
 // A typo on a theorem name should produce a `did you intend: ...` hint
 // listing close edit-distance matches from the proof environment, the

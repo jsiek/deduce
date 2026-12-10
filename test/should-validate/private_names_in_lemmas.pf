@@ -1,0 +1,22 @@
+// What the interface check (#1414) allows: a lemma may mention a private
+// name, and a public function may use one in its body.
+private fun flip(b : bool) { not b }
+
+lemma flip_twice: all b:bool. flip(flip(b)) = b
+proof
+  arbitrary b:bool
+  expand flip
+  switch b {
+    case true { . }
+    case false { . }
+  }
+end
+
+fun keep(b : bool) { flip(flip(b)) }
+
+theorem keep_id: all b:bool. keep(b) = b
+proof
+  arbitrary b:bool
+  expand keep
+  flip_twice[b]
+end

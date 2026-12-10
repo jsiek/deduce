@@ -47,9 +47,15 @@ gh_pages/doc/Reference.md).
 A module is the top-level file with the module's name (for example, `UInt.pf`).
 Larger modules are split internally across several helper files (for example,
 `UIntDefs.pf`, `UIntAdd.pf`, `UIntMult.pf`, ...) that are `public import`-ed
-from the main module file. Users of the standard library should import only the
-top-level module (e.g. `import UInt`); the helper files are private
-implementation details.
+from the main module file. Each helper file begins with `module UInt`, which
+makes it internal to `UInt`: only files of module `UInt` may import it, and
+`import UIntDefs` anywhere else is an error (#1412). The prelude imports only
+the top-level files.
+
+A module that only another module should use can be declared private to it with
+`private module M in P`. Then only files of `P` may import `M`, never publicly,
+and `M` is not in the prelude. The plan in #1412 is to make `Nat` private to
+`UInt` this way once the other modules no longer use `Nat`.
 
 When you add a new top-level module here, also add it to the user-facing list
 in `gh_pages/doc/StandardLib.md`. See `docs/knowledge-base/what-to-update.md`.

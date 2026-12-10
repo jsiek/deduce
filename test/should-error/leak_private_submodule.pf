@@ -1,0 +1,11 @@
+// A file of Shelf may use its private submodule ShelfInner, but a theorem
+// that a program outside Shelf can use may not mention ShelfInner's names
+// in its statement (#1412).
+module Shelf
+
+import ShelfInner
+
+theorem inner_true: inner_flag = true
+proof
+  expand inner_flag.
+end

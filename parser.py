@@ -1223,7 +1223,11 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
     
     elif e.data == 'module_declaration':
         return Module(e.meta, parse_tree_to_ast(e.children[0], e))
-    
+
+    elif e.data == 'private_module_declaration':
+        return Module(e.meta, parse_tree_to_ast(e.children[0], e),
+                      parse_tree_to_ast(e.children[1], e))
+
     # patterns in function definitions
     elif e.data == 'pattern_id':
         id = parse_tree_to_ast(e.children[0], e)

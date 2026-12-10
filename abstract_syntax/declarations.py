@@ -31,7 +31,10 @@ Does NOT go here:
 from __future__ import annotations
 
 import hashlib
-from typing import TYPE_CHECKING, ClassVar
+import re
+from contextlib import contextmanager
+from dataclasses import fields
+from typing import TYPE_CHECKING, ClassVar, Iterator, Sequence
 
 from .core import *
 from .terms import *
@@ -1777,6 +1780,140 @@ class Print(Statement):
     pass
 
 
+# For each file being uniquified, innermost last: the unique names it
+# can see that a program in another module cannot -- private names of
+# its own module and the names of a private submodule. A public
+# declaration must not mention them (#1412, #1414). Replaced, never
+# mutated, so the LSP worker can reset it (see `_SCOPED_STATE`).
+hidden_names_stack: tuple[set[str], ...] = ()
+
+@contextmanager
+def hidden_names() -> Iterator[set[str]]:
+  """The hidden names of the file uniquified within this block."""
+  global hidden_names_stack
+  names: set[str] = set()
+  saved = hidden_names_stack
+  hidden_names_stack = saved + (names,)
+  try:
+    yield names
+  finally:
+    hidden_names_stack = saved
+
+# No module has this name, since it contains a space.
+_FOREIGN = ' foreign'
+
+def _exported_names(stmts: Sequence[Statement], module: str, importing_module: str) -> set[str]:
+  """The unique names `stmts`, the body of a file of `module`, export to
+  a file of `importing_module`."""
+  saved = get_current_module()
+  set_current_module(module)
+  probe: UniquifyEnv = {'no overload': {}}
+  for s in stmts:
+    s.collect_exports(probe, importing_module)
+  set_current_module(saved)
+  return {n for k, v in probe.items() if k != 'no overload' and isinstance(v, list)
+          for n in v if isinstance(n, str)}
+
+def _interface(stmt: Statement) -> tuple[str, list[object]]:
+  """What a program that imports `stmt` sees of it: a description and
+  the parts of `stmt` that may not mention hidden names. Bodies and
+  proofs are not part of it."""
+  match stmt:
+    case Theorem() if not stmt.isLemma:
+      return 'statement', [stmt.what]
+    case Postulate():
+      return 'statement', [stmt.what]
+    case PostulateFun():
+      return 'type', [stmt.typ]
+    case Union() if stmt.visibility != 'opaque':
+      return 'constructors', [c.parameters for c in stmt.alternatives]
+    case TypeAlias():
+      return 'definition', [stmt.body]
+    case RecFun():
+      return 'type', [stmt.params, stmt.returns]
+    case GenRecFun() | ViewRecFun():
+      return 'type', [[t for _, t in stmt.vars], stmt.returns]
+    case Define():
+      body = stmt.body.body if isinstance(stmt.body, Generic) else stmt.body
+      params = [t for _, t in body.vars] if isinstance(body, Lambda) else []
+      return 'type', [stmt.typ, params]
+    case Predicate():
+      return 'type', [stmt.signature]
+  return '', []
+
+def _mentioned(value: object, hidden: set[str]) -> list[str]:
+  """The hidden names that `value` refers to. An overloaded name counts
+  only if every candidate is hidden. A loop, not recursion, since a
+  large literal makes a deep term."""
+  found = []
+  pending = [value]
+  while pending:
+    v = pending.pop()
+    if isinstance(v, OverloadedVar):
+      if all(n in hidden for n in v.resolved_names):
+        found.append(v.resolved_names[0])
+    elif isinstance(v, ResolvedVar):
+      if v.name in hidden:
+        found.append(v.name)
+    elif isinstance(v, (list, tuple)):
+      pending.extend(reversed(v))
+    elif isinstance(v, Numeral):
+      # Its `args` would build the whole suc chain.
+      pending.extend([v.zero, v.suc])
+    elif isinstance(v, AST):
+      pending.extend(getattr(v, f.name) for f in reversed(fields(v))
+                     if f.name not in ('location', 'typeof'))
+  return found
+
+def _views(ast: Sequence[Statement], module: str) -> list[ViewDecl]:
+  """The views declared in `ast` or in the files of `module` it imports."""
+  views = []
+  for s in ast:
+    if isinstance(s, ViewDecl):
+      views.append(s)
+    elif isinstance(s, Import) and s.ast is not None \
+         and next((d.name for d in s.ast if isinstance(d, Module)), None) == module:
+      views += _views(s.ast, module)
+  return views
+
+def check_interfaces(ast: Sequence[Statement], module: str, hidden: set[str]) -> None:
+  """Report a declaration that a program in another module can use but
+  whose statement or type mentions a name that it cannot (#1414). The
+  source of a view is not hidden: a program sees it as the view, as it
+  sees UInt's private `Binary` as `UInt`."""
+  hidden = hidden | (_exported_names(ast, module, module)
+                     - _exported_names(ast, module, _FOREIGN))
+  hidden -= set(_mentioned([v.source for v in _views(ast, module)], hidden))
+  public = _exported_names(ast, module, _FOREIGN)
+  for stmt in ast:
+    name = getattr(stmt, 'name', None)
+    if not isinstance(name, str) or name not in public:
+      continue
+    part, values = _interface(stmt)
+    names = list(dict.fromkeys(base_name(n) for n in _mentioned(values, hidden)))
+    if names:
+      user_error(stmt.location,
+                 f'{base_name(name)} can be used outside module {module}, '
+                 f'but its {part} mentions {", ".join(names)}, which cannot be used there. '
+                 f'Make {base_name(name)} private (a lemma, for a theorem), '
+                 f'or make what it mentions public.')
+
+_MODULE_LINE = re.compile(r'^(private\s+)?module\s+(\w+)', re.M)
+
+def stdlib_prelude(lib_dir: str) -> list[str]:
+  """The files of ``lib_dir`` that a program may import, and so the
+  prelude: each file that is its module's entry point (its name is the
+  module's name, or it declares no module), except the entry of a
+  private submodule (#1412)."""
+  prelude = []
+  for file in sorted(os.listdir(lib_dir)):
+    if file.endswith('.pf'):
+      with open(os.path.join(lib_dir, file), encoding='utf-8') as f:
+        m = _MODULE_LINE.search(f.read())
+      if m is None or (m.group(2) == file[:-3] and not m.group(1)):
+        prelude.append(file[:-3])
+  return prelude
+
 def find_file(loc: Meta, name: str) -> str:
   folder = get_workspace_folder()
   for dir in ([folder] if folder else []) + get_import_directories():
@@ -1873,6 +2010,35 @@ class Import(Declaration):
                    "import " + clause + ": '" + name
                    + "' is not exported by module '" + self.name + "'")
 
+  def _check_access(self, new_ast: List[Statement], importing_module: str) -> None:
+    """A file of module M whose name is not M is internal to M, and only
+    files of M may import it. The entry of `private module M in P` may be
+    imported only by files of M or P, and not publicly (#1412).
+
+    An import from within M, or from P, also records the names it brings
+    in that a program outside the importer's module cannot use."""
+    decl = next((s for s in new_ast if isinstance(s, Module)), None)
+    if decl is None:
+      return
+    if importing_module != decl.name:
+      if self.name != decl.name:
+        user_error(self.location, f'{self.name} is internal to module {decl.name}; '
+                   f'import {decl.name} instead.')
+      if decl.parent is None:
+        return
+      if importing_module != decl.parent:
+        user_error(self.location, f'{decl.name} is private to module {decl.parent}; '
+                   f'import {decl.parent} instead.')
+      if self.visibility == 'public':
+        user_error(self.location, f'{decl.name} is private to module {decl.parent}, '
+                   'so a file of that module may not import it publicly.')
+    if hidden_names_stack:
+      admitted = [s for s in new_ast if self._filter_admits(s)]
+      names = _exported_names(admitted, decl.name, importing_module)
+      if importing_module == decl.name:
+        names -= _exported_names(admitted, decl.name, _FOREIGN)
+      hidden_names_stack[-1].update(names)
+
   def uniquify(self, env: object, ctx: object) -> Import:
     env = cast(UniquifyEnv, env)
     ctx = cast(UniquifyContext, ctx)
@@ -1910,6 +2076,7 @@ class Import(Declaration):
         if digest is not None:
           module_digests[self.name] = digest
 
+      self._check_access(new_ast, importing_module)
       env['__module__' + self.name] = None
       if get_verbose():
           print('collecting exports from ' + self.name + ' for import to ' + importing_module + '\n')
@@ -1972,13 +2139,21 @@ class Inductive(Statement):
 @dataclass
 class Module(Statement):
   name: str
+  # `private module Nat in UInt`: only files of module UInt (or of Nat)
+  # may import Nat (#1412).
+  parent: Optional[str] = None
+
+  def __str__(self) -> str:
+    if self.parent is None:
+      return 'module ' + self.name
+    return 'private module ' + self.name + ' in ' + self.parent
 
   def pretty_print(self, indent: int) -> str:
-      return indent*' ' + 'module ' + self.name + '\n'
-  
+      return indent*' ' + str(self) + '\n'
+
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> Module:
       set_current_module(self.name)
-      return Module(self.location, self.name)
+      return Module(self.location, self.name, self.parent)
 
   def collect_exports(self, export_env: UniquifyEnv, importing_module: str) -> None:
       set_current_module(self.name)
@@ -2037,6 +2212,9 @@ class Trace(Statement):
     # which is not what callers want here.
     reduce_rec_fun = cast(Callable[[Env], object], self.rec_fun.reduce)
     reduce_rec_fun(env)
+
+  def collect_exports(self, export_env: UniquifyEnv, importing_module: str) -> None:
+    pass
 
 
 ################################################################################

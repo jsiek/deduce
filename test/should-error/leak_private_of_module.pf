@@ -1,0 +1,10 @@
+// shelf_secret is private to module Shelf (test/test-imports/ShelfDefs.pf),
+// so a public theorem of Shelf may not mention it (#1414).
+module Shelf
+
+import ShelfDefs
+
+theorem secret_true: shelf_secret = true
+proof
+  expand shelf_secret.
+end

@@ -615,6 +615,7 @@ imp_block: "{" imp_stmt_list "}"                   -> imp_block
  | "print" term -> print
  | theorem
  | "module" identifier -> module_declaration
+ | "private" "module" identifier "in" identifier -> private_module_declaration
  | "trace" identifier -> trace
  | "inductive" type "by" atomic_proof -> inductive_decl
 

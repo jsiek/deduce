@@ -44,14 +44,15 @@ from .validator import HoleQuerier, SubprocessValidator
 def _default_prelude(deduce_root: Path) -> tuple[str, ...]:
     """Return the standard-library prelude tuple for `hole_context_at'.
 
-    Matches what `lsp.lsp_server' does: every `.pf' file under `lib/'
+    Matches what `lsp.lsp_server' does: every entry file under `lib/'
     is auto-prepended as a private import.  Returns an empty tuple
     when `lib/' is missing.
     """
+    from abstract_syntax import stdlib_prelude
     lib_dir = deduce_root / "lib"
     if not lib_dir.is_dir():
         return ()
-    return tuple(sorted(p.stem for p in lib_dir.glob("*.pf")))
+    return tuple(stdlib_prelude(str(lib_dir)))
 
 
 def _bootstrap_deduce_env(deduce_root: Path) -> None:

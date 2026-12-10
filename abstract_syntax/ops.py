@@ -343,10 +343,14 @@ def uniquify_deduce(ast: Sequence[Statement], ctx: UniquifyContext) -> list[Stat
   outer_name_id = ctx.name_id
   result: list[Statement] = []
   seen: dict[str, int] = {}
-  for stmt in ast:
-    ctx.scope = outer_scope + _statement_scope(stmt, seen)
-    ctx.name_id = 0
-    result.append(stmt.uniquify(env, ctx))
+  module = get_current_module()
+  with hidden_names() as hidden:
+    for stmt in ast:
+      ctx.scope = outer_scope + _statement_scope(stmt, seen)
+      ctx.name_id = 0
+      result.append(stmt.uniquify(env, ctx))
+  declared = next((s.name for s in result if isinstance(s, Module)), module)
+  check_interfaces(result, declared, hidden)
   # Restore the caller's scope/counter -- the per-statement reset is
   # purely local to this call.  The caller's snapshot (e.g. the LSP
   # post-prelude baseline) sees the same state it passed in, and a

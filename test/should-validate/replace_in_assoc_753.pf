@@ -8,8 +8,6 @@
 // the hypothesis has flattened to ``a + b * c * d``.
 
 import UInt
-import UIntAdd
-import UIntMult
 
 theorem replace_in_parenthesized_inner_mult: all m:UInt.
   if m + (2 * m) * m ≤ 5 then m + (2 * m) * m ≤ 5

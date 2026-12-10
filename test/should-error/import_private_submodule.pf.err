@@ -1,0 +1,1 @@
+./test/should-error/import_private_submodule.pf:3.1-3.18: ShelfInner is private to module Shelf; import Shelf instead.

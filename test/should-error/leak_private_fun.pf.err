@@ -1,0 +1,1 @@
+./test/should-error/leak_private_fun.pf:5.1-13.4: flip_twice can be used outside module leak_private_fun, but its statement mentions flip, which cannot be used there. Make flip_twice private (a lemma, for a theorem), or make what it mentions public.

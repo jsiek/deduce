@@ -97,7 +97,8 @@ def _default_prelude() -> tuple[str, ...]:
         return ()
     if not _LIB_DIR.is_dir():
         return ()
-    return tuple(sorted(p.stem for p in _LIB_DIR.glob("*.pf")))
+    from abstract_syntax import stdlib_prelude
+    return tuple(stdlib_prelude(str(_LIB_DIR)))
 
 
 _PRELUDE = _default_prelude()

@@ -140,7 +140,7 @@ sys.path.insert(0, str(REPO_ROOT))
 # regardless of how the script was invoked.
 sys.argv = [str(REPO_ROOT / "deduce.py")] + sys.argv[1:]
 
-from abstract_syntax import Numeral, add_import_directory, init_import_directories
+from abstract_syntax import Numeral, add_import_directory, init_import_directories, stdlib_prelude
 from flags import (
     RECURSION_LIMIT,
     set_check_imports,
@@ -362,6 +362,8 @@ SHOULD_ERROR_PARSER_EQUIV_SKIP = frozenset({
 # the backbone of the parser-equivalence CI corpus below; keep it curated by
 # grammar construct instead of letting runtime grow with every checked-in proof.
 PARSER_ROUND_TRIP_FILES = (
+    # `private module ShelfInner in Shelf` (#1412).
+    "./test/test-imports/ShelfInner.pf",
     "./test/should-validate/theorem_true.pf",
     "./test/should-validate/function1.pf",
     "./test/should-validate/generic-fun.pf",
@@ -803,7 +805,7 @@ def handle_sigint(signum: int, frame: object) -> None:
 
 
 def discover_lib_modules() -> tuple[str, ...]:
-    return tuple(sorted(p.stem for p in LIB_DIR.glob("*.pf")))
+    return tuple(stdlib_prelude(str(LIB_DIR)))
 
 
 def setup_paths() -> None:

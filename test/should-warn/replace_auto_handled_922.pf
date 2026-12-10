@@ -8,7 +8,6 @@
 // skips it so the rest of the replace list still applies.
 
 import Nat
-import NatMult
 
 theorem replace_auto_handled_after_needed: all a:Nat, b:Nat, c:Nat.
   (b * a) * c = a * b * c

@@ -42,7 +42,7 @@ proof
   evaluate in x_in_empty
 end
 
-theorem empty_set_expansion: all T:type.
+lemma empty_set_expansion: all T:type.
   @empty_set<T>() = @char_fun<T>(λ_:T{false})
 proof
   arbitrary T:type
