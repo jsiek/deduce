@@ -1,0 +1,13 @@
+// A program that imports this file can use `flip_twice` but not `flip`,
+// so `flip_twice`'s statement may not mention `flip` (#1414).
+private fun flip(b : bool) { not b }
+
+theorem flip_twice: all b:bool. flip(flip(b)) = b
+proof
+  arbitrary b:bool
+  expand flip
+  switch b {
+    case true { . }
+    case false { . }
+  }
+end

@@ -12,7 +12,7 @@ private recursive add_one_all(List<Nat>) -> List<Nat> {
     add_one_all(node(x, xs)) = node(suc(x), add_one_all(xs))
 }
 
-define f : fn Bit -> Bit = fun b { b }
+private define f : fn Bit -> Bit = fun b { b }
 
 assert f(High) = High
 assert f(Low) = Low

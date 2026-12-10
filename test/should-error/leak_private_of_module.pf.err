@@ -1,0 +1,1 @@
+./test/should-error/leak_private_of_module.pf:7.1-10.4: secret_true can be used outside module Shelf, but its statement mentions shelf_secret, which cannot be used there. Make secret_true private (a lemma, for a theorem), or make what it mentions public.

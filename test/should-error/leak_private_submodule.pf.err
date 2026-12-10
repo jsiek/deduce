@@ -1,0 +1,1 @@
+./test/should-error/leak_private_submodule.pf:8.1-11.4: inner_true can be used outside module Shelf, but its statement mentions inner_flag, which cannot be used there. Make inner_true private (a lemma, for a theorem), or make what it mentions public.

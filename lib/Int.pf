@@ -198,7 +198,7 @@ end
 auto abs_lit
 
 // Sign of a nonnegative literal is `positive`.
-theorem sign_pos_lit: all x:Nat. sign(pos(fromNat(lit(x)))) = positive
+lemma sign_pos_lit: all x:Nat. sign(pos(fromNat(lit(x)))) = positive
 proof
   arbitrary x:Nat
   evaluate
@@ -207,7 +207,7 @@ end
 auto sign_pos_lit
 
 // Sign of a negative-successor literal is `negative`.
-theorem sign_neg_lit: all x:Nat. sign(negsuc(fromNat(lit(x)))) = negative
+lemma sign_neg_lit: all x:Nat. sign(negsuc(fromNat(lit(x)))) = negative
 proof
   arbitrary x:Nat
   evaluate

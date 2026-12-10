@@ -2,3 +2,5 @@
 module Shelf
 
 define shelf_one : bool = true
+
+private define shelf_secret : bool = true

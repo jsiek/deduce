@@ -2058,6 +2058,27 @@ then only files of module `Outer` (and of `Inner` itself) may import
 reach a program that imports `Outer`. A private module is not part of
 the prelude.
 
+A declaration that a program in another module can use may not mention,
+in its statement or type, a name that the program cannot use: a private
+name of its module, or a name from a private module. For example,
+
+```
+private fun flip(b : bool) { not b }
+theorem flip_twice: all b:bool. flip(flip(b)) = b
+```
+
+is an error, because a program can use `flip_twice` but not `flip`:
+
+```
+flip_twice can be used outside module M, but its statement mentions
+flip, which cannot be used there. Make flip_twice private (a lemma, for
+a theorem), or make what it mentions public.
+```
+
+A `lemma`, and the body of a public function, may mention private
+names. The source type of a `view` counts as public, since a program
+sees it as the view.
+
 ## Modus Ponens {#modus-ponens}
 
 See the entry for [Apply-To](#apply-to).

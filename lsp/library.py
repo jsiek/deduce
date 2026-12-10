@@ -617,6 +617,7 @@ _SCOPED_STATE: tuple[_TrackedAttr, ...] = (
     (_flags, "expect_fail_flag"),
     (_flags, "expect_static_fail_flag"),
     (_abstract_syntax.core, "current_module"),
+    (_abstract_syntax.declarations, "hidden_names_stack"),
     (_abstract_syntax.terms, "reduce_all"),
     (_abstract_syntax.terms, "eval_all"),
     (_abstract_syntax.terms, "dont_reduce_opaque"),

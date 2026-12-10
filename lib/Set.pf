@@ -136,7 +136,7 @@ auto empty_member_false
 // ============================================================
 
 // `rep` is the left inverse of the `char_fun` constructor.
-theorem rep_char_fun: all T:type, f: fn T -> bool. rep(char_fun(f)) = f
+lemma rep_char_fun: all T:type, f: fn T -> bool. rep(char_fun(f)) = f
 proof
   arbitrary T:type, f:(fn T -> bool)
   expand rep.
