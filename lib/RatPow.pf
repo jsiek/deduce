@@ -1,6 +1,5 @@
 module Rat
 
-import Nat
 import UInt
 import Int
 import Base
@@ -8,30 +7,26 @@ import RatDefs
 import RatMult
 
 /*
-  Powers of rationals with a UInt exponent: `x ^ k`, defined (as for
-  Int) by recursion on the exponent as a Nat.
+  Powers of rationals with a UInt exponent: `x ^ k`, defined by
+  recursion on the exponent.
 */
-
-private recursive expt_nat(Nat, Rat) -> Rat {
-  expt_nat(0, a) = rat(+1)
-  expt_nat(suc(p), a) = a * expt_nat(p, a)
-}
 
 // Power with a `UInt` exponent; for a negative exponent, write
 // `inv(x) ^ k`. `x ^ 0 = rat(+1)` for every `x`, even `rat(+0)`
 // (`rat_pow_zero`). Laws: `rat_pow_one_add`, `rat_pow_add`,
 // `rat_pow_mul_base` (`(x * y) ^ k = x ^ k * y ^ k`).
-opaque fun operator ^(a : Rat, b : UInt) {
-  expt_nat(toNat(b), a)
+opaque recfun operator ^(a : Rat, b : UInt) -> Rat
+  measure b of UInt
+{
+  if b = 0 then rat(+1)
+  else a * a ^ (b ∸ 1)
 }
+terminates { uint_monus_one_less }
 
 theorem rat_pow_zero: all x:Rat. x ^ (0:UInt) = rat(+1)
 proof
   arbitrary x:Rat
-  expand operator^
-  have z: toNat(fromNat(ℕ0)) = zero by uint_toNat_fromNat[ℕ0]
-  replace z
-  evaluate
+  expand operator^.
 end
 
 auto rat_pow_zero
@@ -39,62 +34,29 @@ auto rat_pow_zero
 theorem rat_pow_one_add: all x:Rat, k:UInt. x ^ (1 + k) = x * x ^ k
 proof
   arbitrary x:Rat, k:UInt
-  expand operator^
-  have nat_eq: toNat((1:UInt) + k) = suc(toNat(k)) by {
-    have one: toNat(fromNat(ℕ1)) = ℕ1 by uint_toNat_fromNat[ℕ1]
-    replace toNat_add | one
-    evaluate
-  }
-  replace nat_eq
-  evaluate
-end
-
-lemma expt_nat_add: all j:Nat, k:Nat, x:Rat.
-  expt_nat(j + k, x) = expt_nat(j, x) * expt_nat(k, x)
-proof
-  induction Nat
-  case zero {
-    arbitrary k:Nat, x:Rat
-    expand expt_nat.
-  }
-  case suc(j') assume IH {
-    arbitrary k:Nat, x:Rat
-    have step: suc(j') + k = suc(j' + k) by expand operator+.
-    replace step
-    expand expt_nat
-    replace IH[k, x].
-  }
+  equations
+    x ^ (1 + k) = x * x ^ k  by expand operator^.
 end
 
 theorem rat_pow_add: all x:Rat, j:UInt, k:UInt. x ^ (j + k) = x ^ j * x ^ k
 proof
-  arbitrary x:Rat, j:UInt, k:UInt
-  expand operator^
-  replace toNat_add
-  expt_nat_add[toNat(j), toNat(k), x]
-end
-
-lemma expt_nat_mul_base: all k:Nat, x:Rat, y:Rat.
-  expt_nat(k, x * y) = expt_nat(k, x) * expt_nat(k, y)
-proof
-  induction Nat
-  case zero {
-    arbitrary x:Rat, y:Rat
-    expand expt_nat.
-  }
-  case suc(k') assume IH {
-    arbitrary x:Rat, y:Rat
-    expand expt_nat
-    replace IH[x, y]
-    show x * y * (expt_nat(k', x) * expt_nat(k', y))
-       = x * expt_nat(k', x) * (y * expt_nat(k', y))
-    replace rat_mult_commute[y, expt_nat(k', x)].
+  arbitrary x:Rat
+  induction UInt
+  case zero { . }
+  case suc(j') assume IH {
+    arbitrary k:UInt
+    replace rat_pow_one_add | IH[k].
   }
 end
 
 theorem rat_pow_mul_base: all k:UInt, x:Rat, y:Rat. (x * y) ^ k = x ^ k * y ^ k
 proof
-  arbitrary k:UInt, x:Rat, y:Rat
-  expand operator^
-  expt_nat_mul_base[toNat(k), x, y]
+  induction UInt
+  case zero { . }
+  case suc(k') assume IH {
+    arbitrary x:Rat, y:Rat
+    replace rat_pow_one_add | IH[x, y]
+    show x * y * (x ^ k' * y ^ k') = x * x ^ k' * (y * y ^ k')
+    replace rat_mult_commute[y, x ^ k'].
+  }
 end

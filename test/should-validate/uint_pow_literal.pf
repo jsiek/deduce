@@ -8,10 +8,10 @@ proof
   uint_mult_commute
 end
 
-// `n ^ 1 = n` is still automatic, and `replace uint_expt_suc` unfolds a
-// power one factor at a time.
+// `n ^ 1 = n` is still automatic, and `replace uint_expt_suc[x, k]`
+// unfolds `x ^ (1 + k)` one factor at a time.
 theorem pow_literal_unfold: all x:UInt. x ^ 3 = x * x * x
 proof
   arbitrary x:UInt
-  replace uint_expt_suc | uint_expt_suc.
+  replace uint_expt_suc[x, 2] | uint_expt_suc[x, 1].
 end
