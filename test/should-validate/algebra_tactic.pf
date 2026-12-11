@@ -68,9 +68,9 @@ proof
 end
 
 // Givens about other types are ignored.
-theorem mixed_types: all n:Nat, x:Rat. if n = ℕ0 and rat(+0) < x then rat(+0) < x + x
+theorem mixed_types: all n:UInt, x:Rat. if n = 0 and rat(+0) < x then rat(+0) < x + x
 proof
-  arbitrary n:Nat, x:Rat
+  arbitrary n:UInt, x:Rat
   assume h
   algebra
 end
