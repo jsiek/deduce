@@ -1,6 +1,5 @@
 module Int
 
-import Nat
 import UInt
 import Base
 
@@ -14,20 +13,12 @@ import IntEvenOdd
 /*
   Theorems about Int exponentiation.
 
-  Integer powers take a UInt exponent. The operator is defined by
-  recursion on the Nat view of the exponent (so that `induction Nat`
-  proofs can run on the underlying Nat structure). The bridge
-  `int_pow_pos: pos(m)^k = pos(m^k)` lets nonnegative-base reasoning
-  reuse the UInt power library. Negative bases factor through the
-  parity of the exponent: `(-n)^k = n^k` when `k` is even, and
-  `(-n)^k = -(n^k)` when `k` is odd.
+  Integer powers take a UInt exponent and are defined by recursion on
+  the exponent. The bridge `int_pow_pos: pos(m)^k = pos(m^k)` lets
+  nonnegative-base reasoning reuse the UInt power library. Negative
+  bases factor through the parity of the exponent: `(-n)^k = n^k` when
+  `k` is even, and `(-n)^k = -(n^k)` when `k` is odd.
 */
-
-// Worker recursing on the Nat exponent.
-private recursive expt_nat(Nat, Int) -> Int {
-  expt_nat(0, a) = +1
-  expt_nat(suc(p), a) = a * expt_nat(p, a)
-}
 
 // Power with a `UInt` exponent. `x ^ 0 = +1` for every `x`, even
 // `+0 ^ 0 = +1` (`int_pow_zero`). `.` does not compute `-2 ^ 3`; unfold
@@ -35,48 +26,23 @@ private recursive expt_nat(Nat, Int) -> Int {
 // `int_pow_add` says `n ^ (j + k) = n ^ j * n ^ k`, and
 // `int_pow_neg_base_even` and `int_pow_neg_base_odd` give the sign of a
 // negative base.
-opaque fun operator ^(a : Int, b : UInt) {
-  expt_nat(toNat(b), a)
+opaque recfun operator ^(a : Int, b : UInt) -> Int
+  measure b of UInt
+{
+  if b = 0 then +1
+  else a * a ^ (b ∸ 1)
 }
-
-// Reduction lemmas for the private worker.
-lemma expt_nat_zero: all n:Int. expt_nat(zero, n) = +1
-proof
-  arbitrary n:Int
-  evaluate
-end
-
-lemma int_toNat_zero: toNat((0:UInt)) = zero
-proof
-  have h: toNat(fromNat(ℕ0)) = zero by uint_toNat_fromNat[ℕ0]
-  h
-end
-
-lemma int_toNat_one: toNat((1:UInt)) = ℕ1
-proof
-  have h: toNat(fromNat(ℕ1)) = ℕ1 by uint_toNat_fromNat[ℕ1]
-  h
-end
-
-lemma expt_nat_suc: all p:Nat, n:Int.
-  expt_nat(suc(p), n) = n * expt_nat(p, n)
-proof
-  arbitrary p:Nat, n:Int
-  evaluate
-end
+terminates { uint_monus_one_less }
 
 /*
   Unfolding `^` at UInt zero and at `1 + k`. These are the workhorse
-  rules at the `n^k` level; the rest of the file uses them and avoids
-  `expt_nat` directly.
+  rules at the `n^k` level; the rest of the file uses them.
 */
 
 theorem int_pow_zero: all n:Int. n ^ (0:UInt) = +1
 proof
   arbitrary n:Int
-  expand operator^
-  replace int_toNat_zero
-  expt_nat_zero[n]
+  expand operator^.
 end
 
 auto int_pow_zero
@@ -84,93 +50,49 @@ auto int_pow_zero
 theorem int_pow_one_add: all n:Int, k:UInt. n ^ (1 + k) = n * n ^ k
 proof
   arbitrary n:Int, k:UInt
-  expand operator^
-  have nat_eq: toNat((1:UInt) + k) = suc(toNat(k)) by {
-    replace toNat_add | int_toNat_one
-    show ℕ1 + toNat(k) = suc(toNat(k))
-    evaluate
-  }
-  replace nat_eq
-  expt_nat_suc[toNat(k), n]
+  equations
+    n ^ (1 + k) = n * n ^ k  by expand operator^.
 end
 
 /*
-  Addition and multiplication in the exponent. Proven on the Nat
-  exponent via `expt_nat`, then transported to `^`.
+  Addition and multiplication in the exponent.
 */
-
-lemma expt_nat_add: all j:Nat, k:Nat, n:Int.
-  expt_nat(j + k, n) = expt_nat(j, n) * expt_nat(k, n)
-proof
-  induction Nat
-  case zero {
-    arbitrary k:Nat, n:Int
-    show expt_nat(zero + k, n) = expt_nat(zero, n) * expt_nat(k, n)
-    replace expt_nat_zero.
-  }
-  case suc(j') assume IH {
-    arbitrary k:Nat, n:Int
-    have step: suc(j') + k = suc(j' + k) by expand operator+.
-    replace step | expt_nat_suc | IH[k, n].
-  }
-end
 
 theorem int_pow_add: all n:Int, j:UInt, k:UInt.
   n ^ (j + k) = n ^ j * n ^ k
 proof
-  arbitrary n:Int, j:UInt, k:UInt
-  expand operator^
-  replace toNat_add
-  expt_nat_add[toNat(j), toNat(k), n]
-end
-
-lemma expt_nat_mul_base: all k:Nat, a:Int, b:Int.
-  expt_nat(k, a * b) = expt_nat(k, a) * expt_nat(k, b)
-proof
-  induction Nat
-  case zero {
-    arbitrary a:Int, b:Int
-    replace expt_nat_zero.
-  }
-  case suc(k') assume IH {
-    arbitrary a:Int, b:Int
-    replace expt_nat_suc | IH[a, b]
-    show a * b * (expt_nat(k', a) * expt_nat(k', b))
-       = a * expt_nat(k', a) * (b * expt_nat(k', b))
-    replace int_mult_commute[b, expt_nat(k', a)].
+  arbitrary n:Int
+  induction UInt
+  case zero { . }
+  case suc(j') assume IH {
+    arbitrary k:UInt
+    replace int_pow_one_add | IH[k].
   }
 end
 
 theorem int_pow_mul_base: all k:UInt, a:Int, b:Int.
   (a * b) ^ k = a ^ k * b ^ k
 proof
-  arbitrary k:UInt, a:Int, b:Int
-  expand operator^
-  expt_nat_mul_base[toNat(k), a, b]
-end
-
-lemma expt_nat_mul_exp: all j:Nat, k:Nat, n:Int.
-  expt_nat(j * k, n) = expt_nat(j, expt_nat(k, n))
-proof
-  induction Nat
-  case zero {
-    arbitrary k:Nat, n:Int
-    replace expt_nat_zero.
-  }
-  case suc(j') assume IH {
-    arbitrary k:Nat, n:Int
-    have step: suc(j') * k = k + j' * k by expand operator*.
-    replace step | expt_nat_add | IH[k, n] | expt_nat_suc.
+  induction UInt
+  case zero { . }
+  case suc(k') assume IH {
+    arbitrary a:Int, b:Int
+    replace int_pow_one_add | IH[a, b]
+    show a * b * (a ^ k' * b ^ k') = a * a ^ k' * (b * b ^ k')
+    replace int_mult_commute[b, a ^ k'].
   }
 end
 
 theorem int_pow_mul_exp: all n:Int, j:UInt, k:UInt.
   n ^ (j * k) = (n ^ k) ^ j
 proof
-  arbitrary n:Int, j:UInt, k:UInt
-  expand operator^
-  replace toNat_mult
-  expt_nat_mul_exp[toNat(j), toNat(k), n]
+  arbitrary n:Int
+  induction UInt
+  case zero { . }
+  case suc(j') assume IH {
+    arbitrary k:UInt
+    replace int_pow_one_add | uint_dist_mult_add_right | int_pow_add | IH[k].
+  }
 end
 
 /*
