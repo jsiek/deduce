@@ -48,7 +48,7 @@ from abstract_syntax import (
     LINEAR_DEFS, RING_DEFS, AST, AlgebraGoal, AllElim, AllElimTypes, And, Bool, Call,
     ConceptRef, Env, Formula, FunctionType, IfThen, OverloadedVar, PVar, Proof,
     ResolvedVar, Term, TermInst, Type, Var, VarRef, base_name, full_reduce,
-    get_dont_reduce_opaque, get_reduce_only, get_unfold_depth, intToNat,
+    get_dont_reduce_opaque, get_reduce_only, get_unfold_depth,
     isNat, isUInt, mkEqual,
     mkIntLit, mkUIntLit, natToInt, Numeral, remove_mark, rewrite_aux,
     set_dont_reduce_opaque, set_reduce_only, set_unfold_depth, uintToInt,
@@ -485,11 +485,6 @@ class _Builder:
     # `real(+4)` (#1379).
     return self._resolve(mkUIntLit(self.loc, n))
 
-  def nat(self, n: int) -> Term:
-    # A raw numeral (not a `lit`), so that the patterns of lib/Linear.pf
-    # match it.
-    return self._resolve(intToNat(self.loc, n))
-
   def _resolve(self, t: Term) -> Term:
     """Resolve the base names in a literal built by the parser's helpers."""
     if isinstance(t, (Var, ResolvedVar)) and t.get_name() in self.names:
@@ -510,7 +505,7 @@ class _Builder:
   def lin(self, e: Lin) -> Term:
     match e:
       case ('var', i):
-        return self.call('lvar', self.nat(i))
+        return self.call('lvar', self.uint(i))
       case ('const', q, t):
         return self.call('lconst', t if t is not None else self.rat(q))
       case ('zero',):
@@ -529,7 +524,7 @@ class _Builder:
   def rexpr(self, e: Lin) -> Term:
     match e:
       case ('var', i):
-        return self.call('rvar', self.nat(i))
+        return self.call('rvar', self.uint(i))
       case ('zero' | 'one' as c,):
         return self.var('r' + c)
       case ('const', n, t):
