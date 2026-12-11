@@ -33,8 +33,18 @@ proof
   replace uint_toNat_fromNat | toNat_add | uint_toNat_fromNat.
 end
 
+// A Nat index below `toNat(k)` embeds to a UInt index below `k`.
+lemma fromNat_less_toNat:
+  all i:Nat, k:UInt. if i < toNat(k) then fromNat(i) < k
+proof
+  arbitrary i:Nat, k:UInt
+  assume i_k
+  replace symmetric uint_fromNat_toNat[k]
+  apply less_fromNat to i_k
+end
+
 // Specification: a UInt summation is the corresponding Nat summation.
-theorem toNat_uint_summation:
+lemma toNat_uint_summation:
   all k:UInt, begin:UInt, f:fn UInt->UInt.
   toNat(uint_summation(k, begin, f))
     = summation(toNat(k), toNat(begin), λ i { toNat(f(fromNat(i))) })
@@ -62,7 +72,7 @@ end
 // shifted ranges yield equal sums.
 theorem uint_summation_cong:
   all k:UInt. all f:fn UInt->UInt, g:fn UInt->UInt, s:UInt, t:UInt.
-  if (all i:Nat. if i < toNat(k) then f(s + fromNat(i)) = g(t + fromNat(i)))
+  if (all i:UInt. if i < k then f(s + i) = g(t + i))
   then uint_summation(k, s, f) = uint_summation(k, t, g)
 proof
   arbitrary k:UInt
@@ -77,7 +87,8 @@ proof
       toNat(s), toNat(t)]
   to arbitrary i:Nat
      suppose i_k
-     have fg: f(s + fromNat(i)) = g(t + fromNat(i)) by apply f_g[i] to i_k
+     have fg: f(s + fromNat(i)) = g(t + fromNat(i))
+       by apply f_g[fromNat(i)] to apply fromNat_less_toNat to i_k
      replace fromNat_toNat_add[s, i] | fromNat_toNat_add[t, i]
      replace fg.
 end
@@ -104,8 +115,8 @@ end
 theorem uint_summation_add:
   all a:UInt. all b:UInt, s:UInt, t:UInt,
       f:fn UInt->UInt, g:fn UInt->UInt, h:fn UInt->UInt.
-  if (all i:Nat. if i < toNat(a) then g(s + fromNat(i)) = f(s + fromNat(i)))
-  and (all i:Nat. if i < toNat(b) then h(t + fromNat(i)) = f(s + a + fromNat(i)))
+  if (all i:UInt. if i < a then g(s + i) = f(s + i))
+  and (all i:UInt. if i < b then h(t + i) = f(s + a + i))
   then uint_summation(a + b, s, f) = uint_summation(a, s, g) + uint_summation(b, t, h)
 proof
   arbitrary a:UInt
@@ -123,7 +134,8 @@ proof
     arbitrary i:Nat
     suppose i_a
     have gf: g(s + fromNat(i)) = f(s + fromNat(i))
-      by apply (conjunct 0 of g_f_and_h_f)[i] to i_a
+      by apply (conjunct 0 of g_f_and_h_f)[fromNat(i)]
+         to apply fromNat_less_toNat to i_a
     replace fromNat_toNat_add[s, i]
     replace gf.
   }
@@ -133,7 +145,8 @@ proof
     arbitrary i:Nat
     suppose i_b
     have hf: h(t + fromNat(i)) = f(s + a + fromNat(i))
-      by apply (conjunct 1 of g_f_and_h_f)[i] to i_b
+      by apply (conjunct 1 of g_f_and_h_f)[fromNat(i)]
+         to apply fromNat_less_toNat to i_b
     replace fromNat_toNat_add[t, i]
     suffices toNat(h(t + fromNat(i))) = toNat(f(fromNat(toNat(s) + toNat(a) + i)))
       by .

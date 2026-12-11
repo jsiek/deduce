@@ -1,7 +1,6 @@
 module Int
 
 import Base
-import Nat
 import UInt
 import IntDefs
 import IntAddSub
@@ -10,29 +9,26 @@ import IntAddSub
   Finite summation of Int-valued terms over UInt ranges.
 
   `int_summation(k, s, f)` sums `f(s), ..., f(s + k - 1)` for an
-  `Int`-valued summand. Unlike `uint_summation`, the result cannot be
-  transported through Nat summation because Int values can be
-  negative; `int_summation_nat` is therefore defined by direct Nat
-  recursion on the length, with a Nat-typed start index that is
-  embedded back into UInt for each summand call.
+  `Int`-valued summand, by recursion on the length `k`. Proofs go by
+  `induction UInt` on the length, unfolding one term at a time with
+  `int_summation_suc`.
 
   The lemmas mirror `lib/UIntSum.pf` (congruence, next-step,
   additivity). The genuinely new content over the unsigned story is
   the negation and subtraction interaction at the bottom of the file.
 */
 
-// Internal Nat-counted recursion: `f(fromNat(begin)) + ... + f(fromNat(begin + k - 1))`.
-// Both the count and the start index are Nat-typed so that proofs by
-// `induction Nat` work cleanly with the auto identities `n + 0 = n` and
-// `n + suc(m) = suc(n + m)` from Nat addition.
-recursive int_summation_nat(Nat, Nat, fn UInt -> Int) -> Int {
-  int_summation_nat(zero, begin, f) = +0
-  int_summation_nat(suc(k), begin, f) = f(fromNat(begin)) + int_summation_nat(k, suc(begin), f)
-}
-
 // Sum `f(s), f(s+1), ..., f(s+k-1)` of Int-valued terms over a UInt-indexed range.
-fun int_summation(k:UInt, begin:UInt, f:fn UInt -> Int) {
-  int_summation_nat(toNat(k), toNat(begin), f)
+recfun int_summation(k:UInt, begin:UInt, f:fn UInt -> Int) -> Int
+  measure k of UInt
+{
+  if k = 0 then +0
+  else f(begin) + int_summation(k ∸ 1, begin + 1, f)
+}
+terminates {
+  arbitrary k:UInt
+  assume k_nz: not (k = 0)
+  apply uint_monus_one_less[k] to k_nz
 }
 
 // `(a + b) + (c + d) = (a + c) + (b + d)`: inner swap used to combine two parallel
@@ -44,69 +40,24 @@ proof
   replace int_add_commute[b, c].
 end
 
-// `fromNat` commutes with adding a Nat onto a UInt (same helper as in UIntSum).
-lemma fromNat_toNat_add_uint:
-  all x:UInt, i:Nat. fromNat(toNat(x) + i) = x + fromNat(i)
-proof
-  arbitrary x:UInt, i:Nat
-  suffices toNat(fromNat(toNat(x) + i)) = toNat(x + fromNat(i))
-    by uint_toNat_injective
-  replace uint_toNat_fromNat | toNat_add | uint_toNat_fromNat.
-end
-
 // The empty sum is zero.
 theorem int_summation_zero:
   all begin:UInt, f:fn UInt -> Int.
   int_summation(0, begin, f) = +0
 proof
   arbitrary begin:UInt, f:fn UInt -> Int
-  expand int_summation
-  show int_summation_nat(toNat((0:UInt)), toNat(begin), f) = +0
-  // toNat(0) reduces to ℕ0, which is `lit(zero)`; then int_summation_nat(zero,…) = +0.
-  have z: toNat((0:UInt)) = ℕ0 by {
-    have h: toNat(fromNat(ℕ0)) = ℕ0 by uint_toNat_fromNat
-    replace from_zero in h
-  }
-  replace z
-  expand lit
-  expand int_summation_nat
-  evaluate
+  expand int_summation.
 end
 
-// Internal snoc lemma: append a final term to a Nat-counted summation.
-// Stated and proved entirely in Nat-land for `begin`, sidestepping the
-// `fromNat(zero)` vs `fromNat(ℕ0)` mismatch that arises when `begin` is UInt.
-lemma int_summation_nat_snoc:
-  all k:Nat. all s:Nat, f:fn UInt -> Int.
-  int_summation_nat(suc(k), s, f) = int_summation_nat(k, s, f) + f(fromNat(s + k))
+// Peel off the first term: `Σ_{i<1+k} f(s+i) = f(s) + Σ_{i<k} f(s+1+i)`.
+lemma int_summation_suc:
+  all k:UInt, s:UInt, f:fn UInt -> Int.
+  int_summation(1 + k, s, f) = f(s) + int_summation(k, s + 1, f)
 proof
-  induction Nat
-  case zero {
-    arbitrary s:Nat, f:fn UInt -> Int
-    expand 2 * int_summation_nat.
-  }
-  case suc(k') assume IH {
-    arbitrary s:Nat, f:fn UInt -> Int
-    have step: int_summation_nat(suc(k'), suc(s), f)
-             = int_summation_nat(k', suc(s), f) + f(fromNat(suc(s) + k'))
-      by IH[suc(s), f]
-    have shift: suc(s) + k' = s + suc(k') by {
-      replace add_suc[s, k']
-      expand operator+.
-    }
-    equations
-          int_summation_nat(suc(suc(k')), s, f)
-        = f(fromNat(s)) + int_summation_nat(suc(k'), suc(s), f)
-            by expand int_summation_nat.
-    ... = f(fromNat(s)) + (int_summation_nat(k', suc(s), f) + f(fromNat(suc(s) + k')))
-            by replace step.
-    ... = f(fromNat(s)) + (int_summation_nat(k', suc(s), f) + f(fromNat(s + suc(k'))))
-            by replace shift.
-    ... = (f(fromNat(s)) + int_summation_nat(k', suc(s), f)) + f(fromNat(s + suc(k')))
-            by symmetric int_add_assoc[f(fromNat(s)), int_summation_nat(k', suc(s), f), f(fromNat(s + suc(k')))]
-    ... = # int_summation_nat(suc(k'), s, f) # + f(fromNat(s + suc(k')))
-            by expand int_summation_nat.
-  }
+  arbitrary k:UInt, s:UInt, f:fn UInt -> Int
+  equations
+    #int_summation(1 + k, s, f)# = f(s) + int_summation(k, s + 1, f)
+      by expand int_summation.
 end
 
 // Append a final term: `Σ_{i<n+1} f(s+i) = Σ_{i<n} f(s+i) + f(s+n)`.
@@ -114,170 +65,39 @@ theorem int_summation_next:
   all n:UInt, s:UInt, f:fn UInt -> Int.
   int_summation(1 + n, s, f) = int_summation(n, s, f) + f(s + n)
 proof
-  arbitrary n:UInt, s:UInt, f:fn UInt -> Int
-  expand int_summation
-  // toNat(1 + n) = ℕ1 + toNat(n) = suc(toNat(n)); then apply the snoc lemma.
-  have to_one_plus: toNat(1 + n) = suc(toNat(n)) by {
-    replace toNat_add
-    // Goal: toNat(1) + toNat(n) = suc(toNat(n)). toNat(1) = ℕ1; ℕ1 + x = suc(x).
-    have one: toNat((1:UInt)) = ℕ1 by {
-      have h: toNat(fromNat(ℕ1)) = ℕ1 by uint_toNat_fromNat
-      replace from_one in h
-    }
-    replace one
-    expand lit
-    symmetric nat_suc_one_add[toNat(n)]
+  induction UInt
+  case zero {
+    arbitrary s:UInt, f:fn UInt -> Int
+    replace int_summation_suc[0, s, f] | int_summation_zero.
   }
-  replace to_one_plus
-  have snoc: int_summation_nat(suc(toNat(n)), toNat(s), f)
-           = int_summation_nat(toNat(n), toNat(s), f) + f(fromNat(toNat(s) + toNat(n)))
-    by int_summation_nat_snoc[toNat(n), toNat(s), f]
-  replace snoc
-  // fromNat(toNat(s) + toNat(n)) = s + fromNat(toNat(n)) = s + n.
-  replace fromNat_toNat_add_uint[s, toNat(n)] | uint_fromNat_toNat.
+  case suc(n') assume IH {
+    arbitrary s:UInt, f:fn UInt -> Int
+    replace int_summation_suc[1 + n', s, f] | IH[s + 1, f] | int_summation_suc[n', s, f].
+  }
 end
 
 // Pointwise-equal summands over shifted ranges yield equal sums.
-lemma int_summation_nat_cong:
-  all k:Nat. all f:fn UInt -> Int, g:fn UInt -> Int, s:Nat, t:Nat.
-  if (all i:Nat. if i < k then f(fromNat(s + i)) = g(fromNat(t + i)))
-  then int_summation_nat(k, s, f) = int_summation_nat(k, t, g)
-proof
-  induction Nat
-  case zero {
-    arbitrary f:fn UInt -> Int, g:fn UInt -> Int, s:Nat, t:Nat
-    assume _
-    expand int_summation_nat.
-  }
-  case suc(k') assume IH {
-    arbitrary f:fn UInt -> Int, g:fn UInt -> Int, s:Nat, t:Nat
-    assume hyp: all i:Nat. if i < suc(k') then f(fromNat(s + i)) = g(fromNat(t + i))
-    have fs_gt: f(fromNat(s)) = g(fromNat(t)) by {
-      have z_lt: ℕ0 < suc(k') by {
-        expand lit
-        expand operator< | operator≤.
-      }
-      apply hyp[ℕ0] to z_lt
-    }
-    have rest_hyp: all i:Nat. if i < k' then f(fromNat(suc(s) + i)) = g(fromNat(suc(t) + i)) by {
-      arbitrary i:Nat
-      assume i_lt: i < k'
-      have si_lt: suc(i) < suc(k') by apply less_suc_iff_suc_less to i_lt
-      have h: f(fromNat(s + suc(i))) = g(fromNat(t + suc(i))) by apply hyp[suc(i)] to si_lt
-      have ssuc: s + suc(i) = suc(s) + i by {
-        replace add_suc[s, i]
-        expand operator+.
-      }
-      have tsuc: t + suc(i) = suc(t) + i by {
-        replace add_suc[t, i]
-        expand operator+.
-      }
-      replace ssuc | tsuc in h
-    }
-    have IH_step: int_summation_nat(k', suc(s), f) = int_summation_nat(k', suc(t), g)
-      by apply IH[f, g, suc(s), suc(t)] to rest_hyp
-    suffices f(fromNat(s)) + int_summation_nat(k', suc(s), f)
-           = g(fromNat(t)) + int_summation_nat(k', suc(t), g)
-      by expand int_summation_nat.
-    replace fs_gt | IH_step.
-  }
-end
-
-// UInt-indexed congruence: pointwise-equal summands over shifted ranges
-// yield equal sums.
 theorem int_summation_cong:
   all k:UInt. all f:fn UInt -> Int, g:fn UInt -> Int, s:UInt, t:UInt.
-  if (all i:Nat. if i < toNat(k) then f(s + fromNat(i)) = g(t + fromNat(i)))
+  if (all i:UInt. if i < k then f(s + i) = g(t + i))
   then int_summation(k, s, f) = int_summation(k, t, g)
 proof
-  arbitrary k:UInt
-  arbitrary f:fn UInt -> Int, g:fn UInt -> Int, s:UInt, t:UInt
-  assume hyp
-  expand int_summation
-  apply int_summation_nat_cong[toNat(k), f, g, toNat(s), toNat(t)]
-  to arbitrary i:Nat
-     assume i_lt: i < toNat(k)
-     have h: f(s + fromNat(i)) = g(t + fromNat(i)) by apply hyp[i] to i_lt
-     replace fromNat_toNat_add_uint[s, i] | fromNat_toNat_add_uint[t, i] | h.
-end
-
-// Split a length `a + b` summation into prefix `g` (length `a`) and
-// suffix `h` (length `b`), each agreeing pointwise with `f` on its segment.
-lemma int_summation_nat_add:
-  all a:Nat. all b:Nat, s:Nat, t:Nat,
-      f:fn UInt -> Int, g:fn UInt -> Int, h:fn UInt -> Int.
-  if (all i:Nat. if i < a then g(fromNat(s + i)) = f(fromNat(s + i)))
-  and (all i:Nat. if i < b then h(fromNat(t + i)) = f(fromNat(s + a + i)))
-  then int_summation_nat(a + b, s, f)
-     = int_summation_nat(a, s, g) + int_summation_nat(b, t, h)
-proof
-  induction Nat
+  induction UInt
   case zero {
-    arbitrary b:Nat, s:Nat, t:Nat,
-      f:fn UInt -> Int, g:fn UInt -> Int, h:fn UInt -> Int
-    assume gf_and_hf
-    have hh: all i:Nat. if i < b then h(fromNat(t + i)) = f(fromNat(s + i)) by gf_and_hf
-    have sym: all i:Nat. if i < b then f(fromNat(s + i)) = h(fromNat(t + i)) by {
-      arbitrary i:Nat
-      assume i_lt
-      symmetric (apply hh[i] to i_lt)
-    }
-    suffices int_summation_nat(b, s, f) = int_summation_nat(b, t, h)
-      by expand int_summation_nat.
-    apply int_summation_nat_cong[b, f, h, s, t] to sym
+    arbitrary f:fn UInt -> Int, g:fn UInt -> Int, s:UInt, t:UInt
+    assume _
+    replace int_summation_zero.
   }
-  case suc(a') assume IH {
-    arbitrary b:Nat, s:Nat, t:Nat,
-      f:fn UInt -> Int, g:fn UInt -> Int, h:fn UInt -> Int
-    assume gf_and_hf
-    have gf: all i:Nat. if i < suc(a') then g(fromNat(s + i)) = f(fromNat(s + i)) by gf_and_hf
-    have hf: all i:Nat. if i < b then h(fromNat(t + i)) = f(fromNat(s + suc(a') + i)) by gf_and_hf
-    // Split off the first term on both sides.
-    have fs_gs: f(fromNat(s)) = g(fromNat(s)) by {
-      have z_lt: ℕ0 < suc(a') by {
-        expand lit
-        expand operator< | operator≤.
-      }
-      symmetric (apply gf[ℕ0] to z_lt)
+  case suc(k') assume IH {
+    arbitrary f:fn UInt -> Int, g:fn UInt -> Int, s:UInt, t:UInt
+    assume hyp: all i:UInt. if i < 1 + k' then f(s + i) = g(t + i)
+    have fs_gt: f(s) = g(t) by apply hyp[0] to .
+    have rest: all i:UInt. if i < k' then f(s + 1 + i) = g(t + 1 + i) by {
+      arbitrary i:UInt
+      assume i_lt: i < k'
+      apply hyp[1 + i] to apply uint_add_both_sides_of_less[1, i, k'] to i_lt
     }
-    // Recursively split the rest.
-    have gf_step: all i:Nat. if i < a' then g(fromNat(suc(s) + i)) = f(fromNat(suc(s) + i)) by {
-      arbitrary i:Nat
-      assume i_lt
-      have si_lt: suc(i) < suc(a') by apply less_suc_iff_suc_less to i_lt
-      have e0: g(fromNat(s + suc(i))) = f(fromNat(s + suc(i))) by apply gf[suc(i)] to si_lt
-      have shift: s + suc(i) = suc(s) + i by {
-        replace add_suc[s, i]
-        expand operator+.
-      }
-      conclude g(fromNat(suc(s) + i)) = f(fromNat(suc(s) + i)) by replace shift in e0
-    }
-    have hf_step: all i:Nat. if i < b then h(fromNat(t + i)) = f(fromNat(suc(s) + a' + i)) by {
-      arbitrary i:Nat
-      assume i_lt
-      have e0: h(fromNat(t + i)) = f(fromNat(s + suc(a') + i)) by apply hf[i] to i_lt
-      have shift: s + suc(a') = suc(s) + a' by {
-        replace add_suc[s, a']
-        expand operator+.
-      }
-      conclude h(fromNat(t + i)) = f(fromNat(suc(s) + a' + i)) by replace shift in e0
-    }
-    have IH_step:
-      int_summation_nat(a' + b, suc(s), f)
-        = int_summation_nat(a', suc(s), g) + int_summation_nat(b, t, h)
-      by apply IH[b, suc(s), t, f, g, h] to gf_step, hf_step
-    // LHS: int_summation_nat(suc(a') + b, s, f).
-    //   suc(a') + b = suc(a' + b), so this unfolds to
-    //   f(fromNat(s)) + int_summation_nat(a' + b, suc(s), f).
-    have lhs_shape: suc(a') + b = suc(a' + b) by expand operator+.
-    suffices f(fromNat(s)) + int_summation_nat(a' + b, suc(s), f)
-           = (g(fromNat(s)) + int_summation_nat(a', suc(s), g)) + int_summation_nat(b, t, h)
-      by {
-        replace lhs_shape
-        expand int_summation_nat.
-      }
-    replace fs_gs | IH_step
-    int_add_assoc[g(fromNat(s)), int_summation_nat(a', suc(s), g), int_summation_nat(b, t, h)]
+    replace int_summation_suc | fs_gt | (apply IH[f, g, s + 1, t + 1] to rest).
   }
 end
 
@@ -286,42 +106,43 @@ end
 theorem int_summation_add:
   all a:UInt. all b:UInt, s:UInt, t:UInt,
       f:fn UInt -> Int, g:fn UInt -> Int, h:fn UInt -> Int.
-  if (all i:Nat. if i < toNat(a) then g(s + fromNat(i)) = f(s + fromNat(i)))
-  and (all i:Nat. if i < toNat(b) then h(t + fromNat(i)) = f(s + a + fromNat(i)))
+  if (all i:UInt. if i < a then g(s + i) = f(s + i))
+  and (all i:UInt. if i < b then h(t + i) = f(s + a + i))
   then int_summation(a + b, s, f)
      = int_summation(a, s, g) + int_summation(b, t, h)
 proof
-  arbitrary a:UInt
-  arbitrary b:UInt, s:UInt, t:UInt,
+  induction UInt
+  case zero {
+    arbitrary b:UInt, s:UInt, t:UInt,
       f:fn UInt -> Int, g:fn UInt -> Int, h:fn UInt -> Int
-  assume gf_and_hf
-  expand int_summation
-  replace toNat_add[a, b]
-  have gf_nat: all i:Nat. if i < toNat(a)
-        then g(fromNat(toNat(s) + i)) = f(fromNat(toNat(s) + i)) by {
-    arbitrary i:Nat
-    assume i_lt
-    have h0: g(s + fromNat(i)) = f(s + fromNat(i))
-      by apply (conjunct 0 of gf_and_hf)[i] to i_lt
-    replace fromNat_toNat_add_uint[s, i]
-    h0
-  }
-  have hf_nat: all i:Nat. if i < toNat(b)
-        then h(fromNat(toNat(t) + i)) = f(fromNat(toNat(s) + toNat(a) + i)) by {
-    arbitrary i:Nat
-    assume i_lt
-    have h0: h(t + fromNat(i)) = f(s + a + fromNat(i))
-      by apply (conjunct 1 of gf_and_hf)[i] to i_lt
-    replace fromNat_toNat_add_uint[t, i]
-    have rhs_eq: f(fromNat(toNat(s) + toNat(a) + i)) = f(s + a + fromNat(i)) by {
-      replace symmetric toNat_add[s, a]
-      replace fromNat_toNat_add_uint[s + a, i].
+    assume gf_and_hf
+    have fh: all i:UInt. if i < b then f(s + i) = h(t + i) by {
+      arbitrary i:UInt
+      assume i_lt
+      symmetric (apply (conjunct 1 of gf_and_hf)[i] to i_lt)
     }
-    replace rhs_eq
-    h0
+    replace int_summation_zero
+    apply int_summation_cong[b, f, h, s, t] to fh
   }
-  apply int_summation_nat_add[toNat(a), toNat(b), toNat(s), toNat(t), f, g, h]
-    to gf_nat, hf_nat
+  case suc(a') assume IH {
+    arbitrary b:UInt, s:UInt, t:UInt,
+      f:fn UInt -> Int, g:fn UInt -> Int, h:fn UInt -> Int
+    assume gf_and_hf
+    have gf: all i:UInt. if i < 1 + a' then g(s + i) = f(s + i)
+      by conjunct 0 of gf_and_hf
+    have fs_gs: f(s) = g(s) by symmetric (apply gf[0] to .)
+    have gf_step: all i:UInt. if i < a' then g(s + 1 + i) = f(s + 1 + i) by {
+      arbitrary i:UInt
+      assume i_lt
+      apply gf[1 + i] to apply uint_add_both_sides_of_less[1, i, a'] to i_lt
+    }
+    have IH_step:
+      int_summation(a' + b, s + 1, f)
+        = int_summation(a', s + 1, g) + int_summation(b, t, h)
+      by apply IH[b, s + 1, t, f, g, h] to gf_step, conjunct 1 of gf_and_hf
+    replace int_summation_suc | fs_gs | IH_step
+    int_add_assoc[g(s), int_summation(a', s + 1, g), int_summation(b, t, h)]
+  }
 end
 
 /*
@@ -331,61 +152,21 @@ end
   unary minus through a sum, and the pointwise-subtraction identity.
 */
 
-// Negating each summand negates the sum.
-lemma int_summation_nat_neg:
-  all k:Nat. all s:Nat, f:fn UInt -> Int.
-  int_summation_nat(k, s, fun i:UInt { - f(i) })
-    = - int_summation_nat(k, s, f)
-proof
-  induction Nat
-  case zero {
-    arbitrary s:Nat, f:fn UInt -> Int
-    expand int_summation_nat
-    symmetric neg_zero
-  }
-  case suc(k') assume IH {
-    arbitrary s:Nat, f:fn UInt -> Int
-    suffices (- f(fromNat(s))) + int_summation_nat(k', suc(s), fun i:UInt { - f(i) })
-           = - (f(fromNat(s)) + int_summation_nat(k', suc(s), f))
-      by expand int_summation_nat.
-    replace IH[suc(s), f]
-    symmetric neg_distr_add[f(fromNat(s)), int_summation_nat(k', suc(s), f)]
-  }
-end
-
 // `Σ_i (- f(i)) = - Σ_i f(i)`.
 theorem int_summation_neg:
   all k:UInt, s:UInt, f:fn UInt -> Int.
   int_summation(k, s, fun i:UInt { - f(i) }) = - int_summation(k, s, f)
 proof
-  arbitrary k:UInt, s:UInt, f:fn UInt -> Int
-  expand int_summation
-  int_summation_nat_neg[toNat(k), toNat(s), f]
-end
-
-// Pointwise sum: `Σ_i (f(i) + g(i)) = Σ_i f(i) + Σ_i g(i)`.
-lemma int_summation_nat_add_pointwise:
-  all k:Nat. all s:Nat, f:fn UInt -> Int, g:fn UInt -> Int.
-  int_summation_nat(k, s, fun i:UInt { f(i) + g(i) })
-    = int_summation_nat(k, s, f) + int_summation_nat(k, s, g)
-proof
-  induction Nat
+  induction UInt
   case zero {
-    arbitrary s:Nat, f:fn UInt -> Int, g:fn UInt -> Int
-    expand int_summation_nat.
+    arbitrary s:UInt, f:fn UInt -> Int
+    replace int_summation_zero
+    symmetric neg_zero
   }
   case suc(k') assume IH {
-    arbitrary s:Nat, f:fn UInt -> Int, g:fn UInt -> Int
-    suffices (f(fromNat(s)) + g(fromNat(s)))
-              + int_summation_nat(k', suc(s), fun i:UInt { f(i) + g(i) })
-           = (f(fromNat(s)) + int_summation_nat(k', suc(s), f))
-              + (g(fromNat(s)) + int_summation_nat(k', suc(s), g))
-      by expand int_summation_nat.
-    replace IH[suc(s), f, g]
-    int_add_swap_inner[f(fromNat(s)),
-                       g(fromNat(s)),
-                       int_summation_nat(k', suc(s), f),
-                       int_summation_nat(k', suc(s), g)]
+    arbitrary s:UInt, f:fn UInt -> Int
+    replace int_summation_suc | IH[s + 1, f]
+    symmetric neg_distr_add[f(s), int_summation(k', s + 1, f)]
   }
 end
 
@@ -395,9 +176,17 @@ theorem int_summation_add_pointwise:
   int_summation(k, s, fun i:UInt { f(i) + g(i) })
     = int_summation(k, s, f) + int_summation(k, s, g)
 proof
-  arbitrary k:UInt, s:UInt, f:fn UInt -> Int, g:fn UInt -> Int
-  expand int_summation
-  int_summation_nat_add_pointwise[toNat(k), toNat(s), f, g]
+  induction UInt
+  case zero {
+    arbitrary s:UInt, f:fn UInt -> Int, g:fn UInt -> Int
+    replace int_summation_zero.
+  }
+  case suc(k') assume IH {
+    arbitrary s:UInt, f:fn UInt -> Int, g:fn UInt -> Int
+    replace int_summation_suc | IH[s + 1, f, g]
+    int_add_swap_inner[f(s), g(s), int_summation(k', s + 1, f),
+                       int_summation(k', s + 1, g)]
+  }
 end
 
 // Helper: binary subtraction unfolds to addition of negation. The definition
@@ -416,45 +205,24 @@ theorem int_summation_sub:
     = int_summation(k, s, f) - int_summation(k, s, g)
 proof
   arbitrary k:UInt, s:UInt, f:fn UInt -> Int, g:fn UInt -> Int
-  have cong_hyp: all i:Nat. if i < toNat(k)
-        then (fun j:UInt { f(j) - g(j) })(s + fromNat(i))
-           = (fun j:UInt { f(j) + (- g(j)) })(s + fromNat(i)) by {
-    arbitrary i:Nat
+  have cong_hyp: all i:UInt. if i < k
+        then (fun j:UInt { f(j) - g(j) })(s + i)
+           = (fun j:UInt { f(j) + (fun n:UInt { - g(n) })(j) })(s + i) by {
+    arbitrary i:UInt
     assume _
-    show (fun j:UInt { f(j) - g(j) })(s + fromNat(i))
-       = (fun j:UInt { f(j) + (- g(j)) })(s + fromNat(i))
-    int_sub_as_add_neg[f(s + fromNat(i)), g(s + fromNat(i))]
-  }
-  have step1: int_summation(k, s, fun j:UInt { f(j) - g(j) })
-            = int_summation(k, s, fun j:UInt { f(j) + (- g(j)) })
-    by apply int_summation_cong[k, fun j:UInt { f(j) - g(j) },
-                                fun j:UInt { f(j) + (- g(j)) }, s, s] to cong_hyp
-  have cong_hyp2: all i:Nat. if i < toNat(k)
-        then (fun j:UInt { f(j) + (- g(j)) })(s + fromNat(i))
-           = (fun j:UInt { f(j) + (fun n:UInt { - g(n) })(j) })(s + fromNat(i)) by {
-    arbitrary i:Nat
-    assume _.
-  }
-  have step2: int_summation(k, s, fun j:UInt { f(j) + (- g(j)) })
-            = int_summation(k, s, fun j:UInt { f(j) + (fun n:UInt { - g(n) })(j) })
-    by apply int_summation_cong[k, fun j:UInt { f(j) + (- g(j)) },
-                                fun j:UInt { f(j) + (fun n:UInt { - g(n) })(j) }, s, s] to cong_hyp2
-  have step3: int_summation(k, s, fun j:UInt { f(j) + (fun n:UInt { - g(n) })(j) })
-            = int_summation(k, s, f) + int_summation(k, s, fun n:UInt { - g(n) })
-    by int_summation_add_pointwise[k, s, f, fun n:UInt { - g(n) }]
-  have step4: int_summation(k, s, fun n:UInt { - g(n) }) = - int_summation(k, s, g)
-    by int_summation_neg[k, s, g]
-  have step5: int_summation(k, s, f) + (- int_summation(k, s, g))
-            = int_summation(k, s, f) - int_summation(k, s, g) by {
-    symmetric int_sub_as_add_neg[int_summation(k, s, f), int_summation(k, s, g)]
+    int_sub_as_add_neg[f(s + i), g(s + i)]
   }
   equations
         int_summation(k, s, fun j:UInt { f(j) - g(j) })
-      = int_summation(k, s, fun j:UInt { f(j) + (- g(j)) })  by step1
-  ... = int_summation(k, s, fun j:UInt { f(j) + (fun n:UInt { - g(n) })(j) })  by step2
-  ... = int_summation(k, s, f) + int_summation(k, s, fun n:UInt { - g(n) })   by step3
-  ... = int_summation(k, s, f) + (- int_summation(k, s, g))  by replace step4.
-  ... = int_summation(k, s, f) - int_summation(k, s, g)      by step5
+      = int_summation(k, s, fun j:UInt { f(j) + (fun n:UInt { - g(n) })(j) })
+          by apply int_summation_cong[k, fun j:UInt { f(j) - g(j) },
+                 fun j:UInt { f(j) + (fun n:UInt { - g(n) })(j) }, s, s] to cong_hyp
+  ... = int_summation(k, s, f) + int_summation(k, s, fun n:UInt { - g(n) })
+          by int_summation_add_pointwise[k, s, f, fun n:UInt { - g(n) }]
+  ... = int_summation(k, s, f) + (- int_summation(k, s, g))
+          by replace int_summation_neg[k, s, g].
+  ... = int_summation(k, s, f) - int_summation(k, s, g)
+          by symmetric int_sub_as_add_neg[int_summation(k, s, f), int_summation(k, s, g)]
 end
 
 // Constant-zero summand: a sum of zeros is zero.
@@ -462,22 +230,13 @@ theorem int_summation_const_zero:
   all k:UInt, s:UInt.
   int_summation(k, s, fun i:UInt { +0 }) = +0
 proof
-  arbitrary k:UInt, s:UInt
-  // Reduces to a Nat-level claim by induction on toNat(k).
-  have inner: all n:Nat. all begin:Nat.
-              int_summation_nat(n, begin, fun i:UInt { +0 }) = +0 by {
-    induction Nat
-    case zero {
-      arbitrary begin:Nat
-      expand int_summation_nat.
-    }
-    case suc(n') assume IH {
-      arbitrary begin:Nat
-      suffices +0 + int_summation_nat(n', suc(begin), fun i:UInt { +0 }) = +0
-        by expand int_summation_nat.
-      replace IH[suc(begin)].
-    }
+  induction UInt
+  case zero {
+    arbitrary s:UInt
+    replace int_summation_zero.
   }
-  expand int_summation
-  inner[toNat(k), toNat(s)]
+  case suc(k') assume IH {
+    arbitrary s:UInt
+    replace int_summation_suc | IH[s + 1].
+  }
 end
