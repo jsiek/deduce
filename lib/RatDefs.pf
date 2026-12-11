@@ -1,6 +1,5 @@
 module Rat
 
-import Nat
 import UInt
 public import Int
 import Base

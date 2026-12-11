@@ -1,6 +1,5 @@
 module Real
 
-import Nat
 import UInt
 import Int
 public import Rat
