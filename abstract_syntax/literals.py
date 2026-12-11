@@ -348,7 +348,45 @@ def _resolved_or_var(loc: Meta, ty: Type | None, name: str) -> VarRef:
   # existing AST; parser call sites pass the bare source name.
   if '.' in name:
     return ResolvedVar(loc, ty, name)
-  return Var(loc, ty, name)
+  return NumeralVar(loc, ty, name)
+
+@dataclass(eq=False)
+class NumeralVar(Var):
+  """A name the parser puts inside a numeral: `lit`, `suc`, `zero` or
+  `fromNat`. If the name is not in scope but the file imports UInt (Nat
+  is private to UInt, #1412), it means the library's, so `5` works in a
+  file that can't see Nat."""
+
+  def _rebuild(self, typeof: Optional[Type]) -> NumeralVar:
+    return NumeralVar(self.location, typeof, self.name)
+
+  def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> OverloadedVar:  # type: ignore[override]
+    if self.name not in env and ('__module__UInt' in env or '__module__Nat' in env):
+      names = _library_names('UInt' if self.name == 'fromNat' else 'Nat')
+      if self.name in names:
+        return OverloadedVar(self.location, self.typeof, names[self.name])
+    return super().uniquify(env, ctx)
+
+# For each module, its checked AST and the names a file of the module sees.
+_library_names_cache: dict[str, tuple[object, UniquifyEnv]] = {}
+
+def _library_names(module: str) -> UniquifyEnv:
+  ast = get_uniquified_modules().get(module)
+  if ast is None:
+    return {}
+  cached = _library_names_cache.get(module)
+  if cached is not None and cached[0] is ast:
+    return cached[1]
+  names: UniquifyEnv = {}
+  outer = get_current_module()
+  set_current_module(module)
+  try:
+    for stmt in ast:
+      stmt.collect_exports(names, module)
+  finally:
+    set_current_module(outer)
+  _library_names_cache[module] = (ast, names)
+  return names
 
 def mkZero(loc: Meta, zname: str | bool = 'zero',
            ty: Type | None = None) -> VarRef:
@@ -745,14 +783,14 @@ def check_nat_literal_size(loc: Meta, num: int) -> None:
 def _lit(loc: Meta, num: int) -> Term:
     # ``lit(ℕnum)``, the form of the parsers' Nat literals and the Nat
     # inside a UInt literal (below).
-    return Call(loc, None, Var(loc, None, 'lit'), [intToNat(loc, num)])
+    return Call(loc, None, NumeralVar(loc, None, 'lit'), [intToNat(loc, num)])
 
 def mkLitNat(loc: Meta, num: int) -> Term:
     check_nat_literal_size(loc, num)
     return _lit(loc, num)
 
 def mkUIntLit(loc: Meta, num: int) -> Term:
-    return Call(loc, None, Var(loc, None, 'fromNat'), [_lit(loc, num)])
+    return Call(loc, None, NumeralVar(loc, None, 'fromNat'), [_lit(loc, num)])
   
 def mkPos(loc: Meta, arg: Term) -> Term:
   return Call(loc, None, Var(loc, None, 'pos'), [arg])

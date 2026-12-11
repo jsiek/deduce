@@ -1102,6 +1102,10 @@ def _canonical_ast(
                 _canonical_ast(value.zero))
     if is_dataclass(value):
         cls_name = type(value).__name__
+        if cls_name == "NumeralVar":
+            # `fromNat(lit(ℕ3))` prints as `3`, whose names are
+            # NumeralVars; both resolve the same when the names are in scope.
+            cls_name = "Var"
         return (
             cls_name,
             tuple(
