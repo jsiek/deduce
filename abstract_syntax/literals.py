@@ -56,6 +56,8 @@ class AutoRewriteRule:
   # Name of the theorem an `auto` declaration registered; None for a
   # rule built from an explicit equation (`replace eq`).
   name: str | None = None
+  # Declared `auto R on literals`: each variable must match a literal.
+  on_literals: bool = False
   
 def mkEqual(loc: Meta, arg1: Term, arg2: Term) -> Formula:
   # Post-uniquify/post-typecheck constructor.  Callers in the proof
@@ -863,6 +865,25 @@ def ratToStr(t: Term) -> str | None:
 
 def is_constructor(constr_name: str, env: Env) -> bool:
   return constr_name in env.constructors()
+
+def is_literal(term: Term, env: Env) -> bool:
+  """Whether `term` is a literal: a UInt or Nat numeral, a Boolean, or a
+  constructor applied to literals, such as `+2`, `-3` (`negsuc(2)`) or
+  `[1, 2]`. An opaque call or a postulated constant is not a literal,
+  though nothing inside it is a variable: like a variable, it stands
+  for a value the student cannot see."""
+  match term:
+    case Bool() | Numeral():
+      return True
+    case TermInst(_, _, subject, _, _):
+      return is_literal(subject, env)
+    case VarRef():
+      return is_constructor(term.get_name(), env)
+    case Call(_, _, rator, args) if isLitUInt(term) \
+        or is_constr_term(rator, env):
+      return isLitUInt(term) or all(is_literal(a, env) for a in args)
+    case _:
+      return False
 
 def constructor_arity(constr_name: str | None, env: Env) -> int | None:
   """The number of parameters of the union constructor `constr_name`,

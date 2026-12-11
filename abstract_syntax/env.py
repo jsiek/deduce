@@ -19,6 +19,7 @@ Does NOT go here:
 
 from __future__ import annotations
 
+import dataclasses
 from typing import TYPE_CHECKING
 
 from .core import *
@@ -235,13 +236,15 @@ class Env:
                                                    module=self.get_current_module())
     return new_env
 
-  def declare_auto_rewrite(self, loc: Meta, name: str, equation: Formula) -> Env:
+  def declare_auto_rewrite(self, loc: Meta, name: str, equation: Formula,
+                           on_literals: bool = False) -> Env:
     from .literals import split_auto_rule
     from .rewrite import call_head_name
 
     new_env = Env(self.dict)
     full_name = '__auto__'
-    rule = split_auto_rule(loc, equation, new_env, name)
+    rule = dataclasses.replace(split_auto_rule(loc, equation, new_env, name),
+                               on_literals=on_literals)
     head_lhs = call_head_name(rule.lhs)
     #print('declare auto: ' + head_lhs + '\n\t' + str(equation))
     if full_name in self.dict:

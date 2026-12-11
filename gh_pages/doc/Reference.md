@@ -435,7 +435,7 @@ See the entry for [Instantiation](#instantiation-term).
 ## Auto `auto` (Automatic Reduction) {#auto}
 
 ```deduce-grammar
-statement ::= "auto" atomic_proof
+statement ::= "auto" atomic_proof (identifier identifier)?
 ```
 
 To tell Deduce to automatically apply an equation, left to right, use
@@ -466,6 +466,27 @@ Deduce uses such a conditional equation only when each premise, after
 substituting the matched terms, reduces to `true` using the unconditional
 `auto` rules already in scope. Conditional `auto` rules are not used
 while checking those premises.
+
+An `auto` statement may end with the words `on literals`. Deduce then
+uses the equation only when each of the theorem's variables matches a
+literal. For example,
+`Int.pf` proves that adding two nonnegative integers adds their
+magnitudes, and uses the equation only to compute with literals:
+
+```
+theorem lit_add_pos_pos: all x:UInt, y:UInt.
+  pos(x) + pos(y) = pos(x + y)
+
+auto lit_add_pos_pos on literals
+```
+
+So `+2 + +3` reduces to `+5`, but `pos(x) + +2` stays as it is.
+
+A literal is a number such as `2` or `ℕ2`, `true` or `false`, or a
+constructor applied to literals, such as `+2` (`pos(2)`), `-3`
+(`negsuc(2)`) or `[1, 2]`. A call to an opaque function, or a constant
+declared with `postulate`, is not a literal, though it contains no
+variables: like a variable, it stands for a value that Deduce cannot see.
 
 Some care is needed when selecting equations for use with `auto`.  For
 example, we do **not** register the `uint_mult_commute` theorem with

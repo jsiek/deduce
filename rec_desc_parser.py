@@ -2429,8 +2429,18 @@ def parse_statement() -> Statement:
   elif token.type == 'AUTO':
     advance()
     pvar = parse_proof_hi()
+    # `on literals` are contextual words: `on` is a name in geometry.
+    on_literals = not end_of_file() and current_token().type == 'IDENT' \
+        and current_token().value == 'on'
+    if on_literals:
+      advance()
+      if end_of_file() or current_token().value != 'literals':
+        bad = previous_token() if end_of_file() else current_token()
+        raise ParseError(meta_from_tokens(bad, bad),
+                         'expected `literals` after `auto ' + str(pvar) + ' on`')
+      advance()
     meta = meta_from_tokens(token, previous_token())
-    return Auto(meta, pvar)
+    return Auto(meta, pvar, on_literals)
 
   elif token.type == 'ASSOCIATIVE':
     advance()

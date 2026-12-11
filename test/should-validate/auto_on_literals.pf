@@ -1,0 +1,44 @@
+// `auto R on literals`: the rule fires only when each of its variables
+// matches a literal.
+
+import Int
+
+union Color { red green }
+
+fun twice(n : UInt) { n + n }
+
+lemma twice_lit: all x:UInt. twice(x) = x + x
+proof
+  arbitrary x:UInt
+  expand twice.
+end
+
+auto twice_lit on literals
+
+// A numeral is a literal.
+theorem twice_two: twice(2) = 4
+proof
+  .
+end
+
+// Constructors applied to literals are literals.
+fun same(a : Color, b : Color) { true }
+
+lemma same_lit: all a:Color, b:Color. same(a, b) = true
+proof
+  arbitrary a:Color, b:Color
+  expand same.
+end
+
+auto same_lit on literals
+
+theorem same_red_green: same(red, green)
+proof
+  .
+end
+
+// Integer literals: `+2 + -5` is computed by Int's literal rules.
+theorem int_lits: +2 + -5 = -3
+proof
+  .
+end

@@ -1213,7 +1213,11 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
 
     elif e.data == 'auto_declaration':
         pvar = parse_tree_to_ast(e.children[0], e)
-        return Auto(e.meta, pvar)
+        words = [str(w) for w in e.children[1:]]
+        if words and words != ['on', 'literals']:
+            raise ParseError(e.meta, 'expected `on literals` after `auto '
+                             + str(pvar) + '`, not `' + ' '.join(words) + '`')
+        return Auto(e.meta, pvar, bool(words))
     
     elif e.data == 'inductive_decl':
         ty = parse_tree_to_ast(e.children[0], e)
