@@ -30,7 +30,7 @@ export zero
 export suc
 
 // Interpret a UInt as a Nat.
-opaque recursive toNat(Binary) -> Nat {
+private recursive toNat(Binary) -> Nat {
   toNat(bzero) = ℕ0
   toNat(dub_inc(x)) = ℕ2 * suc(toNat(x))
   toNat(inc_dub(x)) = suc(ℕ2 * toNat(x))
@@ -96,7 +96,7 @@ private recursive inc(Binary) -> Binary {
   inc(inc_dub(x)) = dub_inc(x)
 }
 
-opaque recursive fromNat(Nat) -> Binary {
+private recursive fromNat(Nat) -> Binary {
   fromNat(0) = bzero
   fromNat(suc(n)) = inc(fromNat(n))
 }

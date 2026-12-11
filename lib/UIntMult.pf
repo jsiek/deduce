@@ -17,7 +17,7 @@ import UIntAdd
 
 // Specification: UInt multiplication agrees with Nat multiplication
 // under `toNat`. Most theorems below pivot through this lemma.
-theorem toNat_mult: all x:UInt, y:UInt.
+lemma toNat_mult: all x:UInt, y:UInt.
   toNat(x * y) = toNat(x) * toNat(y)
 proof
   induction UInt
@@ -107,7 +107,7 @@ end
 associative operator* in UInt
 
 // `fromNat` is a multiplicative homomorphism.
-theorem fromNat_mult: all x:Nat, y:Nat. (fromNat(x * y) = fromNat(x) * fromNat(y))
+lemma fromNat_mult: all x:Nat, y:Nat. (fromNat(x * y) = fromNat(x) * fromNat(y))
 proof
   arbitrary x:Nat, y:Nat
   suffices toNat(fromNat(x * y)) = toNat(fromNat(x) * fromNat(y))
@@ -116,7 +116,7 @@ proof
 end
   
 // Auto rewrite: combine literal `fromNat` factors before multiplying.
-theorem lit_mult_fromNat: all x:Nat, y:Nat.
+lemma lit_mult_fromNat: all x:Nat, y:Nat.
   fromNat(lit(x)) * fromNat(lit(y)) = fromNat(lit(x) * lit(y))
 proof
   arbitrary x:Nat, y:Nat

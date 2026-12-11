@@ -21,7 +21,7 @@ public import WellFounded
 // ============================================================
 
 // UInt addition agrees with Nat addition under `toNat`.
-theorem toNat_add: all x:UInt, y:UInt.
+lemma toNat_add: all x:UInt, y:UInt.
   toNat(x + y) = toNat(x) + toNat(y)
 proof
   induction UInt
@@ -70,7 +70,7 @@ proof
 end
 
 // UInt addition agrees with Nat addition under `fromNat`.
-theorem fromNat_add: all x:Nat, y:Nat.
+lemma fromNat_add: all x:Nat, y:Nat.
   fromNat(x + y) = fromNat(x) + fromNat(y)
 proof
   arbitrary x:Nat, y:Nat
@@ -81,7 +81,7 @@ end
 
 // Numeric literals push `fromNat` outward across `+`; registered as `auto` to
 // keep literal arithmetic in a single `fromNat(...)` envelope during checking.
-theorem lit_add_fromNat: all x:Nat, y:Nat.
+lemma lit_add_fromNat: all x:Nat, y:Nat.
   fromNat(lit(x)) + fromNat(lit(y)) = fromNat(lit(x) + lit(y))
 proof
   arbitrary x:Nat, y:Nat
@@ -91,7 +91,7 @@ end
 auto lit_add_fromNat
 
 /*
-theorem lit_add_fromNat: all x:Nat, y:Nat.
+lemma lit_add_fromNat: all x:Nat, y:Nat.
   fromNat(lit(x)) + fromNat(y) = fromNat(lit(x) + y)
 proof
   arbitrary x:Nat, y:Nat

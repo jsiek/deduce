@@ -19,7 +19,7 @@ import UIntToFrom
 // ============================================================
 
 // UInt less-than implies Nat less-than after conversion.
-theorem toNat_less: all x:UInt, y:UInt.
+lemma toNat_less: all x:UInt, y:UInt.
   if x < y then toNat(x) < toNat(y)
 proof
   have one_three: ℕ1 + ℕ3 = ℕ4 by evaluate
@@ -138,7 +138,7 @@ proof
 end
 
 // UInt less-than-or-equal implies Nat less-than-or-equal after conversion.
-theorem toNat_less_equal: all x:UInt, y:UInt.
+lemma toNat_less_equal: all x:UInt, y:UInt.
   if x ≤ y then toNat(x) ≤ toNat(y)
 proof
   arbitrary x:UInt, y:UInt
@@ -156,7 +156,7 @@ proof
 end
 
 // Converse of `toNat_less`: Nat less-than on the conversions implies UInt less-than.
-theorem less_toNat: all x:UInt, y:UInt.
+lemma less_toNat: all x:UInt, y:UInt.
   if toNat(x) < toNat(y) then x < y
 proof
   induction UInt
@@ -274,7 +274,7 @@ proof
 end
 
 // Converse of `toNat_less_equal`: closes the `≤` half of the `toNat` bridge.
-theorem less_equal_toNat: all x:UInt, y:UInt.
+lemma less_equal_toNat: all x:UInt, y:UInt.
   if toNat(x) ≤ toNat(y) then x ≤ y
 proof
   arbitrary x:UInt, y:UInt
@@ -486,7 +486,7 @@ proof
 end
 
 // `fromNat` is strictly monotone — the `<` half of the `fromNat` bridge.
-theorem less_fromNat: all x:Nat, y:Nat.
+lemma less_fromNat: all x:Nat, y:Nat.
   if x < y
   then fromNat(x) < fromNat(y)
 proof
@@ -500,7 +500,7 @@ proof
 end
   
 // `fromNat` is monotone — the `≤` half of the `fromNat` bridge.
-theorem less_equal_fromNat: all x:Nat, y:Nat.
+lemma less_equal_fromNat: all x:Nat, y:Nat.
   if x ≤ y
   then fromNat(x) ≤ fromNat(y)
 proof
@@ -644,7 +644,7 @@ end
 
 // Pushes `≤` through `fromNat(lit(...))`; registered as `auto` so literal
 // UInt comparisons collapse to the underlying Nat comparison.
-theorem uint_lit_less_equal: all x:Nat, y:Nat. (fromNat(lit(x)) ≤ fromNat(lit(y))) = (lit(x) ≤ lit(y))
+lemma uint_lit_less_equal: all x:Nat, y:Nat. (fromNat(lit(x)) ≤ fromNat(lit(y))) = (lit(x) ≤ lit(y))
 proof
   arbitrary x:Nat, y:Nat
   expand lit
@@ -661,7 +661,7 @@ end
 auto uint_lit_less_equal
 
 // Strict-`<` companion to `uint_lit_less_equal`; also `auto`.
-theorem uint_lit_less: all x:Nat, y:Nat. (fromNat(lit(x)) < fromNat(lit(y))) = (lit(x) < lit(y))
+lemma uint_lit_less: all x:Nat, y:Nat. (fromNat(lit(x)) < fromNat(lit(y))) = (lit(x) < lit(y))
 proof
   arbitrary x:Nat, y:Nat
   expand lit

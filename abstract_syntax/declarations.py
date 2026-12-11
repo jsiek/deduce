@@ -1844,11 +1844,15 @@ def _interface(stmt: Statement) -> tuple[str, list[object]]:
 def _mentioned(value: object, hidden: set[str]) -> list[str]:
   """The hidden names that `value` refers to. An overloaded name counts
   only if every candidate is hidden. A loop, not recursion, since a
-  large literal makes a deep term."""
+  large literal makes a deep term. A UInt literal such as `5` mentions
+  nothing, though it is built from Nat's `lit` and UInt's `fromNat`."""
+  from .literals import isLitUInt
   found = []
   pending = [value]
   while pending:
     v = pending.pop()
+    if isinstance(v, Call) and isLitUInt(v):
+      continue
     if isinstance(v, OverloadedVar):
       if all(n in hidden for n in v.resolved_names):
         found.append(v.resolved_names[0])

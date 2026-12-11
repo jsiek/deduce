@@ -911,7 +911,7 @@ proof
   replace (apply eq_false to uint_not_less_zero[n]).
 end
 
-theorem fromNat_div: all x:Nat, y:Nat. fromNat(x) / fromNat(y) = fromNat(x / y)
+lemma fromNat_div: all x:Nat, y:Nat. fromNat(x) / fromNat(y) = fromNat(x / y)
 proof
   have lem: all y:Nat. all x:Nat. fromNat(x) / fromNat(y) = fromNat(x / y) by {
     arbitrary y:Nat
@@ -1007,7 +1007,7 @@ proof
   lem[y, x]
 end
 
-theorem fromNat_mod: all x:Nat, y:Nat. fromNat(x) % fromNat(y) = fromNat(x % y)
+lemma fromNat_mod: all x:Nat, y:Nat. fromNat(x) % fromNat(y) = fromNat(x % y)
 proof
   arbitrary x:Nat, y:Nat
   suffices toNat(fromNat(x) % fromNat(y)) = toNat(fromNat(x % y))
@@ -1016,7 +1016,7 @@ proof
   replace toNat_monus | toNat_mult | fromNat_div | uint_toNat_fromNat.
 end
 
-theorem toNat_mod: all x:UInt, y:UInt. toNat(x % y) = toNat(x) % toNat(y)
+lemma toNat_mod: all x:UInt, y:UInt. toNat(x % y) = toNat(x) % toNat(y)
 proof
   arbitrary x:UInt, y:UInt
   replace symmetric uint_fromNat_toNat[x]
@@ -1027,7 +1027,7 @@ proof
   uint_toNat_fromNat[toNat(x) % toNat(y)]
 end
 
-theorem uint_lit_div: all x:Nat, y:Nat. (fromNat(lit(x)) / fromNat(lit(y))) = fromNat(lit(x) / lit(y))
+lemma uint_lit_div: all x:Nat, y:Nat. (fromNat(lit(x)) / fromNat(lit(y))) = fromNat(lit(x) / lit(y))
 proof
   arbitrary x:Nat, y:Nat
   fromNat_div[lit(x), lit(y)]
@@ -1035,7 +1035,7 @@ end
 
 auto uint_lit_div
 
-theorem uint_lit_mod: all x:Nat, y:Nat. (fromNat(lit(x)) % fromNat(lit(y))) = fromNat(lit(x) % lit(y))
+lemma uint_lit_mod: all x:Nat, y:Nat. (fromNat(lit(x)) % fromNat(lit(y))) = fromNat(lit(x) % lit(y))
 proof
   arbitrary x:Nat, y:Nat
   fromNat_mod[lit(x), lit(y)]
@@ -1044,7 +1044,7 @@ end
 auto uint_lit_mod
 
 // UInt's `gcd` agrees with Nat's: both are Euclid's algorithm.
-theorem fromNat_gcd: all a:Nat, b:Nat. gcd(fromNat(a), fromNat(b)) = fromNat(gcd(a, b))
+lemma fromNat_gcd: all a:Nat, b:Nat. gcd(fromNat(a), fromNat(b)) = fromNat(gcd(a, b))
 proof
   define P = fun j:Nat { all a:Nat. gcd(fromNat(a), fromNat(j)) = fromNat(gcd(a, j)) }
   have SI: all j:Nat. if (all i:Nat. if i < j then P(i)) then P(j) by {
@@ -1082,7 +1082,7 @@ proof
   (expand P in hb)[a]
 end
 
-theorem uint_lit_gcd: all x:Nat, y:Nat.
+lemma uint_lit_gcd: all x:Nat, y:Nat.
   gcd(fromNat(lit(x)), fromNat(lit(y))) = fromNat(gcd(lit(x), lit(y)))
 proof
   arbitrary x:Nat, y:Nat

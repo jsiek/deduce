@@ -41,7 +41,7 @@ proof
 end
 
 // Specification: UInt subtraction agrees with Nat subtraction under `toNat`.
-theorem toNat_monus: all x:UInt, y:UInt.
+lemma toNat_monus: all x:UInt, y:UInt.
   toNat(x ∸ y) = toNat(x) ∸ toNat(y)
 proof
   induction UInt
@@ -259,7 +259,7 @@ proof
 end
 
 // Literal `fromNat` distributes over `∸`.
-theorem lit_monus_fromNat: all x:Nat, y:Nat. fromNat(lit(x)) ∸ fromNat(lit(y)) = fromNat(lit(x) ∸ lit(y))
+lemma lit_monus_fromNat: all x:Nat, y:Nat. fromNat(lit(x)) ∸ fromNat(lit(y)) = fromNat(lit(x) ∸ lit(y))
 proof
   arbitrary x:Nat, y:Nat
   suffices toNat(fromNat(lit(x)) ∸ fromNat(lit(y))) = toNat(fromNat(lit(x) ∸ lit(y))) by uint_toNat_injective
