@@ -353,19 +353,28 @@ def _resolved_or_var(loc: Meta, ty: Type | None, name: str) -> VarRef:
 @dataclass(eq=False)
 class NumeralVar(Var):
   """A name the parser puts inside a numeral: `lit`, `suc`, `zero` or
-  `fromNat`. If the name is not in scope but the file imports UInt (Nat
-  is private to UInt, #1412), it means the library's, so `5` works in a
-  file that can't see Nat."""
+  `fromNat`. If the file imports UInt, it may also mean the library's
+  (see `numeral_names`), so `5` works in a file that can't see Nat,
+  which is private to UInt (#1412)."""
 
   def _rebuild(self, typeof: Optional[Type]) -> NumeralVar:
     return NumeralVar(self.location, typeof, self.name)
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> OverloadedVar:  # type: ignore[override]
-    if self.name not in env and ('__module__UInt' in env or '__module__Nat' in env):
-      names = _library_names('UInt' if self.name == 'fromNat' else 'Nat')
-      if self.name in names:
-        return OverloadedVar(self.location, self.typeof, names[self.name])
+    names = numeral_names(self.name, env)
+    if names is not None:
+      return OverloadedVar(self.location, self.typeof, names)
     return super().uniquify(env, ctx)
+
+def numeral_names(name: str, env: UniquifyEnv) -> list[str] | None:
+  """The unique names of `name` (`lit`, `suc`, `zero` or `fromNat`) in a
+  numeral: those in scope, plus the library's if the file imports UInt
+  (`zero` in scope may be only the CommSemiring member)."""
+  names = list(env.get(name, []))
+  if '__module__UInt' in env or '__module__Nat' in env:
+    lib = _library_names('UInt' if name == 'fromNat' else 'Nat').get(name, [])
+    names += [n for n in lib if n not in names]
+  return names or None
 
 # For each module, its checked AST and the names a file of the module sees.
 _library_names_cache: dict[str, tuple[object, UniquifyEnv]] = {}
@@ -377,7 +386,7 @@ def _library_names(module: str) -> UniquifyEnv:
   cached = _library_names_cache.get(module)
   if cached is not None and cached[0] is ast:
     return cached[1]
-  names: UniquifyEnv = {}
+  names: UniquifyEnv = {'no overload': {}}
   outer = get_current_module()
   set_current_module(module)
   try:

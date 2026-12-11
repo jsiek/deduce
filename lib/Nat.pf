@@ -1,4 +1,4 @@
-module Nat
+private module Nat in UInt
 
 import Option
 import Base

@@ -1025,9 +1025,15 @@ class AlgebraGoal(Proof):
         _proof_list_item_str(p) for p in self.givens)
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> AlgebraGoal:
+    from .literals import numeral_names
+    names = {n: env[n] for n in ALGEBRA_NAMES if n in env}
+    # The tactic builds numerals, whose names may be hidden (#1412).
+    for n in ('lit', 'suc', 'zero', 'fromNat'):
+      if (found := numeral_names(n, env)) is not None:
+        names[n] = found
     return AlgebraGoal(self.location,
                        [p.uniquify(env, ctx) for p in self.givens],
-                       names={n: env[n] for n in ALGEBRA_NAMES if n in env},
+                       names=names,
                        models=list(env.get(MODELS_KEY, [])))
 
 
