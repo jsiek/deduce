@@ -515,9 +515,9 @@ def _check_file_impl(
                 error_message=(
                     "this file is too deeply nested for Deduce to check "
                     "(exceeded the recursion limit). A common cause is "
-                    "computing with a large Nat: Nat numbers are unary "
-                    "(zero and suc), so a function on ℕ100000 recurses "
-                    "100000 times. Use UInt for large numbers, or raise "
+                    "computing with a large unary number (built from zero "
+                    "and suc): a function on it recurses once per suc. "
+                    "Use UInt for large numbers, or raise "
                     "RECURSION_LIMIT in flags.py if you really need it. "
                     "Another cause is an `auto` rule that keeps rewriting "
                     "forever, such as one that rewrites h(x) to h(x + 1)."

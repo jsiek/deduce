@@ -1,37 +1,31 @@
-import Nat
+import UInt
 
-recfun fib(n : Nat) -> Nat
-  measure n of Nat
+recfun fib(n : UInt) -> UInt
+  measure n of UInt
 {
-  if n < ℕ2 then n
-  else fib(n ∸ ℕ1) + fib(n ∸ ℕ2)
+  if n < 2 then n
+  else fib(n ∸ 1) + fib(n ∸ 2)
 }
 terminates {
-  arbitrary n:Nat
-  have A: if not (n < ℕ2) then n ∸ ℕ1 < n by {
-    assume prem: not (n < ℕ2)
-    have n1: ℕ1 ≤ n by {
-      have n2: ℕ2 ≤ n by apply not_less_implies_less_equal to prem
-      have lt_12: ℕ1 ≤ ℕ2 by evaluate
-      apply less_equal_trans to lt_12, n2
+  arbitrary n:UInt
+  have A: if not (n < 2) then n ∸ 1 < n by {
+    assume prem: not (n < 2)
+    have n2: 2 ≤ n by apply uint_not_less_implies_less_equal to prem
+    have nz: not (n = 0) by {
+      assume z: n = 0
+      conclude false by replace z in n2
     }
-    suffices ℕ1 + (n ∸ ℕ1) < ℕ1 + n  by add_both_sides_of_less[ℕ1,n∸ℕ1,n]
-    suffices n < ℕ1 + n by replace (apply monus_add_identity[n, ℕ1] to n1).
-    suffices n ≤ n by evaluate
-    less_equal_refl
+    apply uint_monus_one_less[n] to nz
   }
-  have B: if not (n < ℕ2) then n ∸ ℕ2 < n by {
-    assume prem: not (n < ℕ2)
-    suffices ℕ1 + (n ∸ ℕ2) ≤ n by expand operator< replace nat_suc_one_add .
-    have n2: ℕ2 ≤ n by apply not_less_implies_less_equal to prem
-    have n_eq: n = ℕ2 + (n ∸ ℕ2) by symmetric apply monus_add_identity[n, ℕ2] to n2
-    define a = n ∸ ℕ2
-    replace n_eq
-    show ℕ1 + a ≤ ℕ2 + a
-    suffices a ≤ ℕ1 + a by add_both_sides_of_less_equal[ℕ1, a, ℕ1 + a]
-    less_equal_add_left
+  have B: if not (n < 2) then n ∸ 2 < n by {
+    assume prem: not (n < 2)
+    have n2: 2 ≤ n by apply uint_not_less_implies_less_equal to prem
+    have n_eq: 2 + (n ∸ 2) = n by apply uint_monus_add_identity[n, 2] to n2
+    have lt: n ∸ 2 < 2 + (n ∸ 2)
+      by apply uint_less_trans to uint_less_plus1[n ∸ 2], uint_less_plus1[1 + (n ∸ 2)]
+    conclude n ∸ 2 < n by replace n_eq in lt
   }
   A, B
 }
 trace fib
-print fib(ℕ5)
+print fib(5)

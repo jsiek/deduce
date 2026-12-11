@@ -1,5 +1,5 @@
-import Nat
-import UInt
 import List
+union N { zero  suc(N) }
+union M { zero }
 // The element type of the list is ambiguous (#1237).
 define d = node(zero, empty)

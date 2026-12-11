@@ -658,12 +658,10 @@ class Var(VarRef):
 
       import_advice = ''
 
-      if self.name == "suc" or self.name == "zero" or self.name == "lit":
-        import_advice = "\n\tAdd `import Nat` to use natural numbers."
+      if self.name in ("suc", "zero", "lit", "fromNat"):
+        import_advice = "\n\tAdd `import UInt` to use unsigned integers."
       elif self.name == "empty" or self.name == "node":
         import_advice = "\n\tAdd `import List` to use lists."
-      elif self.name == "bzero" or self.name == "dub_inc" or self.name == "inc_dub" or self.name == "fromNat":
-        import_advice = "\n\tAdd `import UInt` to use unsigned integers."
       if import_advice != '':
           static_error(self.location, import_advice)
 

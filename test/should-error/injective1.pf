@@ -1,8 +1,8 @@
-import Nat
+import UInt
 
-define one = ℕ1
+define one = 1
 
-theorem T: one = ℕ1
+theorem T: one = 1
 proof
   injective one
   ?

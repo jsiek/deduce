@@ -39,10 +39,11 @@ from lsp.library import check_file  # noqa: E402
 # A tiny self-contained fixture exercising the three hook sites:
 # top-level statements (``recursive`` decl + ``print`` + ``assert``),
 # a named user-function call (``double``), and the function's
-# recursive self-call.  Pulls in just ``Nat`` from the prelude so the
-# bootstrap stays fast.
+# recursive self-call.  Defines its own unary numbers and uses no
+# prelude, so the bootstrap stays fast.
 SIMPLE_PROGRAM = """\
-recursive double(Nat) -> Nat {
+union N { zero  suc(N) }
+recursive double(N) -> N {
   double(zero) = zero
   double(suc(n')) = suc(suc(double(n')))
 }
@@ -51,7 +52,7 @@ print double(suc(suc(zero)))
 assert double(suc(suc(suc(zero)))) = suc(suc(suc(suc(suc(suc(zero))))))
 """
 
-PRELUDE = ("Nat",)
+PRELUDE = ()
 
 
 def _run(source: str, repl_input: str = "", *, attach: bool = True):

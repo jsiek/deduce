@@ -1,9 +1,9 @@
 ./test/should-error/suffices_evaluate.pf:6.3-6.25: 
 suffices to prove:
-	(x + suc(suc(suc(suc(x + suc(zero)))))) ∸ zero ∸ suc(suc(zero)) = suc(x + suc(suc(suc(x + suc(zero)))))
+	(x + 1 + 1 + 2 + x + 1) ∸ 2 = ((3 + x + 2 + 1 + x) ∸ 2) + 1
 ./test/should-error/suffices_evaluate.pf:7.3-7.4: incomplete proof
 Goal:
-	(x + suc(suc(suc(suc(x + suc(zero)))))) ∸ zero ∸ suc(suc(zero)) = suc(x + suc(suc(suc(x + suc(zero)))))
+	(x + 1 + 1 + 2 + x + 1) ∸ 2 = ((3 + x + 2 + 1 + x) ∸ 2) + 1
 Advice:
 	To prove this equality, one of these statements might help:
 		expand

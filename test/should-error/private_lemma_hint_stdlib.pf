@@ -1,12 +1,11 @@
-import Nat
+import Rat
 
-// `zero_mult` is a `lemma` in `lib/NatMult.pf` (module Nat), so it is
-// module-private. Referencing it from this file (no `module` declaration,
+// `rat_zero_rzero` is a `lemma` in `lib/RatAddSub.pf` (module Rat), so it
+// is module-private. Referencing it from this file (no `module` declaration,
 // so it is in the default module) should give the new "private lemma"
 // hint, not the old typo-style "undefined proof variable" message.
 
-theorem T: all n:Nat. zero * n = zero
+theorem T: rat(+0) = rat(+0)
 proof
-  arbitrary n:Nat
-  zero_mult[n]
+  rat_zero_rzero
 end

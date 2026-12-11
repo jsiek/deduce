@@ -1,3 +1,5 @@
+module UInt
+
 import Nat
 
 assert log(ℕ1) = ℕ0

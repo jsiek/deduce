@@ -1,6 +1,6 @@
-import Nat
+union N { zero  suc(N) }
 
-recursive ident<T>(Nat, T) -> T {
+recursive ident<T>(N, T) -> T {
   ident(zero, x) = x
   ident(suc(n), x) =
     define rec = @ident<T>;

@@ -13,7 +13,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from lsp import query  # noqa: E402
 from lsp.query import GoalBinder, Position, WorkspaceEdit  # noqa: E402
 
-PRELUDE = ("Nat", "UInt", "List")
+PRELUDE = ("UInt", "List")
 
 SOURCE = """\
 theorem t: all U:type, xs:List<U>, ys:List<U>.

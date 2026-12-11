@@ -1,3 +1,5 @@
+module UInt
+
 import Nat
 import UInt
 
@@ -29,3 +31,18 @@ assert 2000 + 2000 = 4000
 assert 4000 ∸ 1500 = 2500
 assert 4000 / 7 = 571
 assert 4000 % 7 = 3
+
+theorem nat_lit_max: ℕ4000 = ℕ4000
+proof
+  .
+end
+
+fun nat_pred(n : Nat) {
+  switch n {
+    case zero { zero }
+    case suc(m) { m }
+  }
+}
+
+assert nat_pred(ℕ4000) = ℕ3999
+assert not (ℕ3999 = ℕ4000)

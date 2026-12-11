@@ -1,6 +1,6 @@
 ./test/should-error/sum_foldr.pf:15.5-15.6: incomplete proof
 Goal:
-	ℕ0 = foldr(@[]<Nat>, ℕ0, operator +)
+	0 = foldr(@[]<UInt>, 0, operator +)
 Advice:
 	To prove this equality, one of these statements might help:
 		expand

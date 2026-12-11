@@ -775,9 +775,9 @@ def check_nat_literal_size(loc: Meta, num: int) -> None:
     if num > MAX_NAT_LITERAL:
         raise ParseError(
             loc,
-            f'the Nat literal ℕ{num} is too large: Nat numbers are unary '
-            f'(zero and suc), so Deduce supports Nat literals up to '
-            f'ℕ{MAX_NAT_LITERAL}. For larger numbers, use UInt.',
+            f'the Nat literal ℕ{num} is too large: Deduce supports Nat '
+            f'literals up to ℕ{MAX_NAT_LITERAL}. Write the UInt literal '
+            f'{num} instead.',
         )
 
 def _lit(loc: Meta, num: int) -> Term:

@@ -1,15 +1,15 @@
-import Nat
+import UInt
 import List
 
-recursive sum(List<Nat>) -> Nat {
-  sum([]) = ℕ0
+recursive sum(List<UInt>) -> UInt {
+  sum([]) = 0
   sum(node(x,ls)) = x + sum(ls)
 }
 
 theorem sum_reverse:
-all ls : List<Nat>. sum(ls) = sum(reverse(ls))
+all ls : List<UInt>. sum(ls) = sum(reverse(ls))
 proof
-  induction List<Nat>
+  induction List<UInt>
   case [] {
     expand sum
     ?

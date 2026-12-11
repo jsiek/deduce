@@ -1,3 +1,5 @@
+module UInt
+
 import Nat
 
 theorem lit_test1: lit(ℕ0) + lit(ℕ0) = lit(ℕ0)

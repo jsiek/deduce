@@ -1,3 +1,5 @@
+module UInt
+
 import Nat
 
 // Unicode identifiers: Greek letters, accented Latin letters, and ℕ

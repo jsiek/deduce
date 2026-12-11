@@ -1,9 +1,8 @@
 import UInt
-import Nat
 import List
 
 theorem t: all x:UInt. length([x]) = 1
 proof
-  arbitrary x:Nat
+  arbitrary x:bool
   expand 2*length.
 end

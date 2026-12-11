@@ -4,7 +4,6 @@ import Int
 import List
 import Maps
 import MultiSet
-import Nat
 import Option
 import Pair
 import Set

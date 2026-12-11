@@ -1,11 +1,11 @@
-import Nat
+import UInt
 
-define x = ℕ0
-define y = ℕ1
+define x = 0
+define y = 1
 
-theorem T: all z:Nat. if z = x + y then z = ℕ1
+theorem T: all z:UInt. if z = x + y then z = 1
 proof
-  arbitrary z:Nat
+  arbitrary z:UInt
   assume zxy: z = x + y
   expand x | y in zxy
 end

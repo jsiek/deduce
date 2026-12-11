@@ -1,6 +1,6 @@
-import Nat
+union N { zero  suc(N) }
 
-recursive add(Nat,Nat) -> Nat {
+recursive add(N,N) -> N {
   add(zero, m) = m
   add(suc(n), m) =
     define rec = add;

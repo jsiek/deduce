@@ -360,24 +360,24 @@ def test_definition_of_returns_none_when_target_is_imported() -> None:
 
 
 def test_definition_of_cross_file_constructor() -> None:
-    """F12 on ``suc`` from a file that ``import Nat``s should jump to
-    the constructor's declaration in ``lib/NatDefs.pf`` (the actual
-    Union home, reached transitively through Nat's barrel imports)."""
+    """F12 on ``pos`` from a file that ``import Int``s should jump to
+    the constructor's declaration in ``lib/IntDefs.pf`` (the actual
+    Union home, reached transitively through Int's barrel imports)."""
     source = (
-        "import Nat\n"                       # line 1
+        "import Int\n"                       # line 1
         "\n"                                  # line 2
-        "define x : Nat = suc(zero)\n"        # line 3
+        "define x : Int = pos(1)\n"           # line 3
     )
     # column count for line 3: d=1 e=2 f=3 i=4 n=5 e=6 ' '=7 x=8 ' '=9
-    # :=10 ' '=11 N=12 a=13 t=14 ' '=15 ==16 ' '=17 s=18
+    # :=10 ' '=11 I=12 n=13 t=14 ' '=15 ==16 ' '=17 p=18
     loc = definition_of("test.pf", source, Position(line=3, column=18))
-    assert loc is not None, "cross-file F12 on suc returned None"
-    assert loc.path.endswith("lib/NatDefs.pf"), (
-        f"expected lib/NatDefs.pf, got {loc.path!r}"
+    assert loc is not None, "cross-file F12 on pos returned None"
+    assert loc.path.endswith("lib/IntDefs.pf"), (
+        f"expected lib/IntDefs.pf, got {loc.path!r}"
     )
-    # The ``suc(Nat)`` constructor sits inside ``union Nat { ... }``.
+    # The ``pos(UInt)`` constructor sits inside ``union Int { ... }``.
     assert loc.range.start.line == _line_starting_with(
-        REPO_ROOT / "lib" / "NatDefs.pf", "  suc(Nat)"
+        REPO_ROOT / "lib" / "IntDefs.pf", "    pos(UInt)"
     )
 
 
@@ -387,21 +387,22 @@ def test_definition_of_cross_file_operator() -> None:
     same shape as the constructor case but exercises the ``RecFun``
     arm of the walker rather than ``Union.alternatives``."""
     source = (
-        "import Nat\n"                       # line 1
-        "\n"                                  # line 2
-        "define one : Nat = suc(zero)\n"      # line 3
-        "define two : Nat = one + one\n"      # line 4
+        "import List\n"                         # line 1
+        "\n"                                     # line 2
+        "define xs : List<bool> = [true]\n"      # line 3
+        "define ys : List<bool> = xs ++ xs\n"    # line 4
     )
-    # line 4: d=1 e=2 f=3 i=4 n=5 e=6 ' '=7 t=8 w=9 o=10 ' '=11 :=12
-    # ' '=13 N=14 a=15 t=16 ' '=17 ==18 ' '=19 o=20 n=21 e=22 ' '=23 +=24
-    loc = definition_of("test.pf", source, Position(line=4, column=24))
-    assert loc is not None, "cross-file F12 on + returned None"
-    assert loc.path.endswith("lib/NatDefs.pf"), (
-        f"expected lib/NatDefs.pf, got {loc.path!r}"
+    # line 4: d=1 e=2 f=3 i=4 n=5 e=6 ' '=7 y=8 s=9 ' '=10 :=11 ' '=12
+    # L=13 i=14 s=15 t=16 <=17 b=18 o=19 o=20 l=21 >=22 ' '=23 ==24
+    # ' '=25 x=26 s=27 ' '=28 +=29
+    loc = definition_of("test.pf", source, Position(line=4, column=29))
+    assert loc is not None, "cross-file F12 on ++ returned None"
+    assert loc.path.endswith("lib/List.pf"), (
+        f"expected lib/List.pf, got {loc.path!r}"
     )
     assert loc.range.start.line == _line_starting_with(
-        REPO_ROOT / "lib" / "NatDefs.pf",
-        "recursive operator +(Nat,Nat) -> Nat {",
+        REPO_ROOT / "lib" / "List.pf",
+        "recursive operator ++ <E>(List<E>, List<E>) -> List<E> {",
     )
 
 
@@ -413,35 +414,35 @@ def test_definition_of_overloaded_operator_preserves_use_site() -> None:
     FunctionType's declaration-site location, which made
     ``_find_reference_at'' miss the use site and F12 returned null.
 
-    ``+'' is overloaded across at least Nat and UInt; both arms
-    exercise the bug, but Nat's is enough.  This test asserts F12
-    on ``+'' returns the Nat operator (and not None), which is
+    ``+'' is overloaded across at least UInt and Int; both arms
+    exercise the bug, but Int's is enough.  This test asserts F12
+    on ``+'' returns the Int operator (and not None), which is
     only possible when the rator's Var/ResolvedVar still has the
     use-site Meta in the user-file."""
     source = (
-        "import Nat\n"                       # line 1
+        "import Int\n"                       # line 1
         "\n"                                  # line 2
-        "theorem add_zero : all n:Nat. zero + n = n\n"   # line 3
+        "theorem add_comm : all n:Int. n + n = n + n\n"  # line 3
         "proof\n"                                         # line 4
-        "  arbitrary n:Nat\n"                             # line 5
-        "  evaluate\n"                                    # line 6
+        "  arbitrary n:Int\n"                             # line 5
+        "  .\n"                                           # line 6
         "end\n"                                           # line 7
     )
-    # line 3: t=1 h=2 e=3 o=4 r=5 e=6 m=7 ' '=8 a=9 d=10 d=11 _=12 z=13
-    # e=14 r=15 o=16 ' '=17 :=18 ' '=19 a=20 l=21 l=22 ' '=23 n=24 :=25
-    # N=26 a=27 t=28 .=29 ' '=30 z=31 e=32 r=33 o=34 ' '=35 +=36
-    loc = definition_of("test.pf", source, Position(line=3, column=36))
+    # line 3: t=1 h=2 e=3 o=4 r=5 e=6 m=7 ' '=8 a=9 d=10 d=11 _=12 c=13
+    # o=14 m=15 m=16 ' '=17 :=18 ' '=19 a=20 l=21 l=22 ' '=23 n=24 :=25
+    # I=26 n=27 t=28 .=29 ' '=30 n=31 ' '=32 +=33
+    loc = definition_of("test.pf", source, Position(line=3, column=33))
     assert loc is not None, (
         "F12 on overloaded `+' returned None -- "
         "type checker is leaking the operator declaration's location "
         "onto the ResolvedVar, masking the use site"
     )
-    assert loc.path.endswith("lib/NatDefs.pf"), (
-        f"expected lib/NatDefs.pf, got {loc.path!r}"
+    assert loc.path.endswith("lib/IntDefs.pf"), (
+        f"expected lib/IntDefs.pf, got {loc.path!r}"
     )
     assert loc.range.start.line == _line_starting_with(
-        REPO_ROOT / "lib" / "NatDefs.pf",
-        "recursive operator +(Nat,Nat) -> Nat {",
+        REPO_ROOT / "lib" / "IntDefs.pf",
+        "opaque fun operator +(x : Int, m :Int) {",
     )
 
 

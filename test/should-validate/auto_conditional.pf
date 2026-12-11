@@ -1,7 +1,7 @@
-import Nat
+import UInt
 
 union Token {
-  tok(Nat)
+  tok(UInt)
 }
 
 define my_true = true
@@ -13,10 +13,10 @@ end
 
 auto my_true_is_true
 
-postulate tok_when_true: if my_true then tok(zero) = tok(suc(zero))
+postulate tok_when_true: if my_true then tok(0) = tok(1)
 auto tok_when_true
 
-theorem conditional_auto_fires: tok(zero) = tok(suc(zero))
+theorem conditional_auto_fires: tok(0) = tok(1)
 proof
   .
 end

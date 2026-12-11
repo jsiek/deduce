@@ -145,7 +145,7 @@ Two policies keep the trace focused on your code:
    they won't trap on `step`, and setting a breakpoint on them has
    no effect.
 
-This is why a `step` through `print length([zero, suc(zero)])` does
+This is why a `step` through `print length([1, 2])` does
 not produce dozens of traps inside the prelude's arithmetic
 machinery — it simply runs the call and lands on the next statement.
 
@@ -154,9 +154,9 @@ machinery — it simply runs the call and lands on the next statement.
 Given the file `count.pf`:
 
 ```deduce
-import Nat
+union N { zero  suc(N) }
 
-recursive count_down(Nat) -> Nat {
+recursive count_down(N) -> N {
   count_down(zero) = zero
   count_down(suc(n')) = count_down(n')
 }
@@ -173,6 +173,8 @@ python3 deduce.py --debug count.pf
 A typical session:
 
 ```
+-> statement at 1:1: N
+(deduce-debug) s
 -> statement at 3:1: count_down
 (deduce-debug) s
 -> statement at 8:1: print count_down(suc(suc(zero)))
@@ -185,9 +187,9 @@ A typical session:
 (deduce-debug) s
 -> call count_down(zero) at 4:3
 (deduce-debug) list
-    1  import Nat
+    1  union N { zero  suc(N) }
     2
-    3  recursive count_down(Nat) -> Nat {
+    3  recursive count_down(N) -> N {
 ->  4    count_down(zero) = zero
     5    count_down(suc(n')) = count_down(n')
     6  }

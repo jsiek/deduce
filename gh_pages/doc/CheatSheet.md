@@ -45,7 +45,7 @@ If you see `could not find a place to expand definition of f in: ...` and the di
 
 ## Equations involving `+` that look trivial
 
-`+` on `UInt` (and `Int`, `Nat`) is declared `associative`, which lets Deduce normalize chains like `(a + b) + c` and `a + (b + c)` to the same flat form — so `by .` closes any goal that differs only by re-parenthesization. **But `+` is not registered as commutative** (this would cause an `auto` rule to loop — see the discussion of [`auto`](./Reference.md#auto)), so any swap of summands still needs an explicit [`replace`](./Reference.md#replace) step. If your `by .` fails on what looks like a trivial arithmetic identity, look for an out-of-order pair.
+`+` on `UInt` (and `Int`) is declared `associative`, which lets Deduce normalize chains like `(a + b) + c` and `a + (b + c)` to the same flat form — so `by .` closes any goal that differs only by re-parenthesization. **But `+` is not registered as commutative** (this would cause an `auto` rule to loop — see the discussion of [`auto`](./Reference.md#auto)), so any swap of summands still needs an explicit [`replace`](./Reference.md#replace) step. If your `by .` fails on what looks like a trivial arithmetic identity, look for an out-of-order pair.
 
 For example, `a + (1 + b) = 1 + (a + b)` does *not* close with `by .` — associativity flattens both sides to `a + 1 + b` and `1 + a + b`, which differ by swapping the first two summands. Close it with:
 
@@ -53,16 +53,16 @@ For example, `a + (1 + b) = 1 + (a + b)` does *not* close with `by .` — associ
 replace uint_add_commute[a, 1].
 ```
 
-The commute lemmas to reach for, by type: [`uint_add_commute`](https://github.com/jsiek/deduce/blob/main/lib/UIntAdd.pf) (`UInt`), [`int_add_commute`](https://github.com/jsiek/deduce/blob/main/lib/IntAddSub.pf) (`Int`), [`add_commute`](https://github.com/jsiek/deduce/blob/main/lib/NatAdd.pf) (`Nat`). The same trap applies to `*`: it is associative but not registered commutative, so look for `uint_mult_commute` / `int_mult_commute` / `mult_commute` when a multiplicative equation refuses to close.
+The commute lemmas to reach for, by type: [`uint_add_commute`](https://github.com/jsiek/deduce/blob/main/lib/UIntAdd.pf) (`UInt`), [`int_add_commute`](https://github.com/jsiek/deduce/blob/main/lib/IntAddSub.pf) (`Int`). The same trap applies to `*`: it is associative but not registered commutative, so look for `uint_mult_commute` / `int_mult_commute` when a multiplicative equation refuses to close.
 
 ## Inequality goals (`≤`, `<`)
 
-Inequality goals come up constantly in stdlib and algorithm proofs (e.g. `count_if(xs', p) ≤ length(xs')`, `1 + a ≤ 1 + b`). The tactics for `=` rarely close them directly — reach for one of these moves instead, picking the type-specific lemma by prefix (`uint_*` / `int_*` / `*` for `Nat`):
+Inequality goals come up constantly in stdlib and algorithm proofs (e.g. `count_if(xs', p) ≤ length(xs')`, `1 + a ≤ 1 + b`). The tactics for `=` rarely close them directly — reach for one of these moves instead, picking the type-specific lemma by prefix (`uint_*` / `int_*`):
 
-- **Chain through a midpoint with transitivity.** Given `a ≤ b` and `b ≤ c`, `apply uint_less_equal_trans[a, b, c] to p1, p2` produces `a ≤ c`. The bracket arguments are usually optional but help when overloading or unification is ambiguous. Same shape for `<` via `uint_less_trans`, and analogous for `Int` (`int_less_equal_trans`, `int_less_trans`) and `Nat` (`less_equal_trans`, `less_trans`).
-- **Strip a common summand.** `uint_add_both_sides_of_less_equal[k]` is a bi-implication `k + a ≤ k + b ⇔ a ≤ b`, so `replace uint_add_both_sides_of_less_equal[k]` rewrites the goal `k + a ≤ k + b` into `a ≤ b` (or vice versa via `replace ... rewriting`). The strict version is `uint_add_both_sides_of_less`. `Int` has `int_add_both_sides_of_less_equal` / `int_add_both_sides_of_less`; `Nat` has `add_both_sides_of_less_equal` / `add_both_sides_of_less`.
-- **Reach for base shapes.** `uint_less_equal_add: x ≤ x + y` and `uint_less_equal_add_left: y ≤ x + y` close goals where one side is a summand of the other. `Nat` has `less_equal_add` / `less_equal_add_left` in the same shape.
-- **Reduce `<` to `≤` or back.** `uint_less_implies_less_equal` and `uint_not_less_implies_less_equal` move between `<` and `≤`; `uint_not_less_equal_iff_greater` (and its `int_`/`Nat` siblings) handle negated inequalities.
+- **Chain through a midpoint with transitivity.** Given `a ≤ b` and `b ≤ c`, `apply uint_less_equal_trans[a, b, c] to p1, p2` produces `a ≤ c`. The bracket arguments are usually optional but help when overloading or unification is ambiguous. Same shape for `<` via `uint_less_trans`, and analogous for `Int` (`int_less_equal_trans`, `int_less_trans`).
+- **Strip a common summand.** `uint_add_both_sides_of_less_equal[k]` is a bi-implication `k + a ≤ k + b ⇔ a ≤ b`, so `replace uint_add_both_sides_of_less_equal[k]` rewrites the goal `k + a ≤ k + b` into `a ≤ b` (or vice versa via `replace ... rewriting`). The strict version is `uint_add_both_sides_of_less`. `Int` has `int_add_both_sides_of_less_equal` / `int_add_both_sides_of_less`.
+- **Reach for base shapes.** `uint_less_equal_add: x ≤ x + y` and `uint_less_equal_add_left: y ≤ x + y` close goals where one side is a summand of the other.
+- **Reduce `<` to `≤` or back.** `uint_less_implies_less_equal` and `uint_not_less_implies_less_equal` move between `<` and `≤`; `uint_not_less_equal_iff_greater` (and its `int_` sibling) handle negated inequalities.
 
 Strict-then-weak chains use the mixed transitivity variants — for example `int_less_trans_less_equal_right: if x < y and y ≤ z then x < z`.
 

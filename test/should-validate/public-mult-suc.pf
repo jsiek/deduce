@@ -1,3 +1,5 @@
+module UInt
+
 // Regression test for https://github.com/jsiek/deduce/issues/881
 // `mult_suc`, `add_suc`, and `mult_zero` were module-private `lemma`s,
 // so a user file could not cite them. They are now public `theorem`s.

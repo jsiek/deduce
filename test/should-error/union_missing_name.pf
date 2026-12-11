@@ -1,4 +1,4 @@
 union {
   empty(bool)
-  node(Tree, Nat,Tree)
+  node(Tree, UInt,Tree)
 }

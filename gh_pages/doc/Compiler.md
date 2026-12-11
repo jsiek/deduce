@@ -107,26 +107,26 @@ finds; the pruner then drops everything that isn't reached from a
 definitions, but a small program ends up with a small `.c`.
 
 ```deduce
-import Nat
+import UInt
 
-print ℕ2 + ℕ3
-print pow2(ℕ4)
-print gcd(ℕ12, ℕ8)
+print 2 + 3
+print 2 ^ 4
+print gcd(12, 8)
 ```
 
 Compile:
 
 ```
-$ python3 deduce.py --compile hello_nat.pf
-$ cc -I compiler/runtime -o hello_nat hello_nat.c compiler/runtime/deduce.c
-$ ./hello_nat
-suc(suc(suc(suc(suc(zero)))))
-suc(suc(suc(suc(suc(suc(suc(suc(suc(suc(suc(suc(suc(suc(suc(suc(zero))))))))))))))))
-suc(suc(suc(suc(zero))))
+$ python3 deduce.py --compile hello_uint.pf
+$ cc -I compiler/runtime -o hello_uint hello_uint.c compiler/runtime/deduce.c
+$ ./hello_uint
+5
+16
+4
 ```
 
-Despite using `+`, `pow2`, and `gcd` from `lib/Nat.pf`, the generated
-`.c` for this program is well under 400 lines — pruning drops every
+Despite using `+`, `^`, and `gcd` from `lib/UInt.pf`, the generated
+`.c` for this program is under 800 lines — pruning drops every
 other prelude definition.
 
 If your program defines its own primitives and doesn't need the
@@ -231,7 +231,6 @@ the archive instead of inlining the prelude:
 
 ```
 $ cat > app.pf <<'PF'
-import Nat
 import UInt
 
 print 0
@@ -340,7 +339,7 @@ erased.
 | Generics (`<T>`) | Type-erased; functions are uniform over T. |
 | `not`, `and`, `or`, `≠` | Lowered as boolean expressions. |
 | `=` | Structural equality at runtime. |
-| `array(...)` and `arr[i]` | List → flat heap-allocated array. Indices may be `Nat` or `UInt`. |
+| `array(...)` and `arr[i]` | List → flat heap-allocated array. Indices are `UInt`. |
 | `print` | Calls into the runtime pretty-printer. |
 | `import` | Inlined transitively. |
 
@@ -371,8 +370,8 @@ unions that can transitively be reached. Everything else is dropped
 before any C is written.
 
 This is what makes prelude inlining practical. A "hello world" that
-calls `+` from `lib/Nat.pf` doesn't drag in `gcd`, `summation`, or any
-of the operator implementations for `UInt`/`Int`.
+calls `+` from `lib/UInt.pf` doesn't drag in `gcd`, `log`, or any
+of the operator implementations for `Int`.
 
 Pass `--no-prune` to disable the pass and keep every lowered
 definition in the output:
@@ -439,19 +438,13 @@ human reading the C) can map back to the source.
 
 ## Performance notes
 
-**Use `UInt` or `Int` for arithmetic, not `Nat`.** Deduce's `Nat`
-type is the canonical Peano numeral: `4` is `suc(suc(suc(suc(zero))))`,
-which is four heap allocations to construct and four pointer
-dereferences to inspect. The compiler currently faithfully reproduces
-this representation. A program that does `print fact(20)` in `Nat`
-will allocate on the order of 20! values; the same program in `UInt`
-runs in milliseconds.
-
-The standard library is structured to nudge you toward `UInt`/`Int`
-for compute. `Nat` is intended for proofs, not for performance.
-
-(Faster `Nat` is on the roadmap but isn't implemented yet — see
-[`docs/compile-plan.md`](https://github.com/jsiek/deduce/blob/main/docs/compile-plan.md) Phase 4.)
+**Use `UInt` or `Int` for arithmetic, not a unary union.** With a
+Peano-style union such as `union N { zero  suc(N) }`, `4` is
+`suc(suc(suc(suc(zero))))`, which is four heap allocations to construct
+and four pointer dereferences to inspect. The compiler faithfully
+reproduces this representation, so a program that computes `fact(20)`
+in such a union allocates on the order of 20! values; the same program
+in `UInt` (a binary representation) runs in milliseconds.
 
 ## Limitations and known issues
 
@@ -463,7 +456,7 @@ These are the rough edges to be aware of:
   will stack-overflow. The interpreter has the same limit (it's a
   Python recursion-depth thing); the compiled binary inherits a
   similar limit from the C stack.
-- **Peano `Nat` is slow** — see above.
+- **Unary numbers are slow** — see above.
 - **The runtime ABI is unstable.** `compiler/runtime/deduce.h` may
   change between commits. Rebuild every `.o` and the prelude
   archive together when you upgrade Deduce — don't carry old

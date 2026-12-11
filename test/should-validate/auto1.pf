@@ -1,22 +1,22 @@
-import Nat
+import UInt
 
-theorem add_zero_again: all n:Nat.
-  n + zero = n
+theorem add_zero_again: all n:UInt.
+  n + 0 = n
 proof
-  arbitrary n:Nat
+  arbitrary n:UInt
   .
 end
 
-theorem add_zero_once_more: all n:Nat.
-   n + n + zero = n + zero + n
+theorem add_zero_once_more: all n:UInt.
+   n + n + 0 = n + 0 + n
 proof
-  arbitrary n:Nat
+  arbitrary n:UInt
   .
 end
 
-theorem yet_another_zero: all n: Nat.
-  zero + n = n
+theorem yet_another_zero: all n: UInt.
+  0 + n = n
 proof
-  arbitrary n:Nat
+  arbitrary n:UInt
   .
 end

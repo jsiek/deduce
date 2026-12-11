@@ -1,6 +1,6 @@
-import Nat
+union N { zero  suc(N) }
 
-recursive f(Nat) -> Nat {
-  g(0) = 0
+recursive f(N) -> N {
+  g(zero) = zero
   g(suc(n)) = f(n)
 }

@@ -1,9 +1,9 @@
 import List
-import Nat
+import UInt
 
 theorem thm: if (<T> all xs:List<T>. map(xs, fun x:T { x }) = xs)
-  then map(node(ℕ1, empty), fun x:Nat { x }) = node(ℕ1, empty)
+  then map(node(1, empty), fun x:UInt { x }) = node(1, empty)
 proof
   suppose prem: (<T> all xs:List<T>. map(xs, fun x:T { x }) = xs)
-  prem[node(ℕ1,empty)]
+  prem[node(1,empty)]
 end

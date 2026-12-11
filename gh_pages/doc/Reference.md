@@ -248,10 +248,6 @@ so long as
 * `X` proves `(if P then Q)`,
 * `Y` proves `P`.
 
-When matching `P` and `Q`, Deduce treats equivalent Nat and UInt
-numeric literal spellings as the same value. For example, `zero`,
-`lit(zero)`, and `ℕ0` can match each other in Nat formulas.
-
 Example:
 
 ```{.deduce^#apply_to_example}
@@ -459,7 +455,7 @@ something, Deduce replaces it with `0`.
 An `auto` theorem may also have premises:
 
 ```
-theorem reduce_when_small: all x:Nat. if x < 5 then f(x) = 0
+theorem reduce_when_small: all x:UInt. if x < 5 then f(x) = 0
 ```
 
 Deduce uses such a conditional equation only when each premise, after
@@ -482,7 +478,7 @@ auto lit_add_pos_pos on literals
 
 So `+2 + +3` reduces to `+5`, but `pos(x) + +2` stays as it is.
 
-A literal is a number such as `2` or `ℕ2`, `true` or `false`, or a
+A literal is a number such as `2`, `true` or `false`, or a
 constructor applied to literals, such as `+2` (`pos(2)`), `-3`
 (`negsuc(2)`) or `[1, 2]`. A call to an opaque function, or a constant
 declared with `postulate`, is not a literal, though it contains no
@@ -595,16 +591,16 @@ In the following example, we prove that `x ≤ y or y < x`
 from the trichotomy law: `x < y or x = y or y < x`.
 
 ```
-have tri: x < y or x = y or y < x by trichotomy[x][y]
+have tri: x < y or x = y or y < x by uint_trichotomy[x][y]
 cases tri
 case x_l_y: x < y {
-  have x_le_y: x ≤ y by apply less_implies_less_equal[x][y] to x_l_y
+  have x_le_y: x ≤ y by apply uint_less_implies_less_equal[x][y] to x_l_y
   conclude x ≤ y or y < x by x_le_y
 }
 case x_eq_y: x = y {
   have x_le_y: x ≤ y by
       suffices y ≤ y  by replace x_eq_y.
-      less_equal_refl[y]
+      uint_less_equal_refl[y]
   conclude x ≤ y or y < x by x_le_y
 }
 case y_l_x: y < x {
@@ -1472,8 +1468,7 @@ An identifier is a sequence of characters that starts with a Unicode
 letter or an underscore, and is followed by letters, digits, or the
 special characters `!`, `?`, and `'`. Subscript digits (`₀`–`₉`) are
 also allowed in continuation. The character `λ` is excluded because it
-introduces a lambda expression; `ℕ` followed by a digit sequence is a
-Nat literal rather than an identifier. An identifier can also be an
+introduces a lambda expression. An identifier can also be an
 operator, which starts with the keyword `operator` and is then
 followed by one of the following operators: `+`, `-`, `*`, `/`, `%`,
 `=`, `≠`, `/=`, `<`, `≤`, `<=`, `≥`, `>=` `++`, `∩`, `&`, `∈`, `in`,
@@ -1577,7 +1572,7 @@ for a proof of the goal from them, using the following steps.
 * Modus ponens: if `if P then Q` is a hypothesis and the other
   hypotheses prove `P`, then `Q` becomes a hypothesis too.
 * A hypothesis proves the goal when they are the same formula, up to
-  how numbers are written (such as `ℕ1` and `suc(zero)`).
+  how numbers are written.
 * `all x:T. P` proves any instance of `P`, such as `P` with `x`
   replaced by `5`, and proves `all y:T. Q` when `P` proves `Q` with `y`
   renamed to `x`.
@@ -1621,7 +1616,7 @@ top-level names; `hiding` excludes a blacklist. The names are matched
 against the primary name of each top-level statement in the imported
 module, so `import M using U` brings the union `U` together with its
 constructors. To filter an operator, use the `operator` form, e.g.
-`import Nat using Nat | operator+`. A name in `using`/`hiding` that is
+`import UInt using UInt | operator+`. A name in `using`/`hiding` that is
 not exported by the module is reported as an error at the import.
 
 If the import is `public`, the `using`/`hiding` filter also applies to
@@ -1734,7 +1729,7 @@ proof_stmt ::= "injective" term
 
 The `injective` proof rule allows you to conclude that the inputs to a
 constructor are equal if the outputs are equal. For example,
-if `suc(x) = suc(y)` then `x = y`.
+if `node(x, xs) = node(y, ys)` then `x = y` and `xs = ys`.
 
 Example:
 
@@ -2109,18 +2104,6 @@ See the entry for [Apply-To](#apply-to).
 The `MultiSet<T>` type represents the standard mathematical notion of
 a multiset, which is a set that may contain duplicates of an
 element. The `MultiSet<T>` type is defined in `MultiSet.pf`.
-
-
-## Natural Number (Type) {#natural-number}
-
-```deduce-grammar
-atomic_term ::= natural_number
-```
-
-An natural number literal is the symbol `ℕ` followed by a sequence of
-one or more digits.
-
-The operations on natural numbers and theorems about them are in `Nat.thm`.
 
 
 ## Not {#not}
@@ -2812,7 +2795,7 @@ assert replicate(3, 7) = [7, 7, 7]
 
   Its theorem says that `<` admits strong induction, so a measure can't
   decrease forever, and every call of the `recfun` terminates. The
-  standard library has models for `Nat` and `UInt`. For another type,
+  standard library has a model for `UInt`. For another type,
   prove strong induction for its `<` and give a model, e.g.
   `model WellFounded<Steps> { theorem strong_induction = steps_strong_induction }`.
   It is an error if there is no model of `WellFounded<τ>` in scope; for
@@ -3689,6 +3672,9 @@ atomic_term ::= unsigned_integer
 ```
 
 An unsigned integer literal is a sequence of one or more digits.
+`UInt` is Deduce's type of natural numbers (0, 1, 2, ...). The
+operations on unsigned integers and theorems about them are in
+`UInt.thm`.
 
 ## Variable List {#variable-list}
 
@@ -4046,7 +4032,6 @@ paths must reach the same model; otherwise instantiating is an error.
 
 <!--
 ```{.deduce^file=Reference.pf} 
-import Nat
 import UInt
 import Int
 import List

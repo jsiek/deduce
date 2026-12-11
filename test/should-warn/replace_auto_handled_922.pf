@@ -7,28 +7,28 @@
 // downgrades that to a warning, names the auto-handled equation, and
 // skips it so the rest of the replace list still applies.
 
-import Nat
+import UInt
 
-theorem replace_auto_handled_after_needed: all a:Nat, b:Nat, c:Nat.
+theorem replace_auto_handled_after_needed: all a:UInt, b:UInt, c:UInt.
   (b * a) * c = a * b * c
 proof
-  arbitrary a:Nat, b:Nat, c:Nat
+  arbitrary a:UInt, b:UInt, c:UInt
   conclude (b * a) * c = a * b * c
-      by replace mult_commute[b, a] | mult_assoc[a, b, c].
+      by replace uint_mult_commute[b, a] | uint_mult_assoc[a, b, c].
 end
 
-theorem replace_auto_handled_before_needed: all a:Nat, b:Nat, c:Nat.
+theorem replace_auto_handled_before_needed: all a:UInt, b:UInt, c:UInt.
   (b * a) * c = a * b * c
 proof
-  arbitrary a:Nat, b:Nat, c:Nat
+  arbitrary a:UInt, b:UInt, c:UInt
   conclude (b * a) * c = a * b * c
-      by replace mult_assoc[a, b, c] | mult_commute[b, a].
+      by replace uint_mult_assoc[a, b, c] | uint_mult_commute[b, a].
 end
 
-theorem replace_multiple_auto_handled: all a:Nat, b:Nat, c:Nat.
+theorem replace_multiple_auto_handled: all a:UInt, b:UInt, c:UInt.
   (b * a) * c = a * b * c
 proof
-  arbitrary a:Nat, b:Nat, c:Nat
+  arbitrary a:UInt, b:UInt, c:UInt
   conclude (b * a) * c = a * b * c
-      by replace mult_assoc[a, b, c] | mult_assoc[b, a, c] | mult_commute[b, a].
+      by replace uint_mult_assoc[a, b, c] | uint_mult_assoc[b, a, c] | uint_mult_commute[b, a].
 end

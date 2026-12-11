@@ -1,7 +1,7 @@
-import Nat
+import UInt
 
-theorem T: some x : Nat. x = x
+theorem T: some x : UInt. x = x
 proof
-  choose ℕ0
+  choose 0
   reflexive
 end
