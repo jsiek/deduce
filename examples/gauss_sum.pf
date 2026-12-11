@@ -1,61 +1,49 @@
 // gauss_sum.pf
 //
 // A classic introductory functional-programming / induction example:
-// the function that sums the first n natural numbers,
+// the function that sums the first n unsigned integers,
 //
 //     sum_upto(n) = 0 + 1 + 2 + ... + n
 //
-// and the closed-form "Gauss" formula for it. To stay within the
-// natural numbers (no division), we prove the doubled form, where
-// suc(n) plays the role of n + 1:
+// and the closed-form "Gauss" formula for it. To avoid division, we
+// prove the doubled form:
 //
-//     2 * sum_upto(n) = n * (n + 1)
+//     2 * sum_upto(n) = n * (1 + n)
 //
-// The induction is done once, in the helper `sum_upto_double`, phrased
-// as sum_upto(n) + sum_upto(n) so that the arithmetic stays in terms of
-// `suc` (avoiding the literal `2`). The headline theorem `gauss_sum`
-// then follows in one step.
+// The proof is by induction on n. The `algebra` tactic (from Ring)
+// does the arithmetic in the inductive step.
 
-recursive sum_upto(Nat) -> Nat {
-  sum_upto(zero) = zero
-  sum_upto(suc(n)) = suc(n) + sum_upto(n)
+import UInt
+import Ring
+
+recfun sum_upto(n : UInt) -> UInt
+  measure n of UInt
+{
+  if n = 0 then 0
+  else n + sum_upto(n ∸ 1)
+}
+terminates {
+  arbitrary n:UInt
+  uint_monus_one_less[n]
 }
 
 // A quick test of the definition: 0+1+2+3+4+5 = 15.
-assert sum_upto(ℕ5) = ℕ15
+assert sum_upto(5) = 15
 
-// The heart of the proof, by induction on n.
-theorem sum_upto_double: all n:Nat.
-  sum_upto(n) + sum_upto(n) = n * suc(n)
+// Gauss's formula in its doubled form.
+theorem gauss_sum: all n:UInt.
+  2 * sum_upto(n) = n * (1 + n)
 proof
-  induction Nat
+  induction UInt
   case zero {
-    evaluate
+    expand sum_upto.
   }
-  case suc(n') assume IH: sum_upto(n') + sum_upto(n') = n' * suc(n') {
-    // Unfold the closed form by commuting the suc-headed factor to the
-    // front, where `*` reduces by its recursive definition.
-    have rhs_exp: suc(n') * suc(suc(n')) = suc(n') + suc(n') + n' * suc(n')
-      by equations
-           suc(n') * suc(suc(n'))
-               = suc(suc(n')) * suc(n')                by mult_commute[suc(n'), suc(suc(n'))]
-           ... = suc(n') + suc(n') + n' * suc(n')      by expand operator* | operator*.
+  case suc(n') assume IH: 2 * sum_upto(n') = n' * (1 + n') {
     equations
-      sum_upto(suc(n')) + sum_upto(suc(n'))
-          = (suc(n') + sum_upto(n')) + (suc(n') + sum_upto(n'))    by expand sum_upto.
-      ... = suc(n') + suc(n') + (sum_upto(n') + sum_upto(n'))
-                       by replace add_commute[suc(n') + sum_upto(n'), suc(n')].
-      ... = suc(n') + suc(n') + n' * suc(n')                       by replace IH.
-      ... = suc(n') * suc(suc(n'))                                 by symmetric rhs_exp
+      2 * sum_upto(1 + n')
+          = 2 * ((1 + n') + sum_upto(n'))       by expand sum_upto.
+      ... = 2 * (1 + n') + 2 * sum_upto(n')     by algebra
+      ... = 2 * (1 + n') + n' * (1 + n')        by replace IH.
+      ... = (1 + n') * (1 + (1 + n'))           by algebra
   }
-end
-
-// Gauss's formula in its recognizable doubled form.
-theorem gauss_sum: all n:Nat.
-  ℕ2 * sum_upto(n) = n * suc(n)
-proof
-  arbitrary n:Nat
-  equations
-    ℕ2 * sum_upto(n) = sum_upto(n) + sum_upto(n)   by lit_two_mult[sum_upto(n)]
-                 ... = n * suc(n)                   by sum_upto_double[n]
 end

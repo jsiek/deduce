@@ -3,15 +3,15 @@
 // A classic introductory-functional-programming example: the
 // accumulator transformation. We define the naive recursive factorial
 //
-//   factorial(0)       = 1
-//   factorial(suc(n))  = suc(n) * factorial(n)
+//   factorial(0)      = 1
+//   factorial(1 + n)  = (1 + n) * factorial(n)
 //
 // and a tail-recursive version that threads a running product through an
 // accumulator
 //
-//   fact_iter(0, acc)       = acc
-//   fact_iter(suc(n), acc)  = fact_iter(n, suc(n) * acc)
-//   fast_factorial(n)       = fact_iter(n, 1)
+//   fact_iter(0, acc)      = acc
+//   fact_iter(1 + n, acc)  = fact_iter(n, (1 + n) * acc)
+//   fast_factorial(n)      = fact_iter(n, 1)
 //
 // and prove the two compute the same function:
 //
@@ -25,52 +25,67 @@
 // the induction hypothesis applies at the new accumulator value. The
 // main theorem then specializes it to acc = 1.
 
-recursive factorial(Nat) -> Nat {
-  factorial(zero) = ℕ1
-  factorial(suc(n)) = suc(n) * factorial(n)
+import UInt
+import Ring
+
+recfun factorial(n : UInt) -> UInt
+  measure n of UInt
+{
+  if n = 0 then 1
+  else n * factorial(n ∸ 1)
+}
+terminates {
+  arbitrary n:UInt
+  uint_monus_one_less[n]
 }
 
-recursive fact_iter(Nat, Nat) -> Nat {
-  fact_iter(zero, acc) = acc
-  fact_iter(suc(n), acc) = fact_iter(n, suc(n) * acc)
+recfun fact_iter(n : UInt, acc : UInt) -> UInt
+  measure n of UInt
+{
+  if n = 0 then acc
+  else fact_iter(n ∸ 1, n * acc)
+}
+terminates {
+  arbitrary n:UInt
+  uint_monus_one_less[n]
 }
 
-define fast_factorial : fn Nat -> Nat = λn { fact_iter(n, ℕ1) }
+define fast_factorial : fn UInt -> UInt = λn { fact_iter(n, 1) }
 
 // A quick test of the definitions: 3! = 6.
-assert factorial(ℕ3) = ℕ6
-assert fast_factorial(ℕ3) = ℕ6
+assert factorial(3) = 6
+assert fast_factorial(3) = 6
 
 // The generalized accumulator lemma. Keeping `acc` universally
 // quantified inside the induction is what makes the induction
-// hypothesis usable at the larger accumulator `suc(n) * acc`.
-theorem fact_iter_acc: all n:Nat. all acc:Nat.
+// hypothesis usable at the larger accumulator `(1 + n) * acc`.
+theorem fact_iter_acc: all n:UInt. all acc:UInt.
   fact_iter(n, acc) = acc * factorial(n)
 proof
-  induction Nat
+  induction UInt
   case zero {
-    arbitrary acc:Nat
-    conclude fact_iter(zero, acc) = acc * factorial(zero)
+    arbitrary acc:UInt
+    conclude fact_iter(0, acc) = acc * factorial(0)
         by expand fact_iter | factorial.
   }
-  case suc(n') assume IH: (all acc:Nat. fact_iter(n', acc) = acc * factorial(n')) {
-    arbitrary acc:Nat
+  case suc(n') assume IH: (all acc:UInt. fact_iter(n', acc) = acc * factorial(n')) {
+    arbitrary acc:UInt
     equations
-      fact_iter(suc(n'), acc)
-          = fact_iter(n', suc(n') * acc)        by expand fact_iter.
-      ... = (suc(n') * acc) * factorial(n')     by IH[suc(n') * acc]
-      ... = (acc * suc(n')) * factorial(n')     by replace mult_commute[suc(n'), acc].
-      ... = # acc * factorial(suc(n')) #        by expand factorial.
+      fact_iter(1 + n', acc)
+          = fact_iter(n', (1 + n') * acc)        by expand fact_iter.
+      ... = ((1 + n') * acc) * factorial(n')     by IH[(1 + n') * acc]
+      ... = acc * ((1 + n') * factorial(n'))     by algebra
+      ... = # acc * factorial(1 + n') #          by expand factorial.
   }
 end
 
-theorem fast_factorial_correct: all n:Nat.
+theorem fast_factorial_correct: all n:UInt.
   fast_factorial(n) = factorial(n)
 proof
-  arbitrary n:Nat
+  arbitrary n:UInt
   equations
     fast_factorial(n)
-        = fact_iter(n, ℕ1)      by expand fast_factorial.
-    ... = ℕ1 * factorial(n)     by fact_iter_acc[n][ℕ1]
-    ... = factorial(n)          by one_mult
+        = fact_iter(n, 1)      by expand fast_factorial.
+    ... = 1 * factorial(n)     by fact_iter_acc[n][1]
+    ... = factorial(n)         by uint_one_mult
 end
