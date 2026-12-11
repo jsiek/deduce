@@ -22,15 +22,13 @@ private union Binary {
   inc_dub(Binary) // 1 + 2x
 }
 
-private union UIntView {
+union UIntView {
   zero
   suc(Binary)
 }
-export zero
-export suc
 
 // Interpret a UInt as a Nat.
-opaque recursive toNat(Binary) -> Nat {
+private recursive toNat(Binary) -> Nat {
   toNat(bzero) = ℕ0
   toNat(dub_inc(x)) = ℕ2 * suc(toNat(x))
   toNat(inc_dub(x)) = suc(ℕ2 * toNat(x))
@@ -96,7 +94,7 @@ private recursive inc(Binary) -> Binary {
   inc(inc_dub(x)) = dub_inc(x)
 }
 
-opaque recursive fromNat(Nat) -> Binary {
+private recursive fromNat(Nat) -> Binary {
   fromNat(0) = bzero
   fromNat(suc(n)) = inc(fromNat(n))
 }
@@ -196,8 +194,7 @@ proof
   }
   case dub_inc(x) assume IH {
     have rhs: 1 + dub_inc(x) = inc_dub(inc(x)) by {
-      expand lit | 2*fromNat | inc | 2*operator+
-      expand inc.
+      expand 2*operator+ | inc.
     }
     replace rhs
     expand inc.

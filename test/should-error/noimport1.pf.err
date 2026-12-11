@@ -1,2 +1,1 @@
-./test/should-error/noimport1.pf:1.7-1.9: 
-	Add `import UInt` to use unsigned integers.
+./test/should-error/noimport1.pf:1.7-1.9: the number 42 is a UInt, so this file needs `import UInt`

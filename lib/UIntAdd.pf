@@ -21,7 +21,7 @@ public import WellFounded
 // ============================================================
 
 // UInt addition agrees with Nat addition under `toNat`.
-theorem toNat_add: all x:UInt, y:UInt.
+lemma toNat_add: all x:UInt, y:UInt.
   toNat(x + y) = toNat(x) + toNat(y)
 proof
   induction UInt
@@ -70,7 +70,7 @@ proof
 end
 
 // UInt addition agrees with Nat addition under `fromNat`.
-theorem fromNat_add: all x:Nat, y:Nat.
+lemma fromNat_add: all x:Nat, y:Nat.
   fromNat(x + y) = fromNat(x) + fromNat(y)
 proof
   arbitrary x:Nat, y:Nat
@@ -78,37 +78,6 @@ proof
     by uint_toNat_injective
   replace toNat_add | uint_toNat_fromNat.
 end
-
-// Numeric literals push `fromNat` outward across `+`; registered as `auto` to
-// keep literal arithmetic in a single `fromNat(...)` envelope during checking.
-theorem lit_add_fromNat: all x:Nat, y:Nat.
-  fromNat(lit(x)) + fromNat(lit(y)) = fromNat(lit(x) + lit(y))
-proof
-  arbitrary x:Nat, y:Nat
-  symmetric fromNat_add
-end
-
-auto lit_add_fromNat
-
-/*
-theorem lit_add_fromNat: all x:Nat, y:Nat.
-  fromNat(lit(x)) + fromNat(y) = fromNat(lit(x) + y)
-proof
-  arbitrary x:Nat, y:Nat
-  symmetric fromNat_add
-end
-
-auto lit_add_fromNat
-
-theorem add_lit_fromNat: all x:Nat, y:Nat.
-  fromNat(x) + fromNat(lit(y)) = fromNat(x + lit(y))
-proof
-  arbitrary x:Nat, y:Nat
-  symmetric fromNat_add
-end
-
-auto add_lit_fromNat
-*/
 
 // ============================================================
 // Basic algebra: commutativity, associativity, identities
@@ -486,7 +455,7 @@ proof
   assume prem
   switch n {
     case bzero assume nz {
-      conclude false by expand lit | fromNat in replace nz in prem
+      conclude false by replace nz in prem
     }
     case dub_inc(n') {
       evaluate
@@ -529,17 +498,14 @@ theorem uint_positive_add_one: all n:UInt.
 proof
   arbitrary n:UInt
   assume n_pos
-  have pos_n: ℕ0 < toNat(n) by expand lit | fromNat | toNat in apply toNat_less to n_pos
+  have pos_n: ℕ0 < toNat(n) by expand toNat in apply toNat_less to n_pos
   obtain x where eq: toNat(n) = ℕ1 + x
     from apply nat_positive_suc[toNat(n)] to pos_n
   have eq2: fromNat(toNat(n)) = fromNat(ℕ1 + x) by replace eq.
   have eq3: n = fromNat(ℕ1) + fromNat(x)
     by { replace uint_fromNat_toNat | fromNat_add in eq2 }
   choose fromNat(x)
-  conclude n = 1 + fromNat(x) by {
-    expand lit | 2*fromNat | inc
-    expand lit | 2*fromNat | inc in eq3
-  }
+  conclude n = 1 + fromNat(x) by expand lit | 2*fromNat | inc in eq3
 end
 
 // Total dichotomy: every UInt is either `0` or a successor `1 + x'`.
@@ -565,7 +531,6 @@ end
 theorem uint_zero_less_one_add: all n:UInt.
   0 < 1 + n
 proof
-  expand lit | 2*fromNat | inc
   uint_bzero_less_one_add
 end
 
@@ -583,7 +548,6 @@ auto uint_zero_less_one_add_true
 theorem uint_zero_add: all x:UInt.
   0 + x = x
 proof
-  expand lit | fromNat
   uint_bzero_add
 end
 
@@ -593,7 +557,6 @@ auto uint_zero_add
 theorem uint_add_zero: all x:UInt.
   x + 0 = x
 proof
-  expand lit | fromNat
   uint_add_bzero
 end
   
@@ -605,7 +568,6 @@ theorem uint_add_to_zero: all n:UInt, m:UInt.
   if n + m = 0
   then n = 0 and m = 0
 proof
-  expand lit | fromNat
   uint_add_to_bzero
 end
   
@@ -658,7 +620,7 @@ theorem uint_add_one_le_double: all x:UInt. if 0 < x then 1 + x ≤ x + x
 proof
   arbitrary x:UInt
   assume pos
-  have A: x < x + x by apply uint_less_add_pos[x,x] to expand lit | fromNat in pos
+  have A: x < x + x by apply uint_less_add_pos[x,x] to pos
   replace uint_less_is_less_equal in A
 end
 
@@ -683,7 +645,7 @@ proof
     replace nz
 
     suffices __ by evaluate
-    expand lit | fromNat in conjunct 0 of base_IH
+    conjunct 0 of base_IH
   }
   case suc(k') assume IH {
     arbitrary n:UInt
@@ -695,7 +657,7 @@ proof
     have: P(pred(n)) by apply (apply IH[pred(n)] to eq1) to base_IH
     have eq2: P(1 + pred(n))
       by apply (conjunct 1 of base_IH)[pred(n)] to recall P(pred(n))
-    have eq3: 1 + pred(n) = n by expand lit | 2*fromNat replace eq1 | n_ik | inc_one_add.
+    have eq3: 1 + pred(n) = n by replace eq1 | n_ik | inc_one_add.
     conclude P(n) by replace eq3 in eq2
   }
 end

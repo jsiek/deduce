@@ -1,11 +1,11 @@
-./test/should-error/constructor_type_trailing_comma.pf:3.1-4.13: while parsing
+./test/should-error/constructor_type_trailing_comma.pf:3.1-4.14: while parsing
 	statement ::= "union" identifier type_params_opt "{" constructor* "}"
 
-./test/should-error/constructor_type_trailing_comma.pf:4.3-4.13: while parsing
+./test/should-error/constructor_type_trailing_comma.pf:4.3-4.14: while parsing
 	constructor ::= identifier | identifier "(" type_list ")"
 
-  boxed(Nat,)
-            ^
+  boxed(UInt,)
+             ^
 
-./test/should-error/constructor_type_trailing_comma.pf:4.13-4.14: expected a type, not
+./test/should-error/constructor_type_trailing_comma.pf:4.14-4.15: expected a type, not
 	")"

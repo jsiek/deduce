@@ -1,6 +1,5 @@
 module Int
 
-import Nat
 import UInt
 import Base
 
@@ -23,15 +22,6 @@ public import IntSum
 public import IntPowLog
 public import IntDivides
 public import IntMod
-
-// The following exports are needed for integer literals: the
-// `lit`/`zero`/`suc` triple supplies the underlying numeric
-// constructors and `fromNat` lifts a literal Nat into a UInt magnitude.
-
-export lit
-export zero
-export suc
-export fromNat
 
 /*
   Auto-rules for Int literal addition.

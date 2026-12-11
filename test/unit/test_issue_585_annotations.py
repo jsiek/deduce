@@ -54,7 +54,6 @@ def test_issue_585_helper_parameters_are_annotated() -> None:
         (ast._uint_double, {"loc", "x", "env"}),
         (ast.intToUInt, {"loc", "n", "bzero", "dubinc", "incdub", "uint_ty"}),
         (ast.isLitNat, {"t"}),
-        (ast.isLitUInt, {"t"}),
         (ast.isInt, {"t"}),
     ]
 

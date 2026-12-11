@@ -49,7 +49,7 @@ Please make them explicit.
 All code blocks created by tabbing each line is also considered to be `non-deduce` by the markdown converter:
 
 ```
-    theorem length_nat_empty: length(@[]<Nat>) = 0
+    theorem length_uint_empty: length(@[]<UInt>) = 0
     proof
       ?
     end
@@ -58,8 +58,8 @@ All code blocks created by tabbing each line is also considered to be `non-deduc
 Code blocks with three back ticks followed by `{.deduce^#<label>}` are considered to be `deduce` codeblocks:
 
 ````
-```{.deduce^#length_nat_empty}
-theorem length_nat_empty: length(@[]<Nat>) = 0
+```{.deduce^#length_uint_empty}
+theorem length_uint_empty: length(@[]<UInt>) = 0
 proof
   definition length
 end
@@ -71,10 +71,10 @@ The label is important and should be unique as it will be used to generate a `/t
 ````
 <!--
 ```{.deduce^file=ProofIntro.pf}
-import Nat
+import UInt
 import List
 
-<<length_nat_empty>>
+<<length_uint_empty>>
 <<length_node42>>
 
 theorem append_12: 
@@ -83,7 +83,7 @@ proof
   definition {operator++, operator++}
 end
 
-<<length_nat_one>>
+<<length_uint_one>>
 <<length_node42_again>>
 ```
 -->
@@ -112,8 +112,8 @@ The named colors (e.g. `--blue`) are used for general site coloring, for example
 - `--cb-fg`: Default color for text in codeblocks (i.e. non syntax highlighted text)
 - `--cb-op`: Operators `(+, -, ++, ...)`
 - `--cb-kw`: Keywords `(define, theorem, ...)`
-- `--cb-def`: Defined functions `(node, suc, ...)` as well as any defined functions in the code block
+- `--cb-def`: Defined functions `(node, length, ...)` as well as any defined functions in the code block
 - `--cb-prim`: Primitives `(true, false, numbers)`
-- `--cb-ty`: Types `(type, bool, Nat, List, ...)`
+- `--cb-ty`: Types `(type, bool, UInt, List, ...)`
 - `--cb-st`: Strings (deduce doesn't have strings... yet...)
 - `--cb-comm`: Comments

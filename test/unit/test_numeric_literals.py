@@ -52,7 +52,7 @@ def test_check_nat_literal_size_rejects_oversized(n: int) -> None:
 
 
 def test_uint_literal_has_no_size_limit() -> None:
-    assert ast.natToInt(ast.mkUIntLit(Meta(), 10**9).args[0]) == 10**9
+    assert ast.uintToInt(ast.mkUIntLit(Meta(), 10**9)) == 10**9
 
 
 def _chain(n: int) -> ast.Term:

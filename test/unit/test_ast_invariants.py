@@ -139,8 +139,8 @@ def _spec_OverloadedVar() -> ast.OverloadedVar:
     return ast.OverloadedVar(_meta(), None, ["y.0", "y.1"])
 
 
-def _spec_Int() -> ast.Int:
-    return ast.Int(_meta(), ast.IntType(_meta()), 42)
+def _spec_UIntLit() -> ast.UIntLit:
+    return ast.UIntLit(_meta(), ast.IntType(_meta()), 42)
 
 
 def _spec_Bool() -> ast.Bool:
@@ -208,11 +208,11 @@ def _spec_MakeArray() -> ast.MakeArray:
 
 
 def _spec_ArrayGet() -> ast.ArrayGet:
-    return ast.ArrayGet(_meta(), None, _var("xs"), ast.Int(_meta(), None, 0))
+    return ast.ArrayGet(_meta(), None, _var("xs"), ast.UIntLit(_meta(), None, 0))
 
 
 def _spec_ArraySet() -> ast.ArraySet:
-    return ast.ArraySet(_meta(), None, _var("xs"), ast.Int(_meta(), None, 0),
+    return ast.ArraySet(_meta(), None, _var("xs"), ast.UIntLit(_meta(), None, 0),
                         _var("v"))
 
 
@@ -545,7 +545,7 @@ def _spec_Import() -> ast.Import:
     # ``ast=None`` is the typical pre-uniquify shape (the parser produces
     # an Import without the imported AST attached). A populated ``ast``
     # would point at a list of statements, which uniquify fills in.
-    return ast.Import(_meta(), name="Nat", ast=None)
+    return ast.Import(_meta(), name="List", ast=None)
 
 
 # ---- Bindings --------------------------------------------------------------
@@ -619,7 +619,7 @@ _SPECIMEN_FACTORIES: dict[type, Callable[[], ast.AST]] = {
     ast.Var: _spec_Var,
     ast.ResolvedVar: _spec_ResolvedVar,
     ast.OverloadedVar: _spec_OverloadedVar,
-    ast.Int: _spec_Int,
+    ast.UIntLit: _spec_UIntLit,
     ast.Bool: _spec_Bool,
     ast.Hole: _spec_Hole,
     ast.Omitted: _spec_Omitted,

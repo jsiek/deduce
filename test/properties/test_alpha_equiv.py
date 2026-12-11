@@ -25,7 +25,7 @@ from abstract_syntax import (  # noqa: E402
     BoolType,
     Call,
     FunctionType,
-    Int,
+    UIntLit,
     IntType,
     Lambda,
     Some,
@@ -43,7 +43,7 @@ def _m() -> Meta:
 
 
 var_st = st.builds(lambda v: Var(_m(), None, v), st.sampled_from(NAMES))
-int_st = st.builds(lambda n: Int(_m(), None, n), st.integers(-5, 5))
+int_st = st.builds(lambda n: UIntLit(_m(), None, n), st.integers(-5, 5))
 bool_st = st.builds(lambda b: Bool(_m(), None, b), st.booleans())
 leaf_st = st.one_of(var_st, int_st, bool_st)
 
@@ -124,7 +124,7 @@ def test_alpha_equiv_transitive(a, b, c):
 def test_lambda_same_binder_self_reference(x):
     # The bug fixed by this refactor:
     # Lambda(x, Var(x)) == Lambda(x, Var(x)) used to be False.
-    body = Call(_m(), None, Var(_m(), None, x), [Int(_m(), None, 0)])
+    body = Call(_m(), None, Var(_m(), None, x), [UIntLit(_m(), None, 0)])
     l1 = Lambda(_m(), None, [(x, None)], body)
     l2 = Lambda(_m(), None, [(x, None)], body)
     assert l1 == l2
@@ -163,14 +163,14 @@ def test_tlet_alpha_renaming(x, y, rhs):
 
 
 def test_lambda_body_difference_detected():
-    l1 = Lambda(_m(), None, [("x", None)], Int(_m(), None, 1))
-    l2 = Lambda(_m(), None, [("x", None)], Int(_m(), None, 2))
+    l1 = Lambda(_m(), None, [("x", None)], UIntLit(_m(), None, 1))
+    l2 = Lambda(_m(), None, [("x", None)], UIntLit(_m(), None, 2))
     assert l1 != l2
 
 
 def test_lambda_arity_difference_detected():
-    l1 = Lambda(_m(), None, [("x", None)], Int(_m(), None, 0))
-    l2 = Lambda(_m(), None, [("x", None), ("y", None)], Int(_m(), None, 0))
+    l1 = Lambda(_m(), None, [("x", None)], UIntLit(_m(), None, 0))
+    l2 = Lambda(_m(), None, [("x", None), ("y", None)], UIntLit(_m(), None, 0))
     assert l1 != l2
 
 
@@ -287,8 +287,8 @@ def test_function_type_two_params_alpha_renamed():
 def test_function_type_nested_in_lambda_annotation():
     # The Lambda annotation `fn<T> T -> T` is alpha-renamable inside
     # the type position of a Lambda binder.
-    l1 = Lambda(_m(), None, [("f", _ft_id("T"))], Int(_m(), None, 0))
-    l2 = Lambda(_m(), None, [("f", _ft_id("U"))], Int(_m(), None, 0))
+    l1 = Lambda(_m(), None, [("f", _ft_id("T"))], UIntLit(_m(), None, 0))
+    l2 = Lambda(_m(), None, [("f", _ft_id("U"))], UIntLit(_m(), None, 0))
     assert l1 == l2
 
 

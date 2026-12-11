@@ -61,7 +61,7 @@ def count_marks(formula: AST) -> int:
       return count_marks(subject)
     case Var() | OverloadedVar() | ResolvedVar() | Numeral():
       return 0
-    case Bool(_, _, _):
+    case Bool(_, _, _) | UIntLit(_, _, _):
       return 0
     case And(_, _, args):
       return sum([count_marks(arg) for arg in args])
@@ -119,7 +119,7 @@ def find_mark(formula: AST) -> None:
       find_mark(subject)
     case Var() | OverloadedVar() | ResolvedVar() | Numeral():
       pass
-    case Bool(_, _, _):
+    case Bool(_, _, _) | UIntLit(_, _, _):
       pass
     case And(_, _, args):
       for and_arg in args:
@@ -206,7 +206,7 @@ def replace_mark(formula: Term | SwitchCase, replacement: Term) -> Term | Switch
                       dicts=formula.dicts, models=formula.models)
     case Var() | OverloadedVar() | ResolvedVar() | Numeral():
       return formula
-    case Bool(loc2, tyof, _):
+    case Bool(loc2, tyof, _) | UIntLit(loc2, tyof, _):
       return formula
     case And(loc2, tyof, args):
       return And(loc2, tyof, [replace_mark(and_arg, replacement) \
@@ -364,7 +364,7 @@ def rewrite_aux(loc: Meta, formula: Term | SwitchCase, equation: Formula | AutoR
       return formula
     case Numeral() if not may_match_in_numeral(_as_rule(loc, equation, env)):
       return formula
-    case Bool(loc2, tyof, _):
+    case Bool(loc2, tyof, _) | UIntLit(loc2, tyof, _):
       return formula
     case And(loc2, tyof, args):
       return And(loc2, tyof, [rewrite_aux(loc, arg, equation, env, depth - 1) for arg in args])

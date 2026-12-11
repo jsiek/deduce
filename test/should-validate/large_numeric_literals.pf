@@ -1,3 +1,5 @@
+module UInt
+
 import Nat
 import UInt
 
@@ -11,10 +13,10 @@ import UInt
 // `eval_all` fast path (`try_fast_uint_arith`) now computes `fromNat`,
 // arithmetic, and comparison on concrete literal operands with Python ints,
 // so these asserts are cheap again.
-define _big_uint : UInt = 4000
-define _sum_uint : UInt = 1500 + 1500
-define _lt_uint  : bool = 3000 < 4000
-define _big_nat  : Nat  = ℕ4000
+private define _big_uint : UInt = 4000
+private define _sum_uint : UInt = 1500 + 1500
+private define _lt_uint  : bool = 3000 < 4000
+private define _big_nat  : Nat  = ℕ4000
 assert ℕ3000 = ℕ3000
 
 // UInt runtime-evaluation coverage restored now that large literals evaluate
@@ -29,3 +31,18 @@ assert 2000 + 2000 = 4000
 assert 4000 ∸ 1500 = 2500
 assert 4000 / 7 = 571
 assert 4000 % 7 = 3
+
+lemma nat_lit_max: ℕ4000 = ℕ4000
+proof
+  .
+end
+
+private fun nat_pred(n : Nat) {
+  switch n {
+    case zero { zero }
+    case suc(m) { m }
+  }
+}
+
+assert nat_pred(ℕ4000) = ℕ3999
+assert not (ℕ3999 = ℕ4000)

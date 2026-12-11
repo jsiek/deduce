@@ -1,9 +1,9 @@
-import Nat
+import UInt
 
-define one = ℕ1
+define one = 1
 
-theorem T: ℕ1 = one
+theorem T: 1 = one
 proof
   have: one = one by .
-  conclude ℕ1 = one by (transitive (recall one = one) (recall one = one))
+  conclude 1 = one by (transitive (recall one = one) (recall one = one))
 end

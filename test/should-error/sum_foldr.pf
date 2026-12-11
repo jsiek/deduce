@@ -1,15 +1,15 @@
 import List
-import Nat
+import UInt
 
-recursive sum(List<Nat>) -> Nat {
-  sum(empty) = ℕ0
+recursive sum(List<UInt>) -> UInt {
+  sum(empty) = 0
   sum(node(n, ns)) = n + sum(ns)
 }
 
 
-theorem foldr_eq_sum : all ls : List<Nat>. sum(ls) = foldr(ls, ℕ0, operator+)
+theorem foldr_eq_sum : all ls : List<UInt>. sum(ls) = foldr(ls, 0, operator+)
 proof
-  induction List<Nat>
+  induction List<UInt>
   case empty {
     expand sum
     ?

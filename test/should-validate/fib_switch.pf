@@ -1,6 +1,8 @@
+module UInt
+
 import Nat
 
-recfun fib(n : Nat) -> Nat
+private recfun fib(n : Nat) -> Nat
   measure n of Nat
 {
   switch n {

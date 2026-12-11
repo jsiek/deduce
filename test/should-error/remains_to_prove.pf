@@ -1,7 +1,7 @@
-import Nat
+import UInt
 
-theorem T: all x:Nat, y:Nat, z:Nat. x + y + z = z + y + x
+theorem T: all x:UInt, y:UInt, z:UInt. x + y + z = z + y + x
 proof
-  arbitrary x:Nat, y:Nat, z:Nat
-  replace add_commute[x,y]
+  arbitrary x:UInt, y:UInt, z:UInt
+  replace uint_add_commute[x,y]
 end  

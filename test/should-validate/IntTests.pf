@@ -1,5 +1,4 @@
 import Int
-import Nat
 
 assert +1 ≤ +1
 assert +1 ≤ +2
@@ -76,19 +75,15 @@ proof
   div_negsuc_negsuc
 end
 
-// Literal-level: the structural auto rules chain with `uint_lit_div`
-// to evaluate divisions on integer literals.
-theorem div_pos_lit_pos_lit: all x:Nat, y:Nat.
-  pos(fromNat(lit(x))) / pos(fromNat(lit(y))) = pos(fromNat(lit(x) / lit(y)))
+// Literal-level: the auto rules evaluate divisions and comparisons on
+// integer literals.
+theorem div_pos_lit_pos_lit: +7 / +2 = +3
 proof
-  arbitrary x:Nat, y:Nat
   .
 end
 
-theorem pos_lit_le_pos_lit: all x:Nat, y:Nat.
-  (pos(fromNat(lit(x))) ≤ pos(fromNat(lit(y)))) = (lit(x) ≤ lit(y))
+theorem pos_lit_le_pos_lit: (+2 ≤ +7) = true
 proof
-  arbitrary x:Nat, y:Nat
   .
 end
 

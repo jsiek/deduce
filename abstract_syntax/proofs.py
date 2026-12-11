@@ -995,13 +995,13 @@ LINEAR_DEFS = (
 RING_DEFS = ('ring_get', 'ring_tail', 'ring_sdenote', 'ring_denote',
              'field_denote', 'field_nonzero')
 # The names the `algebra` tactic builds its certificates from (lib/Linear.pf,
-# lib/Ring.pf, and the literals of Nat, UInt, Int, Rat, and Real), and
-# `*`, for a quotient by a constant as a multiple (#1389).
+# lib/Ring.pf, and the literals of Int, Rat, and Real), and `*`, for a
+# quotient by a constant as a multiple (#1389).
 ALGEBRA_NAMES = (
   'LinearArith', 'lin_prove', 'lin_disprove', 'lin_refute',
   'lvar', 'lconst', 'lzero', 'ladd', 'lsub', 'lneg', 'lscale',
   'lin_fact', 'rle', 'rlt', 'req', 'node', 'empty',
-  'lit', 'suc', 'zero', 'fromNat', 'pos', 'negsuc', 'rat', 'frac', 'real', '*',
+  'pos', 'negsuc', 'rat', 'frac', 'real', '*',
   'CommRing', 'CommSemiring', 'Field', 'ring_prove', 'semiring_prove',
   'field_prove', 'rvar', 'rzero', 'rone', 'rconst', 'radd', 'rsub', 'rneg',
   'rmul', 'rpow', 'rinv', 'rdiv', 'rfrac',

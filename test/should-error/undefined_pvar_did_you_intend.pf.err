@@ -1,2 +1,2 @@
-./test/should-error/undefined_pvar_did_you_intend.pf:11.3-11.13: undefined proof variable add_commut
-	did you intend: add_commute
+./test/should-error/undefined_pvar_did_you_intend.pf:11.3-11.18: undefined proof variable uint_add_commut
+	did you intend: uint_add_commute

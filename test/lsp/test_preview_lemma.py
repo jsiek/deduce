@@ -11,12 +11,12 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from lsp import query  # noqa: E402
 
-PRELUDE = ("Nat", "UInt", "List")
+PRELUDE = ("UInt", "List")
 
 TRANS = """\
-theorem t: all a:Nat, b:Nat, c:Nat. if a ≤ b and b ≤ c then a ≤ c
+theorem t: all a:UInt, b:UInt, c:UInt. if a ≤ b and b ≤ c then a ≤ c
 proof
-  arbitrary a:Nat, b:Nat, c:Nat
+  arbitrary a:UInt, b:UInt, c:UInt
   assume prem
   ?
 end
@@ -50,9 +50,9 @@ def _preview(tmp_path, content: str, name: str) -> query.LemmaPreview:
 
 
 def test_apply_leaves_the_premise(tmp_path):
-    p = _preview(tmp_path, TRANS, "less_implies_less_equal")
+    p = _preview(tmp_path, TRANS, "uint_less_implies_less_equal")
     assert p.outcome == "ok"
-    assert p.edit.new_text == "apply less_implies_less_equal[a, c] to ?"
+    assert p.edit.new_text == "apply uint_less_implies_less_equal[a, c] to ?"
     assert [str(g) for g in p.goals] == ["a < c"]
 
 
@@ -71,8 +71,8 @@ def test_a_lemma_that_does_not_apply_is_an_error(tmp_path):
 
 
 def test_a_hole_the_check_never_reaches(tmp_path):
-    broken = "theorem t: all n:Nat. n ≤ n + undefined_name\nproof\n  arbitrary n:Nat\n  ?\nend\n"
-    p = _preview(tmp_path, broken, "less_equal_refl")
+    broken = "theorem t: all n:UInt. n ≤ n + undefined_name\nproof\n  arbitrary n:UInt\n  ?\nend\n"
+    p = _preview(tmp_path, broken, "uint_less_equal_refl")
     assert p.outcome == "error"
     assert p.message is not None and p.message.startswith("the check stops before this hole")
 
@@ -92,25 +92,25 @@ def test_off_a_hole_or_unknown_name(tmp_path):
 
 
 def test_a_transitivity_lemma_takes_its_middle_term_from_the_givens(tmp_path):
-    # `less_trans`'s conclusion `x < z` leaves `y` open; the given
+    # `uint_less_trans`'s conclusion `x < z` leaves `y` open; the given
     # `a < b and b < c` supplies it.
     less = TRANS.replace("≤", "<")
     path = str(tmp_path / "t.pf")
     pos = _hole(less)
     tier = {m.name: m.unify_tier for m in query.available_lemmas_at(path, less, pos, prelude=PRELUDE)}
-    assert tier["less_trans"] == "premises_remain"
-    p = _preview(tmp_path, less, "less_trans")
+    assert tier["uint_less_trans"] == "premises_remain"
+    p = _preview(tmp_path, less, "uint_less_trans")
     assert p.outcome == "ok"
-    assert p.edit.new_text == "apply less_trans[a, b, c] to ?, ?"
+    assert p.edit.new_text == "apply uint_less_trans[a, b, c] to ?, ?"
     assert [str(g) for g in p.goals] == ["a < b", "b < c"]
 
 
 NESTED = """\
-theorem t: all a:Nat, b:Nat, c:Nat, d:Nat. if a < b and b < c and c < d then a < d
+theorem t: all a:UInt, b:UInt, c:UInt, d:UInt. if a < b and b < c and c < d then a < d
 proof
-  arbitrary a:Nat, b:Nat, c:Nat, d:Nat
+  arbitrary a:UInt, b:UInt, c:UInt, d:UInt
   assume H1: ((a < b) and (b < c) and (c < d))
-  apply less_trans[a, b, d] to ?, ?
+  apply uint_less_trans[a, b, d] to ?, ?
 end
 """
 
@@ -124,9 +124,9 @@ def test_a_step_inside_an_apply_is_braced(tmp_path):
     )
     fill = query.fill_from_given_at(path, NESTED, first, "H1", prelude=PRELUDE)
     assert fill is not None and fill.new_text == "{ conclude a < b by H1 }"
-    p = query.preview_lemma_at(path, NESTED, second, "less_trans", prelude=PRELUDE)
+    p = query.preview_lemma_at(path, NESTED, second, "uint_less_trans", prelude=PRELUDE)
     assert p is not None and p.outcome == "ok"
-    assert p.edit.new_text == "{ apply less_trans[b, c, d] to ?, ? }"
+    assert p.edit.new_text == "{ apply uint_less_trans[b, c, d] to ?, ? }"
     assert [str(g) for g in p.goals] == ["b < c", "c < d"]
 
 

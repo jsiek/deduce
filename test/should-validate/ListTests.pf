@@ -1,4 +1,3 @@
-import Nat
 import UInt
 import List
 import Maps

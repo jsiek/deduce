@@ -29,7 +29,6 @@ INCLUDE_DIR = RUNTIME / "include"
 # Small program exercising several stdlib modules. Output is what
 # the interpreter would produce.
 USER_PROGRAM = """\
-import Nat
 import UInt
 
 print 0

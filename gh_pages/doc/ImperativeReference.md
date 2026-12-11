@@ -273,7 +273,7 @@ object's type parameters; unlike a procedure/object binding list these are
 *types*, so a compound argument such as `new Node<List<T>>(...)` parses.
 
 Allocation is only valid as the right-hand side of a `var`/assignment inside a
-procedure body (for example `var c := new Cell<Nat>(0)`); the `new` keyword in
+procedure body (for example `var c := new Cell<UInt>(0)`); the `new` keyword in
 any other, pure-term position is a parse error. It requires
 `--experimental-imperative` and, like the other imperative forms, is currently
 accepted but not verified.

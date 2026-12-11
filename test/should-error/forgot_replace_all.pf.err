@@ -1,10 +1,10 @@
-./test/should-error/forgot_replace_all.pf:7.8-7.19: 
+./test/should-error/forgot_replace_all.pf:7.8-7.24: 
 Could not prove that
-	all n:Nat. all m:Nat. n + m = m + n
+	all x:UInt, y:UInt. x + y = y + x
 instantiates to
 	m + n + m + n = n + m + m + n
 because
-./test/should-error/forgot_replace_all.pf:7.8-7.19: formula: n
+./test/should-error/forgot_replace_all.pf:7.8-7.24: formula: n
 does not match expected formula: n + m + n
-Did you mean `replace add_commute`?
+Did you mean `replace uint_add_commute`?
 see ref/conclude.html

@@ -27,7 +27,7 @@ from abstract_syntax import (  # noqa: E402
     AST,
     Bool,
     Call,
-    Int,
+    UIntLit,
     Lambda,
     UniquifyContext,
     Var,
@@ -44,7 +44,7 @@ def _m() -> Meta:
 
 
 var_st = st.builds(lambda v: Var(_m(), None, v), st.sampled_from(NAMES))
-int_st = st.builds(lambda n: Int(_m(), None, n), st.integers(-5, 5))
+int_st = st.builds(lambda n: UIntLit(_m(), None, n), st.integers(-5, 5))
 bool_st = st.builds(lambda b: Bool(_m(), None, b), st.booleans())
 
 leaf_st = st.one_of(var_st, int_st, bool_st)
@@ -163,7 +163,7 @@ def test_copy_is_idempotent(t):
 @given(lambda_free_term_st)
 def test_substitute_does_not_mutate_input(t):
     before = str(t)
-    t.substitute({"x": Int(_m(), None, 999)})
+    t.substitute({"x": UIntLit(_m(), None, 999)})
     assert str(t) == before
 
 

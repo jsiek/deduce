@@ -1880,9 +1880,14 @@ def check_interfaces(ast: Sequence[Statement], module: str, hidden: set[str]) ->
   """Report a declaration that a program in another module can use but
   whose statement or type mentions a name that it cannot (#1414). The
   source of a view is not hidden: a program sees it as the view, as it
-  sees UInt's private `Binary` as `UInt`."""
-  hidden = hidden | (_exported_names(ast, module, module)
-                     - _exported_names(ast, module, _FOREIGN))
+  sees UInt's private `Binary` as `UInt`. Also report an `export` of a
+  private name."""
+  stmts = [s for s in ast if not isinstance(s, Export)]
+  hidden = hidden | (_exported_names(stmts, module, module)
+                     - _exported_names(stmts, module, _FOREIGN))
+  for stmt in ast:
+    if isinstance(stmt, Export) and any(n in hidden for n in stmt.resolved_names):
+      user_error(stmt.location, f'{stmt.name} is private, so it cannot be exported.')
   hidden -= set(_mentioned([v.source for v in _views(ast, module)], hidden))
   public = _exported_names(ast, module, _FOREIGN)
   for stmt in ast:

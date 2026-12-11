@@ -299,7 +299,12 @@ def stdlib_names() -> list[LibName]:
     rec_desc_parser.set_deduce_directory(str(REPO_ROOT))
     rec_desc_parser.init_parser()
     names = []
-    for path in sorted(LIB_DIR.glob('*.pf')):
+    paths = sorted(LIB_DIR.glob('*.pf'))
+    # A student can't use a private module, such as `private module Nat in UInt`.
+    private = {m.group(1) for p in paths
+               for m in re.finditer(r'^private\s+module\s+(\w+)\s+in\b',
+                                    p.read_text(encoding='utf-8'), re.M)}
+    for path in paths:
         text = path.read_text(encoding='utf-8')
         lines = text.splitlines()
         # `UIntDefs.pf` declares `module UInt`; a student imports `UInt`.
@@ -308,7 +313,8 @@ def stdlib_names() -> list[LibName]:
             if isinstance(stmt, Module):
                 module = stmt.name
             kind = next((k for cls, k in kinds if isinstance(stmt, cls)), None)
-            if kind is None or getattr(stmt, 'visibility', '') == 'private' \
+            if kind is None or module in private \
+               or getattr(stmt, 'visibility', '') == 'private' \
                or getattr(stmt, 'isLemma', False):
                 continue
             name = stmt.name
@@ -348,7 +354,7 @@ LIB_SECTION = {
 # The library type that a Reference type entry describes, when its title
 # does not name it (`List (Type)` names `List`).
 ENTRY_LIB_TYPE = {
-    'integer': 'Int', 'natural-number': 'Nat', 'rational-number': 'Rat',
+    'integer': 'Int', 'rational-number': 'Rat',
     'real-number': 'Real', 'unsigned-integer': 'UInt',
 }
 # A section with more rows than this gets a heading per letter.

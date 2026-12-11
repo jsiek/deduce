@@ -23,11 +23,6 @@ public import UIntPowLog
 public import UIntEvenOdd
 public import UIntSum
 
-// Need lit, zero, and suc for unsigned integer literals.
-export lit
-export zero
-export suc
-
 // Keep this explicit hook even though the public `induction UInt` case
 // syntax is driven by the bijective view in UIntDefs. The view checker
 // reuses uint_induction to supply the recursive successor IH, and the

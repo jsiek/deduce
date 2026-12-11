@@ -1,5 +1,5 @@
-theorem toNat_add_again: all x:UInt, y:UInt.
-  toNat(x + y) = toNat(x) + toNat(y)
+theorem uint_add_commute_again: all x:UInt, y:UInt.
+  x + y = y + x
 proof
-    toNat_add
+    uint_add_commute
 end

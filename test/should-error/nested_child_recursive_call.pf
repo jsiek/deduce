@@ -1,4 +1,4 @@
-import Nat
+import UInt
 import List
 
 recursive all_elements<T>(List<T>, fn T->bool) -> bool {
@@ -7,7 +7,7 @@ recursive all_elements<T>(List<T>, fn T->bool) -> bool {
 }
 
 union BinTree {
-  tr_node(Nat, Nat, List<BinTree>)
+  tr_node(UInt, UInt, List<BinTree>)
 }
 
 recursive is_valid(BinTree) -> bool {

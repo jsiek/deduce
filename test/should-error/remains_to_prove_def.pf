@@ -1,7 +1,9 @@
-import Nat
+import UInt
 
-theorem T: all x:Nat, y:Nat. y + min(ℕ0, x) = x + y
+fun first(a:UInt, b:UInt) { a }
+
+theorem T: all x:UInt, y:UInt. y + first(0, x) = x + y
 proof
-  arbitrary x:Nat, y:Nat
-  expand lit | min
+  arbitrary x:UInt, y:UInt
+  expand first
 end  

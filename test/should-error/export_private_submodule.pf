@@ -1,0 +1,8 @@
+// Nat is private to UInt, so a file of UInt cannot pass on Nat's
+// `zero` to the files that import it (#1412).
+
+module UInt
+
+import Nat
+
+export zero

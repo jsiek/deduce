@@ -45,7 +45,7 @@ from abstract_syntax import (
     Constructor, Declaration, Define, Env, EvaluateFact, EvaluateGoal,
     Export, Formula, FunCase, FunctionType, GenRecFun, Generic,
     GenericUnknownInst, Hole, IfThen, ImpIntro, Import, IndCase,
-    Induction, Inductive, Int, IntType, Lambda, MakeArray,
+    Induction, Inductive, IntType, Lambda, MakeArray,
     Mark, MarkException, Module, ModusPonens, Omitted, Or,
     OverloadType, OverloadedVar, PAndElim, PAnnot, PExtensionality, PHelpUse,
     PHole, PInjective, PLet, PRecall, PReflexive, PSorry,

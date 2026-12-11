@@ -74,7 +74,7 @@ def test_build_user_message_shape():
                 name="add",
                 kind="function",
                 signature=(
-                    "recursive add(Nat,Nat) -> Nat{\n"
+                    "recursive add(N,N) -> N{\n"
                     "  add(zero, m) = m\n"
                     "  add(suc(n), m) = suc(add(n, m))\n"
                     "}"
@@ -89,7 +89,7 @@ def test_build_user_message_shape():
     # New format: each declaration's signature is emitted raw
     # (matching the .thm file format), not prefixed with `[kind]`.
     assert "h: true" in out
-    assert "recursive add(Nat,Nat) -> Nat{" in out
+    assert "recursive add(N,N) -> N{" in out
     assert "add(zero, m) = m" in out
     assert "  ?" in out
 

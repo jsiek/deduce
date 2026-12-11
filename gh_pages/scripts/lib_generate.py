@@ -225,13 +225,13 @@ def get_names_and_imports(tokens, filename):
             unions[tokens[i+1]] = {'id': union_id, 'file': filename}
             if tokens[i+1] == 'Set':
                 constructors['∅'] = {'id' : union_id, 'file': filename}
-            if tokens[i+1] == 'Nat':
-                constructors['INT'] = {'id': union_id, 'file': filename}
-                constructors['0'] = {'id' : union_id, 'file': filename}
             for constr_tok in get_constructors(i, tokens):
                 constructors[constr_tok] = {'id': union_id, 'file': filename}
         elif is_toks_type(tokens, i):
             unions[tokens[i+1]] = {'id': generate_name(tokens[i+1]), 'file': filename}
+            # A number such as `5` links to UInt.
+            if tokens[i+1] == 'UInt':
+                constructors['INT'] = constructors['0'] = unions['UInt']
         elif is_toks_function(tokens, i) and not tokens[i+1] == 'operator': 
             functions[tokens[i+1]] = {'id': generate_name(tokens[i+1]), 'file': filename}
         elif is_toks_function(tokens, i): # operators

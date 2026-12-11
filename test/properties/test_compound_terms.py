@@ -37,7 +37,7 @@ from abstract_syntax import (  # noqa: E402
     Call,
     GenRecFun,
     IfThen,
-    Int,
+    UIntLit,
     IntType,
     Or,
     OverloadedVar,
@@ -64,7 +64,7 @@ def _m() -> Meta:
 # ---------- Leaf and compound generators --------------------------------
 
 var_st = st.builds(lambda v: Var(_m(), None, v), st.sampled_from(NAMES))
-int_st = st.builds(lambda n: Int(_m(), None, n), st.integers(-5, 5))
+int_st = st.builds(lambda n: UIntLit(_m(), None, n), st.integers(-5, 5))
 bool_st = st.builds(lambda b: Bool(_m(), None, b), st.booleans())
 leaf_st = st.one_of(var_st, int_st, bool_st)
 
@@ -236,8 +236,8 @@ def _make_recfun(name):
 def _make_genrecfun(name):
     return GenRecFun(
         _m(), name, [], [], IntType(_m()),
-        Int(_m(), None, 0), IntType(_m()),
-        Int(_m(), None, 0), PVar(_m(), 'pv.S0'),
+        UIntLit(_m(), None, 0), IntType(_m()),
+        UIntLit(_m(), None, 0), PVar(_m(), 'pv.S0'),
         visibility='public',
     )
 
@@ -291,7 +291,7 @@ def test_recfun_substitute_is_identity(name):
     # definitions can't be alpha-renamed at use sites without breaking
     # the global recursion link.
     rf = _make_recfun(name)
-    assert rf.substitute({name: Int(_m(), None, 999)}) is rf
+    assert rf.substitute({name: UIntLit(_m(), None, 999)}) is rf
     assert rf.substitute({}) is rf
 
 
@@ -329,7 +329,7 @@ def test_genrecfun_genrecfun_equality_by_name(n1, n2):
 @given(st.sampled_from(RECFUN_NAMES))
 def test_genrecfun_substitute_is_identity(name):
     gf = _make_genrecfun(name)
-    assert gf.substitute({name: Int(_m(), None, 999)}) is gf
+    assert gf.substitute({name: UIntLit(_m(), None, 999)}) is gf
     assert gf.substitute({}) is gf
 
 

@@ -1,9 +1,23 @@
 import UInt
 
+fun f(x:UInt) { x }
+
+theorem f_injective: all x:UInt, y:UInt. if f(x) = f(y) then x = y
+proof
+  arbitrary x:UInt, y:UInt
+  expand f.
+end
+
+theorem f_mult: all x:UInt, y:UInt. f(x * y) = f(x) * f(y)
+proof
+  arbitrary x:UInt, y:UInt
+  expand f.
+end
+
 theorem auto_already_done: all n:UInt. n * 0 = 0
 proof
   arbitrary n:UInt
-  suffices toNat(n * 0) = toNat(0) by uint_toNat_injective
-  replace toNat_mult
+  suffices f(n * 0) = f(0) by f_injective
+  replace f_mult
   evaluate
 end

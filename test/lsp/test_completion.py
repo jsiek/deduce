@@ -5,10 +5,10 @@ Coverage:
 (a) keyword + constant + type entries are always present;
 (b) own-file declarations appear with the right ``kind``;
 (c) ``Union.alternatives`` and ``Predicate.rules`` are yielded as their
-    own candidates (so e.g. ``suc`` shows up alongside ``Nat``);
+    own candidates (so e.g. ``pos`` shows up alongside ``Int``);
 (d) ``Import.ast`` walking surfaces transitive names from the prelude
-    (e.g. ``import Nat`` brings in constructors / operators reached
-    through Nat -> NatDefs);
+    (e.g. ``import Int`` brings in constructors / operators reached
+    through Int -> IntDefs);
 (e) duplicates reachable via multiple imports collapse to one entry;
 (f) a parse-failing file still returns the keyword/constant/type set
     (the client's filtering surface stays useful when something
@@ -136,37 +136,37 @@ def test_completions_includes_predicate_rules() -> None:
 
 
 def test_completions_pulls_names_from_imports() -> None:
-    """``import Nat`` should bring in names defined in the lib, not
-    just ``Nat`` itself.  ``suc`` (a constructor in NatDefs.pf,
-    reached transitively through Nat's barrel chain) and ``+`` (the
-    recursive operator) must show up."""
+    """``import Int`` should bring in names defined in the lib, not
+    just ``Int`` itself.  ``pos`` (a constructor in IntDefs.pf,
+    reached transitively through Int's barrel chain) and ``+`` (an
+    operator) must show up."""
     source = (
-        "import Nat\n"
+        "import Int\n"
         "\n"
-        "define x : Nat = suc(zero)\n"
+        "define x : Int = pos(1)\n"
     )
     cands = completions_at("test.pf", source, Position(line=4, column=1))
     by_kind = _labels_by_kind(cands)
-    assert "suc" in by_kind.get("constructor", set())
-    assert "zero" in by_kind.get("constructor", set())
+    assert "pos" in by_kind.get("constructor", set())
+    assert "negsuc" in by_kind.get("constructor", set())
     assert "+" in by_kind.get("function", set())
-    assert "Nat" in by_kind.get("union", set())
+    assert "Int" in by_kind.get("union", set())
 
 
 def test_completions_deduplicates_across_imports() -> None:
     """A name reachable through multiple imports appears only once in
-    the candidate list.  ``Nat`` is in the user file's transitive
+    the candidate list.  ``Int`` is in the user file's transitive
     closure through several paths, so it's a good probe."""
     source = (
-        "import Nat\n"
-        "import Nat\n"        # explicit duplicate import; still one Nat
+        "import Int\n"
+        "import Int\n"        # explicit duplicate import; still one Int
         "\n"
         "theorem t: true\n"
         "proof . end\n"
     )
     cands = completions_at("test.pf", source, Position(line=6, column=1))
-    nat_count = sum(1 for c in cands if c.label == "Nat" and c.kind == "union")
-    assert nat_count == 1, f"expected Nat to appear once, got {nat_count}"
+    int_count = sum(1 for c in cands if c.label == "Int" and c.kind == "union")
+    assert int_count == 1, f"expected Int to appear once, got {int_count}"
 
 
 # --------------------------------------------------------------------------
@@ -230,7 +230,7 @@ def test_completions_surfaces_term_variable_in_scope() -> None:
     (not lexical scope), so the env-walker has to rely on the AST
     walker's ``seen`` set to distinguish ``P`` from top-level decls.
     Locks the dedup logic against a regression that would either
-    drop ``P`` or surface ``Nat`` / ``+`` / ... as ``variable``."""
+    drop ``P`` or surface ``Int`` / ``+`` / ... as ``variable``."""
     source = (
         "theorem t : all P:bool. if P then P\n"
         "proof\n"

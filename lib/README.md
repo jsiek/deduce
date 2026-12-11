@@ -54,8 +54,9 @@ the top-level files.
 
 A module that only another module should use can be declared private to it with
 `private module M in P`. Then only files of `P` may import `M`, never publicly,
-and `M` is not in the prelude. The plan in #1412 is to make `Nat` private to
-`UInt` this way once the other modules no longer use `Nat`.
+and `M` is not in the prelude. `Nat` is private to `UInt` this way (#1412):
+UInt uses it to define numerals and to prove its laws, and every other module
+uses `UInt`.
 
 When you add a new top-level module here, also add it to the user-facing list
 in `gh_pages/doc/StandardLib.md`. See `docs/knowledge-base/what-to-update.md`.

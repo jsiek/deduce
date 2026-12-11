@@ -1,13 +1,12 @@
 import List
-import Nat
 import UInt
 
-theorem blah : all x : Nat.
+theorem blah : all x : bool.
   length(node(x, empty)) = 1
 proof
-  arbitrary x : Nat
-  have step : length(@empty<Nat>) + #length(@empty<Nat>)#
-    = length(@empty<Nat>) + 0
+  arbitrary x : bool
+  have step : length(@empty<bool>) + #length(@empty<bool>)#
+    = length(@empty<bool>) + 0
     by expand length.
   ?
 end

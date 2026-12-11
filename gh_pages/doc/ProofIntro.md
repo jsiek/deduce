@@ -785,7 +785,7 @@ reflexive property of the less-equal relation to prove that `y ≤ y`.
     case x_eq_y: x = y {
       have x_le_y: x ≤ y by
           suffices y ≤ y  by replace x_eq_y.
-          less_equal_refl[y]
+          uint_less_equal_refl[y]
       conclude x ≤ y or y < x by x_le_y
     }
 
@@ -967,21 +967,20 @@ to obtain the dubious looking `length(node(x,xs')) = 0`.
     have len_z2: length(node(x,xs')) = 0  by replace xs_xxs in len_z
 ```
 
-The contradiction becomes apparent to Deduce once we expand the
-definition of `length` and `operator+` in this fact. We do so using
-Deduce's `expand`-`in` statement as follows.
+The contradiction becomes apparent once we expand the definition of
+`length` in this fact. We do so using Deduce's `expand`-`in` statement
+as follows.
 
 ```
-    have len_z3: suc(length(xs')) = 0
-      by expand length | operator+ in len_z2
+    have len_z3: 1 + length(xs') = 0
+      by expand length in len_z2
 ```
 
-When Deduce sees an equality with different constructors on the left
-and right-hand sides, it automatically simplies the formula to
-`false`.
+The theorem `uint_not_one_add_zero` says that `1 + n` is never `0`,
+so applying it to `len_z3` proves `false`.
 
 ```
-    conclude false  by len_z3
+    conclude false  by apply uint_not_one_add_zero to len_z3
 ```
 
 We discuss contradictions and `false` in more detail in the upcoming

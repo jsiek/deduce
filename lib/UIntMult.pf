@@ -17,7 +17,7 @@ import UIntAdd
 
 // Specification: UInt multiplication agrees with Nat multiplication
 // under `toNat`. Most theorems below pivot through this lemma.
-theorem toNat_mult: all x:UInt, y:UInt.
+lemma toNat_mult: all x:UInt, y:UInt.
   toNat(x * y) = toNat(x) * toNat(y)
 proof
   induction UInt
@@ -107,7 +107,7 @@ end
 associative operator* in UInt
 
 // `fromNat` is a multiplicative homomorphism.
-theorem fromNat_mult: all x:Nat, y:Nat. (fromNat(x * y) = fromNat(x) * fromNat(y))
+lemma fromNat_mult: all x:Nat, y:Nat. (fromNat(x * y) = fromNat(x) * fromNat(y))
 proof
   arbitrary x:Nat, y:Nat
   suffices toNat(fromNat(x * y)) = toNat(fromNat(x) * fromNat(y))
@@ -115,22 +115,11 @@ proof
   replace toNat_mult | uint_toNat_fromNat.
 end
   
-// Auto rewrite: combine literal `fromNat` factors before multiplying.
-theorem lit_mult_fromNat: all x:Nat, y:Nat.
-  fromNat(lit(x)) * fromNat(lit(y)) = fromNat(lit(x) * lit(y))
-proof
-  arbitrary x:Nat, y:Nat
-  symmetric 
-  fromNat_mult[lit(x), lit(y)]
-end
-
-auto lit_mult_fromNat
-
 // Left zero of multiplication.
 theorem uint_zero_mult: all n:UInt. 0 * n = 0
 proof
   arbitrary n:UInt
-  expand lit | fromNat | operator*.
+  expand operator*.
 end
 
 auto uint_zero_mult
@@ -269,8 +258,7 @@ proof
   arbitrary n:UInt
   suffices toNat(inc_dub(n)) = toNat(1 + 2 * n)  by uint_toNat_injective
   replace toNat_add | toNat_mult
-  expand toNat
-  replace uint_toNat_fromNat
+  expand 2*toNat
   replace nat_suc_one_add.
 end
 
@@ -280,8 +268,7 @@ proof
   arbitrary n:UInt
   suffices toNat(dub_inc(n)) = toNat(2 * (1 + n))  by uint_toNat_injective
   replace toNat_mult | toNat_add
-  expand toNat
-  replace uint_toNat_fromNat.
+  expand 2*toNat.
 end
 
 // Multiplying both sides by a positive UInt preserves strict order.

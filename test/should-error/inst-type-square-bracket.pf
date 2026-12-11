@@ -1,9 +1,10 @@
 import List
-import Nat
+
+union Color { red }
 
 theorem thm: if (<T> all xs:List<T>. map(xs, fun x:T { x }) = xs)
-  then map(node(ℕ1, empty), fun x:Nat { x }) = node(ℕ1, empty)
+  then map(node(red, empty), fun x:Color { x }) = node(red, empty)
 proof
   suppose prem: (<T> all xs:List<T>. map(xs, fun x:T { x }) = xs)
-  prem[Nat][node(ℕ1,empty)]
+  prem[Color][node(red,empty)]
 end

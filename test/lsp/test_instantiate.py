@@ -12,7 +12,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from lsp import query  # noqa: E402
 from lsp.query import InstantiationVar, Position, WorkspaceEdit  # noqa: E402
 
-PRELUDE = ("Nat", "UInt", "List")
+PRELUDE = ("UInt", "List")
 
 SOURCE = """\
 theorem t: all U:type. all xs:List<U>, ys:List<U>. length(xs ++ ys) = length(xs) + length(ys)
@@ -76,7 +76,7 @@ theorem t: all a:UInt. if (all x:UInt. x + 0 = x) then a + 0 = a
 proof
   arbitrary a:UInt
   assume H: all x:UInt. x + 0 = x
-  have H: all xs:List<Nat>. length(xs) = length(xs) by arbitrary xs:List<Nat> .
+  have H: all xs:List<UInt>. length(xs) = length(xs) by arbitrary xs:List<UInt> .
   ?
 end
 """
@@ -88,7 +88,7 @@ def test_a_label_names_its_innermost_given(tmp_path: Path) -> None:
     path.write_text(SHADOWED)
     hole = Position(line=6, column=3)
     found = query.instantiation_vars_at(str(path), SHADOWED, hole, "H", prelude=PRELUDE)
-    assert [(v.name, v.type) for v in found] == [("xs", "List<Nat>")]
+    assert [(v.name, v.type) for v in found] == [("xs", "List<UInt>")]
     edit = query.instantiate_at(str(path), SHADOWED, hole, "H", ["[]"], prelude=PRELUDE)
     assert isinstance(edit, WorkspaceEdit)
     assert edit.new_text.startswith("have H1: length(") and " by H[[]]" in edit.new_text

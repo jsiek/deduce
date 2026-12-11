@@ -43,7 +43,7 @@ from abstract_syntax import (  # noqa: E402
     BoolType,
     Call,
     FunctionType,
-    Int,
+    UIntLit,
     IntType,
     Lambda,
     OverloadedVar,
@@ -98,7 +98,7 @@ rvar_st = st.builds(
     optional_type_st,
 )
 int_st = st.builds(
-    lambda n, ty: Int(_m(), ty, n),
+    lambda n, ty: UIntLit(_m(), ty, n),
     st.integers(-5, 5),
     optional_type_st,
 )
@@ -259,7 +259,7 @@ def test_substitute_miss_preserves_post_uniquify_class(t):
     # is a miss. Every variable reference in the result must stay
     # post-uniquify (``OverloadedVar`` / ``ResolvedVar``) — never
     # silently degraded to the pre-uniquify ``Var``.
-    s = t.substitute({"__never__.S999": Int(_m(), None, 0)})
+    s = t.substitute({"__never__.S999": UIntLit(_m(), None, 0)})
     for n in _walk(s):
         if type(n) is Var:
             pytest.fail(f"pre-uniquify Var appeared in substituted output: {n}")
@@ -276,7 +276,7 @@ def test_generated_post_terms_never_contain_plain_var(t):
 @given(st.sampled_from(POST_NAMES))
 def test_overloaded_var_miss_stays_overloaded_var(name):
     ov = OverloadedVar(_m(), None, [name])
-    s = ov.substitute({"__never__.S999": Int(_m(), None, 0)})
+    s = ov.substitute({"__never__.S999": UIntLit(_m(), None, 0)})
     assert isinstance(s, OverloadedVar)
     assert s.resolved_names == [name]
 
@@ -286,7 +286,7 @@ def test_resolved_var_miss_stays_resolved_var(name):
     # The specific invariant called out in #492: a ``ResolvedVar``
     # under ``substitute`` must never reintroduce an ``OverloadedVar``.
     rv = ResolvedVar(_m(), None, name)
-    s = rv.substitute({"__never__.S999": Int(_m(), None, 0)})
+    s = rv.substitute({"__never__.S999": UIntLit(_m(), None, 0)})
     assert isinstance(s, ResolvedVar)
     assert not isinstance(s, OverloadedVar)
     assert s.name == name
@@ -348,12 +348,12 @@ def test_lambda_substitute_miss_leaves_body_unchanged(x):
     # ``Lambda`` (neither binder nor body) is structurally a no-op:
     # the resulting Lambda has the same binder and a body equal to
     # the original.
-    lam = Lambda(_m(), None, [(x, None)], Int(_m(), None, 42))
+    lam = Lambda(_m(), None, [(x, None)], UIntLit(_m(), None, 42))
     other = "other.S999"
     assert other not in POST_NAMES
-    s = lam.substitute({other: Int(_m(), None, 0)})
+    s = lam.substitute({other: UIntLit(_m(), None, 0)})
     assert isinstance(s, Lambda)
-    assert s.body == Int(_m(), None, 42)
+    assert s.body == UIntLit(_m(), None, 42)
     assert s.vars[0][0] == x
 
 
@@ -368,7 +368,7 @@ def test_lambda_substitute_rewrites_free_body_reference(x):
     assert other != x and other not in POST_NAMES
     body = OverloadedVar(_m(), None, [other])
     lam = Lambda(_m(), None, [(x, None)], body)
-    repl = Int(_m(), None, 7)
+    repl = UIntLit(_m(), None, 7)
     s = lam.substitute({other: repl})
     assert isinstance(s, Lambda)
     assert s.body == repl
@@ -427,7 +427,7 @@ def test_copy_preserves_typeof_post_uniquify(t):
 @settings(suppress_health_check=[HealthCheck.too_slow])
 @given(post_term_st)
 def test_substitute_absent_key_preserves_typeof_post_uniquify(t):
-    s = t.substitute({"__absent__.S999": Int(_m(), None, 0)})
+    s = t.substitute({"__absent__.S999": UIntLit(_m(), None, 0)})
     for orig, after in zip(_walk(t), _walk(s)):
         if hasattr(orig, "typeof"):
             assert hasattr(after, "typeof")

@@ -1,13 +1,13 @@
-import Nat
+import UInt
 
 union NatList {
   Empty
-  Node(Nat, NatList)
+  Node(UInt, NatList)
 }
 
-define L = Node(ℕ7, Node(ℕ4, Node (ℕ5, Empty)))
+define L = Node(7, Node(4, Node (5, Empty)))
 
-recursive len(NatList) -> Nat {
-  len(Empty) = ℕ0
-  len(Node(n, ls)) = ℕ1 + len(L)
+recursive len(NatList) -> UInt {
+  len(Empty) = 0
+  len(Node(n, ls)) = 1 + len(L)
 }

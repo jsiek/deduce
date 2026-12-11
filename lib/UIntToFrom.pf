@@ -13,13 +13,13 @@ import UIntDefs
 */
 
 // Zero in Nat embeds as zero in UInt.
-theorem from_zero: fromNat(ℕ0) = 0
+lemma from_zero: fromNat(ℕ0) = 0
 proof
   evaluate
 end
 
 // One in Nat embeds as one in UInt.
-theorem from_one: fromNat(ℕ1) = 1
+lemma from_one: fromNat(ℕ1) = 1
 proof
   evaluate
 end
@@ -75,7 +75,7 @@ proof
 end
 
 // Converting Nat to UInt and back preserves the original Nat.
-theorem uint_toNat_fromNat: all x:Nat. toNat(fromNat(x)) = x
+lemma uint_toNat_fromNat: all x:Nat. toNat(fromNat(x)) = x
 proof
   induction Nat
   case 0 {
@@ -88,7 +88,7 @@ proof
 end
 
 // UInt values are equal when their Nat interpretations are equal.
-theorem uint_toNat_injective: all x:UInt, y:UInt.
+lemma uint_toNat_injective: all x:UInt, y:UInt.
   if toNat(x) = toNat(y) then x = y
 proof
   induction UInt
@@ -177,7 +177,7 @@ proof
 end
 
 // Converting UInt to Nat and back preserves the original UInt.
-theorem uint_fromNat_toNat: all b:UInt. fromNat(toNat(b)) = b
+lemma uint_fromNat_toNat: all b:UInt. fromNat(toNat(b)) = b
 proof
   induction UInt
   case bzero {
@@ -205,7 +205,7 @@ proof
 end
 
 // `fromNat` is injective because `toNat` is its left inverse.
-theorem fromNat_injective: all x:Nat, y:Nat.
+lemma fromNat_injective: all x:Nat, y:Nat.
   if fromNat(x) = fromNat(y) then x = y
 proof
   arbitrary x:Nat, y:Nat
@@ -213,17 +213,3 @@ proof
   have eq1: toNat(fromNat(x)) = toNat(fromNat(y)) by replace prem.
   conclude x = y by replace uint_toNat_fromNat in eq1
 end
-
-// Literal UInt equality reduces to Nat equality.
-theorem uint_equal: all x:Nat, y:Nat.
-  (fromNat(lit(x)) = fromNat(lit(y))) = (x = y)
-proof
-  arbitrary x:Nat, y:Nat
-  expand lit
-  suffices (fromNat(x) = fromNat(y)) ⇔ (x = y) by iff_equal
-  have fwd: if fromNat(x) = fromNat(y) then x = y by fromNat_injective
-  have bkwd: if x = y then fromNat(x) = fromNat(y) by assume eq replace eq.
-  fwd , bkwd
-end
-
-auto uint_equal
