@@ -3,6 +3,7 @@ You provided a proof of:
 	true
 but that is different from what you need to prove:
 	x + sum_test(@[]<UInt>) = x
+The goal is a closed term but is not yet reduced. Try `evaluate`, or `expand sum_test` to unfold the definition.
 The goal still contains `sum_test`. To unfold it again, chain another expand:
 	expand sum_test | sum_test.
 or equivalently

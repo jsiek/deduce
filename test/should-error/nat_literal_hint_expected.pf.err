@@ -1,2 +1,2 @@
-./test/should-error/nat_literal_hint_expected.pf:6.18-6.19: expected Nat but the call returns UInt
+./test/should-error/nat_literal_hint_expected.pf:6.26-6.27: expected Nat but the call returns UInt
 	numeric literals default to `UInt`; for a `Nat` literal write `ℕ5`.

@@ -3,4 +3,4 @@ module UInt
 import Nat
 import UInt
 
-define n : Nat = 5
+private define n : Nat = 5

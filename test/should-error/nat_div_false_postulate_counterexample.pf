@@ -2,7 +2,7 @@ module UInt
 
 import Nat
 
-theorem nat_div_counterexample_blocked: ℕ5 / ℕ2 = ℕ0
+lemma nat_div_counterexample_blocked: ℕ5 / ℕ2 = ℕ0
 proof
   .
 end
