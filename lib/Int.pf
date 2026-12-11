@@ -37,40 +37,42 @@ export fromNat
   Auto-rules for Int literal addition.
 
   These let `auto` simplify sums whose operands are integer literals
-  (i.e. `pos(fromNat(lit(...)))` or `negsuc(fromNat(lit(...)))`) into
+  (such as `+2` or `-3`) into
   the corresponding combined-literal form. They cover the mixed
   pos/negsuc shapes the user sees in source.
 */
 
 // Sum of two literal nonnegative integers reduces to the literal of their UInt sum.
-theorem lit_add_pos_pos: all x:Nat, y:Nat.
-  pos(fromNat(lit(x))) + pos(fromNat(lit(y))) = pos(fromNat(lit(x) + lit(y)))
+theorem lit_add_pos_pos: all x:UInt, y:UInt.
+  pos(x) + pos(y) = pos(x + y)
 proof
-  arbitrary x:Nat, y:Nat
+  arbitrary x:UInt, y:UInt
   expand operator+.
 end
 
-auto lit_add_pos_pos
+auto lit_add_pos_pos on literals
 
 // Mixed-form sum: `pos(literal) + literal` collapses like `pos(literal) + pos(literal)`.
-theorem lit_add_pos_lit: all x:Nat, y:Nat.
-  pos(fromNat(lit(x))) + fromNat(lit(y)) = pos(fromNat(lit(x) + lit(y)))
+theorem lit_add_pos_lit: all x:UInt, y:UInt.
+  pos(x) + y = pos(x + y)
 proof
-  arbitrary x:Nat, y:Nat
-  expand operator+.
+  arbitrary x:UInt, y:UInt
+  expand operator+
+  lit_add_pos_pos[x, y]
 end
 
-auto lit_add_pos_lit
+auto lit_add_pos_lit on literals
 
 // Mixed-form sum: `literal + pos(literal)` collapses to the literal of the sum.
-theorem lit_add_lit_pos: all x:Nat, y:Nat.
-  fromNat(lit(x)) + pos(fromNat(lit(y))) = pos(fromNat(lit(x) + lit(y)))
+theorem lit_add_lit_pos: all x:UInt, y:UInt.
+  x + pos(y) = pos(x + y)
 proof
-  arbitrary x:Nat, y:Nat
-  expand operator+.
+  arbitrary x:UInt, y:UInt
+  expand operator+
+  lit_add_pos_pos[x, y]
 end
 
-auto lit_add_lit_pos
+auto lit_add_lit_pos on literals
 
 // `b + -(1 + a)`, decided by comparing the magnitudes once (#1376).
 lemma int_add_pos_negsuc: all a:UInt, b:UInt.
@@ -104,210 +106,198 @@ end
 
 // The sum of a positive and a negative literal, in one step: the
 // magnitudes are compared and subtracted as UInt literals (#1376).
-theorem lit_add_pos_negsuc: all x:Nat, y:Nat.
-  pos(fromNat(lit(y))) + negsuc(fromNat(lit(x)))
-  = (if fromNat(lit(x)) < fromNat(lit(y))
-     then pos(fromNat(lit(y)) ∸ (1 + fromNat(lit(x))))
-     else negsuc(fromNat(lit(x)) ∸ fromNat(lit(y))))
+theorem lit_add_pos_negsuc: all x:UInt, y:UInt.
+  pos(y) + negsuc(x)
+  = (if x < y
+     then pos(y ∸ (1 + x))
+     else negsuc(x ∸ y))
 proof
-  arbitrary x:Nat, y:Nat
-  int_add_pos_negsuc[fromNat(lit(x)), fromNat(lit(y))]
+  arbitrary x:UInt, y:UInt
+  int_add_pos_negsuc[x, y]
 end
 
-auto lit_add_pos_negsuc
+auto lit_add_pos_negsuc on literals
 
 // `lit_add_pos_negsuc` with the operands swapped.
-theorem lit_add_negsuc_pos: all x:Nat, y:Nat.
-  negsuc(fromNat(lit(x))) + pos(fromNat(lit(y)))
-  = (if fromNat(lit(x)) < fromNat(lit(y))
-     then pos(fromNat(lit(y)) ∸ (1 + fromNat(lit(x))))
-     else negsuc(fromNat(lit(x)) ∸ fromNat(lit(y))))
+theorem lit_add_negsuc_pos: all x:UInt, y:UInt.
+  negsuc(x) + pos(y)
+  = (if x < y
+     then pos(y ∸ (1 + x))
+     else negsuc(x ∸ y))
 proof
-  arbitrary x:Nat, y:Nat
-  replace int_add_commute[negsuc(fromNat(lit(x))), pos(fromNat(lit(y)))]
-  int_add_pos_negsuc[fromNat(lit(x)), fromNat(lit(y))]
+  arbitrary x:UInt, y:UInt
+  replace int_add_commute[negsuc(x), pos(y)]
+  int_add_pos_negsuc[x, y]
 end
 
-auto lit_add_negsuc_pos
+auto lit_add_negsuc_pos on literals
 
 /*
   Auto-rules for Int literal negation.
 
   Push unary minus through literal integer constructors so that, for
-  example, `- pos(suc(x))` rewrites to `negsuc(x)` and `- negsuc(x)`
-  rewrites to `pos(suc(x))`.
+  example, `- +3` rewrites to `-3` and `- -3` rewrites to `+3`.
 */
 
-// `-(+0) = +0`.
-theorem neg_lit_zero: - pos(fromNat(lit(zero))) = pos(fromNat(lit(zero)))
+// Negating a nonnegative literal: `- +0 = +0` and `- +3 = -3`.
+theorem neg_pos_lit: all x:UInt.
+  - pos(x) = (if x = 0 then pos(0) else negsuc(x ∸ 1))
 proof
+  arbitrary x:UInt
   expand operator-.
 end
 
-auto neg_lit_zero
+auto neg_pos_lit on literals
 
-// `-0 = +0` for the bare UInt-literal form.
-theorem neg_uint_zero: - fromNat(lit(zero)) = pos(fromNat(lit(zero)))
+// The same for a UInt literal: `- (3:UInt) = -3`.
+theorem neg_uint_lit: all x:UInt.
+  - x = (if x = 0 then pos(0) else negsuc(x ∸ 1))
 proof
+  arbitrary x:UInt
+  expand 2*operator-.
+end
+
+auto neg_uint_lit on literals
+
+// `-(negsuc(x)) = pos(1 + x)`: negation of a negative successor is the corresponding positive.
+theorem neg_negsuc_lit: all x:UInt.
+  - negsuc(x) = pos(1 + x)
+proof
+  arbitrary x:UInt
   expand operator-.
 end
 
-auto neg_uint_zero
-
-// `-(pos(suc(x))) = negsuc(x)`: negating a positive successor gives the negative successor.
-theorem neg_pos_lit_suc: all x:Nat.
-  - pos(fromNat(lit(suc(x)))) = negsuc(fromNat(lit(x)))
-proof
-  arbitrary x:Nat
-  expand operator-.
-end
-
-auto neg_pos_lit_suc
-
-// Bare-literal form: `-suc(x) = negsuc(x)`.
-theorem neg_lit_suc: all x:Nat.
-  - fromNat(lit(suc(x))) = negsuc(fromNat(lit(x)))
-proof
-  arbitrary x:Nat
-  expand operator-.
-end
-
-auto neg_lit_suc
-
-// `-(negsuc(x)) = pos(suc(x))`: negation of a negative successor is the corresponding positive.
-theorem neg_negsuc_lit: all x:Nat.
-  - negsuc(fromNat(lit(x))) = pos(fromNat(lit(suc(x))))
-proof
-  arbitrary x:Nat
-  expand operator-.
-end
-
-auto neg_negsuc_lit
+auto neg_negsuc_lit on literals
 
 /*
   Auto-rules for absolute value and sign on Int literals.
 */
 
 // `abs(pos(literal))` is the literal itself.
-theorem abs_lit: all x:Nat. abs(pos(fromNat(lit(x)))) = fromNat(lit(x))
+theorem abs_lit: all x:UInt. abs(pos(x)) = x
 proof
-  arbitrary x:Nat
+  arbitrary x:UInt
   evaluate
 end
 
-auto abs_lit
+auto abs_lit on literals
 
 // Sign of a nonnegative literal is `positive`.
-lemma sign_pos_lit: all x:Nat. sign(pos(fromNat(lit(x)))) = positive
+lemma sign_pos_lit: all x:UInt. sign(pos(x)) = positive
 proof
-  arbitrary x:Nat
+  arbitrary x:UInt
   evaluate
 end
 
-auto sign_pos_lit
+auto sign_pos_lit on literals
 
 // Sign of a negative-successor literal is `negative`.
-lemma sign_neg_lit: all x:Nat. sign(negsuc(fromNat(lit(x)))) = negative
+lemma sign_neg_lit: all x:UInt. sign(negsuc(x)) = negative
 proof
-  arbitrary x:Nat
+  arbitrary x:UInt
   evaluate
 end
 
-auto sign_neg_lit
+auto sign_neg_lit on literals
 
 /*
   Auto-rules for Int literal multiplication.
 
   Cover the four sign combinations of literal operands, plus the
-  mixed-form variants where one side is bare `fromNat(lit(...))`.
+  mixed-form variants where one side is a UInt literal.
 */
 
 // `pos(literal) * pos(literal)` reduces to the literal of the product.
-theorem mult_pos_lit_pos_lit: all x:Nat, y:Nat.
-  pos(fromNat(lit(x))) * pos(fromNat(lit(y))) = pos(fromNat(lit(x) * lit(y)))
+theorem mult_pos_lit_pos_lit: all x:UInt, y:UInt.
+  pos(x) * pos(y) = pos(x * y)
 proof
-  arbitrary x:Nat, y:Nat
+  arbitrary x:UInt, y:UInt
   replace mult_pos_pos.
 end
 
-auto mult_pos_lit_pos_lit
+auto mult_pos_lit_pos_lit on literals
 
 // Mixed form: `literal * pos(literal)`.
-theorem mult_lit_pos_lit: all x:Nat, y:Nat.
-  fromNat(lit(x)) * pos(fromNat(lit(y))) = pos(fromNat(lit(x) * lit(y)))
+theorem mult_lit_pos_lit: all x:UInt, y:UInt.
+  x * pos(y) = pos(x * y)
 proof
-  arbitrary x:Nat, y:Nat
-  expand operator*.
+  arbitrary x:UInt, y:UInt
+  expand operator*
+  mult_pos_lit_pos_lit[x, y]
 end
 
-auto mult_lit_pos_lit
+auto mult_lit_pos_lit on literals
 
 // Mixed form: `pos(literal) * literal`.
-theorem mult_pos_lit_lit: all x:Nat, y:Nat.
-  pos(fromNat(lit(x))) * fromNat(lit(y)) = pos(fromNat(lit(x) * lit(y)))
+theorem mult_pos_lit_lit: all x:UInt, y:UInt.
+  pos(x) * y = pos(x * y)
 proof
-  arbitrary x:Nat, y:Nat
-  expand operator*.
+  arbitrary x:UInt, y:UInt
+  expand operator*
+  mult_pos_lit_pos_lit[x, y]
 end
 
-auto mult_pos_lit_lit
+auto mult_pos_lit_lit on literals
 
 // `pos(x) * negsuc(y) = -(x + x*y)`: the product is negative with magnitude x*(1+y).
-theorem mult_pos_lit_neg_lit: all x:Nat, y:Nat.
-  pos(fromNat(lit(x))) * negsuc(fromNat(lit(y)))
-  = - pos(fromNat(lit(x)) + fromNat(lit(x)) * fromNat(lit(y)))
+theorem mult_pos_lit_neg_lit: all x:UInt, y:UInt.
+  pos(x) * negsuc(y)
+  = - pos(x + x * y)
 proof
-  arbitrary x:Nat, y:Nat
+  arbitrary x:UInt, y:UInt
   replace mult_pos_negsuc.
 end
 
-auto mult_pos_lit_neg_lit
+auto mult_pos_lit_neg_lit on literals
 
 // Mixed form of `mult_pos_lit_neg_lit`: bare literal on the left.
-theorem mult_lit_neg_lit: all x:Nat, y:Nat.
-  fromNat(lit(x)) * negsuc(fromNat(lit(y)))
-  = - pos(fromNat(lit(x)) + fromNat(lit(x)) * fromNat(lit(y)))
+theorem mult_lit_neg_lit: all x:UInt, y:UInt.
+  x * negsuc(y)
+  = - pos(x + x * y)
 proof
-  arbitrary x:Nat, y:Nat
-  expand operator*.
+  arbitrary x:UInt, y:UInt
+  expand operator*
+  mult_pos_lit_neg_lit[x, y]
 end
 
-auto mult_lit_neg_lit
+auto mult_lit_neg_lit on literals
 
 // Auto rule that lets `.` multiply a negative literal by a positive one:
 // `-2 * +3 = -6`.
-theorem mult_neg_lit_pos: all x:Nat, y:Nat.
-  negsuc(fromNat(lit(x))) * pos(fromNat(lit(y)))
-  = - pos(fromNat(lit(y)) + fromNat(lit(y)) * fromNat(lit(x)))
+theorem mult_neg_lit_pos: all x:UInt, y:UInt.
+  negsuc(x) * pos(y)
+  = - pos(y + y * x)
 proof
-  arbitrary x:Nat, y:Nat
-  replace int_mult_commute[negsuc(fromNat(lit(x))), pos(fromNat(lit(y)))].
+  arbitrary x:UInt, y:UInt
+  replace int_mult_commute[negsuc(x), pos(y)]
+  mult_pos_lit_neg_lit[y, x]
 end
 
-auto mult_neg_lit_pos
+auto mult_neg_lit_pos on literals
 
 // Mixed form of `mult_neg_lit_pos`: bare literal on the right.
-theorem mult_neg_lit_lit: all x:Nat, y:Nat.
-  negsuc(fromNat(lit(x))) * fromNat(lit(y))
-  = - pos(fromNat(lit(y)) + fromNat(lit(y)) * fromNat(lit(x)))
+theorem mult_neg_lit_lit: all x:UInt, y:UInt.
+  negsuc(x) * y
+  = - pos(y + y * x)
 proof
-  arbitrary x:Nat, y:Nat
-  expand operator*.
+  arbitrary x:UInt, y:UInt
+  expand operator*
+  mult_neg_lit_pos[x, y]
 end
 
-auto mult_neg_lit_lit
+auto mult_neg_lit_lit on literals
 
 // `negsuc(x) * negsuc(y) = (1 + x) * (1 + y)`: the product of two negatives is positive.
-theorem mult_neg_lit_neg_lit: all x:Nat, y:Nat.
-  negsuc(fromNat(lit(x))) * negsuc(fromNat(lit(y)))
-  = pos((1 + fromNat(lit(x))) * (1 + fromNat(lit(y))))
+theorem mult_neg_lit_neg_lit: all x:UInt, y:UInt.
+  negsuc(x) * negsuc(y)
+  = pos((1 + x) * (1 + y))
 proof
-  arbitrary x:Nat, y:Nat
+  arbitrary x:UInt, y:UInt
   expand operator*
-  replace mult_neg_neg | mult_pos_uint.
+  replace sign_neg_lit[x] | sign_neg_lit[y] | mult_neg_neg | mult_pos_uint.
 end
 
-auto mult_neg_lit_neg_lit
+auto mult_neg_lit_neg_lit on literals
 
 /*
   Auto-rules for equality and subtraction of Int literals.
@@ -315,85 +305,85 @@ auto mult_neg_lit_neg_lit
 
 // Equal nonnegative literals have equal magnitudes; UInt literal
 // equality is then decided, e.g. `+1 = +2` reduces to false.
-theorem int_lit_pos_eq: all x:Nat, y:Nat.
-  (pos(fromNat(lit(x))) = pos(fromNat(lit(y)))) = (fromNat(lit(x)) = fromNat(lit(y)))
+theorem int_lit_pos_eq: all x:UInt, y:UInt.
+  (pos(x) = pos(y)) = (x = y)
 proof
-  arbitrary x:Nat, y:Nat
-  have fwd: if pos(fromNat(lit(x))) = pos(fromNat(lit(y))) then fromNat(lit(x)) = fromNat(lit(y))
+  arbitrary x:UInt, y:UInt
+  have fwd: if pos(x) = pos(y) then x = y
     by { assume h  apply int_pos_injective to h }
-  have bwd: if fromNat(lit(x)) = fromNat(lit(y)) then pos(fromNat(lit(x))) = pos(fromNat(lit(y)))
+  have bwd: if x = y then pos(x) = pos(y)
     by { assume h  replace h. }
   apply iff_equal to fwd, bwd
 end
 
-auto int_lit_pos_eq
+auto int_lit_pos_eq on literals
 
 // Same for negative literals.
-theorem int_lit_negsuc_eq: all x:Nat, y:Nat.
-  (negsuc(fromNat(lit(x))) = negsuc(fromNat(lit(y)))) = (fromNat(lit(x)) = fromNat(lit(y)))
+theorem int_lit_negsuc_eq: all x:UInt, y:UInt.
+  (negsuc(x) = negsuc(y)) = (x = y)
 proof
-  arbitrary x:Nat, y:Nat
-  have fwd: if negsuc(fromNat(lit(x))) = negsuc(fromNat(lit(y))) then fromNat(lit(x)) = fromNat(lit(y))
+  arbitrary x:UInt, y:UInt
+  have fwd: if negsuc(x) = negsuc(y) then x = y
     by { assume h  apply int_negsuc_injective to h }
-  have bwd: if fromNat(lit(x)) = fromNat(lit(y)) then negsuc(fromNat(lit(x))) = negsuc(fromNat(lit(y)))
+  have bwd: if x = y then negsuc(x) = negsuc(y)
     by { assume h  replace h. }
   apply iff_equal to fwd, bwd
 end
 
-auto int_lit_negsuc_eq
+auto int_lit_negsuc_eq on literals
 
 // Subtraction of literals is addition of the negation, which the
 // rules above compute, e.g. `+2 - +5` reduces to `-3`.
-theorem int_lit_sub_pos_pos: all x:Nat, y:Nat.
-  pos(fromNat(lit(x))) - pos(fromNat(lit(y))) = pos(fromNat(lit(x))) + - pos(fromNat(lit(y)))
+theorem int_lit_sub_pos_pos: all x:UInt, y:UInt.
+  pos(x) - pos(y) = pos(x) + - pos(y)
 proof
-  arbitrary x:Nat, y:Nat
+  arbitrary x:UInt, y:UInt
   equations
-    pos(fromNat(lit(x))) - pos(fromNat(lit(y))) = pos(fromNat(lit(x))) + - pos(fromNat(lit(y)))
+    pos(x) - pos(y) = pos(x) + - pos(y)
       by expand operator-.
 end
 
-auto int_lit_sub_pos_pos
+auto int_lit_sub_pos_pos on literals
 
-theorem int_lit_sub_pos_negsuc: all x:Nat, y:Nat.
-  pos(fromNat(lit(x))) - negsuc(fromNat(lit(y))) = pos(fromNat(lit(x))) + - negsuc(fromNat(lit(y)))
+theorem int_lit_sub_pos_negsuc: all x:UInt, y:UInt.
+  pos(x) - negsuc(y) = pos(x) + - negsuc(y)
 proof
-  arbitrary x:Nat, y:Nat
+  arbitrary x:UInt, y:UInt
   equations
-    pos(fromNat(lit(x))) - negsuc(fromNat(lit(y))) = pos(fromNat(lit(x))) + - negsuc(fromNat(lit(y)))
+    pos(x) - negsuc(y) = pos(x) + - negsuc(y)
       by expand operator-.
 end
 
-auto int_lit_sub_pos_negsuc
+auto int_lit_sub_pos_negsuc on literals
 
-theorem int_lit_sub_negsuc_pos: all x:Nat, y:Nat.
-  negsuc(fromNat(lit(x))) - pos(fromNat(lit(y))) = negsuc(fromNat(lit(x))) + - pos(fromNat(lit(y)))
+theorem int_lit_sub_negsuc_pos: all x:UInt, y:UInt.
+  negsuc(x) - pos(y) = negsuc(x) + - pos(y)
 proof
-  arbitrary x:Nat, y:Nat
+  arbitrary x:UInt, y:UInt
   equations
-    negsuc(fromNat(lit(x))) - pos(fromNat(lit(y))) = negsuc(fromNat(lit(x))) + - pos(fromNat(lit(y)))
+    negsuc(x) - pos(y) = negsuc(x) + - pos(y)
       by expand operator-.
 end
 
-auto int_lit_sub_negsuc_pos
+auto int_lit_sub_negsuc_pos on literals
 
-theorem int_lit_sub_negsuc_negsuc: all x:Nat, y:Nat.
-  negsuc(fromNat(lit(x))) - negsuc(fromNat(lit(y))) = negsuc(fromNat(lit(x))) + - negsuc(fromNat(lit(y)))
+theorem int_lit_sub_negsuc_negsuc: all x:UInt, y:UInt.
+  negsuc(x) - negsuc(y) = negsuc(x) + - negsuc(y)
 proof
-  arbitrary x:Nat, y:Nat
+  arbitrary x:UInt, y:UInt
   equations
-    negsuc(fromNat(lit(x))) - negsuc(fromNat(lit(y))) = negsuc(fromNat(lit(x))) + - negsuc(fromNat(lit(y)))
+    negsuc(x) - negsuc(y) = negsuc(x) + - negsuc(y)
       by expand operator-.
 end
 
-auto int_lit_sub_negsuc_negsuc
+auto int_lit_sub_negsuc_negsuc on literals
 
 // Sum of two negative literals: `negsuc(x) + negsuc(y) = negsuc(1 + x + y)`.
-theorem lit_add_negsuc_negsuc: all x:Nat, y:Nat.
-  negsuc(fromNat(lit(x))) + negsuc(fromNat(lit(y))) = negsuc(1 + fromNat(lit(x)) + fromNat(lit(y)))
+theorem lit_add_negsuc_negsuc: all x:UInt, y:UInt.
+  negsuc(x) + negsuc(y) = negsuc(1 + x + y)
 proof
-  arbitrary x:Nat, y:Nat
+  arbitrary x:UInt, y:UInt
   expand operator+.
 end
 
-auto lit_add_negsuc_negsuc
+auto lit_add_negsuc_negsuc on literals

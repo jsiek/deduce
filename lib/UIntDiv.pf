@@ -1035,6 +1035,62 @@ end
 
 auto uint_lit_div
 
+theorem uint_lit_mod: all x:Nat, y:Nat. (fromNat(lit(x)) % fromNat(lit(y))) = fromNat(lit(x) % lit(y))
+proof
+  arbitrary x:Nat, y:Nat
+  fromNat_mod[lit(x), lit(y)]
+end
+
+auto uint_lit_mod
+
+// UInt's `gcd` agrees with Nat's: both are Euclid's algorithm.
+theorem fromNat_gcd: all a:Nat, b:Nat. gcd(fromNat(a), fromNat(b)) = fromNat(gcd(a, b))
+proof
+  define P = fun j:Nat { all a:Nat. gcd(fromNat(a), fromNat(j)) = fromNat(gcd(a, j)) }
+  have SI: all j:Nat. if (all i:Nat. if i < j then P(i)) then P(j) by {
+    arbitrary j:Nat
+    assume IH: all i:Nat. if i < j then P(i)
+    expand P
+    arbitrary a:Nat
+    cases nat_zero_or_positive[j]
+    case j_z {
+      replace j_z
+      expand gcd | lit.
+    }
+    case j_pos {
+      have j_ne_zero: not (j = zero) by {
+        assume jz
+        replace jz in (expand lit in j_pos)
+      }
+      have fj_pos: 0 < fromNat(j) by replace from_zero in apply less_fromNat to j_pos
+      have fj_ne_zero: not (fromNat(j) = 0) by apply uint_pos_not_zero to fj_pos
+      have mod_less: a % j < j by {
+        have A: fromNat(a % j) < fromNat(j)
+          by replace fromNat_mod[a, j] in
+             apply uint_mod_less_divisor[fromNat(a), fromNat(j)] to fj_pos
+        replace uint_toNat_fromNat in apply toNat_less to A
+      }
+      have ih: P(a % j) by apply IH to mod_less
+      expand gcd
+      replace (apply eq_false to fj_ne_zero) | (apply eq_false to j_ne_zero)
+            | fromNat_mod
+      (expand P in ih)[j]
+    }
+  }
+  arbitrary a:Nat, b:Nat
+  have hb: P(b) by apply strong_induction[P, b] to SI
+  (expand P in hb)[a]
+end
+
+theorem uint_lit_gcd: all x:Nat, y:Nat.
+  gcd(fromNat(lit(x)), fromNat(lit(y))) = fromNat(gcd(lit(x), lit(y)))
+proof
+  arbitrary x:Nat, y:Nat
+  fromNat_gcd[lit(x), lit(y)]
+end
+
+auto uint_lit_gcd
+
 // Least common multiple: zero if either operand is zero, otherwise
 // `(a * b) / gcd(a, b)`. The product-form definition keeps `lcm`
 // expressible without a second recursive function and makes the

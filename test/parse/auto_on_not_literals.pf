@@ -1,0 +1,6 @@
+theorem t: true
+proof
+  .
+end
+
+auto t on numbers

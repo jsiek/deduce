@@ -510,6 +510,11 @@ def try_rewrite(
   matching: dict[str, Term] = {}
   formula_match(loc, rule.variables, rule.lhs, formula, matching, Env(),
                 outer_env=env)
+  if rule.on_literals:
+      for v in rule.variables:
+          t = matching.get(cast(VarRef, v).get_name())
+          if isinstance(t, Term) and not is_literal(t, env):
+              match_failed(loc, lambda: 'not a literal: ' + str(t))
   for premise in rule.premises:
       instantiated = premise.substitute(matching)
       if not premise_holds(cast(Formula, instantiated), env):

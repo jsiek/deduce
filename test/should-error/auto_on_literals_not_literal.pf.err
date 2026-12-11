@@ -1,0 +1,15 @@
+./test/should-error/auto_on_literals_not_literal.pf:23.3-23.4: incomplete proof
+Goal:
+	twice(x) = x + x and twice(c(true)) = c(true) + c(true) and twice(d) = d + d and twice(3) = 6
+Advice:
+	This goal simplifies to
+		twice(x) = x + x and twice(c(true)) = c(true) + c(true) and twice(d) = d + d
+	Consider using
+		simplify
+
+	Prove this logical-and formula by proving each of its parts,
+	shown below, then combine the proofs with commas.
+		twice(x) = x + x
+		twice(c(true)) = c(true) + c(true)
+		twice(d) = d + d
+		twice(3) = 6

@@ -1,0 +1,24 @@
+// `auto R on literals` does not fire on a variable, an opaque call or a
+// postulated constant: the goal below is left as it is.
+
+import UInt
+
+opaque fun c(b : bool) { 5:UInt }
+postulate fun d : UInt
+
+fun twice(n : UInt) { n + n }
+
+lemma twice_lit: all x:UInt. twice(x) = x + x
+proof
+  arbitrary x:UInt
+  expand twice.
+end
+
+auto twice_lit on literals
+
+theorem t: all x:UInt. twice(x) = x + x and twice(c(true)) = c(true) + c(true)
+  and twice(d) = d + d and twice(3) = 6
+proof
+  arbitrary x:UInt
+  ?
+end

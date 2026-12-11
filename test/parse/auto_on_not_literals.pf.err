@@ -1,0 +1,5 @@
+
+
+auto t on numbers
+          ^^^^^^^
+./test/parse/auto_on_not_literals.pf:6.11-6.18: expected `literals` after `auto t on`

@@ -608,7 +608,7 @@ imp_block: "{" imp_stmt_list "}"                   -> imp_block
  | visibility "model" model_head "{" model_member_list "}" -> model_declaration
  | definition
  | "associative" identifier type_params_opt "in" type -> associative_declaration
- | "auto" atomic_proof -> auto_declaration
+ | "auto" atomic_proof (IDENT IDENT)? -> auto_declaration
  | import
  | "export" IDENT -> export
  | "assert" term -> assert

@@ -2111,15 +2111,18 @@ class Import(Declaration):
 @dataclass
 class Auto(Statement):
   name: Term
+  # `auto R on literals`: the rule fires only when each of its
+  # variables matches a literal (see `is_literal`).
+  on_literals: bool = False
 
   def key(self) -> str:
       return str(self.name)
 
   def print_theorems_statement(self, f: TextIO) -> None:
-      print('auto ' + str(self.name) + '\n', file=f)
+      print(str(self) + '\n', file=f)
 
   def __str__(self) -> str:
-    return 'auto ' + str(self.name)
+    return 'auto ' + str(self.name) + (' on literals' if self.on_literals else '')
 
   def collect_exports(self, export_env: UniquifyEnv, importing_module: str) -> None:
     pass

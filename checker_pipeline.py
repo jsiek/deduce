@@ -1833,8 +1833,8 @@ def _type_check_stmt(stmt: Statement, env: Env,
       new_trm = type_synth_term(trm, env, None, [])
       return Print(loc, new_trm)
 
-    case Auto(loc, name):
-      return Auto(loc, name)
+    case Auto():
+      return stmt
   
     case Associative(loc, typarams, op, typ):
       new_op = type_synth_term(op, env, None, [])
@@ -1921,9 +1921,10 @@ def collect_env(stmt: Statement, env: Env) -> Env:
     case Module(loc, name):
       return env.declare_module(name)
   
-    case Auto(loc, name):
+    case Auto(loc, name, on_literals):
       frm = env.get_formula_of_proof_var(name)
-      return env.declare_auto_rewrite(loc, cast(PVar, name).name, frm)
+      return env.declare_auto_rewrite(loc, cast(PVar, name).name, frm,
+                                      on_literals)
     
     case Inductive(loc, typ, name):
       frm = env.get_formula_of_proof_var(name)
