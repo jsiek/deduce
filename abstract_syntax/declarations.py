@@ -1844,15 +1844,11 @@ def _interface(stmt: Statement) -> tuple[str, list[object]]:
 def _mentioned(value: object, hidden: set[str]) -> list[str]:
   """The hidden names that `value` refers to. An overloaded name counts
   only if every candidate is hidden. A loop, not recursion, since a
-  large literal makes a deep term. A UInt literal such as `5` mentions
-  nothing, though it is built from Nat's `lit` and UInt's `fromNat`."""
-  from .literals import isLitUInt
+  large literal makes a deep term."""
   found = []
   pending = [value]
   while pending:
     v = pending.pop()
-    if isinstance(v, Call) and isLitUInt(v):
-      continue
     if isinstance(v, OverloadedVar):
       if all(n in hidden for n in v.resolved_names):
         found.append(v.resolved_names[0])
@@ -2174,7 +2170,11 @@ class Export(Statement):
       return indent*' ' + 'export ' + self.name + '\n'
   
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> Export:
-      return Export(self.location, self.name, env[self.name])
+      # Not the names of a private submodule, such as Nat's `zero` in a
+      # file of UInt (#1412).
+      hidden = hidden_names_stack[-1] if hidden_names_stack else set()
+      return Export(self.location, self.name,
+                    [n for n in env[self.name] if n not in hidden])
 
   def collect_exports(self, export_env: UniquifyEnv, importing_module: str) -> None:
       for x in self.resolved_names:

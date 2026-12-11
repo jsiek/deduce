@@ -1,6 +1,0 @@
-module UInt
-
-import Nat
-import UInt
-
-private define n : Nat = 5

@@ -995,13 +995,13 @@ LINEAR_DEFS = (
 RING_DEFS = ('ring_get', 'ring_tail', 'ring_sdenote', 'ring_denote',
              'field_denote', 'field_nonzero')
 # The names the `algebra` tactic builds its certificates from (lib/Linear.pf,
-# lib/Ring.pf, and the literals of Nat, UInt, Int, Rat, and Real), and
-# `*`, for a quotient by a constant as a multiple (#1389).
+# lib/Ring.pf, and the literals of Int, Rat, and Real), and `*`, for a
+# quotient by a constant as a multiple (#1389).
 ALGEBRA_NAMES = (
   'LinearArith', 'lin_prove', 'lin_disprove', 'lin_refute',
   'lvar', 'lconst', 'lzero', 'ladd', 'lsub', 'lneg', 'lscale',
   'lin_fact', 'rle', 'rlt', 'req', 'node', 'empty',
-  'lit', 'suc', 'zero', 'fromNat', 'pos', 'negsuc', 'rat', 'frac', 'real', '*',
+  'pos', 'negsuc', 'rat', 'frac', 'real', '*',
   'CommRing', 'CommSemiring', 'Field', 'ring_prove', 'semiring_prove',
   'field_prove', 'rvar', 'rzero', 'rone', 'rconst', 'radd', 'rsub', 'rneg',
   'rmul', 'rpow', 'rinv', 'rdiv', 'rfrac',
@@ -1025,15 +1025,9 @@ class AlgebraGoal(Proof):
         _proof_list_item_str(p) for p in self.givens)
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> AlgebraGoal:
-    from .literals import numeral_names
-    names = {n: env[n] for n in ALGEBRA_NAMES if n in env}
-    # The tactic builds numerals, whose names may be hidden (#1412).
-    for n in ('lit', 'suc', 'zero', 'fromNat'):
-      if (found := numeral_names(n, env)) is not None:
-        names[n] = found
     return AlgebraGoal(self.location,
                        [p.uniquify(env, ctx) for p in self.givens],
-                       names=names,
+                       names={n: env[n] for n in ALGEBRA_NAMES if n in env},
                        models=list(env.get(MODELS_KEY, [])))
 
 

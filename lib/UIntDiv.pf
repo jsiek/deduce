@@ -40,7 +40,7 @@ terminates {
   conclude n < m + n by {
     replace uint_add_commute in
     apply uint_less_add_pos[n, m]
-    to expand lit | fromNat in m_pos
+    to m_pos
   }
 }
 
@@ -95,7 +95,7 @@ proof
             apply uint_monus_add_identity[nn, m] to m_le_n
           }
           have step2: nn ∸ m < (nn ∸ m) + m
-            by apply uint_less_add_pos[nn ∸ m, m] to expand lit | fromNat in m_pos
+            by apply uint_less_add_pos[nn ∸ m, m] to m_pos
           replace step1 in step2
         }
         have IH_a: UIntDivPred(nn ∸ m) by apply prem to nm_n
@@ -550,7 +550,6 @@ theorem uint_zero_mod: all x:UInt. 0 % x = 0
 proof
   arbitrary x:UInt
   expand operator%
-  expand lit | fromNat
   uint_bzero_monus
 end
 
@@ -920,7 +919,7 @@ proof
       arbitrary x:Nat
       replace y_z
       have xz: x / ℕ0 = ℕ0 by expand operator/ | lit.
-      replace xz
+      replace xz | from_zero
       uint_div_zero[fromNat(x)]
     }
     case y_pos {
@@ -949,7 +948,7 @@ proof
               replace (apply eq_true to i_less_y).
             }
             replace lhs_zero | rhs_zero
-            expand lit.
+            expand fromNat.
           }
           case false assume i_y_f {
             have not_i_y: not (i < y) by i_y_f
@@ -992,7 +991,7 @@ proof
                     }
               ... = 1 + fromNat(i ∸ y) / fromNat(y)              by replace monus_eq.
               ... = 1 + fromNat((i ∸ y) / y)                     by replace ih_eq.
-              ... = fromNat(lit(suc(zero)) + (i ∸ y) / y)        by symmetric fromNat_add[lit(suc(zero)), (i ∸ y) / y]
+              ... = # fromNat(lit(suc(zero)) + (i ∸ y) / y) #    by replace fromNat_add[lit(suc(zero)), (i ∸ y) / y] | from_one.
               ... = fromNat(suc(zero) + (i ∸ y) / y)             by expand lit.
               ... = # fromNat(i / y) #                           by replace rhs_step.
           }
@@ -1027,22 +1026,6 @@ proof
   uint_toNat_fromNat[toNat(x) % toNat(y)]
 end
 
-lemma uint_lit_div: all x:Nat, y:Nat. (fromNat(lit(x)) / fromNat(lit(y))) = fromNat(lit(x) / lit(y))
-proof
-  arbitrary x:Nat, y:Nat
-  fromNat_div[lit(x), lit(y)]
-end
-
-auto uint_lit_div
-
-lemma uint_lit_mod: all x:Nat, y:Nat. (fromNat(lit(x)) % fromNat(lit(y))) = fromNat(lit(x) % lit(y))
-proof
-  arbitrary x:Nat, y:Nat
-  fromNat_mod[lit(x), lit(y)]
-end
-
-auto uint_lit_mod
-
 // UInt's `gcd` agrees with Nat's: both are Euclid's algorithm.
 lemma fromNat_gcd: all a:Nat, b:Nat. gcd(fromNat(a), fromNat(b)) = fromNat(gcd(a, b))
 proof
@@ -1055,7 +1038,7 @@ proof
     cases nat_zero_or_positive[j]
     case j_z {
       replace j_z
-      expand gcd | lit.
+      expand gcd | lit | fromNat.
     }
     case j_pos {
       have j_ne_zero: not (j = zero) by {
@@ -1081,15 +1064,6 @@ proof
   have hb: P(b) by apply strong_induction[P, b] to SI
   (expand P in hb)[a]
 end
-
-lemma uint_lit_gcd: all x:Nat, y:Nat.
-  gcd(fromNat(lit(x)), fromNat(lit(y))) = fromNat(gcd(lit(x), lit(y)))
-proof
-  arbitrary x:Nat, y:Nat
-  fromNat_gcd[lit(x), lit(y)]
-end
-
-auto uint_lit_gcd
 
 // Least common multiple: zero if either operand is zero, otherwise
 // `(a * b) / gcd(a, b)`. The product-form definition keeps `lcm`

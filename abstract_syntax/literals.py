@@ -5,8 +5,8 @@ constructor stacks the language uses for its literals. Covers:
   * ``Nat`` (``zero``/``suc``): ``mkZero``, ``mkSuc``, ``intToNat``,
     ``isNat``/``isLitNat``, ``natToInt``, ``getZero``/``getSuc``.
   * ``UInt`` (``bzero``/``inc_dub``/``dub_inc``): ``mkBZero``,
-    ``mkIncDub``, ``mkDubInc``, ``intToUInt``, ``isUInt``/``isLitUInt``,
-    ``uintToInt``.
+    ``mkIncDub``, ``mkDubInc``, ``intToUInt``, ``isUInt``, ``uintToInt``,
+    ``uint_lit_step``, ``try_uint_lit_arith``.
   * ``Int`` (``pos``/``neg`` over ``UInt``): ``mkPos``/``mkNeg``,
     ``mkIntLit``, ``isDeduceInt``, ``deduceIntToInt``.
   * Lists (``empty``/``node``): ``mkEmpty``/``mkNode``,
@@ -140,14 +140,15 @@ def is_equation(formula: Formula) -> bool:
       return False
 
 def isUInt(t: Term) -> bool:
-  # Value-type recognizer: only matches the *post-uniquify* shape.
-  # Pre-uniquify, the UInt-literal path goes through ``isLitUInt`` /
-  # ``mkUIntLit`` instead, so accepting plain ``Var`` here would let
+  # Value-type recognizer: a literal, or a value of UInt's private
+  # ``Binary`` in the *post-uniquify* shape. Accepting plain ``Var`` would let
   # ``Call.__str__`` collapse user-written ``pos(N)`` / ``negsuc(N)``
   # (via ``isDeduceInt``) into ``+N`` / ``-(N+1)`` — which then re-parses
   # to a unary-minus AST rather than the original constructor and breaks
   # the round-trip (see int1.pf).
   match t:
+    case UIntLit():
+      return True
     case (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)) if _is_uint_ctor(n, 'bzero'):
       return True
     case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)), [arg]) \
@@ -156,9 +157,6 @@ def isUInt(t: Term) -> bool:
     case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)), [arg]) \
       if _is_uint_ctor(n, 'dub_inc'):
         return isUInt(arg)
-    case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)), [arg]) \
-      if base_name(n) == 'fromNat':
-        return isNat(arg)
     case _:
       return False
 
@@ -188,7 +186,7 @@ def _is_uint_ctor(name: str, ctor: str) -> bool:
   # a same-named constructor of a user's union (#1254).
   return library_names.get(('UInt', ctor)) == name
 
-def _uint_name(name: str, env: Env) -> str | None:
+def uint_name(name: str, env: Env) -> str | None:
   # The unique name of UInt's ``name``, if it is in scope in ``env``.
   unique = library_names.get(('UInt', name))
   return unique if unique is not None and unique in env else None
@@ -262,7 +260,7 @@ def _array_index_predecessor(pos: Term, env: Env) -> Term | None:
     if isSuc(pos):
       return get_arg(pos)
     if isDubInc(pos):
-      inc_dub_name = _uint_name('inc_dub', env)
+      inc_dub_name = uint_name('inc_dub', env)
       if inc_dub_name is None:
         return None
       return mkIncDub(loc, get_arg(pos), cname=inc_dub_name)
@@ -295,14 +293,14 @@ def _uint_double(loc: Meta, x: Term, env: Env) -> Term | None:
     is reachable in `env`.  Returns None if neither path works.
     """
     if isBZero(x):
-      bzero_name = _uint_name('bzero', env)
+      bzero_name = uint_name('bzero', env)
       if bzero_name is None:
         return None
       return mkBZero(loc, zname=bzero_name)
     if isDubInc(x):
       # 2 * dub_inc(k) = dub_inc(inc_dub(k))
-      dub_inc_name = _uint_name('dub_inc', env)
-      inc_dub_name = _uint_name('inc_dub', env)
+      dub_inc_name = uint_name('dub_inc', env)
+      inc_dub_name = uint_name('inc_dub', env)
       if dub_inc_name is None or inc_dub_name is None:
         return None
       return mkDubInc(loc, mkIncDub(loc, get_arg(x), cname=inc_dub_name),
@@ -312,11 +310,11 @@ def _uint_double(loc: Meta, x: Term, env: Env) -> Term | None:
       inner = _uint_double(loc, get_arg(x), env)
       if inner is None:
         return None
-      dub_inc_name = _uint_name('dub_inc', env)
+      dub_inc_name = uint_name('dub_inc', env)
       if dub_inc_name is None:
         return None
       return mkDubInc(loc, inner, cname=dub_inc_name)
-    dub_name = _uint_name('dub', env)
+    dub_name = uint_name('dub', env)
     if dub_name is None:
       return None
     return Call(loc, None, ResolvedVar(loc, None, dub_name), [x])
@@ -326,10 +324,8 @@ def _uint_double(loc: Meta, x: Term, env: Env) -> Term | None:
 # O(log n), via a direct odd/even decomposition:
 #   n odd  ->  inc_dub((n-1)/2)   [ 1 + 2k ]
 #   n even ->  dub_inc(n/2 - 1)   [ 2(1 + k) ]
-# The parsers do not use this: a UInt literal stays ``fromNat(lit(n))``
-# (with ``n`` a ``Numeral``), the shape the library's rules about
-# literals are written against (#1025). Evaluation and `algebra` build
-# the binary form from the private constructors' unique names.
+# The parsers do not use this: a UInt literal is a ``UIntLit``, which
+# ``uint_lit_step`` takes apart one step at a time.
 def intToUInt(loc: Meta, n: int, bzero: str, dubinc: str, incdub: str,
               uint_ty: Type | None = None) -> Term:
     if n <= 0:
@@ -348,54 +344,37 @@ def _resolved_or_var(loc: Meta, ty: Type | None, name: str) -> VarRef:
   # existing AST; parser call sites pass the bare source name.
   if '.' in name:
     return ResolvedVar(loc, ty, name)
-  return NumeralVar(loc, ty, name)
+  return Var(loc, ty, name)
 
-@dataclass(eq=False)
-class NumeralVar(Var):
-  """A name the parser puts inside a numeral: `lit`, `suc`, `zero` or
-  `fromNat`. If the file imports UInt, it may also mean the library's
-  (see `numeral_names`), so `5` works in a file that can't see Nat,
-  which is private to UInt (#1412)."""
+def uint_lit_step(lit: UIntLit) -> Term:
+  """`lit` as one constructor of UInt's private `Binary` applied to a
+  smaller literal: `0` is `bzero`, `2k+1` is `inc_dub(k)` and `2k+2` is
+  `dub_inc(k)`. A recursive function over `Binary` takes a literal apart
+  this way, one step per call. `lit` itself if UInt is not loaded."""
+  loc, ty, n = lit.location, lit.typeof, lit.value
+  names = [library_names.get(('UInt', c)) for c in ('bzero', 'inc_dub', 'dub_inc')]
+  bzero, inc_dub, dub_inc = names
+  if bzero is None or inc_dub is None or dub_inc is None:
+    return lit
+  if n == 0:
+    return ResolvedVar(loc, ty, bzero)
+  ctor, k = (inc_dub, (n - 1) // 2) if n % 2 == 1 else (dub_inc, n // 2 - 1)
+  return Call(loc, ty, ResolvedVar(loc, None, ctor), [UIntLit(loc, ty, k)])
 
-  def _rebuild(self, typeof: Optional[Type]) -> NumeralVar:
-    return NumeralVar(self.location, typeof, self.name)
-
-  def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> OverloadedVar:  # type: ignore[override]
-    names = numeral_names(self.name, env)
-    if names is not None:
-      return OverloadedVar(self.location, self.typeof, names)
-    return super().uniquify(env, ctx)
-
-def numeral_names(name: str, env: UniquifyEnv) -> list[str] | None:
-  """The unique names of `name` (`lit`, `suc`, `zero` or `fromNat`) in a
-  numeral: those in scope, plus the library's if the file imports UInt
-  (`zero` in scope may be only the CommSemiring member)."""
-  names = list(env.get(name, []))
-  if '__module__UInt' in env or '__module__Nat' in env:
-    lib = _library_names('UInt' if name == 'fromNat' else 'Nat').get(name, [])
-    names += [n for n in lib if n not in names]
-  return names or None
-
-# For each module, its checked AST and the names a file of the module sees.
-_library_names_cache: dict[str, tuple[object, UniquifyEnv]] = {}
-
-def _library_names(module: str) -> UniquifyEnv:
-  ast = get_uniquified_modules().get(module)
-  if ast is None:
-    return {}
-  cached = _library_names_cache.get(module)
-  if cached is not None and cached[0] is ast:
-    return cached[1]
-  names: UniquifyEnv = {'no overload': {}}
-  outer = get_current_module()
-  set_current_module(module)
-  try:
-    for stmt in ast:
-      stmt.collect_exports(names, module)
-  finally:
-    set_current_module(outer)
-  _library_names_cache[module] = (ast, names)
-  return names
+def fold_uint_value(t: Term) -> Term:
+  """`t` as a literal if it is `bzero`, or `inc_dub` or `dub_inc` of a
+  literal, the inverse of `uint_lit_step`, so that a value of UInt has
+  one form: `inc_dub(2)` is `5`. Otherwise `t`."""
+  match t:
+    case (OverloadedVar(_, _, [n]) | ResolvedVar(_, _, n)) if _is_uint_ctor(n, 'bzero'):
+      return UIntLit(t.location, t.typeof, 0)
+    case Call(_, _, (OverloadedVar(_, _, [n]) | ResolvedVar(_, _, n)), [UIntLit(value=k)]) \
+        if _is_uint_ctor(n, 'inc_dub'):
+      return UIntLit(t.location, t.typeof, 2 * k + 1)
+    case Call(_, _, (OverloadedVar(_, _, [n]) | ResolvedVar(_, _, n)), [UIntLit(value=k)]) \
+        if _is_uint_ctor(n, 'dub_inc'):
+      return UIntLit(t.location, t.typeof, 2 * k + 2)
+  return t
 
 def mkZero(loc: Meta, zname: str | bool = 'zero',
            ty: Type | None = None) -> VarRef:
@@ -476,14 +455,6 @@ def isLitNat(t: Term) -> bool:
     case _:
       return False
 
-def isLitUInt(t: Term) -> bool:
-  match t:
-    case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n) | Var(_, _, n)), [arg]) \
-         if base_name(n) == 'fromNat':
-      return isLitNat(arg)
-    case _:
-      return False
-  
 def isInt(t: Term) -> bool:
   # Value-type recognizer — see the comment on ``isUInt`` for why
   # plain ``Var`` is intentionally excluded.
@@ -538,6 +509,8 @@ def natToInt(t: Term) -> int:
 
 def uintToInt(t: Term) -> int:
   match t:
+    case UIntLit(value=v):
+      return v
     case (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)) if _is_uint_ctor(n, 'bzero'):
       return 0
     case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)), [arg]) \
@@ -546,9 +519,6 @@ def uintToInt(t: Term) -> int:
     case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)), [arg]) \
       if _is_uint_ctor(n, 'inc_dub'):
       return 1 + 2 * uintToInt(arg)
-    case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n) | Var(_, _, n)), [arg]) \
-      if base_name(n) == 'fromNat':
-      return natToInt(arg)
     case _:
       raise InternalError('uintToInt: not a uint ' + str(t))
 
@@ -642,81 +612,56 @@ def try_fast_lit_nat_arith(loc: Meta, rator: Term, args: list[Term],
                    sname=suc_name or 'suc')
   return Call(loc, ty, _resolved_or_var(loc, None, lit_name), [inner])
 
-def _is_uint_binary_type(ty: Type | VarRef | None, env: Env) -> bool:
-  # Whether ``ty`` is the UInt library's ``Binary`` representation type
-  # (a named type is a ``VarRef``). ``Binary`` is ``private`` to the UInt
-  # module, so a user file cannot name it: a call whose result type is
-  # this ``Binary`` is therefore a library UInt operation, which is what
-  # lets the fast path tell the built-in UInt conversion/arithmetic apart
-  # from a same-named user overload (e.g. ``fun fromNat(n:Nat) -> Nat``).
-  binary_name = _uint_name('Binary', env)
-  return binary_name is not None \
-      and isinstance(ty, VarRef) \
-      and ty.get_name() == binary_name
+# UInt's operations that the checker computes on literals (#1412), and
+# what each gives. `n / 0 = 0` and `n % 0 = n`, as in lib/UIntDiv.pf, and
+# `gcd(a, 0) = a`. `^` only while the result has at most a million bits.
+_UINT_LIT_OPS: dict[str, Callable[[int, int], int | bool | None]] = {
+  '+': lambda a, b: a + b,
+  '*': lambda a, b: a * b,
+  '∸': lambda a, b: max(0, a - b),
+  '/': lambda a, b: a // b if b != 0 else 0,
+  '%': lambda a, b: a % b if b != 0 else a,
+  '^': lambda a, b: a ** b if a.bit_length() * b <= 10**6 else None,
+  'gcd': math.gcd,
+  '<': lambda a, b: a < b,
+  '≤': lambda a, b: a <= b,
+}
 
-def _mk_uint_from_int(loc: Meta, n: int, ty: Type | None, env: Env) -> Term | None:
-  # Build the compact ``Binary`` value for ``n`` using the environment's
-  # uniquified constructor names, so the result is structurally identical
-  # to what the opaque recursive reduction would produce.
-  bz = _uint_name('bzero', env)
-  di = _uint_name('dub_inc', env)
-  idd = _uint_name('inc_dub', env)
-  if bz is None or di is None or idd is None:
-    return None
-  return intToUInt(loc, n, bzero=bz, dubinc=di, incdub=idd, uint_ty=ty)
-
-def try_fast_uint_arith(loc: Meta, rator: Term, args: list[Term],
-                        ty: Type | None, env: Env) -> Term | None:
-  # Full-evaluation (``assert``/``evaluate``) fast path for UInt.  A UInt
-  # literal enters the evaluator as ``fromNat(<unary Nat of depth N>)``,
-  # whose opaque unfolding is O(N); and the recursive ``Binary`` division
-  # operator is O(N/M).  Both make ``assert`` on large literals take tens
-  # of seconds (issue #1050).  Here we compute the result with Python ints
-  # and emit the compact ``Binary`` value directly.  Returns None unless
-  # every operand is a concrete UInt literal, so symbolic terms fall
-  # through to normal reduction.  Only sound under ``eval_all``, where the
-  # ``fromNat``/``Binary``-operator shape that proof automation keys on is
-  # already being reduced away.
-  #
-  # To avoid hijacking a same-named user overload (issue #1050 review),
-  # value-producing operations require the call's result type to be the
-  # UInt library's private ``Binary`` -- unspoofable by user code -- so a
-  # user ``fromNat : Nat -> Nat`` (or any op not returning UInt) is left
-  # to normal reduction.  Comparisons return ``bool``, so they instead
-  # rely on both operands being genuine UInt values (built from the
-  # private UInt constructors), the same operand-type guard the Nat fast
-  # path uses.
+def try_uint_lit_arith(loc: Meta, rator: Term, args: list[Term],
+                       ty: Type | None, env: Env) -> Term | list[Term] | None:
+  """A call of UInt's `+`, `*`, `∸`, `/`, `%`, `^`, `gcd`, `<` or `≤` on
+  literals, computed: `2 + 3` is `5` and `2 < 3` is `true`. Of a sum or
+  product of more than two terms, the arguments with each run of
+  adjacent literals combined, as in `2 + 3 + x` to `[5, x]`. None if
+  nothing is computed."""
   if not isinstance(rator, (Var, OverloadedVar, ResolvedVar)):
     return None
-  op = base_name(rator.get_name())
-  if op == 'fromNat':
-    if len(args) == 1 and isNat(args[0]) and _is_uint_binary_type(ty, env):
-      return _mk_uint_from_int(loc, natToInt(args[0]), ty, env)
+  op = _UINT_LIT_OPS.get(base_name(rator.get_name()))
+  binding = env.dict.get(rator.get_name())
+  if op is None or len(args) < 2 or not isinstance(binding, TermBinding) \
+     or binding.module != 'UInt':
     return None
-  if op not in ('+', '*', '∸', '/', '%', '<', '≤'):
+  if len(args) == 2:
+    if not (isUInt(args[0]) and isUInt(args[1])):
+      return None
+    result = op(uintToInt(args[0]), uintToInt(args[1]))
+    if result is None:
+      return None
+    if isinstance(result, bool):
+      return Bool(loc, BoolType(loc), result)
+    return UIntLit(loc, ty, result)
+  combined: list[Term] = []
+  for arg in args:
+    prev = combined[-1] if combined else None
+    if prev is not None and isUInt(prev) and isUInt(arg):
+      value = op(uintToInt(prev), uintToInt(arg))
+      assert isinstance(value, int)
+      combined[-1] = UIntLit(loc, ty, value)
+    else:
+      combined.append(arg)
+  if len(combined) == len(args):
     return None
-  if len(args) != 2 or not (isUInt(args[0]) and isUInt(args[1])):
-    return None
-  a = uintToInt(args[0])
-  b = uintToInt(args[1])
-  if op == '<':
-    return Bool(loc, ty, a < b)
-  if op == '≤':
-    return Bool(loc, ty, a <= b)
-  if not _is_uint_binary_type(ty, env):
-    return None
-  if op == '+':
-    result_int = a + b
-  elif op == '*':
-    result_int = a * b
-  elif op == '∸':
-    result_int = max(0, a - b)
-  elif op == '/':
-    # UInt division truncates and defines n / 0 = 0 (lib/UIntDiv.pf).
-    result_int = a // b if b != 0 else 0
-  else:  # '%' : n % m = n ∸ (n / m) * m, so n % 0 = n (lib/UIntDiv.pf).
-    result_int = a % b if b != 0 else a
-  return _mk_uint_from_int(loc, result_int, ty, env)
+  return combined[0] if len(combined) == 1 else combined
 
 def _same_numeric_literal(t1: AST, t2: AST) -> bool:
   if not isinstance(t1, Term) or not isinstance(t2, Term):
@@ -789,17 +734,13 @@ def check_nat_literal_size(loc: Meta, num: int) -> None:
             f'{num} instead.',
         )
 
-def _lit(loc: Meta, num: int) -> Term:
-    # ``lit(ℕnum)``, the form of the parsers' Nat literals and the Nat
-    # inside a UInt literal (below).
-    return Call(loc, None, NumeralVar(loc, None, 'lit'), [intToNat(loc, num)])
-
 def mkLitNat(loc: Meta, num: int) -> Term:
+    # ``ℕnum`` is ``lit(suc^num(zero))``, with the names in scope.
     check_nat_literal_size(loc, num)
-    return _lit(loc, num)
+    return Call(loc, None, Var(loc, None, 'lit'), [intToNat(loc, num)])
 
-def mkUIntLit(loc: Meta, num: int) -> Term:
-    return Call(loc, None, NumeralVar(loc, None, 'fromNat'), [_lit(loc, num)])
+def mkUIntLit(loc: Meta, num: int) -> UIntLit:
+    return UIntLit(loc, None, num)
   
 def mkPos(loc: Meta, arg: Term) -> Term:
   return Call(loc, None, Var(loc, None, 'pos'), [arg])
@@ -853,10 +794,11 @@ def geometryToStr(t: Call) -> str | None:
   return None
 
 def isDeduceInt(t: Term) -> bool:
+  # Post-uniquify only (see `isUInt`): `pos(5)` as parsed prints as written.
   match t:
-    case Call(_, _, (Var(_, _, name) | OverloadedVar(_, _, [name, *_]) | ResolvedVar(_, _, name)), [arg]) if base_name(name) == 'pos':
+    case Call(_, _, (OverloadedVar(_, _, [name, *_]) | ResolvedVar(_, _, name)), [arg]) if base_name(name) == 'pos':
       return isUInt(arg)
-    case Call(_, _, (Var(_, _, name) | OverloadedVar(_, _, [name, *_]) | ResolvedVar(_, _, name)), [arg]) if base_name(name) == 'negsuc':
+    case Call(_, _, (OverloadedVar(_, _, [name, *_]) | ResolvedVar(_, _, name)), [arg]) if base_name(name) == 'negsuc':
       return isUInt(arg)
     case _:
       return False
@@ -920,15 +862,14 @@ def is_literal(term: Term, env: Env) -> bool:
   though nothing inside it is a variable: like a variable, it stands
   for a value the student cannot see."""
   match term:
-    case Bool() | Numeral():
+    case Bool() | Numeral() | UIntLit():
       return True
     case TermInst(_, _, subject, _, _):
       return is_literal(subject, env)
     case VarRef():
       return is_constructor(term.get_name(), env)
-    case Call(_, _, rator, args) if isLitUInt(term) \
-        or is_constr_term(rator, env):
-      return isLitUInt(term) or all(is_literal(a, env) for a in args)
+    case Call(_, _, rator, args) if is_constr_term(rator, env):
+      return all(is_literal(a, env) for a in args)
     case _:
       return False
 
@@ -967,7 +908,7 @@ def first_non_value(term: Term, env: Env) -> Term | None:
   exactly when they are syntactically equal, which is what `assert` and
   `print` rely on."""
   match term:
-    case Bool() | Numeral():
+    case Bool() | Numeral() | UIntLit():
       return None
     case TermInst(_, _, subject, _, _):
       return first_non_value(subject, env)
@@ -995,7 +936,7 @@ def hide_type_args(value: Term) -> Term:
       return dataclasses.replace(value, subject=hide_type_args(subject), inferred=True)
     case Array(_, _, elements):
       return dataclasses.replace(value, elements=[hide_type_args(e) for e in elements])
-    case Numeral():
+    case Numeral() | UIntLit():
       return value
     case Call(_, _, rator, args):
       return dataclasses.replace(value, rator=hide_type_args(rator),
@@ -1026,6 +967,12 @@ def _drop_sucs(n: Numeral, k: int) -> Term:
   return mkNumeral(n.location, n.typeof, n.value - k, n.suc, n.zero)
 
 def constructor_conflict(term1: Term, term2: Term, env: Env) -> bool:
+  if isUInt(term1) and isUInt(term2):
+    return uintToInt(term1) != uintToInt(term2)
+  if isinstance(term1, UIntLit):
+    term1 = uint_lit_step(term1)
+  if isinstance(term2, UIntLit):
+    term2 = uint_lit_step(term2)
   match (term1, term2):
     case (Numeral() as n1, Numeral() as n2) if n1.suc == n2.suc:
       # Remove the `suc`s they share at once, not one call per `suc`.

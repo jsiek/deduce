@@ -966,10 +966,7 @@ end
 // Structural spec theorems for `≤` and `<` on Int.
 //
 // Each constructor-pair case reduces to the corresponding UInt comparison
-// (or to a constant `true`/`false` for the cross-sign cases). These are
-// the Int-side analogue of `uint_lit_less_equal` / `uint_lit_less` and
-// the `≤`/`<` part of the conversion-and-specification story described
-// in the `lib/UIntToFrom.pf` source comment.
+// (or to a constant `true`/`false` for the cross-sign cases).
 
 theorem int_pos_le_pos: all au:UInt, bu:UInt.
   (pos(au) ≤ pos(bu)) = (au ≤ bu)

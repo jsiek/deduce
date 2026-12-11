@@ -49,8 +49,8 @@ from abstract_syntax import (
     ConceptRef, Env, Formula, FunctionType, IfThen, OverloadedVar, PVar, Proof,
     ResolvedVar, Term, TermInst, Type, Var, VarRef, base_name, full_reduce,
     get_dont_reduce_opaque, get_reduce_only, get_unfold_depth,
-    isNat, isUInt, mkEqual,
-    mkIntLit, mkUIntLit, natToInt, Numeral, remove_mark, rewrite_aux,
+    isUInt, mkEqual,
+    mkIntLit, mkUIntLit, Numeral, remove_mark, rewrite_aux,
     set_dont_reduce_opaque, set_reduce_only, set_unfold_depth, uintToInt,
 )
 from checker_concepts import find_model
@@ -122,15 +122,8 @@ def _is_rat(t: Term) -> bool:
 
 
 def _uint_lit(t: Term) -> int | None:
-  """The value of a UInt literal, as written (``fromNat(lit(n))``) or
-  evaluated."""
-  if isUInt(t):
-    return cast(int, uintToInt(t))
-  match _call(t):
-    case ('fromNat', [n]) if (c := _call(n)) is not None and c[0] == 'lit' \
-        and isNat(c[1][0]):
-      return cast(int, natToInt(c[1][0]))
-  return None
+  """The value of a UInt literal, as written or evaluated."""
+  return cast(int, uintToInt(t)) if isUInt(t) else None
 
 
 def _ring_const(t: Term) -> Lin | None:
@@ -483,7 +476,7 @@ class _Builder:
     # A literal, as the goal's, so that the same auto rules for literals
     # apply to both: `+5 - +7` to `-2` (#1358), `real(+2 * +2)` to
     # `real(+4)` (#1379).
-    return self._resolve(mkUIntLit(self.loc, n))
+    return mkUIntLit(self.loc, n)
 
   def _resolve(self, t: Term) -> Term:
     """Resolve the base names in a literal built by the parser's helpers."""
@@ -499,8 +492,7 @@ class _Builder:
                                  'PLUS' if q >= 0 else 'MINUS'))
     if q.denominator == 1:
       return self.call('rat', num)
-    return self.call('frac', num,
-                     self._resolve(mkUIntLit(self.loc, q.denominator)))
+    return self.call('frac', num, mkUIntLit(self.loc, q.denominator))
 
   def lin(self, e: Lin) -> Term:
     match e:
@@ -1004,9 +996,7 @@ def _mixed_ops(t: AST) -> list[Term]:
 
 def _same(a: Term, b: Term) -> bool:
   """Whether ``a`` and ``b`` are equal, comparing UInt numerals by value:
-  a numeral may be a binary UInt value (as reduction computes them) or
-  a literal `fromNat(lit(n))`, whose unary Nat `==` compares as deep as
-  its value."""
+  a numeral may be a literal or a binary UInt value."""
   if isUInt(a) and isUInt(b):
     return cast(int, uintToInt(a)) == cast(int, uintToInt(b))
   match a, b:

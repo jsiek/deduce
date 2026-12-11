@@ -41,7 +41,8 @@ from abstract_syntax import (
     GenericUnknownInst,
     Hole,
     IfThen,
-    Int,
+    UIntLit,
+    uint_name,
     IntType,
     Lambda,
     MakeArray,
@@ -97,10 +98,6 @@ PatternCoverage: TypingTypeAlias = dict[str, bool]
 RecursiveName: TypingTypeAlias = str | None
 SubtermNames: TypingTypeAlias = Sequence[str]
 ParamBindings: TypingTypeAlias = list[tuple[str, Type]]
-
-_NAT_LITERAL_HINT_PREFIX = (
-    "\n\tnumeric literals default to `UInt`; for a `Nat` literal write "
-)
 
 def _type_base_name(typ: TypeExpr | None) -> str | None:
   if typ is None:
@@ -167,80 +164,6 @@ def _length_of_array(
     return None
   new_rator = type_synth_term(rator, env, recfun, subterms)
   return ArrayLength(loc, _array_length_result_type(loc, new_rator), new_arg)
-
-def _nat_constructor_literal_value(term: Term) -> int | None:
-  match term:
-    case Numeral(value=v, zero=z):
-      zero_value = _nat_constructor_literal_value(z)
-      return None if zero_value is None else v + zero_value
-    case Mark(_, _, subject) | TAnnote(_, _, subject, _):
-      return _nat_constructor_literal_value(subject)
-    case _ if _var_ref_base_name(term) == 'zero':
-      return 0
-    case Call(_, _, rator, [arg]) if _var_ref_base_name(rator) == 'suc':
-      arg_value = _nat_constructor_literal_value(arg)
-      return None if arg_value is None else arg_value + 1
-    case _:
-      return None
-
-def _nat_literal_value(term: Term) -> int | None:
-  match term:
-    case Mark(_, _, subject) | TAnnote(_, _, subject, _):
-      return _nat_literal_value(subject)
-    case Call(_, _, rator, [arg]) if _var_ref_base_name(rator) == 'lit':
-      return _nat_constructor_literal_value(arg)
-    case _:
-      return None
-
-def _uint_literal_value(term: Term) -> int | None:
-  match term:
-    case Mark(_, _, subject) | TAnnote(_, _, subject, _):
-      return _uint_literal_value(subject)
-    case Call(_, _, rator, [arg]) if _var_ref_base_name(rator) == 'fromNat':
-      return _nat_literal_value(arg)
-    case _:
-      return None
-
-def _nat_literal_hint(literal_value: int | None) -> str:
-  example = 'ℕ' + (str(literal_value) if literal_value is not None else '5')
-  return _NAT_LITERAL_HINT_PREFIX + f"`{example}`."
-
-def _nat_literal_expected_hint(
-    expected_type: TypeExpr | None,
-    actual_type: TypeExpr | None,
-    term: Term,
-) -> str:
-  if not _type_named(expected_type, 'Nat') \
-      or not _type_named(actual_type, 'UInt'):
-    return ''
-  literal_value = _uint_literal_value(term)
-  if literal_value is None:
-    return ''
-  return _nat_literal_hint(literal_value)
-
-def _overload_nat_literal_hint(
-    loc: Meta,
-    args: list[Term],
-    arg_types: list[TypeExpr | None],
-    overloads: list[tuple[str, Type]],
-) -> str:
-  for index, (arg, arg_type) in enumerate(zip(args, arg_types)):
-    literal_value = _uint_literal_value(arg)
-    if literal_value is None or not _type_named(arg_type, 'UInt'):
-      continue
-    for _, overload_type in overloads:
-      match overload_type:
-        case FunctionType(_, typarams, param_types, _) \
-            if index < len(param_types):
-          type_params = type_names(loc, typarams)
-          matching: TypeMatching = {}
-          try:
-            type_match(loc, type_params, param_types[index], arg_type,
-                       matching)
-          except MatchFailed:
-            if _type_named(param_types[index], 'Nat'):
-              return _nat_literal_hint(literal_value)
-  return ''
 
 # Lazy adapter for checker_pipeline._instantiate_view_type: a module-level
 # import would close the cycle
@@ -348,8 +271,7 @@ def type_check_call_funty(
       user_error(
           loc,
           'expected ' + str(ret_ty) + ' but the call returns '
-          + str(return_type)
-          + _nat_literal_expected_hint(ret_ty, return_type, call),
+          + str(return_type),
       )
     new_args: list[Term] = []
     for (param_type, arg) in zip(param_types, args):
@@ -650,7 +572,6 @@ def _resolve_overload(
           msg += '\n\t' + str(ty)
           if annotation is not None:
               msg += '   <-- ' + annotation
-      msg += _overload_nat_literal_hint(loc, args, arg_types, overloads)
       user_error(loc, msg)
   elif len(matches) > 1:
       user_error(loc, 'in call to ' + str(new_rator) + '\n'\
@@ -822,7 +743,7 @@ def check_no_recfun_escape(term: Term | None, recfun: str) -> None:
       check_no_recfun_escape(body, recfun)
     case Some(_, _, _, body):
       check_no_recfun_escape(body, recfun)
-    case Int() | Bool() | Hole() | Omitted():
+    case UIntLit() | Bool() | Hole() | Omitted():
       pass
     case _:
       # Other AST nodes (e.g. RecFun, GenRecFun appearing as values)
@@ -1156,9 +1077,12 @@ def type_synth_term(
               + ' but ' + str(new_thn.typeof) + ' ≠ ' + str(new_els.typeof))
       ret = Conditional(loc, new_thn.typeof, new_cond, new_thn, new_els)
       
-    case Int(loc, _, value):
-      ty = IntType(loc)
-      ret = Int(loc, ty, value)
+    case UIntLit(loc, _, value):
+      binary = uint_name('Binary', env)
+      if binary is None:
+        user_error(loc, f'the number {value} is a UInt, so this file needs '
+                   '`import UInt`')
+      ret = UIntLit(loc, ResolvedVar(loc, None, binary), value)
       
     case Bool(loc, _, value):
       ty = BoolType(loc)

@@ -258,16 +258,6 @@ proof
   dist_mult_monus
 end
 
-// Literal `fromNat` distributes over `∸`.
-lemma lit_monus_fromNat: all x:Nat, y:Nat. fromNat(lit(x)) ∸ fromNat(lit(y)) = fromNat(lit(x) ∸ lit(y))
-proof
-  arbitrary x:Nat, y:Nat
-  suffices toNat(fromNat(lit(x)) ∸ fromNat(lit(y))) = toNat(fromNat(lit(x) ∸ lit(y))) by uint_toNat_injective
-  replace toNat_monus | uint_toNat_fromNat.
-end
-
-auto lit_monus_fromNat
-
 // If `m ≤ n`, then `m + (n ∸ m) = n` (no truncation happens).
 theorem uint_monus_add_identity: all n:UInt. all m:UInt.
   if m ≤ n
@@ -341,7 +331,6 @@ end
 // Auto rule, so `.` removes `∸ 0` from any term.
 theorem uint_monus_zero: all n:UInt. n ∸ 0 = n
 proof
-  expand lit | fromNat
   uint_monus_bzero
 end
 
@@ -350,7 +339,6 @@ auto uint_monus_zero
 // Auto rule, so `.` proves `n ∸ n = 0` for any `n`.
 theorem uint_monus_cancel: all n:UInt. n ∸ n = 0
 proof
-  expand lit | fromNat
   uint_monus_cancel_bzero
 end
 
@@ -361,7 +349,9 @@ lemma uint_pred_monus: all n:UInt. pred(n) = n ∸ 1
 proof
   arbitrary n:UInt
   suffices toNat(pred(n)) = toNat(n ∸ 1) by uint_toNat_injective
-  replace toNat_pred | toNat_monus | uint_toNat_fromNat | nat_monus_one_pred.
+  replace toNat_pred | toNat_monus
+  expand 2*toNat
+  replace nat_monus_one_pred.
 end
 
 // Subtracting one from a positive UInt strictly decreases it.

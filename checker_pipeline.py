@@ -31,6 +31,7 @@ from checker_concepts import (
 from abstract_syntax import (
     All, And, ConceptDecl, ModelDecl, Array, ArrayGet, ArraySet, Assert, AST, Associative, Auto, Binding, Bool,
     Call, Conditional, Constructor, Declaration, Define, Env, Export,
+    UIntLit,
     Formula, FunCase, FunctionType, GenRecFun, Generic, GenericUnknownInst,
     Hole, IfThen, ImpAlloc, ImpAssert, ImpAssign, ImpAssume, ImpCallExpr,
     ImpIf, ImpReturn, ImpStmt, ImpVar, ImpWhile, Import, Inductive, Lambda,
@@ -2016,7 +2017,7 @@ def find_rec_calls(name: str, term: Term | RecFun | GenRecFun,
       return find_rec_calls(name, subject, env)
     case Var() | OverloadedVar() | ResolvedVar():
       return []
-    case Bool(loc2, _, _):
+    case Bool(loc2, _, _) | UIntLit(loc2, _, _):
       return []
     case And(loc2, _, args):
       return sum([find_rec_calls(name, arg, env) for arg in args], [])

@@ -30,7 +30,7 @@ from abstract_syntax import (  # noqa: E402
     BoolType,
     Call,
     FunctionType,
-    Int,
+    UIntLit,
     IntType,
     Term,
     Var,
@@ -78,7 +78,7 @@ annotated_var_st = st.builds(
     optional_type_st,
 )
 annotated_int_st = st.builds(
-    lambda n, ty: Int(_m(), ty, n),
+    lambda n, ty: UIntLit(_m(), ty, n),
     st.integers(-5, 5),
     optional_type_st,
 )
@@ -199,7 +199,7 @@ def test_var_hit_takes_replacements_typeof(t1, t2, name):
     # *not* the original ``Var`` with its annotation. This pins down
     # the documented behaviour for OverloadedVar.
     original = Var(_m(), t1, name)
-    replacement = Int(_m(), t2, 7)
+    replacement = UIntLit(_m(), t2, 7)
     s = original.substitute({name: replacement})
     assert s.typeof == t2
 
@@ -214,7 +214,7 @@ def test_var_miss_keeps_own_typeof(t, name):
     other = "bar"
     assert other not in NAMES
     v = Var(_m(), t, name)
-    s = v.substitute({other: Int(_m(), None, 0)})
+    s = v.substitute({other: UIntLit(_m(), None, 0)})
     assert isinstance(s, Var)
     assert s.name == name
     assert s.typeof == t
@@ -229,7 +229,7 @@ def test_type_substitute_closed_is_identity_equal(ty):
     # substitution to one must leave it equal to itself. This is the
     # supporting invariant that makes the term-level properties above
     # behave as "typeof is preserved" rather than "rewritten".
-    assert ty.substitute({"x": Int(_m(), None, 0)}) == ty
+    assert ty.substitute({"x": UIntLit(_m(), None, 0)}) == ty
 
 
 # ---------- typeof field survives _map_children -------------------------

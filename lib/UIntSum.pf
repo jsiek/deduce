@@ -104,7 +104,7 @@ proof
     by uint_toNat_injective
   replace toNat_uint_summation | toNat_add
   replace toNat_uint_summation
-  replace uint_toNat_fromNat
+  expand 2*toNat
   replace summation_next[toNat(n), toNat(s), λ i { toNat(f(fromNat(i))) }]
   replace fromNat_toNat_add[s, toNat(n)] | uint_fromNat_toNat.
 end
@@ -208,20 +208,15 @@ proof
     to arbitrary i:Nat
        assume _
        have tonat_zero: toNat(0:UInt) = ℕ0
-         by replace symmetric from_zero in uint_toNat_fromNat[ℕ0]
+         by evaluate
        replace tonat_zero
        show toNat((2:UInt) ^ fromNat(ℕ0 + i)) = ℕ2 ^ (ℕ0 + i)
-       replace toNat_expt | uint_toNat_fromNat.
+       replace toNat_expt | uint_toNat_fromNat
+       expand 2*toNat.
   }
   replace body_eq
-  have tonat_one: toNat(1:UInt) = ℕ1 by {
-    have h: toNat(fromNat(ℕ1)) = ℕ1 by uint_toNat_fromNat
-    h
-  }
-  have tonat_two: toNat(2:UInt) = ℕ2 by {
-    have h: toNat(fromNat(ℕ2)) = ℕ2 by uint_toNat_fromNat
-    h
-  }
+  have tonat_one: toNat(1:UInt) = ℕ1 by evaluate
+  have tonat_two: toNat(2:UInt) = ℕ2 by evaluate
   replace toNat_expt | tonat_one | tonat_two
   summation_pow2_succ[toNat(n)]
 end
@@ -251,16 +246,13 @@ proof
     to arbitrary i:Nat
        assume _
        have tonat_zero: toNat(0:UInt) = ℕ0
-         by replace symmetric from_zero in uint_toNat_fromNat[ℕ0]
+         by evaluate
        replace tonat_zero
        show toNat(a ^ fromNat(ℕ0 + i)) = toNat(a) ^ (ℕ0 + i)
        replace toNat_expt | uint_toNat_fromNat.
   }
   replace body_eq
-  have tonat_one: toNat(1:UInt) = ℕ1 by {
-    have h: toNat(fromNat(ℕ1)) = ℕ1 by uint_toNat_fromNat
-    h
-  }
+  have tonat_one: toNat(1:UInt) = ℕ1 by evaluate
   replace toNat_expt | tonat_one
   have one_le_toNat_a: ℕ1 ≤ toNat(a) by {
     have h: toNat(1:UInt) ≤ toNat(a) by apply toNat_less_equal to one_le_a
@@ -290,18 +282,12 @@ proof
     to arbitrary i:Nat
        assume _
        have tonat_zero: toNat(0:UInt) = ℕ0
-         by replace symmetric from_zero in uint_toNat_fromNat[ℕ0]
+         by evaluate
        replace tonat_zero | uint_toNat_fromNat.
   }
   replace body_eq
-  have tonat_one: toNat(1:UInt) = ℕ1 by {
-    have h: toNat(fromNat(ℕ1)) = ℕ1 by uint_toNat_fromNat
-    h
-  }
-  have tonat_two: toNat(2:UInt) = ℕ2 by {
-    have h: toNat(fromNat(ℕ2)) = ℕ2 by uint_toNat_fromNat
-    h
-  }
+  have tonat_one: toNat(1:UInt) = ℕ1 by evaluate
+  have tonat_two: toNat(2:UInt) = ℕ2 by evaluate
   replace tonat_two | tonat_one
   sum_n[toNat(n)]
 end

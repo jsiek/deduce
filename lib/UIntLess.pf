@@ -616,7 +616,6 @@ end
 theorem uint_zero_le: all x:UInt.
   0 ≤ x
 proof
-  expand lit | fromNat
   uint_bzero_le
 end
 
@@ -638,44 +637,8 @@ auto uint_zero_less_equal_true
 theorem uint_less_equal_zero: all x:UInt.
   if x ≤ 0 then x = 0
 proof
-  expand lit | fromNat
   uint_less_equal_bzero
 end
-
-// Pushes `≤` through `fromNat(lit(...))`; registered as `auto` so literal
-// UInt comparisons collapse to the underlying Nat comparison.
-lemma uint_lit_less_equal: all x:Nat, y:Nat. (fromNat(lit(x)) ≤ fromNat(lit(y))) = (lit(x) ≤ lit(y))
-proof
-  arbitrary x:Nat, y:Nat
-  expand lit
-  suffices (fromNat(x) ≤ fromNat(y)) ⇔ (x ≤ y) by iff_equal
-  have fwd: if fromNat(x) ≤ fromNat(y) then x ≤ y by {
-    assume prem
-    have A: toNat(fromNat(x)) ≤ toNat(fromNat(y)) by apply toNat_less_equal to prem
-    replace uint_toNat_fromNat in A
-  }
-  have bkwd: if x ≤ y then fromNat(x) ≤ fromNat(y) by less_equal_fromNat
-  fwd, bkwd
-end
-
-auto uint_lit_less_equal
-
-// Strict-`<` companion to `uint_lit_less_equal`; also `auto`.
-lemma uint_lit_less: all x:Nat, y:Nat. (fromNat(lit(x)) < fromNat(lit(y))) = (lit(x) < lit(y))
-proof
-  arbitrary x:Nat, y:Nat
-  expand lit
-  suffices (fromNat(x) < fromNat(y)) ⇔ (x < y) by iff_equal
-  have fwd: if fromNat(x) < fromNat(y) then x < y by {
-    assume prem
-    have A: toNat(fromNat(x)) < toNat(fromNat(y)) by apply toNat_less to prem
-    replace uint_toNat_fromNat in A
-  }
-  have bkwd: if x < y then fromNat(x) < fromNat(y) by less_fromNat
-  fwd, bkwd
-end
-
-auto uint_lit_less
 
 // `auto` form of irreflexivity: `x < x` rewrites to `false`.
 theorem uint_less_refl_false: all x:UInt.

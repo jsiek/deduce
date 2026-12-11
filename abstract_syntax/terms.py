@@ -50,7 +50,6 @@ if TYPE_CHECKING:
         isBZero,
         isDeduceInt,
         isLitNat,
-        isLitUInt,
         isNat,
         isNodeList,
         isUInt,
@@ -59,7 +58,9 @@ if TYPE_CHECKING:
         nodeListToString,
         ratToStr,
         try_fast_lit_nat_arith,
-        try_fast_uint_arith,
+        fold_uint_value,
+        try_uint_lit_arith,
+        uint_lit_step,
         uintToInt,
     )
     from .ops import (
@@ -582,6 +583,8 @@ class VarRef(Term):
     # Post-uniquify references (OverloadedVar / ResolvedVar) resolve
     # against the runtime environment. `Var` is pre-uniquify and
     # overrides this to a no-op.
+    if (lit := fold_uint_value(self)) is not self:
+      return lit
     if get_reduce_all() or _in_reduce_only(self.get_name()):
       name = self.get_name()
       binding = env.dict.get(name)
@@ -658,7 +661,7 @@ class Var(VarRef):
 
       import_advice = ''
 
-      if self.name in ("suc", "zero", "lit", "fromNat"):
+      if self.name in ("suc", "zero"):
         import_advice = "\n\tAdd `import UInt` to use unsigned integers."
       elif self.name == "empty" or self.name == "node":
         import_advice = "\n\tAdd `import List` to use lists."
@@ -768,13 +771,17 @@ class ResolvedVar(VarRef):
 
 
 @dataclass
-class Int(Term):
+class UIntLit(Term):
+  """A UInt literal such as `5`, stored as its number (#1412). It is a
+  value of UInt's private `Binary`: matching it against a constructor of
+  `Binary` takes it apart one step (`uint_lit_step`), and the checker
+  computes UInt's operations on literals (`try_uint_lit_arith`)."""
   value: int
 
   def __eq__(self, other: object) -> bool:
       if isinstance(other, TermInst):
         return self == other.subject
-      elif not isinstance(other, Int):
+      elif not isinstance(other, UIntLit):
           return False
       return self.value == other.value
 
@@ -838,6 +845,8 @@ class Lambda(Term):
 
 def is_match(pattern: Pattern, arg: Term, subst: dict[str, Term]) -> bool:
     ret = False
+    if isinstance(arg, UIntLit) and isinstance(pattern, PatternCons):
+      arg = uint_lit_step(arg)
     match pattern:
       case PatternBool(loc1, value):
         match arg:
@@ -1361,8 +1370,6 @@ class Call(Term):
       return 'ℕ' + str(natToInt(self))
     # elif isNat(self): # and not get_verbose():
     #   return '`' + str(natToInt(self))
-    elif isLitUInt(self): # and not get_verbose():
-      return str(uintToInt(self))
     elif isUInt(self) and not get_verbose():
       return str(uintToInt(self))
     elif isNodeList(self):
@@ -1421,11 +1428,11 @@ class Call(Term):
                                     env)
       if fast is not None:
         return auto_rewrites(fast, env)
-    else:
-      fast_uint = try_fast_uint_arith(self.location, self.rator, args,
-                                      self.typeof, env)
-      if fast_uint is not None:
-        return fast_uint
+    uint = try_uint_lit_arith(self.location, self.rator, args, self.typeof, env)
+    if isinstance(uint, list):
+      args = uint
+    elif uint is not None:
+      return uint if get_eval_all() else auto_rewrites(uint, env)
     ret: Term | None = None
     match fun:
       case Var(loc, _, '=') | OverloadedVar(loc, _, ['=']) | ResolvedVar(loc, _, '='):
@@ -1506,7 +1513,7 @@ class Call(Term):
       case VarRef() if (n := _suc_of_numeral(fun, args)) is not None:
         ret = n
       case _:
-        ret = Call(self.location, self.typeof, cast(Term, fun), args)
+        ret = fold_uint_value(Call(self.location, self.typeof, cast(Term, fun), args))
 
     if not get_eval_all():
         assert ret is not None

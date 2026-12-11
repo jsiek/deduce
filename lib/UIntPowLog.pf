@@ -77,44 +77,22 @@ proof
   replace toNat_expt | uint_toNat_fromNat.
 end
 
-// Literal-form of `fromNat_expt`, suitable as an `auto` rule.
-lemma lit_expt_fromNat: all x:Nat, y:Nat.
-  fromNat(lit(x)) ^ fromNat(lit(y)) = fromNat(lit(x) ^ lit(y))
-proof
-  arbitrary x:Nat, y:Nat
-  symmetric fromNat_expt
-end
-
-auto lit_expt_fromNat
-
 // Any base raised to the zero exponent is one.
 theorem uint_expt_zero: all n:UInt.
   n ^ 0 = 1
 proof
   arbitrary n:UInt
-  suffices toNat(n^0) = toNat(1)   by uint_toNat_injective
-  equations
-      toNat(n^0) = toNat(n)^toNat(0)  by toNat_expt
-             ... = ℕ1 by replace uint_toNat_fromNat.
-             ... = # toNat(1) #           by replace uint_toNat_fromNat.
+  expand operator^ | expt.
 end
 
 auto uint_expt_zero
-  
-// Unfolds a literal-exponent power by one step: `n^(suc m) = n * n^m`.
-lemma expt_lit_suc: all n:UInt, m:Nat. n ^ fromNat(lit(suc(m))) = n * n ^ fromNat(lit(m))
-proof
-  arbitrary n:UInt, m:Nat
-  suffices toNat(n ^ fromNat(lit(suc(m)))) = toNat(n * n ^ fromNat(lit(m))) by uint_toNat_injective
-  replace toNat_mult | toNat_expt | uint_toNat_fromNat.
-end
 
 // Any base raised to the first power is itself.
 theorem uint_expt_one: all n:UInt.
   n ^ 1 = n
 proof
   arbitrary n:UInt
-  replace expt_lit_suc.
+  expand operator^ | 2*expt | sqr.
 end
 
 auto uint_expt_one
@@ -124,7 +102,7 @@ theorem uint_expt_two: all n:UInt.
   n ^ 2 = n * n
 proof
   arbitrary n:UInt
-  replace expt_lit_suc.
+  expand operator^ | 2*expt | sqr.
 end
 
 // One raised to any exponent is one.
@@ -135,9 +113,9 @@ proof
   suffices toNat(1^n) = toNat(1) by uint_toNat_injective
   equations
       toNat(1^n) = toNat(1)^toNat(n)  by toNat_expt
-             ... = ℕ1^toNat(n)        by { replace uint_toNat_fromNat. }
+             ... = ℕ1^toNat(n)        by expand 2*toNat.
              ... = ℕ1                 by .
-             ... = #toNat(1)#         by { replace uint_toNat_fromNat. }
+             ... = #toNat(1)#         by expand 2*toNat.
 end
 auto uint_one_expt
 
@@ -194,15 +172,6 @@ proof
     ... = toNat(m) ^ (toNat(n) * toNat(o))   by pow_mul_r
     ... = #toNat(m ^ (n * o))#               by replace toNat_expt | toNat_mult.
 end
-
-// Literal-form swap of `uint_pow_mul_r`, suitable as an `auto` rule.
-lemma lit_pow_mul_r: all m:Nat, n:Nat, o:UInt.
-  fromNat(lit(m)) ^ (fromNat(lit(n)) * o) = (fromNat(lit(m)) ^ fromNat(lit(n))) ^ o
-proof
-  arbitrary m:Nat, n:Nat, o:UInt
-  symmetric uint_pow_mul_r[fromNat(lit(m)), fromNat(lit(n)), o]
-end
-auto lit_pow_mul_r
 
 // A positive base raised to any exponent is positive.
 theorem uint_pow_pos: all a:UInt, b:UInt. if 0 < a then 0 < a^b

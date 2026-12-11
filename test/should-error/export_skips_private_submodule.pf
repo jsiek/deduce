@@ -1,0 +1,9 @@
+// UInt's `export zero` passes on the `zero` of its view, not Nat's,
+// since Nat is private to UInt (#1412). So `zero` here could be the
+// view's or N's, but not Nat's.
+
+import UInt
+
+union N { zero }
+
+define z = zero

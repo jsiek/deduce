@@ -196,8 +196,7 @@ proof
   }
   case dub_inc(x) assume IH {
     have rhs: 1 + dub_inc(x) = inc_dub(inc(x)) by {
-      expand lit | 2*fromNat | inc | 2*operator+
-      expand inc.
+      expand 2*operator+ | inc.
     }
     replace rhs
     expand inc.

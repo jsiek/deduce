@@ -2,5 +2,5 @@
 You provided a proof of:
 	true
 but that is different from what you need to prove:
-	tok(0) = tok(1)
+	false
 see ref/period.html
