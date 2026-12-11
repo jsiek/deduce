@@ -30,17 +30,16 @@ module Ring
   to `field_prove` and proves that they are nonzero.
 */
 
-// The tactic builds expressions from lists and Nat indices, so their
+// The tactic builds expressions from lists and UInt indices, so their
 // names must be in scope wherever this is.
 public import UInt
-public import Nat
 public import Int
 import Base
 public import List
 public import Algebra
 
 union RExpr {
-  rvar(Nat)
+  rvar(UInt)
   rzero
   rone
   rconst(UInt)
@@ -54,10 +53,9 @@ union RExpr {
   rfrac(UInt, UInt)
 }
 
-recursive ring_get<T> where { CommSemiring<T> } (List<T>, Nat) -> T {
+recursive ring_get<T> where { CommSemiring<T> } (List<T>, UInt) -> T {
   ring_get(empty, i) = zero
-  ring_get(node(x, xs), i) =
-    switch i { case zero { x } case suc(j) { ring_get(xs, j) } }
+  ring_get(node(x, xs), i) = if i = 0 then x else ring_get(xs, i ∸ 1)
 }
 
 fun ring_tail<T>(xs : List<T>) {
@@ -111,9 +109,15 @@ recursive ring_vadd(List<UInt>, List<UInt>) -> List<UInt> {
     }
 }
 
-recursive ring_vunit(Nat) -> List<UInt> {
-  ring_vunit(zero) = [1]
-  ring_vunit(suc(i)) = node(0, ring_vunit(i))
+recfun ring_vunit(i : UInt) -> List<UInt>
+  measure i of UInt
+{
+  if i = 0 then [1] else node(0, ring_vunit(i ∸ 1))
+}
+terminates {
+  arbitrary i:UInt
+  assume h
+  apply uint_monus_one_less[i] to h
 }
 
 recursive ring_mono_less(List<UInt>, List<UInt>) -> bool {
@@ -159,9 +163,15 @@ recursive ring_mul(List<Mono>, List<Mono>) -> List<Mono> {
     switch t { case mono(c, m) { ring_add(ring_scale(qs, c, m), ring_mul(ps, qs)) } }
 }
 
-recursive ring_npow(Nat, List<Mono>) -> List<Mono> {
-  ring_npow(zero, ps) = [mono(1, [])]
-  ring_npow(suc(n), ps) = ring_mul(ps, ring_npow(n, ps))
+recfun ring_npow(n : UInt, ps : List<Mono>) -> List<Mono>
+  measure n of UInt
+{
+  if n = 0 then [mono(1, [])] else ring_mul(ps, ring_npow(n ∸ 1, ps))
+}
+terminates {
+  arbitrary n:UInt
+  assume h
+  apply uint_monus_one_less[n] to h
 }
 
 recursive ring_norm(RExpr) -> List<Mono> {
@@ -173,21 +183,16 @@ recursive ring_norm(RExpr) -> List<Mono> {
   ring_norm(rsub(a, b)) = []
   ring_norm(rneg(a)) = []
   ring_norm(rmul(a, b)) = ring_mul(ring_norm(a), ring_norm(b))
-  ring_norm(rpow(a, k)) = ring_npow(toNat(k), ring_norm(a))
+  ring_norm(rpow(a, k)) = ring_npow(k, ring_norm(a))
   ring_norm(rinv(a)) = []
   ring_norm(rdiv(a, b)) = []
   ring_norm(rfrac(n, d)) = []
 }
 
-recursive ring_pow<T> where { CommSemiring<T> } (Nat, T) -> T {
-  ring_pow(zero, x) = one
-  ring_pow(suc(n), x) = x * ring_pow(n, x)
-}
-
 recursive ring_mdenote<T> where { CommSemiring<T> } (List<UInt>, List<T>) -> T {
   ring_mdenote(empty, env) = one
   ring_mdenote(node(e, es), env) =
-    ring_get(env, zero) ^ e * ring_mdenote(es, ring_tail(env))
+    ring_get(env, 0) ^ e * ring_mdenote(es, ring_tail(env))
 }
 
 recursive ring_pdenote<T> where { CommSemiring<T> } (List<Mono>, List<T>) -> T {
@@ -256,63 +261,21 @@ end
 
 /********************** Soundness in a semiring **********************/
 
-lemma ring_pow_add: all T:type where { CommSemiring<T> }.
-  all a:Nat. all b:Nat, x:T.
-  ring_pow(a + b, x) = ring_pow(a, x) * ring_pow(b, x)
+lemma ring_upow_add: all T:type where { CommSemiring<T> }.
+  all a:UInt. all b:UInt, x:T. x ^ (a + b) = x ^ a * x ^ b
 proof
   arbitrary T:type where { CommSemiring<T> }
-  induction Nat
+  induction UInt
   case zero {
-    arbitrary b:Nat, x:T
-    expand ring_pow
+    arbitrary b:UInt, x:T
+    replace pow_zero
     symmetric ring_one_mult<T>
   }
   case suc(a) assume IH {
-    arbitrary b:Nat, x:T
-    expand operator+ | ring_pow
-    replace IH[b, x]
+    arbitrary b:UInt, x:T
+    replace pow_one_add | IH[b, x]
     symmetric mult_assoc
   }
-end
-
-// The semiring's `^` is `ring_pow` on the exponent as a Nat.
-lemma ring_pow_uint: all T:type where { CommSemiring<T> }.
-  all x:T, k:UInt. x ^ k = ring_pow(toNat(k), x)
-proof
-  arbitrary T:type where { CommSemiring<T> }
-  arbitrary x:T
-  define P = fun k:UInt { x ^ k = ring_pow(toNat(k), x) }
-  have base: P(0) by {
-    expand P
-    have z: toNat(fromNat(ℕ0)) = zero by uint_toNat_fromNat[ℕ0]
-    replace pow_zero | z
-    expand ring_pow.
-  }
-  have step: all m:UInt. if P(m) then P(1 + m) by {
-    arbitrary m:UInt
-    assume IH
-    expand P
-    have toNat_one: toNat(fromNat(ℕ1)) = ℕ1 by uint_toNat_fromNat[ℕ1]
-    have nat_eq: toNat((1:UInt) + m) = suc(toNat(m)) by {
-      replace toNat_add | toNat_one
-      evaluate
-    }
-    replace pow_one_add | nat_eq | (expand P in IH)
-    expand ring_pow.
-  }
-  arbitrary k:UInt
-  have all_P: all n:UInt. P(n) by apply uint_induction[P] to base, step
-  expand P in all_P[k]
-end
-
-lemma ring_upow_add: all T:type where { CommSemiring<T> }.
-  all a:UInt, b:UInt, x:T. x ^ (a + b) = x ^ a * x ^ b
-proof
-  arbitrary T:type where { CommSemiring<T> }
-  arbitrary a:UInt, b:UInt, x:T
-  replace ring_pow_uint<T>[x, a + b] | ring_pow_uint<T>[x, a]
-        | ring_pow_uint<T>[x, b] | toNat_add
-  ring_pow_add<T>
 end
 
 lemma ring_upow_one: all T:type where { CommSemiring<T> }. all x:T. x ^ (1:UInt) = x
@@ -353,11 +316,11 @@ proof
 end
 
 lemma ring_mdenote_vunit: all T:type where { CommSemiring<T> }.
-  all i:Nat. all env:List<T>.
+  all i:UInt. all env:List<T>.
   ring_mdenote(ring_vunit(i), env) = ring_get(env, i)
 proof
   arbitrary T:type where { CommSemiring<T> }
-  induction Nat
+  induction UInt
   case zero {
     arbitrary env:List<T>
     expand ring_vunit | 2 * ring_mdenote
@@ -368,8 +331,8 @@ proof
     expand ring_vunit | ring_mdenote
     replace pow_zero | IH[ring_tail(env)] | ring_one_mult<T>
     switch env {
-      case empty { evaluate }
-      case node(x, xs) { evaluate }
+      case empty { expand ring_tail | ring_get. }
+      case node(x, xs) { expand ring_tail | ring_get. }
     }
   }
 end
@@ -489,20 +452,20 @@ proof
 end
 
 lemma ring_pdenote_npow: all T:type where { CommSemiring<T> }.
-  all n:Nat. all ps:List<Mono>, env:List<T>.
-  ring_pdenote(ring_npow(n, ps), env) = ring_pow(n, ring_pdenote(ps, env))
+  all n:UInt. all ps:List<Mono>, env:List<T>.
+  ring_pdenote(ring_npow(n, ps), env) = ring_pdenote(ps, env) ^ n
 proof
   arbitrary T:type where { CommSemiring<T> }
-  induction Nat
+  induction UInt
   case zero {
     arbitrary ps:List<Mono>, env:List<T>
-    expand ring_npow | ring_pow | 2*ring_pdenote | ring_mdenote
-    replace from_uint_one | mult_one | add_zero.
+    expand ring_npow | 2*ring_pdenote | ring_mdenote
+    replace from_uint_one | mult_one | add_zero | pow_zero.
   }
   case suc(n) assume IH {
     arbitrary ps:List<Mono>, env:List<T>
-    expand ring_npow | ring_pow
-    replace ring_pdenote_mul<T> | IH[ps, env].
+    expand ring_npow
+    replace ring_pdenote_mul<T> | IH[ps, env] | pow_one_add.
   }
 end
 
@@ -563,7 +526,7 @@ proof
   case rpow(a, k) assume IHa {
     arbitrary env:List<T>
     expand ring_norm | ring_sdenote
-    replace ring_pdenote_npow<T> | IHa[env] | ring_pow_uint<T>[ring_sdenote(a, env), k].
+    replace ring_pdenote_npow<T> | IHa[env].
   }
   case rinv(a) assume IHa {
     arbitrary env:List<T>
@@ -610,9 +573,15 @@ fun pn_mul(x : PN, y : PN) {
      ring_add(ring_mul(pn_pos(x), pn_neg(y)), ring_mul(pn_neg(x), pn_pos(y))))
 }
 
-recursive pn_npow(Nat, PN) -> PN {
-  pn_npow(zero, x) = pn(ring_norm(rone), [])
-  pn_npow(suc(n), x) = pn_mul(x, pn_npow(n, x))
+recfun pn_npow(n : UInt, x : PN) -> PN
+  measure n of UInt
+{
+  if n = 0 then pn(ring_norm(rone), []) else pn_mul(x, pn_npow(n ∸ 1, x))
+}
+terminates {
+  arbitrary n:UInt
+  assume h
+  apply uint_monus_one_less[n] to h
 }
 
 recursive ring_pn(RExpr) -> PN {
@@ -624,7 +593,7 @@ recursive ring_pn(RExpr) -> PN {
   ring_pn(rsub(a, b)) = pn_add(ring_pn(a), pn_swap(ring_pn(b)))
   ring_pn(rneg(a)) = pn_swap(ring_pn(a))
   ring_pn(rmul(a, b)) = pn_mul(ring_pn(a), ring_pn(b))
-  ring_pn(rpow(a, k)) = pn_npow(toNat(k), ring_pn(a))
+  ring_pn(rpow(a, k)) = pn_npow(k, ring_pn(a))
   ring_pn(rinv(a)) = pn([], [])
   ring_pn(rdiv(a, b)) = pn([], [])
   ring_pn(rfrac(n, d)) = pn([], [])
@@ -712,26 +681,27 @@ proof
 end
 
 lemma pn_npow_sound: all T:type where { CommRing<T> }.
-  all n:Nat. all x:T, X:PN, env:List<T>.
+  all n:UInt. all x:T, X:PN, env:List<T>.
   if x + ring_pdenote(pn_neg(X), env) = ring_pdenote(pn_pos(X), env)
-  then ring_pow(n, x) + ring_pdenote(pn_neg(pn_npow(n, X)), env)
+  then x ^ n + ring_pdenote(pn_neg(pn_npow(n, X)), env)
      = ring_pdenote(pn_pos(pn_npow(n, X)), env)
 proof
   arbitrary T:type where { CommRing<T> }
-  induction Nat
+  induction UInt
   case zero {
     arbitrary x:T, X:PN, env:List<T>
     assume h
-    expand pn_npow | ring_pow
-    replace pn_pos_pn | pn_neg_pn | ring_norm_sound<T>
+    expand pn_npow
+    replace pow_zero | pn_pos_pn | pn_neg_pn | ring_norm_sound<T>
     expand ring_sdenote | ring_pdenote
     add_zero
   }
   case suc(n) assume IH {
     arbitrary x:T, X:PN, env:List<T>
     assume h
-    expand pn_npow | ring_pow
-    apply pn_mul_sound<T>[x, ring_pow(n, x), X, pn_npow(n, X), env]
+    expand pn_npow
+    replace pow_one_add
+    apply pn_mul_sound<T>[x, x ^ n, X, pn_npow(n, X), env]
       to h, (apply IH[x, X, env] to h)
   }
 end
@@ -798,8 +768,7 @@ proof
   case rpow(a, k) assume IHa {
     arbitrary env:List<T>
     expand ring_pn | ring_denote
-    replace ring_pow_uint<T>[ring_denote(a, env), k]
-    apply pn_npow_sound<T>[toNat(k)][ring_denote(a, env), ring_pn(a), env] to IHa[env]
+    apply pn_npow_sound<T>[k][ring_denote(a, env), ring_pn(a), env] to IHa[env]
   }
   case rinv(a) assume IHa {
     arbitrary env:List<T>
@@ -1019,49 +988,38 @@ proof
   apply h to x0
 end
 
-lemma field_ring_pow_nonzero: all T:type where { Field<T> }.
-  all n:Nat. all x:T. if not (x = zero) then not (ring_pow(n, x) = zero)
+lemma field_pow_nonzero: all T:type where { Field<T> }.
+  all k:UInt. all x:T. if not (x = zero) then not (x ^ k = zero)
 proof
   arbitrary T:type where { Field<T> }
-  induction Nat
+  induction UInt
   case zero {
     arbitrary x:T
     assume h
-    expand ring_pow
+    replace pow_zero
     one_nonzero
   }
-  case suc(n) assume IH {
+  case suc(k) assume IH {
     arbitrary x:T
     assume h
-    expand ring_pow
+    replace pow_one_add
     apply field_mult_nonzero<T> to h, (apply IH[x] to h)
   }
 end
 
-lemma field_pow_nonzero: all T:type where { Field<T> }.
-  all x:T, k:UInt. if not (x = zero) then not (x ^ k = zero)
-proof
-  arbitrary T:type where { Field<T> }
-  arbitrary x:T, k:UInt
-  assume h
-  replace ring_pow_uint<T>[x, k]
-  apply field_ring_pow_nonzero<T>[toNat(k)] to h
-end
-
-lemma ring_pow_mult: all T:type where { CommSemiring<T> }.
-  all n:Nat. all x:T, y:T. ring_pow(n, x * y) = ring_pow(n, x) * ring_pow(n, y)
+lemma ring_upow_mult: all T:type where { CommSemiring<T> }.
+  all n:UInt. all x:T, y:T. (x * y) ^ n = x ^ n * y ^ n
 proof
   arbitrary T:type where { CommSemiring<T> }
-  induction Nat
+  induction UInt
   case zero {
     arbitrary x:T, y:T
-    expand ring_pow
+    replace pow_zero
     symmetric mult_one
   }
   case suc(n) assume IH {
     arbitrary x:T, y:T
-    expand ring_pow
-    replace IH[x, y]
+    replace pow_one_add | IH[x, y]
     ring_mult_shuffle<T>
   }
 end
@@ -1209,7 +1167,7 @@ proof
       }
       case false assume kn0 {
         have ha: field_nonzero(field_factors(a), env) by simplify with kn0 in expand field_factors in h
-        apply field_pow_nonzero<T>[ring_denote(a, env), k] to (apply IHa[env] to ha)
+        apply field_pow_nonzero<T>[k, ring_denote(a, env)] to (apply IHa[env] to ha)
       }
     }
   }
@@ -1363,14 +1321,14 @@ proof
            and not (ring_denote(fp_den(X), env) = zero)
     by expand fp_holds in h
   have nz: not (ring_denote(fp_den(X), env) ^ k = zero)
-    by apply field_pow_nonzero<T>[ring_denote(fp_den(X), env), k] to (conjunct 1 of hx)
+    by apply field_pow_nonzero<T>[k, ring_denote(fp_den(X), env)] to (conjunct 1 of hx)
   expand fp_holds | fp_pow
   replace fp_num_fp | fp_den_fp
   expand ring_denote
   replace symmetric conjunct 0 of hx
   have eq: x ^ k * ring_denote(fp_den(X), env) ^ k
          = (x * ring_denote(fp_den(X), env)) ^ k
-    by replace ring_pow_uint<T> | ring_pow_mult<T>.
+    by symmetric ring_upow_mult<T>[k, x, ring_denote(fp_den(X), env)]
   eq, nz
 end
 

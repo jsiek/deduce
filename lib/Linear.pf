@@ -17,10 +17,9 @@ module Linear
 
 */
 
-// The tactic builds certificates from lists, Nat indices, and Int and
+// The tactic builds certificates from lists, UInt indices, and Int and
 // UInt literals, so their names must be in scope wherever this is.
 public import UInt
-public import Nat
 public import Int
 import Base
 public import List
@@ -46,7 +45,7 @@ model LinearArith<Real> {
 
 // Linear expressions over atoms numbered from 0.
 union Lin {
-  lvar(Nat)
+  lvar(UInt)
   lconst(Rat)
   lzero
   ladd(Lin, Lin)
@@ -55,10 +54,9 @@ union Lin {
   lscale(Rat, Lin)
 }
 
-recursive lin_get<T>(List<T>, Nat, T) -> T {
+recursive lin_get<T>(List<T>, UInt, T) -> T {
   lin_get(empty, i, d) = d
-  lin_get(node(x, xs), i, d) =
-    switch i { case zero { x } case suc(j) { lin_get(xs, j, d) } }
+  lin_get(node(x, xs), i, d) = if i = 0 then x else lin_get(xs, i ∸ 1, d)
 }
 
 recursive lin_denote<T> where { LinearArith<T> } (Lin, List<T>) -> T {
@@ -88,13 +86,19 @@ recursive lin_vscale(List<Rat>, Rat) -> List<Rat> {
   lin_vscale(node(x, xs), q) = node(q * x, lin_vscale(xs, q))
 }
 
-recursive lin_vunit(Nat) -> List<Rat> {
-  lin_vunit(zero) = [rat(+1)]
-  lin_vunit(suc(i)) = node(rat(+0), lin_vunit(i))
+recfun lin_vunit(i : UInt) -> List<Rat>
+  measure i of UInt
+{
+  if i = 0 then [rat(+1)] else node(rat(+0), lin_vunit(i ∸ 1))
+}
+terminates {
+  arbitrary i:UInt
+  assume h
+  apply uint_monus_one_less[i] to h
 }
 
 recursive lin_coeffs(Lin) -> List<Rat> {
-  lin_coeffs(lvar(i)) = lin_vunit(suc(i))
+  lin_coeffs(lvar(i)) = lin_vunit(1 + i)
   lin_coeffs(lconst(q)) = [q]
   lin_coeffs(lzero) = []
   lin_coeffs(ladd(a, b)) = lin_vadd(lin_coeffs(a), lin_coeffs(b))
@@ -480,7 +484,7 @@ fun lin_tail<T>(xs : List<T>) {
 recursive lin_combo<T> where { LinearArith<T> } (List<Rat>, List<T>) -> T {
   lin_combo(empty, env) = zero
   lin_combo(node(c, cs), env) =
-    scale(c, lin_get(env, zero, zero)) + lin_combo(cs, lin_tail(env))
+    scale(c, lin_get(env, 0, zero)) + lin_combo(cs, lin_tail(env))
 }
 
 lemma lin_combo_empty: all T:type where { LinearArith<T> }.
@@ -496,7 +500,7 @@ end
 lemma lin_combo_node: all T:type where { LinearArith<T> }.
   all c:Rat, cs:List<Rat>, env:List<T>.
   lin_combo(node(c, cs), env)
-  = scale(c, lin_get(env, zero, zero))
+  = scale(c, lin_get(env, 0, zero))
     + lin_combo(cs, lin_tail(env))
 proof
   arbitrary T:type where { LinearArith<T> }
@@ -530,7 +534,7 @@ proof
         expand lin_vadd
         replace lin_combo_node<T>[x + y, lin_vadd(xs, ys2), env]
               | IH[ys2, lin_tail(env)]
-              | scale_add_left[x, y, lin_get(env, zero, zero)]
+              | scale_add_left[x, y, lin_get(env, 0, zero)]
               | lin_combo_node<T>[x, xs, env] | lin_combo_node<T>[y, ys2, env]
         lin_add_shuffle<T>
       }
@@ -557,9 +561,9 @@ proof
     replace lin_combo_node<T>[q * x, lin_vscale(xs, q), env]
           | IH[q, lin_tail(env)]
           | lin_combo_node<T>[x, xs, env]
-          | scale_add_right[q, scale(x, lin_get(env, zero, zero)),
+          | scale_add_right[q, scale(x, lin_get(env, 0, zero)),
                             lin_combo(xs, lin_tail(env))]
-          | scale_assoc[q, x, lin_get(env, zero, zero)].
+          | scale_assoc[q, x, lin_get(env, 0, zero)].
   }
 end
 
@@ -586,12 +590,12 @@ proof
 end
 
 lemma lin_combo_vunit: all T:type where { LinearArith<T> }.
-  all i:Nat. all env:List<T>.
+  all i:UInt. all env:List<T>.
   lin_combo(lin_vunit(i), env)
   = lin_get(env, i, zero)
 proof
   arbitrary T:type where { LinearArith<T> }
-  induction Nat
+  induction UInt
   case zero {
     arbitrary env:List<T>
     expand lin_vunit | 2 * lin_combo
@@ -602,8 +606,8 @@ proof
     expand lin_vunit | lin_combo
     replace IH[lin_tail(env)] | lin_scale_zero<T> | lin_zero_add<T>
     switch env {
-      case empty { evaluate }
-      case node(x, xs) { evaluate }
+      case empty { expand lin_tail | lin_get. }
+      case node(x, xs) { expand lin_tail | lin_get. }
     }
   }
 end
@@ -620,7 +624,7 @@ proof
   case lvar(i) {
     arbitrary env:List<T>
     expand lin_denote | lin_coeffs
-    replace lin_combo_vunit<T>[suc(i), node(unit, env)]
+    replace lin_combo_vunit<T>[1 + i, node(unit, env)]
     expand lin_get.
   }
   case lconst(q) {
