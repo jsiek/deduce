@@ -55,7 +55,8 @@ union RExpr {
 
 recursive ring_get<T> where { CommSemiring<T> } (List<T>, UInt) -> T {
   ring_get(empty, i) = zero
-  ring_get(node(x, xs), i) = if i = 0 then x else ring_get(xs, i ∸ 1)
+  ring_get(node(x, xs), i) =
+    switch i = 0 { case true { x } case false { ring_get(xs, i ∸ 1) } }
 }
 
 fun ring_tail<T>(xs : List<T>) {

@@ -56,7 +56,8 @@ union Lin {
 
 recursive lin_get<T>(List<T>, UInt, T) -> T {
   lin_get(empty, i, d) = d
-  lin_get(node(x, xs), i, d) = if i = 0 then x else lin_get(xs, i ∸ 1, d)
+  lin_get(node(x, xs), i, d) =
+    switch i = 0 { case true { x } case false { lin_get(xs, i ∸ 1, d) } }
 }
 
 recursive lin_denote<T> where { LinearArith<T> } (Lin, List<T>) -> T {
