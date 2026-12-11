@@ -1,4 +1,4 @@
-import Nat
+import UInt
 import List
 
 union JList<T> {
@@ -65,9 +65,9 @@ recursive to_list<T>(JCons<T>) -> List<T> {
 }
 
 theorem to_list_join_example:
-  to_list(Join(Unit(ℕ1), Join(JNil, Unit(ℕ2)))) = [ℕ1, ℕ2]
+  to_list(Join(Unit(1), Join(JNil, Unit(2)))) = [1, 2]
 proof
   evaluate
 end
 
-print to_list(Join(Unit(ℕ1), Join(JNil, Unit(ℕ2))))
+print to_list(Join(Unit(1), Join(JNil, Unit(2))))

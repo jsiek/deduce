@@ -1,5 +1,5 @@
-./test/should-error/arbitrary_type_mismatch.pf:7.3-7.18: arbitrary expects x to have type
+./test/should-error/arbitrary_type_mismatch.pf:6.3-6.19: arbitrary expects x to have type
 	UInt
 but got type
-	Nat
+	bool
 see ref/arbitrary.html

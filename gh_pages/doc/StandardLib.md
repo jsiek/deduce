@@ -9,8 +9,7 @@ Every public name in these files is also listed, with its documentation, in the 
 
 ## Numbers
 
-- ([`Nat.thm`](../lib/Nat.thm), [`Nat.pf`](../lib/Nat.pf)): Natural numbers
-- ([`UInt.thm`](../lib/UInt.thm), [`UInt.pf`](../lib/UInt.pf)): Unsigned integers
+- ([`UInt.thm`](../lib/UInt.thm), [`UInt.pf`](../lib/UInt.pf)): Unsigned integers (natural numbers)
 - ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
   Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)
@@ -45,8 +44,8 @@ Every public name in these files is also listed, with its documentation, in the 
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):
   The concept `WellFounded` of well-founded orders, whose `<` admits
   strong induction. A [`recfun`](./Reference.md#recfun)'s
-  measure decreases along the `<` of a model of it; `Nat` and `UInt`
-  have models.
+  measure decreases along the `<` of a model of it; `UInt` has a
+  model.
 - ([`Algebra.thm`](../lib/Algebra.thm), [`Algebra.pf`](../lib/Algebra.pf)): The
   [concepts](./Reference.md#concept) `AddCommGroup`,
   `OrderedAddCommGroup`, and `OrderedQVectorSpace` (an ordered abelian

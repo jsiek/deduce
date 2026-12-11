@@ -1,4 +1,4 @@
-import PublicImportNat
-import PublicImportNat2
+import PublicImportList
+import PublicImportList2
 
-assert zero = zero
+assert node(true, empty) = node(true, empty)

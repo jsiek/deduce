@@ -121,8 +121,8 @@ def commute_diff_hint(frm: Formula) -> str:
           + 'commutative, so commute steps must be applied explicitly. '
           + 'Try a `replace` step with the relevant commute lemma — e.g. '
           + '`replace uint_add_commute[x, y]` for `+` on UInt '
-          + '(or `int_add_commute` / `add_commute` for Int / Nat; '
-          + '`uint_mult_commute` / `int_mult_commute` / `mult_commute` for `*`). '
+          + '(or `int_add_commute` for Int; '
+          + '`uint_mult_commute` / `int_mult_commute` for `*`). '
           + 'See CheatSheet.md "Equations involving `+` that look trivial".')
 
 

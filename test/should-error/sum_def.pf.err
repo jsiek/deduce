@@ -1,6 +1,6 @@
 ./test/should-error/sum_def.pf:15.5-15.6: incomplete proof
 Goal:
-	ℕ0 = sum(reverse(@[]<Nat>))
+	0 = sum(reverse(@[]<UInt>))
 Advice:
 	To prove this equality, one of these statements might help:
 		expand

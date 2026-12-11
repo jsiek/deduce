@@ -841,8 +841,8 @@ def test_unify_disjunctive_split_tier_fires_for_disjunction_lemma() -> None:
 
 def test_type_incompatible_match_does_not_outrank_real_match() -> None:
     """Issue #896: a lemma whose conclusion only unifies because the
-    matcher ignores type annotations -- e.g. ``injective : all x:Nat,
-    y:Nat. if f(x) = f(y) then x = y`` matched against a list-equality
+    matcher ignores type annotations -- e.g. ``injective : all x:N,
+    y:N. if f(x) = f(y) then x = y`` matched against a list-equality
     goal -- must not outrank the lemma the user actually needs.
 
     Reproducer mirrors the ``reverse_involutive`` induction step from
@@ -853,12 +853,14 @@ def test_type_incompatible_match_does_not_outrank_real_match() -> None:
     dropped to relevance ~0.5.
     """
     source = (
-        "theorem n_injective: all x:Nat, y:Nat."
-        " if suc(x) = suc(y) then x = y\n"
+        "union N { z  s(N) }\n"
+        "\n"
+        "theorem n_injective: all x:N, y:N."
+        " if s(x) = s(y) then x = y\n"
         "proof\n"
-        "  arbitrary x:Nat, y:Nat\n"
-        "  suppose h: suc(x) = suc(y)\n"
-        "  injective suc h\n"
+        "  arbitrary x:N, y:N\n"
+        "  suppose h: s(x) = s(y)\n"
+        "  injective s h\n"
         "end\n"
         "\n"
         "theorem b_idem: all P:bool. (P and P) = P\n"
@@ -878,7 +880,7 @@ def test_type_incompatible_match_does_not_outrank_real_match() -> None:
         "user.pf",
         source,
         Position(line=hole_line, column=3),
-        prelude=("Base", "Option", "NatDefs", "Pair", "List"),
+        prelude=("Base", "Option", "Pair", "List"),
     )
     by_name = {m.name: m for m in matches}
     assert "n_injective" in by_name, (
@@ -887,10 +889,10 @@ def test_type_incompatible_match_does_not_outrank_real_match() -> None:
     assert "b_idem" in by_name
     # A list-equality goal: ``n_injective`` and ``b_idem`` both have
     # bare-var conclusions that match by ignoring binder types
-    # (Nat vs. List<T>, bool vs. List<T>). They must rank no higher
+    # (N vs. List<T>, bool vs. List<T>). They must rank no higher
     # than the unrelated catch-all noise.
     assert by_name["n_injective"].unify_tier is None, (
-        "n_injective binds x:Nat to a list value -- its conclusion "
+        "n_injective binds x:N to a list value -- its conclusion "
         "shouldn't pretend to unify"
     )
     assert by_name["b_idem"].unify_tier is None, (

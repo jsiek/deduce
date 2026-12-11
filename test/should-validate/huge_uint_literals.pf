@@ -2,7 +2,6 @@
 // number (#1025), so these check as fast as small ones. Before, a
 // literal at the old limit of 4000 already overflowed the stack (#1342).
 
-import Nat
 import UInt
 import Real
 import Ring
@@ -79,18 +78,3 @@ proof
   replace h
   .
 end
-
-theorem nat_lit_max: ℕ4000 = ℕ4000
-proof
-  .
-end
-
-fun nat_pred(n : Nat) {
-  switch n {
-    case zero { zero }
-    case suc(m) { m }
-  }
-}
-
-assert nat_pred(ℕ4000) = ℕ3999
-assert not (ℕ3999 = ℕ4000)

@@ -1,9 +1,10 @@
+// `__` is an ordinary identifier, so it can name a theorem (#926).
 import UInt
 import List
 
 theorem __: all x:UInt. length([x]) = 1
 proof
-  arbitrary x:Nat
+  arbitrary x:UInt
   expand 2*length
   uint_add_zero[1]
 end

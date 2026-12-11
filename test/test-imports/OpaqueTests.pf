@@ -1,8 +1,8 @@
 module OpaqueTests
 
-import Nat
+import UInt
 
-opaque define another_five = ℕ5
+opaque define another_five = 5
 
 // Testing defines
 union Byte {
@@ -53,36 +53,29 @@ end
 
 // Testing genrecfun's
 
-opaque recfun fact(n : Nat) -> Nat 
-    measure n of Nat {
-    if n = ℕ0 then ℕ1
-    else n * fact(pred(n))
+opaque recfun fact(n : UInt) -> UInt
+    measure n of UInt {
+    if n = 0 then 1
+    else n * fact(n ∸ 1)
 }
 terminates {
-    induction Nat
-    case 0 {
-        evaluate
-    }
-    case suc(n') assume IH {
-      assume prem: suc(n') /= ℕ0
-      suffices __ by evaluate
-      less_equal_refl      
-    }
+    arbitrary n:UInt
+    uint_monus_one_less[n]
 }
 
-theorem some_theorem: fact(ℕ0) = ℕ1
+theorem some_theorem: fact(0) = 1
 proof
     evaluate
 end
 
-theorem some_theorem1: fact(ℕ1) = ℕ1
+theorem some_theorem1: fact(1) = 1
 proof
-    evaluate
+    expand 2*fact.
 end
 
-theorem some_theorem2: fact(ℕ5) = ℕ120
+theorem some_theorem2: fact(5) = 120
 proof
-    evaluate
+    expand 6*fact.
 end
 
 // Testing opaque unions
@@ -92,17 +85,17 @@ opaque union Nat_Hat {
 }
 
 // POV: isorecursive types
-recursive natToNatHat(Nat) -> Nat_Hat {
-    natToNatHat(0) = cero
+recursive natToNatHat(UInt) -> Nat_Hat {
+    natToNatHat(zero) = cero
     natToNatHat(suc(x)) = next(natToNatHat(x))
 }
 
-recursive NatHatToNat(Nat_Hat) -> Nat {
-    NatHatToNat(cero) = ℕ0
-    NatHatToNat(next(x)) = suc(NatHatToNat(x))
+recursive NatHatToNat(Nat_Hat) -> UInt {
+    NatHatToNat(cero) = 0
+    NatHatToNat(next(x)) = 1 + NatHatToNat(x)
 }
 
-assert natToNatHat(ℕ1) = next(cero)
+assert natToNatHat(1) = next(cero)
 
 recursive natHats(Nat_Hat, Nat_Hat) -> Nat_Hat {
     natHats(cero, y) = y

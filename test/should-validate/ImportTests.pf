@@ -1,5 +1,5 @@
 import List
-import Nat
+import UInt
 
 private union Bit {
     High
@@ -7,9 +7,9 @@ private union Bit {
 }
 
 
-private recursive add_one_all(List<Nat>) -> List<Nat> {
+private recursive add_one_all(List<UInt>) -> List<UInt> {
     add_one_all([]) = []
-    add_one_all(node(x, xs)) = node(suc(x), add_one_all(xs))
+    add_one_all(node(x, xs)) = node(1 + x, add_one_all(xs))
 }
 
 private define f : fn Bit -> Bit = fun b { b }

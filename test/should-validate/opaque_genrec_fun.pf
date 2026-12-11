@@ -1,4 +1,4 @@
-import Nat
+import UInt
 import OpaqueTests
 
-assert fact(ℕ5) = ℕ120
+assert fact(5) = 120

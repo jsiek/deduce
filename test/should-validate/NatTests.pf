@@ -1,3 +1,5 @@
+module UInt
+
 import Nat
 import Option
 

@@ -1,12 +1,12 @@
 // Two functions that are equal (by extensionality) but written
 // differently. assert must not claim they differ (#1210).
-import Nat
+import UInt
 
-theorem ext: (fun x:Nat { x + ℕ0 }) = (fun x:Nat { x })
+theorem ext: (fun x:UInt { x + 0 }) = (fun x:UInt { x })
 proof
   extensionality
-  arbitrary x:Nat
+  arbitrary x:UInt
   .
 end
 
-assert not ((fun x:Nat { x + ℕ0 }) = (fun x:Nat { x }))
+assert not ((fun x:UInt { x + 0 }) = (fun x:UInt { x }))

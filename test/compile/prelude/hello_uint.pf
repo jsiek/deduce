@@ -1,0 +1,9 @@
+// Step 10 acceptance: a file that uses the prelude `UInt` operators.
+// Compiler should inline the prelude, then prune everything not
+// reached from the prints.
+
+import UInt
+
+print 2 + 3
+print 2 ^ 4
+print gcd(12, 8)

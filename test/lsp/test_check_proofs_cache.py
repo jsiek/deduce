@@ -409,14 +409,14 @@ def test_cache_skips_check_proofs_for_unchanged_stmt() -> None:
 # post-decl AST) stay stable.  Issue #368.
 
 _PREDICATE_SRC = (
-    "predicate Even : fn Nat -> bool {\n"
-    "  even_zero: Even(zero)\n"
-    "  even_ss: all n:Nat. if Even(n) then Even(suc(suc(n)))\n"
+    "predicate Ev : fn UInt -> bool {\n"
+    "  ev_zero: Ev(0)\n"
+    "  ev_ss: all n:UInt. if Ev(n) then Ev(2 + n)\n"
     "}\n"
     "\n"
-    "theorem t1: Even(zero)\n"
+    "theorem t1: Ev(0)\n"
     "proof\n"
-    "  even_zero\n"
+    "  ev_zero\n"
     "end\n"
 )
 
@@ -430,10 +430,10 @@ def test_predicate_fresh_names_are_stable_across_calls() -> None:
     its cache."""
     from lsp.library import reset_prelude_cache
     reset_prelude_cache()
-    check("test.pf", _PREDICATE_SRC, prelude=("Nat",))
+    check("test.pf", _PREDICATE_SRC, prelude=("UInt",))
     name_id_after_first = proof_checker.name_id
 
-    check("test.pf", _PREDICATE_SRC, prelude=("Nat",))
+    check("test.pf", _PREDICATE_SRC, prelude=("UInt",))
     name_id_after_second = proof_checker.name_id
 
     assert name_id_after_first == name_id_after_second, (
@@ -452,7 +452,7 @@ def test_predicate_re_check_is_all_hits() -> None:
     name_id snapshot."""
     from lsp.library import reset_prelude_cache
     reset_prelude_cache()
-    check("test.pf", _PREDICATE_SRC, prelude=("Nat",))
+    check("test.pf", _PREDICATE_SRC, prelude=("UInt",))
     proof_checker._cache_stats["hits"].clear()
     proof_checker._cache_stats["misses"].clear()
 
@@ -465,7 +465,7 @@ def test_predicate_re_check_is_all_hits() -> None:
 
     proof_checker.check_proofs = stub
     try:
-        check("test.pf", _PREDICATE_SRC, prelude=("Nat",))
+        check("test.pf", _PREDICATE_SRC, prelude=("UInt",))
     finally:
         proof_checker.check_proofs = real_check_proofs
 

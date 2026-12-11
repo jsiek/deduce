@@ -1,9 +1,9 @@
-./test/should-error/fun_params_trailing_comma.pf:2.1-2.28: while parsing
+./test/should-error/fun_params_trailing_comma.pf:2.1-2.30: while parsing
 	statement ::= "fun" identifier type_params_opt "(" variable_list ")" "{" term "}"
 
 
-fun first(x : Nat, y : Nat,) {
-                           ^
+fun first(x : UInt, y : UInt,) {
+                             ^
 
-./test/should-error/fun_params_trailing_comma.pf:2.28-2.29: expected an identifier, not
+./test/should-error/fun_params_trailing_comma.pf:2.30-2.31: expected an identifier, not
 	")"

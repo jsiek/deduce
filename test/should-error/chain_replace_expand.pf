@@ -1,8 +1,10 @@
-import Nat
+import UInt
 
-theorem chain_replace_expand: all n:Nat. ℕ1 + n = ℕ1 + n
+define one : UInt = 1
+
+theorem chain_replace_expand: all n:UInt. one + n = 1 + n
 proof
-  arbitrary n:Nat
-  have h: suc(n) = ℕ1 + n by nat_suc_one_add[n]
-  conclude ℕ1 + n = ℕ1 + n by replace h | expand lit.
+  arbitrary n:UInt
+  have h: n + 1 = 1 + n by uint_add_commute[n, 1]
+  conclude one + n = 1 + n by replace h | expand one.
 end

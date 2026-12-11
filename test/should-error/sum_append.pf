@@ -1,12 +1,12 @@
-import Nat
+import UInt
 import List
 
-recursive sum(List<Nat>) -> Nat {
-  sum([]) = ℕ0
+recursive sum(List<UInt>) -> UInt {
+  sum([]) = 0
   sum(node(x,ls)) = x + sum(ls)
 }
 
-assert sum([ℕ1, ℕ2, ℕ3]) = sum(reverse([ℕ1, ℕ2, ℕ3]))
+assert sum([1, 2, 3]) = sum(reverse([1, 2, 3]))
 
 /*
   sum([1,2,3] ++ [4,5,6])
@@ -15,17 +15,17 @@ assert sum([ℕ1, ℕ2, ℕ3]) = sum(reverse([ℕ1, ℕ2, ℕ3]))
 */
   
 
-theorem sum_append: all ls1 : List<Nat>, ls2 : List<Nat>.
+theorem sum_append: all ls1 : List<UInt>, ls2 : List<UInt>.
   sum(ls1 ++ ls2) = sum(ls1) + sum(ls2)
 proof
-  induction List<Nat>
+  induction List<UInt>
   case [] {
-    arbitrary ls2:List<Nat>
-    conclude sum(@[]<Nat> ++ ls2) = sum(@[]<Nat>) + sum(ls2)
+    arbitrary ls2:List<UInt>
+    conclude sum(@[]<UInt> ++ ls2) = sum(@[]<UInt>) + sum(ls2)
       by expand operator++ | sum evaluate
   }
   case node(x, ls1) suppose IH {
-    arbitrary ls2:List<Nat>
+    arbitrary ls2:List<UInt>
     equations
           sum(node(x, ls1) ++ ls2)
         = sum(node(x, ls1 ++ ls2))
@@ -35,7 +35,7 @@ proof
     ... = x + (sum(ls1) ++ sum(ls2))
           by replace IH[ls2].
     ... = (x + sum(ls1)) + sum(ls2)
-          by symmetric add_assoc[x,sum(ls1),sum(ls2)]
+          by symmetric uint_add_assoc[x,sum(ls1),sum(ls2)]
     ... = #sum(node(x, ls1))# + sum(ls2)
           by expand sum.
   }

@@ -1,7 +1,7 @@
-import Nat
+import UInt
 import List
 
-recursive sum(List<Nat>) -> Nat {
+recursive sum(List<UInt>) -> UInt {
   sum([]) = 0
   sum(node(x, xs)) = x + sum(xs)
 }

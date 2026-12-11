@@ -354,7 +354,7 @@ LIB_SECTION = {
 # The library type that a Reference type entry describes, when its title
 # does not name it (`List (Type)` names `List`).
 ENTRY_LIB_TYPE = {
-    'integer': 'Int', 'natural-number': 'Nat', 'rational-number': 'Rat',
+    'integer': 'Int', 'rational-number': 'Rat',
     'real-number': 'Real', 'unsigned-integer': 'UInt',
 }
 # A section with more rows than this gets a heading per letter.

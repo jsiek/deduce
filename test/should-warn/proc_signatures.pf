@@ -6,7 +6,7 @@
 // mutable-array parameter, which the straight-line verifier does not model
 // yet, so it still emits the Phase 1m "accepted but not verified" warning
 // (issue #1108).
-import Nat
+import UInt
 
 // Generic signature: `result` is bound in postconditions to the return type.
 proc demo_pick<T>(x: T, y: T) -> T
@@ -18,7 +18,7 @@ proc demo_pick<T>(x: T, y: T) -> T
 
 // Non-generic signature with a ghost parameter, a mutable-array parameter,
 // frames, and a decreases term -- all checked structurally.
-proc demo_sweep(a: [Nat]!, ghost n: Nat) -> bool
+proc demo_sweep(a: [UInt]!, ghost n: UInt) -> bool
   requires n = n
   reads a
   modifies a

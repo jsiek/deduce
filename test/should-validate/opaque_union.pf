@@ -1,4 +1,4 @@
-import Nat
+import UInt
 import OpaqueTests
 
-print natToNatHat(ℕ5)
+print natToNatHat(5)

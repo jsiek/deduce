@@ -1,21 +1,21 @@
-import Nat
+import UInt
 
-private theorem private_theorem_refl: all x:Nat. x = x
+private theorem private_theorem_refl: all x:UInt. x = x
 proof
-  arbitrary x:Nat
+  arbitrary x:UInt
   reflexive
 end
 
-private lemma private_lemma_refl: all x:Nat. x = x
+private lemma private_lemma_refl: all x:UInt. x = x
 proof
-  arbitrary x:Nat
+  arbitrary x:UInt
   reflexive
 end
 
-private postulate private_postulate_refl: all x:Nat. x = x
+private postulate private_postulate_refl: all x:UInt. x = x
 
-theorem private_theorem_user: all x:Nat. x = x
+theorem private_theorem_user: all x:UInt. x = x
 proof
-  arbitrary x:Nat
+  arbitrary x:UInt
   private_theorem_refl[x]
 end

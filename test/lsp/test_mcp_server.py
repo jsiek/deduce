@@ -951,7 +951,7 @@ async def test_induction_skeleton_at_returns_workspace_edit(
     server, tmp_path
 ):
     """Cursor on `?` whose goal is `all x:N. x = x` -> induction
-    skeleton with one case per Nat constructor."""
+    skeleton with one case per N constructor."""
     src = (
         "union N {\n"
         "  z\n"

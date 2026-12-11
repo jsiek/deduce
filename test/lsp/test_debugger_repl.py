@@ -39,7 +39,8 @@ from lsp.library import check_file  # noqa: E402
 # Programs are small and self-contained so each test's expected
 # command transcript is short and grepable.
 RECURSIVE_PROGRAM = """\
-recursive double(Nat) -> Nat {
+union N { zero  suc(N) }
+recursive double(N) -> N {
   double(zero) = zero
   double(suc(n')) = suc(suc(double(n')))
 }
@@ -48,12 +49,13 @@ print double(suc(suc(zero)))
 """
 
 NESTED_PROGRAM = """\
-recursive triple(Nat) -> Nat {
+union N { zero  suc(N) }
+recursive triple(N) -> N {
   triple(zero) = zero
   triple(suc(n')) = suc(suc(suc(triple(n'))))
 }
 
-recursive caller(Nat) -> Nat {
+recursive caller(N) -> N {
   caller(zero) = zero
   caller(suc(n')) = triple(suc(n'))
 }
@@ -61,7 +63,7 @@ recursive caller(Nat) -> Nat {
 print caller(suc(zero))
 """
 
-PRELUDE = ("Nat",)
+PRELUDE = ()
 
 
 def _write_fixture(name: str, source: str) -> Path:
@@ -197,20 +199,20 @@ def test_bare_line_breakpoint_uses_current_file():
     of the file the debugger is currently inside.  Resolved spec is
     echoed so the user can see what file got picked."""
     path = _write_fixture("bp_bareline.pf", RECURSIVE_PROGRAM)
-    # ``RECURSIVE_PROGRAM`` puts ``print double(...)`` on line 6.
+    # ``RECURSIVE_PROGRAM`` puts ``print double(...)`` on line 7.
     result, dbg, out = _run(
         path,
-        "break 6\n"
+        "break 7\n"
         "continue\n"   # advance to the print
         "continue\n",  # finish
     )
     assert result.ok, result.error_message
     # The resolved spec should include the user's fixture path.
     assert "breakpoint 1 set:" in out
-    assert "bp_bareline.pf:6" in out
-    # And the trap should have fired at line 6.
+    assert "bp_bareline.pf:7" in out
+    # And the trap should have fired at line 7.
     assert any(
-        "-> statement" in line and " at 6:" in line
+        "-> statement" in line and " at 7:" in line
         for line in out.splitlines()
     ), out
 
@@ -219,16 +221,16 @@ def test_file_line_breakpoint_fires():
     """File:line breakpoint should trap on the matching ``Print``
     statement's location."""
     path = _write_fixture("bp_line.pf", RECURSIVE_PROGRAM)
-    # The print statement is line 6 of RECURSIVE_PROGRAM.
+    # The print statement is line 7 of RECURSIVE_PROGRAM.
     result, _, out = _run(
         path,
-        f"break {path.name}:6\n"
+        f"break {path.name}:7\n"
         "continue\n"
         "continue\n",
     )
     assert result.ok, result.error_message
-    # Either a statement trap at line 6 or a function call trap whose
-    # location lands on line 6 -- we just check the spec was honored
+    # Either a statement trap at line 7 or a function call trap whose
+    # location lands on line 7 -- we just check the spec was honored
     # and we trapped after the continue (more than one prompt).
     assert out.count("(deduce-debug)") >= 2
 
@@ -356,9 +358,9 @@ def test_clear_by_spec():
     path = _write_fixture("bp_clear_spec.pf", RECURSIVE_PROGRAM)
     result, dbg, out = _run(
         path,
-        "break 6\n"           # line bp on the print
+        "break 7\n"           # line bp on the print
         + "break double\n"     # function bp
-        + "clear 6\n"          # remove by bare line
+        + "clear 7\n"          # remove by bare line
         + "clear double\n"     # remove by name
         + "info breakpoints\n"
         + "continue\n",
@@ -522,7 +524,7 @@ import List
 print length(node(0, node(1, empty)))
 """
 
-GENERIC_PRELUDE = ("Nat", "Base", "UInt", "List")
+GENERIC_PRELUDE = ("Base", "UInt", "List")
 
 
 def _run_with_prelude(path: Path, repl_input: str, prelude):
@@ -536,7 +538,7 @@ def test_step_through_generic_function():
     """``length(node(0, node(1, empty)))`` exercises a generic
     recursive function.  The ``do_function_call`` hook should fire
     with the type-args present in the call (the function is
-    instantiated at ``E = Nat`` here)."""
+    instantiated at ``E = UInt`` here)."""
     path = _write_fixture("generic.pf", GENERIC_PROGRAM)
     result, dbg, out = _run_with_prelude(
         path,
@@ -580,7 +582,7 @@ def test_imports_do_not_trap():
     covers both -- without keying on ``Meta`` internals."""
     path = _write_fixture("import_skip.pf", GENERIC_PROGRAM)
     # Single ``continue`` is enough: zero trap on the 32 synthesised
-    # prelude imports, zero trap on the user's own ``import Nat`` /
+    # prelude imports, zero trap on the user's own
     # ``import List`` (which type_check_stmt drops anyway as
     # duplicates of the prelude).  If the filter regressed, the
     # transcript hits EOF and fails with DebuggerQuit before reaching
@@ -707,12 +709,12 @@ def test_recursive_case_location_points_at_matched_case():
     to line 12 on every recursive entry."""
     path = _write_fixture("rec_case_loc.pf", RECURSIVE_PROGRAM)
     # ``RECURSIVE_PROGRAM`` defines ``double`` similarly:
-    #   line 1: recursive double(Nat) -> Nat {
-    #   line 2:   double(zero) = zero
-    #   line 3:   double(suc(n')) = suc(suc(double(n')))
+    #   line 2: recursive double(N) -> N {
+    #   line 3:   double(zero) = zero
+    #   line 4:   double(suc(n')) = suc(suc(double(n')))
     # ``double(suc(suc(zero)))`` hits the inductive case twice then
-    # the base case.  We expect to see ``-> call double(...) at 3:N``
-    # for the suc cases and ``-> call double()`` at ``2:N`` for the
+    # the base case.  We expect to see ``-> call double(...) at 4:N``
+    # for the suc cases and ``-> call double()`` at ``3:N`` for the
     # base.
     result, _, out = _run(
         path,
@@ -722,7 +724,7 @@ def test_recursive_case_location_points_at_matched_case():
         "continue\n",
     )
     assert result.ok, result.error_message
-    # Inductive-case entries land on line 3.  The REPL prompt sits
+    # Inductive-case entries land on line 4.  The REPL prompt sits
     # on the same line as the trap header (no newline after the
     # prompt), so use ``in`` rather than ``startswith``.  Args are
     # now displayed positionally, so ``-> call double(suc(...))``
@@ -731,17 +733,17 @@ def test_recursive_case_location_points_at_matched_case():
                  if "-> call double(suc(" in line]
     assert suc_traps, f"expected at least one suc-case trap\n{out}"
     for line in suc_traps:
-        assert " at 3:" in line, line
-    # Base-case entry lands on line 2 -- ``count_down(zero)``.
+        assert " at 4:" in line, line
+    # Base-case entry lands on line 3 -- ``count_down(zero)``.
     base_traps = [line for line in out.splitlines()
                   if "-> call double(zero)" in line]
     for line in base_traps:
-        assert " at 2:" in line, line
+        assert " at 3:" in line, line
 
 
 def test_invisible_lit_never_appears():
-    """``lit`` is a Nat-identity marker in lib/NatDefs.pf used by
-    the auto-rewrite machinery.  It's an implementation detail the
+    """``lit`` is a Nat-identity marker in lib/NatDefs.pf that numerals
+    are built from.  It's an implementation detail the
     user model doesn't have; the debugger hides it entirely:
 
     - never traps on entry, even with ``step`` or ``break lit``;

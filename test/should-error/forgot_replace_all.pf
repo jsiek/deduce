@@ -1,8 +1,8 @@
-import Nat
+import UInt
 
-theorem T: all n:Nat, m:Nat. (m + n) + (m + n) = n + m + m + n
+theorem T: all n:UInt, m:UInt. (m + n) + (m + n) = n + m + m + n
 proof
-  arbitrary n:Nat, m:Nat
+  arbitrary n:UInt, m:UInt
   conclude m + n + (m + n) = n + m + m + n
-    by add_commute
+    by uint_add_commute
 end

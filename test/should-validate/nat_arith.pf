@@ -1,3 +1,5 @@
+module UInt
+
 import Nat
 
 theorem add_2_0: ℕ2 + ℕ0 = ℕ2

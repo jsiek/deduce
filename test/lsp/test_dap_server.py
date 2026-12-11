@@ -196,12 +196,13 @@ _RUN_TIMEOUT = 60.0
 
 # Smallest useful program: one print + one user-defined function.
 SIMPLE_PROGRAM = """\
-recursive double(Nat) -> Nat {
-  double(zero) = zero
-  double(suc(n')) = suc(suc(double(n')))
+union N { z  s(N) }
+recursive double(N) -> N {
+  double(z) = z
+  double(s(n')) = s(s(double(n')))
 }
 
-print double(suc(zero))
+print double(s(z))
 """
 
 
@@ -332,10 +333,10 @@ def test_evaluate_reduces_expression(dap_session, tmp_path):
     client.request("launch", {"program": fixture})
     client.request("configurationDone")
     client.wait_for_event("stopped", timeout=_RUN_TIMEOUT)
-    # ``zero`` is in scope; the evaluator should produce ``zero``.
-    resp = client.request("evaluate", {"expression": "zero"})
+    # ``z`` is in scope; the evaluator should produce ``z``.
+    resp = client.request("evaluate", {"expression": "z"})
     assert resp["success"], resp
-    assert resp["body"]["result"] == "zero"
+    assert resp["body"]["result"] == "z"
     # An unknown identifier surfaces as an error response.
     err = client.request("evaluate", {"expression": "totally_undefined_name"})
     assert err["success"] is False
@@ -355,10 +356,10 @@ def test_set_file_breakpoint_fires_at_line(dap_session, tmp_path):
     client.request("initialize", {})
     client.wait_for_event("initialized")
     client.request("launch", {"program": fixture})
-    # Line 6 is the ``print double(suc(zero))`` statement.
+    # Line 7 is the ``print double(s(z))`` statement.
     bp_resp = client.request("setBreakpoints", {
         "source": {"path": fixture},
-        "breakpoints": [{"line": 6}],
+        "breakpoints": [{"line": 7}],
     })
     assert bp_resp["success"], bp_resp
     assert bp_resp["body"]["breakpoints"][0]["verified"] is True
@@ -366,7 +367,7 @@ def test_set_file_breakpoint_fires_at_line(dap_session, tmp_path):
     # First stop is the initial pause; continue past it.
     client.wait_for_event("stopped", timeout=_RUN_TIMEOUT)
     client.request("continue")
-    # Second stop should be the line-6 breakpoint.
+    # Second stop should be the line-7 breakpoint.
     stopped = client.wait_for_event("stopped", timeout=_RUN_TIMEOUT)
     assert stopped["body"]["reason"] == "breakpoint"
     client.request("continue")
@@ -389,7 +390,7 @@ def test_print_routed_to_output_event(dap_session, tmp_path):
     client.request("configurationDone")
     client.wait_for_event("stopped", timeout=_RUN_TIMEOUT)
     client.request("continue")
-    # The program runs ``print double(suc(zero))`` -> ``suc(suc(zero))``.
+    # The program runs ``print double(s(z))`` -> ``s(s(z))``.
     # Drain events until we see an output one with stdout category,
     # then confirm the body contains the expected value.
     output_lines: list[str] = []
@@ -401,7 +402,7 @@ def test_print_routed_to_output_event(dap_session, tmp_path):
         body = evt.get("body") or {}
         if body.get("category") == "stdout":
             output_lines.append(body.get("output", ""))
-    assert any("suc(suc(zero))" in line for line in output_lines), (
+    assert any("s(s(z))" in line for line in output_lines), (
         f"expected print output in stdout events; got {output_lines}"
     )
     try:

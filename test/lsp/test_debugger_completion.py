@@ -21,7 +21,8 @@ from lsp.library import check_file  # noqa: E402
 
 
 SIMPLE_PROGRAM = """\
-recursive double(Nat) -> Nat {
+union N { zero  suc(N) }
+recursive double(N) -> N {
   double(zero) = zero
   double(suc(n')) = suc(suc(double(n')))
 }
@@ -29,7 +30,7 @@ recursive double(Nat) -> Nat {
 print double(suc(zero))
 """
 
-PRELUDE = ("Nat",)
+PRELUDE = ()
 
 
 def _fresh_dbg() -> Debugger:
@@ -100,7 +101,7 @@ def _run_to_first_pause(source: str = SIMPLE_PROGRAM):
 
 def test_complete_print_completes_scope_names():
     """``print z<TAB>`` should propose names visible in scope, e.g.
-    ``zero`` from the ``Nat`` prelude."""
+    ``zero`` from the union ``N``."""
     dbg = _run_to_first_pause()
     # After "print z" the cursor is just past z; begidx is 6 (the
     # space after "print" is at index 5; the z starts at index 6).

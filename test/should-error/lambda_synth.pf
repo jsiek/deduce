@@ -1,3 +1,3 @@
-import Nat
+import UInt
 
 define area = λ h, w { h * w }

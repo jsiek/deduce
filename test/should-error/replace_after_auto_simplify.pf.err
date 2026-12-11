@@ -1,10 +1,10 @@
-./test/should-error/replace_after_auto_simplify.pf:7.3-7.21: 
+./test/should-error/replace_after_auto_simplify.pf:21.3-21.17: 
 could not find any matches for
-	toNat(x * y)
+	f(x * y)
 in
 	true
 while trying to replace using the below equation, left to right
-	all x:UInt, y:UInt. toNat(x * y) = toNat(x) * toNat(y)
+	all x:UInt, y:UInt. f(x * y) = f(x) * f(y)
 The goal has been simplified to `true`, possibly by an earlier transformation
 in this chain or an `auto` rewrite rule. Drop the remaining transformation(s)
 and end the step with `.`, or replace the whole step with `evaluate`.

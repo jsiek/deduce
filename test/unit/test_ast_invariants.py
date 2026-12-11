@@ -545,7 +545,7 @@ def _spec_Import() -> ast.Import:
     # ``ast=None`` is the typical pre-uniquify shape (the parser produces
     # an Import without the imported AST attached). A populated ``ast``
     # would point at a list of statements, which uniquify fills in.
-    return ast.Import(_meta(), name="Nat", ast=None)
+    return ast.Import(_meta(), name="List", ast=None)
 
 
 # ---- Bindings --------------------------------------------------------------
