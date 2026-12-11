@@ -1,10 +1,13 @@
 from lark import Lark
-import subprocess
 import os
+import re
+import subprocess
+import sys
 
 from keywords import get_known_tokens
+from reference_pages import hidden, private_modules, public_lib_files
+from abstract_syntax import Assert, Auto, Print, Theorem, ViewDecl
 
-lib_deduce_dir = './lib'
 lib_html_dir = './gh_pages/pages/stdlib'
 
 prelude = lambda pf_files, thm_files, cur_file : f'''
@@ -154,9 +157,6 @@ conclusion = '''
 def generate_name(name):
     return str(name)
 
-def get_basename(f, dir_path=lib_deduce_dir, extension='.pf'):
-    return f[len(dir_path)+1:-len(extension)]
-
 def safeHTMLify(s):
     return s.replace("<", "&lt;")\
             .replace(">", "&gt;")\
@@ -183,17 +183,53 @@ def get_operator_name(i, cur_tok, program_text, tokens ):
     rest.append(tokens[cur_tok+1])
     return 'operator' + ''.join(rest)
 
-def lex_file(filename, lark_parser):
-    with open(filename, 'r') as f:
-        if filename.endswith('.thm'):
-            program_text = ''.join(f.readlines()[4:])
-        else: 
-            program_text = f.read()
-        lexed = lark_parser.lex(program_text)
-        tokens = [tok for tok in lexed]
+def page_texts():
+    """The text of each stdlib page, such as `UIntDefs.pf`, showing only
+    what a student file can use (#1433). A file named after its module
+    (`UInt.pf`) shows its source without the hidden statements. An internal
+    file of a module (`UIntDefs.pf` of module UInt) lists only its public
+    statements, with their doc comments and without proofs. Either way an
+    opaque declaration or a view shows only its header. A private module
+    (Nat) gets no pages, and only a module's own file gets a `.thm` page."""
+    files = list(public_lib_files())
+    private = private_modules()
+    hidden_names = {s.name for _, _, stmts in files for s in stmts if hidden(s, private)}
+    # The type that a view stands for, such as `Binary` for `UInt`.
+    aliases = {str(s.source): s.name for _, _, stmts in files
+               for s in stmts if isinstance(s, ViewDecl)}
+    def shown(s, lines, internal):
+        text = '\n'.join(lines)
+        if hidden(s, private) or (isinstance(s, Auto) and str(s.name) in hidden_names) \
+           or (internal and isinstance(s, (Assert, Print))):
+            return None
+        if getattr(s, 'visibility', '') == 'opaque' or isinstance(s, ViewDecl):
+            text = re.split(r'\{|\bmeasure\b', text, maxsplit=1)[0].rstrip()
+        elif internal and isinstance(s, Theorem):
+            text = text[:re.search(r'^\s*proof\b', text, re.M).start()].rstrip()
+        return re.sub(r'\b\w+\b', lambda m: aliases.get(m.group(), m.group()), text)
+    texts = {}
+    for path, module, stmts in files:
+        lines = path.read_text(encoding='utf-8').splitlines()
+        internal = path.stem != module
+        out, pos = [], 0  # lines[pos:] are not yet copied to out
+        for s in stmts:
+            first, last = s.location.line - 1, s.location.end_line
+            doc = first
+            while doc > pos and lines[doc - 1].lstrip().startswith('//'):
+                doc -= 1
+            text = shown(s, lines[first:last], internal)
+            if internal:
+                out += [] if text is None else lines[doc:first] + [text, '']
+            else:
+                out += lines[pos:doc] if text is None else lines[pos:first] + [text]
+            pos = last
+        if not internal:
+            out += lines[pos:]
+            with open(path.with_suffix('.thm'), encoding='utf-8') as f:
+                texts[path.stem + '.thm'] = ''.join(f.readlines()[4:])
+        texts[path.stem + '.pf'] = '\n'.join(out) + '\n'
+    return texts
 
-        return program_text, tokens
-    
 # Is tokens[i] the keyword that introduces a type (other than a
 # union), a theorem, or a function? The name after it gets an anchor.
 def is_toks_type(tokens, i):
@@ -225,8 +261,10 @@ def get_names_and_imports(tokens, filename):
             unions[tokens[i+1]] = {'id': union_id, 'file': filename}
             if tokens[i+1] == 'Set':
                 constructors['∅'] = {'id' : union_id, 'file': filename}
-            for constr_tok in get_constructors(i, tokens):
-                constructors[constr_tok] = {'id': union_id, 'file': filename}
+            # A page shows only the header of an opaque union.
+            if tokens[i-1] != 'opaque':
+                for constr_tok in get_constructors(i, tokens):
+                    constructors[constr_tok] = {'id': union_id, 'file': filename}
         elif is_toks_type(tokens, i):
             unions[tokens[i+1]] = {'id': generate_name(tokens[i+1]), 'file': filename}
             # A number such as `5` links to UInt.
@@ -261,11 +299,11 @@ def get_constructors(cur_tok, tokens):
                 cur_tok += 1
     return constr_list
 
-def generate_html(html_file, known_tokens, lib_pf_files, lib_thm_files, program_text, tokens, unions, functions, theorems, constructors):
+def generate_html(page, known_tokens, pf_files, thm_files, program_text, tokens, unions, functions, theorems, constructors):
     operators = {fun[len('operator'):] : functions[fun] for fun in functions if fun.startswith('operator')}
 
     # add syntax highlighting and anchors
-    with open(html_file, 'w') as htmlf:
+    with open(os.path.join(lib_html_dir, page + '.html'), 'w') as htmlf:
         cur_tok = 0
         i = 0
         highlighted = []
@@ -360,10 +398,7 @@ def generate_html(html_file, known_tokens, lib_pf_files, lib_thm_files, program_
                 cur_tok += 1
 
 
-        base_lib_pf_files = [get_basename(f, extension='.pf') for f in lib_pf_files]
-        base_lib_thm_files = [get_basename(f, extension='.thm') for f in lib_thm_files]
-        base_file_name = get_basename(html_file, dir_path=lib_html_dir, extension='.html')
-        htmlf.write(prelude(base_lib_pf_files, base_lib_thm_files, base_file_name))
+        htmlf.write(prelude(pf_files, thm_files, page))
         htmlf.write(''.join(highlighted))
         htmlf.write(conclusion)
 
@@ -374,19 +409,6 @@ def select_definees(definees, imports, name):
     final.update(definees[name])
     return final
 
-def call_deduce_lib():
-    python_path = ""
-    for i in range(14, 11, -1):
-        python_path = os.popen("command -v python3." + str(i)).read()[0: -1] # strip the newline character with the splicing
-        if python_path != "" and os.system(python_path + " -m pip list | grep lark > /dev/null") == 0:
-            break
-    
-    if python_path == "":
-        print("Could not find a python version at or above 3.12 with lark installed")
-        exit(1)
-    
-    subprocess.run([python_path, './deduce.py', './lib'], capture_output=True)
-
 if __name__ == '__main__':
     # Initialize lexer
     print('Initializing lexer')
@@ -396,30 +418,19 @@ if __name__ == '__main__':
 
     # call deduce on lib to generate thm files
     print("Generating lib thm files")
-    call_deduce_lib()
+    subprocess.run([sys.executable, './deduce.py', './lib'], capture_output=True)
 
-    # get lib files
-    lib_pf_files = []
-    lib_thm_files = []
-    for f in [f for f in sorted(os.listdir(lib_deduce_dir)) if os.path.isfile(os.path.join(lib_deduce_dir, f))]:
-        if f.endswith('.pf'): 
-            lib_pf_files.append(os.path.join(lib_deduce_dir, f))
-        if f.endswith('.thm'):
-            lib_thm_files.append(os.path.join(lib_deduce_dir, f))
-
-    # get text and token list
     print("Lexing files")
-    texts_tokens = {}
-    for f in lib_pf_files + lib_thm_files: 
-        program_text, tokens = lex_file(f, lark_parser)
-        texts_tokens[f] = {'program_text' : program_text, 'tokens' : tokens}
+    texts = page_texts()
+    tokens = {page: list(lark_parser.lex(text)) for page, text in texts.items()}
+    pf_files = [page[:-len('.pf')] for page in texts if page.endswith('.pf')]
+    thm_files = [page[:-len('.thm')] for page in texts if page.endswith('.thm')]
 
     # first pass to collect imports and union, function and theorem names
     print("Collecting defined names")
     unions, functions, theorems, constructors, imports = {}, {}, {}, {}, {}
-    for f in lib_pf_files:
-        us, fs, ts, cs, imps = get_names_and_imports(texts_tokens[f]['tokens'], get_basename(f))
-        name = get_basename(f)
+    for name in pf_files:
+        us, fs, ts, cs, imps = get_names_and_imports(tokens[name + '.pf'], name)
         unions[name] = us
         functions[name] = fs
         theorems[name] = ts
@@ -438,16 +449,15 @@ if __name__ == '__main__':
 
     # add syntax highlighting and anchors
     print("Generating pf and thm html")
-    for f in lib_pf_files + lib_thm_files:
-        extension = '.pf' if f.endswith('.pf') else '.thm' 
-        name = get_basename(f, extension=extension)
-        generate_html(html_file=os.path.join(lib_html_dir, name + extension + '.html'),
+    for page, text in texts.items():
+        name = page.rsplit('.', 1)[0]
+        generate_html(page=page,
                       known_tokens=get_known_tokens(),
-                      lib_pf_files=lib_pf_files,
-                      lib_thm_files=lib_thm_files,
-                      program_text=texts_tokens[f]['program_text'], 
-                      tokens=texts_tokens[f]['tokens'], 
-                      unions=select_definees(unions, imports, name), 
-                      functions=select_definees(functions, imports, name), 
+                      pf_files=pf_files,
+                      thm_files=thm_files,
+                      program_text=text,
+                      tokens=tokens[page],
+                      unions=select_definees(unions, imports, name),
+                      functions=select_definees(functions, imports, name),
                       theorems=select_definees(theorems, imports, name),
                       constructors=select_definees(constructors, imports, name),)

@@ -336,7 +336,7 @@ end
 // Transitivity
 // ============================================================
 
-// Transitivity of strict less-than on UInt, lifted via `toNat`.
+// Transitivity of strict less-than on UInt.
 theorem uint_less_trans: all x:UInt, y:UInt, z:UInt.
   if x < y and y < z then x < z
 proof

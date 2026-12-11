@@ -19,6 +19,7 @@ the whole manual was this one page, so old links such as
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from html import escape, unescape
 from pathlib import Path
@@ -286,9 +287,39 @@ def doc_comment(lines: list[str], line: int) -> str:
     return ' '.join(doc)
 
 
-def stdlib_names() -> list[LibName]:
+def private_modules() -> frozenset[str]:
+    """The modules a student can't import, such as `private module Nat in UInt`."""
+    return frozenset(m.group(1) for p in LIB_DIR.glob('*.pf')
+            for m in re.finditer(r'^private\s+module\s+(\w+)\s+in\b',
+                                 p.read_text(encoding='utf-8'), re.M))
+
+
+def public_lib_files() -> Iterator[tuple[Path, str, list]]:
+    """(path, module, statements) for each lib file of a module that a
+    student can import. `UIntDefs.pf` declares `module UInt`, so its module
+    is `UInt`."""
     import rec_desc_parser
-    from abstract_syntax import (ConceptDecl, Define, GenRecFun, Module, Postulate,
+    from abstract_syntax import Module
+    rec_desc_parser.set_deduce_directory(str(REPO_ROOT))
+    rec_desc_parser.init_parser()
+    private = private_modules()
+    for path in sorted(LIB_DIR.glob('*.pf')):
+        stmts = rec_desc_parser.parse(path.read_text(encoding='utf-8'))
+        module = next((s.name for s in stmts if isinstance(s, Module)), path.stem)
+        if module not in private:
+            yield path, module, stmts
+
+
+def hidden(stmt, private: frozenset[str] = frozenset()) -> bool:
+    """Can a student file not use ``stmt``? ``private`` is private_modules()."""
+    from abstract_syntax import Import
+    return getattr(stmt, 'visibility', '') == 'private' \
+        or getattr(stmt, 'isLemma', False) \
+        or (isinstance(stmt, Import) and stmt.name in private)
+
+
+def stdlib_names() -> list[LibName]:
+    from abstract_syntax import (ConceptDecl, Define, GenRecFun, Postulate,
                                  PostulateFun, PostulateType, RecFun, Theorem,
                                  TypeAlias, Union, ViewDecl)
     from abstract_syntax.core import is_operator_name
@@ -296,26 +327,12 @@ def stdlib_names() -> list[LibName]:
              (PostulateType, 'type'), (ViewDecl, 'type'), (ConceptDecl, 'concept'),
              (Postulate, 'axiom'), (RecFun, 'function'), (GenRecFun, 'function'),
              (PostulateFun, 'function'), (Define, 'definition')]
-    rec_desc_parser.set_deduce_directory(str(REPO_ROOT))
-    rec_desc_parser.init_parser()
     names = []
-    paths = sorted(LIB_DIR.glob('*.pf'))
-    # A student can't use a private module, such as `private module Nat in UInt`.
-    private = {m.group(1) for p in paths
-               for m in re.finditer(r'^private\s+module\s+(\w+)\s+in\b',
-                                    p.read_text(encoding='utf-8'), re.M)}
-    for path in paths:
-        text = path.read_text(encoding='utf-8')
-        lines = text.splitlines()
-        # `UIntDefs.pf` declares `module UInt`; a student imports `UInt`.
-        module = path.stem
-        for stmt in rec_desc_parser.parse(text):
-            if isinstance(stmt, Module):
-                module = stmt.name
+    for path, module, stmts in public_lib_files():
+        lines = path.read_text(encoding='utf-8').splitlines()
+        for stmt in stmts:
             kind = next((k for cls, k in kinds if isinstance(stmt, cls)), None)
-            if kind is None or module in private \
-               or getattr(stmt, 'visibility', '') == 'private' \
-               or getattr(stmt, 'isLemma', False):
+            if kind is None or hidden(stmt):
                 continue
             name = stmt.name
             anchor = 'operator' + name if is_operator_name(name) else name
