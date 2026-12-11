@@ -1,0 +1,7 @@
+// A private declaration cannot be exported.
+
+import UInt
+
+private define secret : UInt = 42
+
+export secret

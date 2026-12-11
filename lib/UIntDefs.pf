@@ -22,12 +22,10 @@ private union Binary {
   inc_dub(Binary) // 1 + 2x
 }
 
-private union UIntView {
+union UIntView {
   zero
   suc(Binary)
 }
-export zero
-export suc
 
 // Interpret a UInt as a Nat.
 private recursive toNat(Binary) -> Nat {

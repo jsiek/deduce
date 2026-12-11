@@ -1,1 +1,1 @@
-./lib/UIntDefs.pf:241.10-241.16: the result type of a predicate must be 'bool', not 'UInt'
+./lib/UIntDefs.pf:239.10-239.16: the result type of a predicate must be 'bool', not 'UInt'

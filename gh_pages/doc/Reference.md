@@ -1054,7 +1054,8 @@ statement ::= "export" IDENT
 The statement `export f` passes the imported name `f` on to every file
 that imports the current one. Use it to re-export a few names from a
 private import; to re-export everything from a module, use a `public`
-import instead (see [Import](#import)).
+import instead (see [Import](#import)). A `private` name, or a name from
+a private module, cannot be exported.
 
 For example, suppose `Shapes.pf` defines `triangle_sides`, and
 `Reexport.pf` is

@@ -1,0 +1,1 @@
+./test/should-error/export_private_submodule.pf:8.1-8.12: zero is private, so it cannot be exported.
