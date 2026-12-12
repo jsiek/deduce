@@ -2921,8 +2921,9 @@ recursive call `length(next)` because `next` is part of `Node(n, next)`.
 Recursive functions may have more than one parameter but pattern
 matching is only supported for the first parameter. 
 If you need to pattern match on a parameter that is not the first, you
-can use a `switch` statement. For recursion that doesn't follow the
-structure of a union, use [`recfun`](#recfun).
+can use a `switch` statement. A recursive function can also follow the
+cases of a [view](#view), such as `zero` and `suc(n)` for `UInt`. For
+recursion that follows neither, use [`recfun`](#recfun).
 
 
 ## Relation (Statement) {#relation}

@@ -53,6 +53,7 @@ if TYPE_CHECKING:
         isNat,
         isNodeList,
         isUInt,
+        is_literal,
         match_uint_lit_plus,
         natToInt,
         nodeListToList,
@@ -1210,7 +1211,10 @@ def view_case_body(fun: GenRecFun, arg: Term, env: Env) -> Term | None:
   applies. A case `C(xs)` applies if ``arg`` has the case's shape
   `out(C(xs))`, by the view's roundtrip theorem `into(out(v)) = v`: for
   UInt, `double(1 + n')` takes the case `suc(m)` with `m := n'`, and
-  `double(5)` and `double(2 + d)` take it with `m := 4` and `m := 1 + d`."""
+  `double(5)` and `double(2 + d)` take it with `m := 4` and `m := 1 + d`.
+  A literal argument that matches no shape, such as `Join(JNil, Unit(2))`
+  when `out` never produces it, gets the whole body, which computes
+  `into` of it."""
   from .rewrite import formula_match
   switch = cast(Switch, fun.body)
   for case, shape in zip(switch.cases, fun.view_shapes):
@@ -1226,7 +1230,7 @@ def view_case_body(fun: GenRecFun, arg: Term, env: Env) -> Term | None:
       matching = dict([peeled])
     if all(b in matching for b in binders):
       return cast(Term, case.body.substitute(matching))
-  return None
+  return switch if is_literal(arg, env) else None
 
 def do_function_call(loc: Meta, name: str, type_params: list[str],
                      type_args: list[Type], params: list[str],
@@ -1510,6 +1514,11 @@ class Call(Term):
         type_args = type_args + fun.assoc
         params = gen_fun.vars
         body = gen_fun.body
+        if gen_fun.view is not None and not get_eval_all():
+          case_body = view_case_body(gen_fun, args[0], env)
+          if case_body is None:
+            return Call(self.location, self.typeof, self.rator, args)
+          body = case_body
         # The operations for a where clause come after the arguments
         # (#1298), as for `RecFun`.
         all_args = args + fun.dicts

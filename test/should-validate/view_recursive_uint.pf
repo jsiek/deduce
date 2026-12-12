@@ -4,6 +4,7 @@
 // that starts with a literal.
 
 import UInt
+import List
 
 recursive double(UInt) -> UInt {
   double(zero) = 0
@@ -52,4 +53,18 @@ proof
                         ... = not (not evenb(double(n')))   by expand evenb | evenb.
                         ... = true                          by replace IH.
   }
+end
+
+// A generic function over the view: `expand` unfolds `copies(0, x)` but
+// not `copies(n, x)`, whose argument is a variable.
+recursive copies<T>(UInt, T) -> List<T> {
+  copies(zero, x) = []
+  copies(suc(n), x) = node(x, copies(n, x))
+}
+
+theorem copies_zero_append: all T:type, n:UInt, x:T.
+  copies(n, x) = copies(0, x) ++ copies(n, x)
+proof
+  arbitrary T:type, n:UInt, x:T
+  expand copies | operator++.
 end
