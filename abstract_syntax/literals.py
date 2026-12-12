@@ -147,7 +147,7 @@ def isUInt(t: Term) -> bool:
   # to a unary-minus AST rather than the original constructor and breaks
   # the round-trip (see int1.pf).
   match t:
-    case UIntLit():
+    case Numeral():
       return True
     case (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)) if _is_uint_ctor(n, 'bzero'):
       return True
@@ -275,21 +275,21 @@ def match_uint_lit_plus(shape: Term, arg: Term) -> tuple[str, Term] | None:
     example, `2 + d` matches `1 + m` with `m := 1 + d` (#1435)."""
     if not (isinstance(shape, Call) and len(shape.args) == 2
             and base_name(callable_name(shape.rator) or '') == '+'
-            and isinstance(shape.args[0], UIntLit)
+            and isinstance(shape.args[0], Numeral)
             and isinstance(shape.args[1], VarRef)):
       return None
     k = shape.args[0].value
     x = shape.args[1].get_name()
-    if isinstance(arg, UIntLit) and arg.value >= k:
-      return x, UIntLit(arg.location, arg.typeof, arg.value - k)
+    if isinstance(arg, Numeral) and arg.value >= k:
+      return x, Numeral(arg.location, arg.typeof, arg.value - k)
     if isinstance(arg, Call) and len(arg.args) >= 2 \
        and base_name(callable_name(arg.rator) or '') == '+' \
-       and isinstance(arg.args[0], UIntLit) \
+       and isinstance(arg.args[0], Numeral) \
        and arg.args[0].value >= k:
       n = arg.args[0].value
       rest = arg.args[1:]
       if n > k:
-        rest = [UIntLit(arg.location, arg.args[0].typeof, n - k)] + rest
+        rest = [Numeral(arg.location, arg.args[0].typeof, n - k)] + rest
       if len(rest) == 1:
         return x, rest[0]
       return x, Call(arg.location, arg.typeof, arg.rator, rest)
@@ -351,7 +351,7 @@ def _uint_double(loc: Meta, x: Term, env: Env) -> Term | None:
 # O(log n), via a direct odd/even decomposition:
 #   n odd  ->  inc_dub((n-1)/2)   [ 1 + 2k ]
 #   n even ->  dub_inc(n/2 - 1)   [ 2(1 + k) ]
-# The parsers do not use this: a UInt literal is a ``UIntLit``, which
+# The parsers do not use this: a UInt literal is a ``Numeral``, which
 # ``uint_lit_step`` takes apart one step at a time.
 def intToUInt(loc: Meta, n: int, bzero: str, dubinc: str, incdub: str,
               uint_ty: Type | None = None) -> Term:
@@ -373,7 +373,7 @@ def _resolved_or_var(loc: Meta, ty: Type | None, name: str) -> VarRef:
     return ResolvedVar(loc, ty, name)
   return Var(loc, ty, name)
 
-def uint_lit_step(lit: UIntLit) -> Term:
+def uint_lit_step(lit: Numeral) -> Term:
   """`lit` as one constructor of UInt's private `Binary` applied to a
   smaller literal: `0` is `bzero`, `2k+1` is `inc_dub(k)` and `2k+2` is
   `dub_inc(k)`. A recursive function over `Binary` takes a literal apart
@@ -386,7 +386,7 @@ def uint_lit_step(lit: UIntLit) -> Term:
   if n == 0:
     return ResolvedVar(loc, ty, bzero)
   ctor, k = (inc_dub, (n - 1) // 2) if n % 2 == 1 else (dub_inc, n // 2 - 1)
-  return Call(loc, ty, ResolvedVar(loc, None, ctor), [UIntLit(loc, ty, k)])
+  return Call(loc, ty, ResolvedVar(loc, None, ctor), [Numeral(loc, ty, k)])
 
 def fold_uint_value(t: Term) -> Term:
   """`t` as a literal if it is `bzero`, or `inc_dub` or `dub_inc` of a
@@ -394,13 +394,13 @@ def fold_uint_value(t: Term) -> Term:
   one form: `inc_dub(2)` is `5`. Otherwise `t`."""
   match t:
     case (OverloadedVar(_, _, [n]) | ResolvedVar(_, _, n)) if _is_uint_ctor(n, 'bzero'):
-      return UIntLit(t.location, t.typeof, 0)
-    case Call(_, _, (OverloadedVar(_, _, [n]) | ResolvedVar(_, _, n)), [UIntLit(value=k)]) \
+      return Numeral(t.location, t.typeof, 0)
+    case Call(_, _, (OverloadedVar(_, _, [n]) | ResolvedVar(_, _, n)), [Numeral(value=k)]) \
         if _is_uint_ctor(n, 'inc_dub'):
-      return UIntLit(t.location, t.typeof, 2 * k + 1)
-    case Call(_, _, (OverloadedVar(_, _, [n]) | ResolvedVar(_, _, n)), [UIntLit(value=k)]) \
+      return Numeral(t.location, t.typeof, 2 * k + 1)
+    case Call(_, _, (OverloadedVar(_, _, [n]) | ResolvedVar(_, _, n)), [Numeral(value=k)]) \
         if _is_uint_ctor(n, 'dub_inc'):
-      return UIntLit(t.location, t.typeof, 2 * k + 2)
+      return Numeral(t.location, t.typeof, 2 * k + 2)
   return t
 
 def mkZero(loc: Meta, zname: str | bool = 'zero',
@@ -418,34 +418,15 @@ def intToNat(
     sname: str | bool = 'suc',
     ty: Type | None = None,
 ) -> Term:
-  return mkNumeral(loc, ty, max(n, 0), _resolved_or_var(loc, None, str(sname)),
-                   mkZero(loc, zname=zname, ty=ty))
-
-def may_match_in_numeral(rule: AutoRewriteRule) -> bool:
-  """Whether ``rule`` might apply to a part of a ``Numeral``, that is, to
-  ``suc`` or ``suc^k(zero)``: true unless its left side has something
-  other than ``suc``, ``zero``, a pattern variable, or a numeral (#1025).
-  For example ``suc(n)`` might, but ``suc(lit(n))`` and ``i`` (in the
-  equation ``i = 0``) can't."""
-  def may(lhs: Term) -> bool:
-    match lhs:
-      case Numeral():
-        return True
-      case VarRef():
-        return lhs in rule.variables \
-          or base_name(lhs.get_name()) in ('suc', 'zero')
-      case Call(_, _, VarRef() as rator, [arg]) \
-          if base_name(rator.get_name()) == 'suc':
-        return may(arg)
-    return False
-  return may(rule.lhs)
+  ret: Term = mkZero(loc, zname=zname, ty=ty)
+  for _ in range(n):
+    ret = mkSuc(loc, ret, sname=sname, ty=ty)
+  return ret
 
 def isNat(t: Term) -> bool:
   # Value-type recognizer — see the comment on ``isUInt`` for why
   # plain ``Var`` is intentionally excluded.
   match t:
-    case Numeral(suc=s, zero=z):
-      return isinstance(s, (OverloadedVar, ResolvedVar)) and isNat(z)
     case (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)) if base_name(n) == 'zero':
       return True
     case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)), [arg]) \
@@ -464,8 +445,6 @@ def isRawNat(t: Term) -> bool:
   # surface form has an extra ``lit`` wrapper the pretty-printer
   # must preserve so the AST round-trips.
   match t:
-    case Numeral(zero=z):
-      return isRawNat(z)
     case (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n) | Var(_, _, n)) if base_name(n) == 'zero':
       return True
     case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n) | Var(_, _, n)), [arg]) \
@@ -497,8 +476,6 @@ def isInt(t: Term) -> bool:
 
 def getZero(t: Term) -> str | bool:
   match t:
-    case Numeral(suc=s, zero=z) if isinstance(s, (OverloadedVar, ResolvedVar)):
-      return getZero(z)
     case (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)) if base_name(n) == 'zero':
       return n
     case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)), [arg]) \
@@ -509,8 +486,6 @@ def getZero(t: Term) -> str | bool:
 
 def getSuc(t: Term) -> str | bool:
   match t:
-    case Numeral(suc=s) if isinstance(s, (OverloadedVar, ResolvedVar)):
-      return s.get_name()
     case (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)) if base_name(n) == 'zero':
       return False
     case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)), [_]) \
@@ -521,8 +496,6 @@ def getSuc(t: Term) -> str | bool:
 
 def natToInt(t: Term) -> int:
   match t:
-    case Numeral(value=v, zero=z):
-      return v + natToInt(z)
     case (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n) | Var(_, _, n)) if base_name(n) == 'zero':
       return 0
     case Call(_, _, (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n) | Var(_, _, n)), [arg]) \
@@ -536,7 +509,7 @@ def natToInt(t: Term) -> int:
 
 def uintToInt(t: Term) -> int:
   match t:
-    case UIntLit(value=v):
+    case Numeral(value=v):
       return v
     case (OverloadedVar(_, _, [n, *_]) | ResolvedVar(_, _, n)) if _is_uint_ctor(n, 'bzero'):
       return 0
@@ -633,7 +606,7 @@ def try_fast_lit_nat_arith(loc: Meta, rator: Term, args: list[Term],
     return Bool(loc, ty, values[0] < values[1])
   else:
     return None
-  if result_int > 0 and suc_name is None:
+  if result_int > 0 and suc_name is None or result_int > MAX_NAT_LITERAL:
     return None
   inner = intToNat(loc, result_int, zname=zero_name,
                    sname=suc_name or 'suc')
@@ -676,14 +649,14 @@ def try_uint_lit_arith(loc: Meta, rator: Term, args: list[Term],
       return None
     if isinstance(result, bool):
       return Bool(loc, BoolType(loc), result)
-    return UIntLit(loc, ty, result)
+    return Numeral(loc, ty, result)
   combined: list[Term] = []
   for arg in args:
     prev = combined[-1] if combined else None
     if prev is not None and isUInt(prev) and isUInt(arg):
       value = op(uintToInt(prev), uintToInt(arg))
       assert isinstance(value, int)
-      combined[-1] = UIntLit(loc, ty, value)
+      combined[-1] = Numeral(loc, ty, value)
     else:
       combined.append(arg)
   if len(combined) == len(args):
@@ -703,11 +676,6 @@ def formulas_equal_modulo_numeric_literals(frm1: AST, frm2: AST) -> bool:
   if frm1 == frm2 or _same_numeric_literal(frm1, frm2):
     return True
   match (frm1, frm2):
-    case (Numeral() as n1, Numeral() as n2):
-      k = min(n1.value, n2.value)
-      return formulas_equal_modulo_numeric_literals(n1.suc, n2.suc) \
-          and formulas_equal_modulo_numeric_literals(_drop_sucs(n1, k),
-                                                     _drop_sucs(n2, k))
     case (Call(_, _, rator1, args1), Call(_, _, rator2, args2)) \
          if len(args1) == len(args2):
       return formulas_equal_modulo_numeric_literals(rator1, rator2) \
@@ -751,8 +719,6 @@ def check_nat_literal_size(loc: Meta, num: int) -> None:
     # Reject a Nat literal so large that computing with it would overflow
     # the recursion limit mid-check, with a located ``ParseError`` rather
     # than an opaque "maximum recursion depth exceeded" (issue #1021).
-    from flags import MAX_NAT_LITERAL
-    from error import ParseError
     if num > MAX_NAT_LITERAL:
         raise ParseError(
             loc,
@@ -766,8 +732,8 @@ def mkLitNat(loc: Meta, num: int) -> Term:
     check_nat_literal_size(loc, num)
     return Call(loc, None, Var(loc, None, 'lit'), [intToNat(loc, num)])
 
-def mkUIntLit(loc: Meta, num: int) -> UIntLit:
-    return UIntLit(loc, None, num)
+def mkNumeral(loc: Meta, num: int) -> Numeral:
+    return Numeral(loc, None, num)
   
 def mkPos(loc: Meta, arg: Term) -> Term:
   return Call(loc, None, Var(loc, None, 'pos'), [arg])
@@ -778,9 +744,9 @@ def mkNeg(loc: Meta, arg: Term) -> Term:
 # The following is used in the parser.
 def mkIntLit(loc: Meta, n: int, sign: str) -> Term:
   if sign == 'PLUS':
-    return mkPos(loc, mkUIntLit(loc, n))
+    return mkPos(loc, mkNumeral(loc, n))
   else:
-    return mkNeg(loc, mkUIntLit(loc, n - 1))
+    return mkNeg(loc, mkNumeral(loc, n - 1))
 
 # Geometry notation (#1193). `∠ABC`, `m∠ABC` and `△ABC` are one token
 # each (Deduce.lark) and stand for calls of these library functions; a
@@ -889,7 +855,7 @@ def is_literal(term: Term, env: Env) -> bool:
   though nothing inside it is a variable: like a variable, it stands
   for a value the student cannot see."""
   match term:
-    case Bool() | Numeral() | UIntLit():
+    case Bool() | Numeral():
       return True
     case TermInst(_, _, subject, _, _):
       return is_literal(subject, env)
@@ -935,7 +901,7 @@ def first_non_value(term: Term, env: Env) -> Term | None:
   exactly when they are syntactically equal, which is what `assert` and
   `print` rely on."""
   match term:
-    case Bool() | Numeral() | UIntLit():
+    case Bool() | Numeral():
       return None
     case TermInst(_, _, subject, _, _):
       return first_non_value(subject, env)
@@ -963,7 +929,7 @@ def hide_type_args(value: Term) -> Term:
       return dataclasses.replace(value, subject=hide_type_args(subject), inferred=True)
     case Array(_, _, elements):
       return dataclasses.replace(value, elements=[hide_type_args(e) for e in elements])
-    case Numeral() | UIntLit():
+    case Numeral():
       return value
     case Call(_, _, rator, args):
       return dataclasses.replace(value, rator=hide_type_args(rator),
@@ -989,22 +955,14 @@ def constr_name(term: Term) -> str:
     case _:
       raise InternalError('constr_name unhandled ' + str(term))
     
-def _drop_sucs(n: Numeral, k: int) -> Term:
-  """``n`` with its outer ``k`` ``suc``s removed."""
-  return mkNumeral(n.location, n.typeof, n.value - k, n.suc, n.zero)
-
 def constructor_conflict(term1: Term, term2: Term, env: Env) -> bool:
   if isUInt(term1) and isUInt(term2):
     return uintToInt(term1) != uintToInt(term2)
-  if isinstance(term1, UIntLit):
+  if isinstance(term1, Numeral):
     term1 = uint_lit_step(term1)
-  if isinstance(term2, UIntLit):
+  if isinstance(term2, Numeral):
     term2 = uint_lit_step(term2)
   match (term1, term2):
-    case (Numeral() as n1, Numeral() as n2) if n1.suc == n2.suc:
-      # Remove the `suc`s they share at once, not one call per `suc`.
-      k = min(n1.value, n2.value)
-      return constructor_conflict(_drop_sucs(n1, k), _drop_sucs(n2, k), env)
     case (Call(_, _, rator1, rands1),
           Call(_, _, rator2, rands2)) if is_constr_term(rator1, env) and is_constr_term(rator2, env):
      if constr_name(rator1) != constr_name(rator2):

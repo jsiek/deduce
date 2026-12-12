@@ -1798,9 +1798,6 @@ def _mentioned(value: object, hidden: set[str]) -> list[str]:
         found.append(v.name)
     elif isinstance(v, (list, tuple)):
       pending.extend(reversed(v))
-    elif isinstance(v, Numeral):
-      # Its `args` would build the whole suc chain.
-      pending.extend([v.zero, v.suc])
     elif isinstance(v, AST):
       pending.extend(getattr(v, f.name) for f in reversed(fields(v))
                      if f.name not in ('location', 'typeof'))

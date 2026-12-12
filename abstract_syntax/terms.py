@@ -773,7 +773,7 @@ class ResolvedVar(VarRef):
 
 
 @dataclass
-class UIntLit(Term):
+class Numeral(Term):
   """A UInt literal such as `5`, stored as its number (#1412). It is a
   value of UInt's private `Binary`: matching it against a constructor of
   `Binary` takes it apart one step (`uint_lit_step`), and the checker
@@ -783,7 +783,7 @@ class UIntLit(Term):
   def __eq__(self, other: object) -> bool:
       if isinstance(other, TermInst):
         return self == other.subject
-      elif not isinstance(other, UIntLit):
+      elif not isinstance(other, Numeral):
           return False
       return self.value == other.value
 
@@ -847,7 +847,7 @@ class Lambda(Term):
 
 def is_match(pattern: Pattern, arg: Term, subst: dict[str, Term]) -> bool:
     ret = False
-    if isinstance(arg, UIntLit) and isinstance(pattern, PatternCons):
+    if isinstance(arg, Numeral) and isinstance(pattern, PatternCons):
       arg = uint_lit_step(arg)
     match pattern:
       case PatternBool(loc1, value):
@@ -1281,18 +1281,21 @@ def do_function_call(loc: Meta, name: str, type_params: list[str],
     sname = getSuc(args[0])
     sname = sname if sname else getSuc(args[1])
     zname = getZero(args[0])
-    ty = return_type
+    value = None
     if op == '+':
-      ret = intToNat(loc, arg_x + arg_y, sname=sname, zname=zname, ty=ty)
+      value = arg_x + arg_y
     elif op == '-':
-      ret = intToNat(loc, arg_x - arg_y, sname=sname, zname=zname, ty=ty)
+      value = arg_x - arg_y
     elif op == '/':
-      ret = intToNat(loc, arg_x // arg_y, sname=sname, zname=zname, ty=ty)
+      value = arg_x // arg_y
     elif op == '*':
-      ret = intToNat(loc, arg_x * arg_y, sname=sname, zname=zname, ty=ty)
+      value = arg_x * arg_y
     elif op == '^':
-      ret = intToNat(loc, arg_x ** arg_y, sname=sname, zname=zname, ty=ty)
-    if ret: 
+      value = arg_x ** arg_y
+    # A result is a chain of `suc`s, so only a small one is built here.
+    if value is not None and value <= MAX_NAT_LITERAL:
+      ret = intToNat(loc, value, sname=sname, zname=zname, ty=return_type)
+    if ret:
       if get_verbose():
         print(f"Doing fast arithmetic on call {arg_x} {op} {arg_y}.")
       ret.typeof = return_type
@@ -1549,8 +1552,6 @@ class Call(Term):
                      ret.args[:len(ret.args) - len(dicts)])
       case Generic(_, _, typarams, body):
         internal_error(self.location, 'in reduction, call to generic\n\t' + str(self))
-      case VarRef() if (n := _suc_of_numeral(fun, args)) is not None:
-        ret = n
       case _:
         ret = fold_uint_value(Call(self.location, self.typeof, cast(Term, fun), args))
 
@@ -1679,102 +1680,6 @@ class Call(Term):
       return explicit_term_inst(flat_results[0])
     else:
       return Call(self.location, self.typeof, cast(Term, fun), flat_results)
-
-
-class Numeral(Call):
-  """The Nat ``suc(suc(…(zero)…))`` with ``value`` ≥ 1 ``suc``s, stored
-  as the number (#1025), so that a literal such as ``4000`` is not 4000
-  calls deep. To code that takes a term apart it is that chain: its
-  ``rator`` is ``suc`` and its ``args`` are ``[suc^(value-1)(zero)]``,
-  built when asked for. Comparing, printing, and walking it (copy,
-  uniquify, substitute, reduce) take constant time. Build one with
-  ``mkNumeral``."""
-
-  def __init__(self, location: Meta, typeof: Optional[Type], value: int,
-               suc: VarRef, zero: VarRef) -> None:
-    assert value >= 1
-    self.location = location
-    self.typeof = typeof
-    self.value = value
-    self.suc = suc
-    self.zero = zero
-    self.models: List[str] = []
-
-  @property
-  def rator(self) -> Term:  # type: ignore[override]
-    return self.suc
-
-  @property
-  def args(self) -> list[Term]:  # type: ignore[override]
-    return [mkNumeral(self.location, self.typeof, self.value - 1,
-                      self.suc, self.zero)]
-
-  def __repr__(self) -> str:
-    return f'Numeral({self.value}, {self.suc!r}, {self.zero!r})'
-
-  def __eq__(self, other: object) -> bool:
-    if isinstance(other, Numeral):
-      return self.value == other.value and self.suc == other.suc \
-        and self.zero == other.zero
-    return super().__eq__(other)
-
-  def _atomic_str(self) -> str:
-    return (str(self.suc) + '(') * self.value + str(self.zero) \
-      + ')' * self.value
-
-  def _children(self) -> Iterator[AST]:
-    yield self.suc
-    yield self.zero
-
-  def _map_children(
-      self,
-      f: Callable[[AST], AST],
-      *,
-      on_typeof: Callable[[Optional[Type]], Optional[Type]] | None = None,
-  ) -> Self:
-    suc, zero = f(self.suc), f(self.zero)
-    typeof = on_typeof(self.typeof) if on_typeof is not None else self.typeof
-    if isinstance(suc, VarRef) and isinstance(zero, VarRef):
-      return cast(Self, Numeral(self.location, typeof, self.value, suc, zero))
-    # `f` replaced `suc` or `zero` by something else: walk the chain.
-    return cast(Self, Call(self.location, self.typeof, self.suc, self.args)
-                ._map_children(f, on_typeof=on_typeof))
-
-  def reduce(self, env: Env) -> Term:
-    # A chain of constructors is a value, unless an auto rule could
-    # rewrite part of it (none in the library can). If an overload of
-    # the literal's `suc` or `zero` is a function, the chain computes.
-    from .literals import may_match_in_numeral
-    if any(not isinstance(env.get_value_of_term_var(c), (type(None), Union))
-           for c in (self.suc, self.zero)):
-      return super().reduce(env)
-    if get_eval_all() or not any(
-        may_match_in_numeral(rule)
-        for rule in env.get_auto_rewrites('suc') + env.get_auto_rewrites(None)):
-      return self
-    return super().reduce(env)
-
-
-def _suc_of_numeral(suc: VarRef, args: list[Term]) -> Numeral | None:
-  """``suc(n)`` as one ``Numeral``, if ``n`` is ``zero`` or a ``Numeral``
-  of this ``suc``, so that a rule such as ``suc(lit(n)) = lit(suc(n))``
-  keeps a literal compact."""
-  if base_name(suc.get_name()) != 'suc' or len(args) != 1:
-    return None
-  match args[0]:
-    case Numeral() as n if n.suc == suc:
-      return Numeral(n.location, n.typeof, n.value + 1, n.suc, n.zero)
-    case VarRef() as z if base_name(z.get_name()) == 'zero' \
-        and z.typeof is not None:
-      return Numeral(z.location, z.typeof, 1, suc, z)
-  return None
-
-
-def mkNumeral(loc: Meta, typeof: Optional[Type], value: int, suc: VarRef,
-              zero: VarRef) -> Term:
-  """``suc^value(zero)``: ``zero`` itself if ``value`` is 0, otherwise a
-  ``Numeral``."""
-  return zero if value == 0 else Numeral(loc, typeof, value, suc, zero)
 
 
 @dataclass

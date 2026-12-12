@@ -30,7 +30,7 @@ from abstract_syntax import (
     TAnnote, TLet, Term, TermInst,
     Theorem, Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, ViewDecl, AssocType, ConceptDecl, ConceptMember, ConceptMemberProof, ConceptRef, ModelDecl, PModel, WhereClause,
     build_equations_proof, list_of_and, list_of_or, extract_tuple,
-    listToNodeList, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkUIntLit, remove_mark,
+    listToNodeList, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
@@ -295,7 +295,7 @@ def parse_term_hi() -> Term:
 
   elif token.type == 'INT' or token.value == '0':
     advance()
-    return mkUIntLit(meta_from_tokens(token,token), int(token.value))
+    return mkNumeral(meta_from_tokens(token,token), int(token.value))
 
   elif token.type == 'NAT' or token.value == '0':
     advance()

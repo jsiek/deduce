@@ -22,7 +22,7 @@ def _assert_params_annotated(
 
 def test_issue_586_abstract_syntax_function_parameters_are_annotated() -> None:
     functions: list[tuple[Callable[..., Any], set[str]]] = [
-        (ast.mkUIntLit, {"loc", "num"}),
+        (ast.mkNumeral, {"loc", "num"}),
         (ast.mkPos, {"loc", "arg"}),
         (ast.mkNeg, {"loc", "arg"}),
         (ast.mkIntLit, {"loc", "n", "sign"}),

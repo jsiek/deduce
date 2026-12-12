@@ -197,8 +197,8 @@ Name is established upon creation in the parser, then updated during type checki
 Resolved names is filled in during uniquify,
 and is a list because of overloading.
 
-### UIntLit
-`UIntLit(location, typeof, value)`
+### Numeral
+`Numeral(location, typeof, value)`
 
 ```
 print 2 + 3
@@ -228,10 +228,11 @@ length(ls)
 
 Used for union constructors, infix operators, and functions.
 
-#### Numeral
-`Numeral(location, typeof, value, suc, zero)`
-
-The `Nat` `suc(suc(…(zero)…))` with `value` `suc`s, stored as the number. The parsers build one for a Nat literal: `ℕ7` is `lit(Numeral(7))`, with the `lit`, `suc` and `zero` in scope, so only files of UInt, which can see Nat, use them. It is a `Call` whose `rator` is `suc` and whose `args` are `[Numeral(value - 1)]` (or `[zero]`), built when asked for, so code that takes terms apart (pattern matching, `auto` rules, `switch`) sees the chain. Comparing, printing, type checking, uniquify, substitute, and reduce take constant time instead of recursing `value` deep (#1025). (Reduce does walk the chain if the `suc` or `zero` in scope is a function rather than a constructor.) A pass that recurses into a term's `args` recurses `value` deep on a `Numeral`. Give every such pass a `Numeral` case: return early if nothing it looks for can be inside a chain of `suc`s (as `find_rec_calls` and `_scale_op` do), map `suc` and `zero` with `_map_children` (as `_Builder._resolve` does), or remove the shared `suc`s of two numerals at once (as `constructor_conflict` does).
+A Nat literal is not a node of its own: the parsers build `ℕ7` as the
+call `lit(suc(suc(…(zero))))`, with the `lit`, `suc` and `zero` in scope,
+so only files of UInt, which can see Nat, use one. It is at most
+`ℕ1000` (`MAX_NAT_LITERAL`), because walking the chain recurses once per
+`suc`.
 
 ### Switch
 See also SwitchProf

@@ -21,14 +21,14 @@ class VerboseLevel(Enum):
 # is safe from segfaults.
 RECURSION_LIMIT: int = 40000
 
-# Largest ``Nat`` literal (``ℕ4000``) Deduce accepts. A literal is
-# stored as its number (``Numeral``, #1025), but evaluating with a
-# ``Nat`` (say ``ℕ3000 + ℕ1`` by the recursive ``+``) takes one step,
-# and some recursion, per ``suc``; past about 5000 that trips CPython's
-# stack guard. Rejecting larger ``Nat`` literals at parse time gives a
-# located error instead (issue #1021). ``UInt`` and ``Int`` literals
-# have no such limit: they compute in binary.
-MAX_NAT_LITERAL: int = 4000
+# Largest ``Nat`` literal (``ℕ1000``) Deduce accepts, and the largest
+# ``Nat`` that the checker computes directly. A ``Nat`` literal is the
+# chain ``suc(…(zero))``, and walking it recurses once per ``suc``;
+# ``ℕ4000`` already exceeds ``RECURSION_LIMIT`` (#1432). Rejecting larger
+# ``Nat`` literals at parse time gives a located error instead (issue
+# #1021). ``UInt`` and ``Int`` literals have no such limit: they are
+# stored as their number.
+MAX_NAT_LITERAL: int = 1000
 
 # flag for displaying uniquified names
 

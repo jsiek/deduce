@@ -33,6 +33,7 @@ from error import (
     warning,
 )
 from flags import (
+    MAX_NAT_LITERAL,
     VerboseLevel,
     add_import_directory as add_import_directory,
     get_debugger,
