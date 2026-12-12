@@ -222,7 +222,7 @@ by `electric-indent-mode' on RET."
          "theorem" "lemma" "postulate" "define" "recursive" "recfun"
          "view" "source" "target" "into" "out" "roundtrip"
          "concept" "model" "refines"
-    "union" "inductive" "predicate" "relation" "import" "export"
+    "union" "inductive" "decreasing" "predicate" "relation" "import" "export"
     "module" "auto" "assert" "print" "operator" "associative"
     "terminates" "measure" "trace" "generic" "fun" "λ"
     ;; visibility

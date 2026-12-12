@@ -8,7 +8,7 @@ from abstract_syntax import (
     Hole, IfThen, ImpIntro, Import,
     ImpAlloc, ImpAssert, ImpAssign, ImpAssume, ImpCall, ImpCallExpr, ImpIf, ImpReturn,
     ImpVar, ImpWhile, LValueField, LValueIndex, LValueVar,
-    IndCase, Induction, Inductive, IntType, Lambda, MakeArray,
+    Decreasing, IndCase, Induction, Inductive, IntType, Lambda, MakeArray,
     Mark, Module, ModusPonens, MutableArrayType, ObjectDecl, ObjectField,
     ObserverDecl, Omitted, Or, PAndElim, PAnnot, PExtensionality, PHelpUse, PHole,
     PInjective, PLet, PRecall, PReflexive, PSorry, PSymmetric, PTLetNew,
@@ -1223,6 +1223,11 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         ty = parse_tree_to_ast(e.children[0], e)
         thm = parse_tree_to_ast(e.children[1], e)
         return Inductive(e.meta, ty, thm)
+
+    elif e.data == 'decreasing_decl':
+        view = parse_tree_to_ast(e.children[0], e)
+        thm = parse_tree_to_ast(e.children[1], e)
+        return Decreasing(e.meta, view, thm)
     
     
     elif e.data == 'module_declaration':

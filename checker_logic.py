@@ -43,7 +43,6 @@ from abstract_syntax import (
     Term,
     Type,
     VarRef,
-    ViewRecFun,
     base_name,
     count_marks,
     find_mark,
@@ -666,7 +665,7 @@ def _collect_unfoldable_recfun_names(formula: Formula, env: Env) -> list[str]:
       binding = env.dict[nm]
       if not isinstance(binding, TermBinding):
         continue
-      if not isinstance(binding.defn, (RecFun, GenRecFun, ViewRecFun)):
+      if not isinstance(binding.defn, (RecFun, GenRecFun)):
         continue
       if binding.visibility == 'opaque' \
          and binding.module != env.get_current_module():

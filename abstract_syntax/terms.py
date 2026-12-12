@@ -53,6 +53,7 @@ if TYPE_CHECKING:
         isNat,
         isNodeList,
         isUInt,
+        match_uint_lit_plus,
         natToInt,
         nodeListToList,
         nodeListToString,
@@ -1203,6 +1204,30 @@ def _show(trm: Term, last: bool) -> str:
   return trm._atomic_str()
 
 
+def view_case_body(fun: GenRecFun, arg: Term, env: Env) -> Term | None:
+  """The case of a `recursive` function over a view (#1435) that ``arg``
+  selects, with the case's variables replaced, or None if no case
+  applies. A case `C(xs)` applies if ``arg`` has the case's shape
+  `out(C(xs))`, by the view's roundtrip theorem `into(out(v)) = v`: for
+  UInt, `double(1 + n')` takes the case `suc(m)` with `m := n'`, and
+  `double(5)` and `double(2 + d)` take it with `m := 4` and `m := 1 + d`."""
+  from .rewrite import formula_match
+  switch = cast(Switch, fun.body)
+  for case, shape in zip(switch.cases, fun.view_shapes):
+    binders = cast(PatternCons, case.pattern).parameters
+    matching: dict[str, Term] = {}
+    try:
+      formula_match(arg.location, [ResolvedVar(arg.location, None, b)
+                                   for b in binders],
+                    shape, arg, matching, Env())
+    except MatchFailed:
+      if (peeled := match_uint_lit_plus(shape, arg)) is None:
+        continue
+      matching = dict([peeled])
+    if all(b in matching for b in binders):
+      return cast(Term, case.body.substitute(matching))
+  return None
+
 def do_function_call(loc: Meta, name: str, type_params: list[str],
                      type_args: list[Type], params: list[str],
                      args: list[Term], body: Term,
@@ -1468,6 +1493,11 @@ class Call(Term):
           recursion_depth += 1
           print('>' * recursion_depth, str(base_name(name)) + '(' + str(' '.join([str(x) for x in args]) + ')'))
 
+        if fun.view is not None and not get_eval_all():
+          case_body = view_case_body(fun, args[0], env)
+          if case_body is None:
+            return Call(self.location, self.typeof, self.rator, args)
+          body = case_body
         subst: dict[str, Term | Type] = {k: v for ((k,t),v) in zip(params, args)}
         ret = do_function_call(loc, name, [], [], [x for (x,t) in params], args,
                                body, subst, env, None,

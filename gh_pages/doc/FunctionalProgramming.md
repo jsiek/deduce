@@ -348,6 +348,33 @@ view UnaryPred {
   inverse unary_inverse
 }
 
+theorem unary_pred_decreasing: all P:fn Unary -> bool.
+  if (all x:Unary. if (all p:Unary. if unary_into(x) = ViewSucc(p) then P(p))
+                   then P(x))
+  then all n:Unary. P(n)
+proof
+  arbitrary P:fn Unary -> bool
+  assume step
+  induction Unary
+  case UZero {
+    apply step[UZero] to {
+      arbitrary p:Unary
+      assume eq: unary_into(UZero) = ViewSucc(p)
+      conclude false by evaluate in eq
+    }
+  }
+  case USucc(n) assume IH {
+    apply step[USucc(n)] to {
+      arbitrary p:Unary
+      assume eq: unary_into(USucc(n)) = ViewSucc(p)
+      have n_p: n = p by injective ViewSucc evaluate in eq
+      conclude P(p) by replace n_p in IH
+    }
+  }
+end
+
+decreasing UnaryPred by unary_pred_decreasing
+
 recursive replicate<T>(UnaryPred, T) -> List<T> {
   replicate(ViewZero, x) = []
   replicate(ViewSucc(p), x) = node(x, replicate(p, x))
@@ -359,6 +386,13 @@ that it proves `unary_into(unary_out(v)) = v`. The optional `inverse`
 line names and checks the reverse equation, such as
 `unary_out(unary_into(n)) = n`; omit it when a view intentionally hides
 details of the source representation.
+
+A `recursive` function over a view also needs a theorem, declared with
+`decreasing`, that shows the function terminates. `replicate` calls
+itself on the `p` of `ViewSucc(p)`, so the theorem proves `P(x)` from
+`P(p)` for each `p` with `unary_into(x) = ViewSucc(p)`. With P(x) =
+"`replicate` terminates on x", it shows that `replicate` terminates on
+every x.
 
 ## Generic Functions
 

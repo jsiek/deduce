@@ -1,0 +1,4 @@
+./test/should-error/view_recursive_decreasing_mismatch.pf:62.1-62.34: view decreasing proof unary_induction proves
+	all P:(fn Bad -> bool). if P(UZero) and (all n:Bad. if P(n) then P(USucc(n))) then all n:Bad. P(n)
+but expected
+	all P:(fn Bad -> bool). if (all x:Bad. if (all y:Bad. if bad_into(x) = ViewSucc(y) then P(y)) then P(x)) then all x:Bad. P(x)

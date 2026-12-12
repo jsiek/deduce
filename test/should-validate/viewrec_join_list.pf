@@ -59,6 +59,125 @@ view JCons<T> {
   roundtrip join_view_unview
 }
 
+// The view's `out` doesn't reach every value (`Unit(x)` isn't
+// `Join(Unit(x), JNil)`), but `into` shrinks the size, so recursion
+// through JCons terminates (#1435).
+recursive jsize<T>(JList<T>) -> UInt {
+  jsize(JNil) = 0
+  jsize(Unit(x)) = 1
+  jsize(Join(l, r)) = jsize(l) + jsize(r)
+}
+
+lemma jsize_jjoin: all T:type, a:JList<T>, b:JList<T>.
+  jsize(jjoin(a, b)) = jsize(a) + jsize(b)
+proof
+  arbitrary T:type, a:JList<T>, b:JList<T>
+  switch a {
+    case JNil { expand jjoin | jsize. }
+    case Unit(x) { expand jjoin | 2*jsize. }
+    case Join(l, r) { expand jjoin | 2*jsize. }
+  }
+end
+
+lemma uint_less_less_equal: all a:UInt, b:UInt, c:UInt.
+  if a < b and b ≤ c then a < c
+proof
+  arbitrary a:UInt, b:UInt, c:UInt
+  assume prem
+  have: b < c or b = c by expand operator≤ in conjunct 1 of prem
+  cases recall b < c or b = c
+  case b_c: b < c {
+    conclude a < c by apply uint_less_trans[a, b, c] to conjunct 0 of prem, b_c
+  }
+  case b_c: b = c {
+    conclude a < c by replace b_c in conjunct 0 of prem
+  }
+end
+
+lemma join_view_smaller: all T:type, l:JList<T>. all y:T, rest:JList<T>.
+  if join_view(l) = JViewCons(y, rest) then jsize(rest) < jsize(l)
+proof
+  arbitrary T:type
+  induction JList<T>
+  case JNil {
+    arbitrary y:T, rest:JList<T>
+    assume eq: join_view(@JNil<T>) = JViewCons(y, rest)
+    conclude false by evaluate in eq
+  }
+  case Unit(x) {
+    arbitrary y:T, rest:JList<T>
+    assume eq: join_view(Unit(x)) = JViewCons(y, rest)
+    have rest_nil: @JNil<T> = rest by injective JViewCons expand join_view in eq
+    replace symmetric rest_nil
+    evaluate
+  }
+  case Join(left, right) assume IH_l, IH_r {
+    arbitrary y:T, rest:JList<T>
+    assume eq: join_view(Join(left, right)) = JViewCons(y, rest)
+    expand jsize
+    switch join_view(left) {
+      case JViewNil assume jl {
+        have eq2: join_view(right) = JViewCons(y, rest)
+          by replace jl in expand join_view in eq
+        have smaller: jsize(rest) < jsize(right) by apply IH_r[y, rest] to eq2
+        conclude jsize(rest) < jsize(left) + jsize(right)
+          by apply uint_less_less_equal[jsize(rest), jsize(right),
+                                        jsize(left) + jsize(right)]
+             to smaller, uint_less_equal_add_left[jsize(left), jsize(right)]
+      }
+      case JViewCons(x, rest') assume jl {
+        have eq2: JViewCons(x, jjoin(rest', right)) = JViewCons(y, rest)
+          by replace jl in expand join_view in eq
+        have rest_eq: jjoin(rest', right) = rest by injective JViewCons eq2
+        replace symmetric rest_eq | jsize_jjoin
+        have smaller: jsize(rest') < jsize(left) by apply IH_l[x, rest'] to jl
+        have: jsize(right) + jsize(rest') < jsize(right) + jsize(left)
+          by apply (conjunct 1 of uint_add_both_sides_of_less[jsize(right),
+                                                  jsize(rest'), jsize(left)])
+             to smaller
+        conclude jsize(rest') + jsize(right) < jsize(left) + jsize(right)
+          by replace uint_add_commute[jsize(right), jsize(rest')]
+                   | uint_add_commute[jsize(right), jsize(left)]
+             in recall jsize(right) + jsize(rest') < jsize(right) + jsize(left)
+      }
+    }
+  }
+end
+
+theorem jcons_decreasing: all T:type, P:fn JList<T> -> bool.
+  if (all x:JList<T>.
+        if (all y1:T, y2:JList<T>. if join_view(x) = JViewCons(y1, y2)
+                                   then P(y2))
+        then P(x))
+  then all x:JList<T>. P(x)
+proof
+  arbitrary T:type, P:fn JList<T> -> bool
+  assume step
+  define Q = fun n:UInt { all l:JList<T>. if jsize(l) = n then P(l) }
+  have all_Q: all n:UInt. Q(n) by {
+    arbitrary n:UInt
+    apply uint_strong_induction[Q, n] to {
+      arbitrary j:UInt
+      assume IH: all i:UInt. if i < j then Q(i)
+      expand Q
+      arbitrary l:JList<T>
+      assume l_j: jsize(l) = j
+      apply step[l] to {
+        arbitrary y1:T, y2:JList<T>
+        assume eq: join_view(l) = JViewCons(y1, y2)
+        have smaller: jsize(y2) < j
+          by replace l_j in apply join_view_smaller<T>[l, y1, y2] to eq
+        have Q_y2: Q(jsize(y2)) by apply IH[jsize(y2)] to smaller
+        conclude P(y2) by apply (expand Q in Q_y2)[y2] to .
+      }
+    }
+  }
+  arbitrary x:JList<T>
+  conclude P(x) by apply (expand Q in all_Q[jsize(x)])[x] to .
+end
+
+decreasing JCons by jcons_decreasing
+
 recursive to_list<T>(JCons<T>) -> List<T> {
   to_list(JViewNil) = []
   to_list(JViewCons(x, rest)) = node(x, to_list(rest))

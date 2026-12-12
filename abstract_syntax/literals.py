@@ -268,6 +268,33 @@ def _array_index_predecessor(pos: Term, env: Env) -> Term | None:
       return _uint_double(loc, get_arg(pos), env)
     return None
 
+def match_uint_lit_plus(shape: Term, arg: Term) -> tuple[str, Term] | None:
+    """Match ``arg`` against a shape `k + x`, where `k` is a UInt literal
+    and `x` a variable, after literals have been combined: `5` gives
+    `x := 5 ∸ k` and `n + y` gives `x := (n ∸ k) + y`, if `n ≥ k`. For
+    example, `2 + d` matches `1 + m` with `m := 1 + d` (#1435)."""
+    if not (isinstance(shape, Call) and len(shape.args) == 2
+            and base_name(callable_name(shape.rator) or '') == '+'
+            and isinstance(shape.args[0], UIntLit)
+            and isinstance(shape.args[1], VarRef)):
+      return None
+    k = shape.args[0].value
+    x = shape.args[1].get_name()
+    if isinstance(arg, UIntLit) and arg.value >= k:
+      return x, UIntLit(arg.location, arg.typeof, arg.value - k)
+    if isinstance(arg, Call) and len(arg.args) >= 2 \
+       and base_name(callable_name(arg.rator) or '') == '+' \
+       and isinstance(arg.args[0], UIntLit) \
+       and arg.args[0].value >= k:
+      n = arg.args[0].value
+      rest = arg.args[1:]
+      if n > k:
+        rest = [UIntLit(arg.location, arg.args[0].typeof, n - k)] + rest
+      if len(rest) == 1:
+        return x, rest[0]
+      return x, Call(arg.location, arg.typeof, arg.rator, rest)
+    return None
+
 def _try_match_one_plus(t: Term) -> Term | None:
     """If `t` is `1 + x` or `x + 1` (a Call to `+` with a numeric `1`
     on either side), return the non-`1` argument.  Otherwise return None.

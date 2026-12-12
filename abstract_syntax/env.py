@@ -46,7 +46,7 @@ class TypeBinding(Binding):
 @dataclass
 class TermBinding(Binding):
   typ : Optional[Type]
-  defn : Optional[Term | RecFun | GenRecFun | ViewRecFun] = None
+  defn : Optional[Term | RecFun | GenRecFun] = None
   local : bool = False
   # `defn` is already reduced (a call's argument in full evaluation), so
   # a reference to it needn't reduce it again (#1368).
@@ -292,6 +292,13 @@ class Env:
 
     return new_env
 
+  def declare_decreasing(self, view: str, thm: str) -> Env:
+    """`decreasing view by thm` (#1435)."""
+    return self._with_binding('__decreasing__' + view, thm)
+
+  def get_decreasing(self, view: str) -> str | None:
+    return cast(str | None, self.dict.get('__decreasing__' + view))
+
   def get_inductive(self, typ: Type) -> InductiveInfo | None:
     full_name = '__inductive__'
     type_name = cast(VarRef, get_type_name(typ)).get_name()
@@ -314,7 +321,7 @@ class Env:
     return new_env
   
   def define_term_var(self, loc: Meta, name: str, typ: Type | None,
-                      val: Term | RecFun | GenRecFun | ViewRecFun,
+                      val: Term | RecFun | GenRecFun,
                       visibility: str = 'public', value: bool = False,
                       local: bool = False) -> Env:
     if val == None:
@@ -432,7 +439,7 @@ class Env:
     if name in curr.keys(): # the name '=' is not in the env
       binding = curr[name]
       if isinstance(binding, TermBinding):
-        return cast(Term | RecFun | GenRecFun | None, binding.defn)
+        return binding.defn
       if isinstance(binding, TypeBinding):
         return cast(Term | RecFun | GenRecFun | None, binding.defn)
       return None

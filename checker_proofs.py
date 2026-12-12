@@ -958,6 +958,29 @@ def _view_switch_expected_cases(alts: list[Constructor], env: Env) -> str:
     lines.append(line)
   return '\n'.join(lines)
 
+def view_out_shape(loc: Meta, view: ViewDecl, pattern: Pattern,
+                   target_ty: Type, source_ty: Type, type_args: list[Type],
+                   env: Env) -> Term:
+  """The value of the source type that the view case ``pattern`` stands
+  for: `out(C(xs))` with only `out` unfolded. For UInt, `zero` stands for
+  `0` and `suc(m)` for `1 + m`. ``env`` declares the pattern's
+  variables."""
+  checked_pattern = type_check_term(pattern_to_term(pattern), target_ty,
+                                    env, None, [])
+  out_term = type_check_term(
+      view_call(loc, view.out, checked_pattern, type_args),
+      source_ty, env, None, [])
+  return unfold_view_out(view, out_term, env)
+
+def unfold_view_out(view: ViewDecl, term: Term, env: Env) -> Term:
+  """``term`` with only the view's `out` function unfolded."""
+  old_reduce_only = get_reduce_only()
+  set_reduce_only(old_reduce_only + [ResolvedVar(term.location, None, view.out)])
+  try:
+    return cast(Term, term.reduce(env))
+  finally:
+    set_reduce_only(old_reduce_only)
+
 def _check_induction_via_custom_induction(
     loc: Meta,
     typ: Type,
@@ -1061,17 +1084,8 @@ def _check_induction_via_view(loc: Meta, typ: Type,
                 + str(base_name(indcase.pattern.constructor.name))
                 + givens_str(env))
           return
-        pattern_term = pattern_to_term(indcase.pattern)
-        checked_pattern = type_check_term(pattern_term, target_ty, body_env, None, [])
-        out_term = type_check_term(
-            view_call(loc, view.out, checked_pattern, type_args),
-            source_ty, body_env, None, [])
-        old_reduce_only = get_reduce_only()
-        set_reduce_only(old_reduce_only + [ResolvedVar(loc, None, view.out)])
-        try:
-          out_term = cast(Term, out_term.reduce(body_env))
-        finally:
-          set_reduce_only(old_reduce_only)
+        out_term = view_out_shape(loc, view, indcase.pattern, target_ty,
+                                  source_ty, type_args, body_env)
         translated_cases.append(
             IndCase(indcase.location,
                     PatternTerm(indcase.pattern.location, out_term,

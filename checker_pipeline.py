@@ -29,12 +29,12 @@ from checker_concepts import (
     process_concept, process_model,
 )
 from abstract_syntax import (
-    All, And, ConceptDecl, ModelDecl, Array, ArrayGet, ArraySet, Assert, AST, Associative, Auto, Binding, Bool,
+    All, And, BoolType, ConceptDecl, ModelDecl, Array, ArrayGet, ArraySet, Assert, AST, Associative, Auto, Binding, Bool,
     Call, Conditional, Constructor, Declaration, Define, Env, Export,
     UIntLit,
     Formula, FunCase, FunctionType, GenRecFun, Generic, GenericUnknownInst,
     Hole, IfThen, ImpAlloc, ImpAssert, ImpAssign, ImpAssume, ImpCallExpr,
-    ImpIf, ImpReturn, ImpStmt, ImpVar, ImpWhile, Import, Inductive, Lambda,
+    Decreasing, ImpIf, ImpReturn, ImpStmt, ImpVar, ImpWhile, Import, Inductive, Lambda,
     LValueField, LValueIndex, LValueVar, MakeArray, Module, Numeral,
     MutableArrayType, ObjectDecl,
     ObjectField, ObserverDecl, Omitted, Or, OverloadType, OverloadedVar, PSorry, PVar,
@@ -42,7 +42,7 @@ from abstract_syntax import (
     ProcSpec, Proof, ProofBinding, RecFun, ResolvedVar, ResourceDecl, Rule, Some,
     Statement, Switch, SwitchCase, TAnnote, TermBinding, TLet, Term, TermInst, Theorem,
     Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, VarRef, VerboseLevel,
-    ViewDecl, ViewRecFun, WhereClause, alpha_equiv, base_name, callable_name,
+    ViewDecl, WhereClause, alpha_equiv, base_name, callable_name,
     check_post_typecheck_invariants, find_file, first_non_value, full_reduce, hide_type_args, is_function_value, mkEqual,
     print_theorems, register_library_name, type_match, type_names,
 )
@@ -61,7 +61,7 @@ from checker_predicates import (
 )
 from checker_induction import match_induction
 from checker_logic import pattern_to_term
-from checker_proofs import _try_check_proof_of, generate_proof_name
+from checker_proofs import _try_check_proof_of, generate_proof_name, view_out_shape, unfold_view_out
 from checker_types import (
     _check_array_index_type, check_constructor_pattern, check_formula,
     check_no_recfun_escape, check_pattern, check_strict_positivity, check_type,
@@ -1020,23 +1020,6 @@ def process_declaration_visibility(decl: Declaration, env: Env,
       return (decl, env.declare_term_var(loc, name, fun_type,
                                          visibility=decl.visibility))
 
-    case ViewRecFun(loc, name, typarams, param_pairs, returns, _, _, _):
-      body_env = env.declare_type_vars(loc, typarams)
-      check_type(returns, body_env)
-      for (p,t) in param_pairs:
-          if t:
-              check_type(t, body_env)
-      param_types = [t for (p,t) in param_pairs]
-      if any([t == None for t in param_types]):
-          user_error(loc, 'Add type annotations to the parameters.')
-      checked_param_types = [cast(Type, t) for t in param_types]
-      if len(param_pairs) == 0:
-          user_error(loc, 'viewrec needs at least one parameter to recurse on.')
-
-      fun_type = FunctionType(loc, typarams, checked_param_types, returns)
-      return (decl, env.declare_term_var(loc, name, fun_type,
-                                         visibility=decl.visibility))
-
     case ViewDecl(loc, name, typarams, source, target, into, out, roundtrip,
                   inverse):
       body_env = env.declare_type_vars(loc, typarams)
@@ -1376,6 +1359,9 @@ def _process_declaration(stmt: Statement, env: Env,
       # enforces that ``typ`` is a ``VarRef``.
       checked_typ = check_type(typ, env, arity_required=False)
       return Inductive(loc, checked_typ, name), env
+
+    case Decreasing():
+      return stmt, env
   
     case _:
       internal_error(stmt.location, "in process_declaration, unrecognized statement:\n" + str(stmt))
@@ -1432,11 +1418,16 @@ def type_check_view_recursive_fun(stmt: RecFun, env: Env,
                                  view_ty, case_env, None, [])
   cases_present: PatternCoverage = {}
   new_cases: list[SwitchCase] = []
+  shapes: list[Term] = []
   reset_recursive_call_count()
   rec_ty = checked_params[0]
+  _, type_args = _view_type_head_and_args(params[0])
+  type_args = [cast(Type, check_type(t, body_env)) for t in type_args]
 
   for c in cases:
     new_env = check_pattern(c.pattern, view_ty, case_env, cases_present)
+    shapes.append(view_out_shape(c.location, view_decl, c.pattern, view_ty,
+                                 source_ty, type_args, new_env))
     if len(c.parameters) != len(checked_params[1:]):
       user_error(c.location, 'incorrect number of parameters, expected '
                  + str(len(checked_params) - 1))
@@ -1465,8 +1456,72 @@ def type_check_view_recursive_fun(stmt: RecFun, env: Env,
   body = Switch(loc, checked_returns, checked_view, new_cases)
   measure = ResolvedVar(loc, rec_ty, param_names[0])
   return GenRecFun(loc, name, typarams, param_pairs, checked_returns,
-                   measure, rec_ty, body, PSorry(loc), True,
-                   visibility=stmt.visibility)
+                   measure, rec_ty, body, PSorry(loc),
+                   visibility=stmt.visibility, view=view_decl.name,
+                   view_shapes=shapes)
+
+def check_view_recursion(fun: GenRecFun, env: Env) -> None:
+  """A `recursive` function over view V recurses on the fields of
+  `into(x)` that have V's source type. It terminates if V has a
+  `decreasing` theorem, which proves `P(x)` from `P` of those fields
+  (#1435)."""
+  view = cast(ViewDecl, env.get_view(cast(str, fun.view)))
+  if env.get_decreasing(view.name) is None:
+    view_name = base_name(view.name)
+    formula = type_check_formula(
+        _view_decreasing_formula(fun.location, view, env), env)
+    user_error(fun.location, base_name(fun.name) + ' recurses through view '
+               + view_name + ', so it needs a theorem that shows such'
+               + ' recursion terminates. Prove\n\t' + str(formula)
+               + '\nand declare it with\n\tdecreasing ' + view_name
+               + ' by <theorem>')
+
+def _all(loc: Meta, variables: list[tuple[str, Type]], body: Formula) -> Formula:
+  """`all variables. body`, as one block of binders."""
+  for i, var in enumerate(reversed(variables)):
+    body = All(loc, None, var, (i, len(variables)), body)
+  return body
+
+def _view_decreasing_formula(loc: Meta, view: ViewDecl, env: Env) -> Formula:
+  """The theorem that `decreasing V by thm` needs (#1435): for source S,
+
+    all <type params>, P:fn S -> bool.
+      if (all x:S. if (all ys. if into(x) = C(ys) then P(y)) and ...
+                   then P(x))
+      then all x:S. P(x)
+
+  with an `all ys` case for each field y of type S of each constructor C
+  of the target."""
+  p_name = generate_proof_name("P")
+  def p_of(arg: Term) -> Formula:
+    return Call(loc, None, ResolvedVar(loc, None, p_name), [arg])
+  x_name = generate_proof_name("x")
+  x = ResolvedVar(loc, view.source, x_name)
+  union = lookup_union(loc, view.target, env)
+  sub: Substitution = dict(zip(union.type_params,
+                               _view_type_head_and_args(view.target)[1]))
+  cases: list[Formula] = []
+  for con in union.alternatives:
+    n = len(con.parameters)
+    fields = [(generate_proof_name("y" + (str(i + 1) if n > 1 else "")),
+               cast(Type, t.substitute(sub)))
+              for i, t in enumerate(con.parameters)]
+    value = Call(loc, None, ResolvedVar(loc, None, con.name),
+                 [ResolvedVar(loc, t, y) for (y, t) in fields])
+    cases += [_all(loc, fields,
+                   IfThen(loc, None,
+                          mkEqual(loc, view_call(loc, view.into, x), value),
+                          p_of(ResolvedVar(loc, t, y))))
+              for (y, t) in fields if t == view.source]
+  step = p_of(x) if not cases else IfThen(
+      loc, None, cases[0] if len(cases) == 1 else And(loc, None, cases),
+      p_of(x))
+  z_name = generate_proof_name("x")
+  return _all(loc, [(t, TypeType(loc)) for t in view.type_params]
+              + [(p_name, FunctionType(loc, [], [view.source], BoolType(loc)))],
+              IfThen(loc, None, _all(loc, [(x_name, view.source)], step),
+                     _all(loc, [(z_name, view.source)],
+                          p_of(ResolvedVar(loc, view.source, z_name)))))
 
 def _alpha_renamed_function_type(loc: Meta, typarams: list[str],
                                  param_types: list[Type],
@@ -1517,8 +1572,7 @@ def _viewrec_placeholder(loc: Meta, name: str, typarams: list[str],
                          visibility: str) -> GenRecFun:
   return GenRecFun(loc, name, typarams, params, returns,
                    ResolvedVar(loc, None, params[0][0]), params[0][1],
-                   Hole(loc, None), PSorry(loc), True,
-                   visibility=visibility)
+                   Hole(loc, None), PSorry(loc), visibility=visibility)
 
 def _viewrec_recursive_binders(pattern: PatternBool | PatternCons,
                                rec_ty: Type, env: Env) -> list[str]:
@@ -1550,11 +1604,8 @@ def _view_composition_formula(loc: Meta, view: ViewDecl, val_type: Type,
   formula = mkEqual(loc,
                     view_call(loc, outer, view_call(loc, inner, value)),
                     value)
-  formula = All(loc, None, (value_name, val_type), (0, 1), formula)
-  for i, tp in enumerate(reversed(view.type_params)):
-    formula = All(loc, None, (tp, TypeType(loc)),
-                  (i, len(view.type_params)), formula)
-  return formula
+  return _all(loc, [(tp, TypeType(loc)) for tp in view.type_params],
+              _all(loc, [(value_name, val_type)], formula))
 
 def _check_view_composition(loc: Meta, env: Env, label: str, proof_name: str,
                             formula: Formula) -> None:
@@ -1576,79 +1627,6 @@ def _check_view_proofs(loc: Meta, view: ViewDecl, env: Env) -> None:
     _check_view_composition(
         loc, env, "inverse", view.inverse,
         _view_composition_formula(loc, view, view.source, view.into, view.out))
-
-def _instantiate_view_for_subject(loc: Meta, view: ViewDecl,
-                                  subject_ty: Type
-                                  ) -> tuple[Type, Type, TypeMatching]:
-  matching: TypeMatching = {}
-  type_match(loc, type_names(loc, view.type_params),
-             view.source, subject_ty, matching)
-  sub = cast(Substitution, matching)
-  return (view.source.substitute(sub),
-          view.target.substitute(sub),
-          matching)
-
-def type_check_viewrec(stmt: ViewRecFun, env: Env) -> GenRecFun:
-  loc = stmt.location
-  name = stmt.name
-  typarams = stmt.type_params
-  param_pairs = stmt.vars
-  returns = stmt.returns
-  view_name = stmt.view_name
-  view_subject = stmt.view_subject
-  cases = stmt.cases
-
-  body_env = env.declare_type_vars(loc, typarams)
-  checked_params = [(x, check_type(t, body_env)) for (x, t) in param_pairs]
-  checked_returns = check_type(returns, body_env)
-  fun_type = _alpha_renamed_function_type(
-      loc, typarams, [t for (_, t) in checked_params], checked_returns)
-  fun_value = _viewrec_placeholder(loc, name, typarams, checked_params,
-                                   checked_returns, stmt.visibility)
-  env = env.define_term_var(loc, name, fun_type, fun_value, stmt.visibility)
-  case_env = env.declare_type_vars(loc, typarams)
-  case_env = case_env.declare_term_vars(loc, checked_params)
-
-  view_decl = env.get_view(view_name)
-  if view_decl is None:
-    user_error(loc, "undefined view " + base_name(view_name))
-  checked_subject = type_synth_term(view_subject, case_env, None, [])
-  source_ty, view_ty, _ = _instantiate_view_for_subject(
-      loc, view_decl, checked_subject.typeof)
-  if source_ty != checked_params[0][1]:
-    user_error(loc, "viewrec recurses on " + str(checked_params[0][1])
-               + " but view " + base_name(view_name)
-               + " views " + str(source_ty))
-  checked_subject = type_check_term(view_subject, source_ty, case_env, None, [])
-  checked_view = type_check_term(view_call(loc, view_decl.into,
-                                           checked_subject),
-                                 view_ty, case_env, None, [])
-  cases_present: PatternCoverage = {}
-  new_cases: list[SwitchCase] = []
-  reset_recursive_call_count()
-  rec_ty = checked_params[0][1]
-
-  for c in cases:
-    new_env = check_pattern(c.pattern, view_ty, case_env, cases_present)
-    subterms = _viewrec_recursive_binders(c.pattern, rec_ty, new_env)
-    new_body = type_check_term(c.body, checked_returns, new_env, name, subterms)
-    check_no_recfun_escape(new_body, name)
-    new_cases.append(SwitchCase(c.location, c.pattern, new_body))
-
-  uniondef = lookup_union(loc, view_ty, env)
-  for alt in uniondef.alternatives:
-    if alt.name not in cases_present.keys():
-      user_error(loc, 'viewrec is missing a view case for ' + base_name(alt.name))
-
-  if get_recursive_call_count() == 0:
-      user_error(loc, name + ' is declared viewrec, but does not make any recursive calls.\n' \
-            + 'Use a "fun" statement instead.')
-
-  body = Switch(loc, checked_returns, checked_view, new_cases)
-  measure = ResolvedVar(loc, rec_ty, checked_params[0][0])
-  return GenRecFun(loc, name, typarams, checked_params, checked_returns,
-                   measure, rec_ty, body, PSorry(loc), True,
-                   visibility=stmt.visibility)
 
 def type_check_stmt(stmt: Statement, env: Env,
                     error_on_next_import: dict[str, bool]
@@ -1761,17 +1739,11 @@ def _type_check_stmt(stmt: Statement, env: Env,
       new_recfun = GenRecFun(loc, name, typarams, checked_param_pairs,
                              checked_returns, new_measure, checked_measure_ty,
                              new_body, terminates,
-                             stmt.trusted_terminates,
                              visibility=stmt.visibility, less=stmt.less,
                              where=where)
       # print('type check stmt:')
       # print(new_recfun.pretty_print(4))
       return new_recfun
-
-    case ViewRecFun(loc, name, typarams, param_pairs, returns, _, _, cases):
-      if len(param_pairs) == 0:
-        user_error(loc, 'viewrec needs at least one parameter to recurse on.')
-      return type_check_viewrec(stmt, env)
 
     case ViewDecl():
       return stmt
@@ -1848,6 +1820,9 @@ def _type_check_stmt(stmt: Statement, env: Env,
 
     case Inductive(loc, ty, name):
       return Inductive(loc, ty, name)
+
+    case Decreasing():
+      return stmt
   
     case _:
       internal_error(stmt.location,
@@ -1870,11 +1845,12 @@ def collect_env(stmt: Statement, env: Env) -> Env:
                   body, _):
       fun_type = where_fun_type(loc, typarams, [t for (x,t) in params],
                                 returns, stmt.where)
-      return env.define_term_var(loc, name, fun_type, stmt,
-                                 stmt.visibility)
-
-    case ViewRecFun(loc, name, typarams, params, returns, _, _, _):
-      fun_type = FunctionType(loc, typarams, [t for (x,t) in params], returns)
+      if stmt.view is not None:
+        # The view's `out` may be defined in this file, so it only has a
+        # value now, after type checking.
+        view = cast(ViewDecl, env.get_view(stmt.view))
+        stmt.view_shapes = [unfold_view_out(view, s, env)
+                            for s in stmt.view_shapes]
       return env.define_term_var(loc, name, fun_type, stmt,
                                  stmt.visibility)
 
@@ -1932,6 +1908,18 @@ def collect_env(stmt: Statement, env: Env) -> Env:
       if not isinstance(cast(object, typ), VarRef):
         user_error(loc, "Only able to declare uninstantiated union types inductive")
       return env.declare_inductive(loc, match_induction(frm, typ), name)
+
+    case Decreasing(loc, view_ref, thm):
+      view = env.get_view(view_ref) if isinstance(view_ref, VarRef) else None
+      if view is None:
+        user_error(loc, 'expected a view after `decreasing`, not '
+                   + str(view_ref))
+      if not isinstance(thm, PVar):
+        user_error(loc, 'expected the name of a theorem after `by`, not '
+                   + str(thm))
+      _check_view_composition(loc, env, 'decreasing', thm.name,
+                              _view_decreasing_formula(loc, view, env))
+      return env.declare_decreasing(view.name, thm.name)
 
       # Types, Predicate.
       # IfThen, Ands, all
@@ -2190,7 +2178,8 @@ def _check_proofs(stmt: Statement, env: Env) -> None:
 
     case GenRecFun(loc, name, typarams, params, _, measure, _,
                    body, terminates):
-      if stmt.trusted_terminates:
+      if stmt.view is not None:
+        check_view_recursion(stmt, env)
         return
       body_env = env.declare_type_vars(loc, typarams)
       # The obligation quantifies over the function's own parameters; the
@@ -2322,7 +2311,7 @@ def _check_proofs(stmt: Statement, env: Env) -> None:
     case Associative(loc, typarams, _, _):
       pass
   
-    case Inductive():
+    case Inductive() | Decreasing():
       pass
   
     case Module(loc, name):

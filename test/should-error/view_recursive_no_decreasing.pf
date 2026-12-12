@@ -1,0 +1,57 @@
+// #1434: a `recursive` function over a view needs a `decreasing`
+// theorem for the view to show that it terminates. Without it, this
+// view, whose `into` maps 1 to ViewSucc(1), would let
+// `flip(1) = not flip(1)` prove false.
+
+union Unary {
+  UZero
+  USucc(Unary)
+}
+
+union UnaryView {
+  ViewZero
+  ViewSucc(Unary)
+}
+
+// into sends 1 to ViewSucc(1): the "predecessor" of 1 is 1 itself.
+fun bad_into(n:Unary) {
+  switch n {
+    case UZero { ViewZero }
+    case USucc(p) {
+      switch p {
+        case UZero { ViewSucc(USucc(UZero)) }
+        case USucc(q) { ViewSucc(q) }
+      }
+    }
+  }
+}
+
+// out skips 1: ViewSucc(p) is 2 + p.
+fun bad_out(v:UnaryView) {
+  switch v {
+    case ViewZero { UZero }
+    case ViewSucc(p) { USucc(USucc(p)) }
+  }
+}
+
+theorem bad_roundtrip: all v:UnaryView. bad_into(bad_out(v)) = v
+proof
+  arbitrary v:UnaryView
+  switch v {
+    case ViewZero { evaluate }
+    case ViewSucc(p) { evaluate }
+  }
+end
+
+view Bad {
+  source Unary
+  target UnaryView
+  into bad_into
+  out bad_out
+  roundtrip bad_roundtrip
+}
+
+recursive flip(Bad) -> bool {
+  flip(ViewZero) = true
+  flip(ViewSucc(p)) = not flip(p)
+}

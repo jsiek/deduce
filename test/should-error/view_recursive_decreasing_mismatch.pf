@@ -1,0 +1,67 @@
+// #1435: the theorem in `decreasing V by thm` must be the one for V,
+// which is about `bad_into`. unary_induction is an ordinary induction
+// theorem for Unary.
+
+union Unary {
+  UZero
+  USucc(Unary)
+}
+
+union UnaryView {
+  ViewZero
+  ViewSucc(Unary)
+}
+
+fun bad_into(n:Unary) {
+  switch n {
+    case UZero { ViewZero }
+    case USucc(p) {
+      switch p {
+        case UZero { ViewSucc(USucc(UZero)) }
+        case USucc(q) { ViewSucc(q) }
+      }
+    }
+  }
+}
+
+fun bad_out(v:UnaryView) {
+  switch v {
+    case ViewZero { UZero }
+    case ViewSucc(p) { USucc(USucc(p)) }
+  }
+}
+
+theorem bad_roundtrip: all v:UnaryView. bad_into(bad_out(v)) = v
+proof
+  arbitrary v:UnaryView
+  switch v {
+    case ViewZero { evaluate }
+    case ViewSucc(p) { evaluate }
+  }
+end
+
+view Bad {
+  source Unary
+  target UnaryView
+  into bad_into
+  out bad_out
+  roundtrip bad_roundtrip
+}
+
+theorem unary_induction: all P:fn Unary -> bool.
+  if P(UZero) and (all n:Unary. if P(n) then P(USucc(n)))
+  then all n:Unary. P(n)
+proof
+  arbitrary P:fn Unary -> bool
+  assume prem
+  induction Unary
+  case UZero { conjunct 0 of prem }
+  case USucc(n) assume IH { apply (conjunct 1 of prem)[n] to IH }
+end
+
+decreasing Bad by unary_induction
+
+recursive flip(Bad) -> bool {
+  flip(ViewZero) = true
+  flip(ViewSucc(p)) = not flip(p)
+}

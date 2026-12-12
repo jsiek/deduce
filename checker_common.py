@@ -55,7 +55,7 @@ from abstract_syntax import (
     RuleInduction, RuleInversion, SimplifyFact, SimplifyGoal, Some,
     SomeElim, SomeIntro, Statement, Suffices, Switch, SwitchCase, SwitchProof,
     TAnnote, TLet, Term, TermInst, Theorem, Trace, Type, TypeInst, TypeType,
-    Union, Var, VarRef, ViewDecl, ViewRecFun, alpha_equiv, base_name,
+    Union, Var, VarRef, ViewDecl, alpha_equiv, base_name,
     check_post_typecheck_invariants, count_marks, find_file, find_mark,
     callable_name, formula_match, formulas_equal_modulo_numeric_literals, get_num_rewrites,
     get_predicate_decl, get_reduced_defs,
