@@ -12,15 +12,9 @@
 
 import UInt
 
-recfun replicate<T>(n : UInt, x : T) -> List<T>
-  measure n of UInt
-{
-  if n = 0 then []
-  else node(x, replicate(n ∸ 1, x))
-}
-terminates {
-  arbitrary n:UInt
-  uint_monus_one_less[n]
+recursive replicate<T>(UInt, T) -> List<T> {
+  replicate(zero, x) = []
+  replicate(suc(n), x) = node(x, replicate(n, x))
 }
 
 assert replicate(3, 7) = [7, 7, 7]
@@ -65,9 +59,8 @@ proof
     arbitrary x:T
     equations
       length(replicate(1 + n', x))
-          = length(node(x, replicate((1 + n') ∸ 1, x))) by expand replicate.
-      ... = 1 + length(replicate((1 + n') ∸ 1, x))      by expand length.
-      ... = 1 + length(replicate(n', x))                by .
-      ... = 1 + n'                                      by replace IH[x].
+          = length(node(x, replicate(n', x)))   by expand replicate.
+      ... = 1 + length(replicate(n', x))        by expand length.
+      ... = 1 + n'                              by replace IH[x].
   }
 end
