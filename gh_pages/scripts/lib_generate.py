@@ -241,11 +241,16 @@ def is_toks_theorem(tokens, i):
            (tokens[i] == 'postulate' and tokens[i+1] not in ('type', 'fun'))
 
 def is_toks_function(tokens, i):
+    # A `fun` defines a function when the name is followed by its
+    # parameters or type parameters, `fun f(...)` or `fun f<T>(...)`, by
+    # `=` in a model, `fun zero = 0`, or is an operator. A lambda
+    # `fun x { ... }` names a parameter (#1438).
     return tokens[i] in ('recursive', 'recfun') or \
            (tokens[i] == 'fun' and tokens[i-1] == 'postulate') or \
            (tokens[i] == 'define' and (tokens[i].column == 1 or tokens[i-1] in ('private', 'opaque'))) or \
            tokens[i] == 'function' or \
-           (i-2 < len(tokens) and tokens[i] == 'fun' and tokens[i+2] != ':') or \
+           (i+2 < len(tokens) and tokens[i] == 'fun'
+            and (tokens[i+1] == 'operator' or tokens[i+2] in ('(', '<', '='))) or \
            (i-3 < len(tokens) and tokens[i] == 'define' and tokens[i+2] == ':' and tokens[i+3] == 'fn') or \
            (i-4 < len(tokens) and tokens[i] == 'define' and tokens[i+1] == 'operator' and tokens[i+3] == ':' and tokens[i+4] == 'fn') or \
            (i-3 < len(tokens) and tokens[i] == 'define' and tokens[i+3] == 'generic') or \
@@ -358,7 +363,7 @@ def generate_html(page, known_tokens, pf_files, thm_files, program_text, tokens,
                 elif tok in functions: 
                     pre = f'<a href="{functions[tok]['file']}.pf.html#{functions[tok]['id']}"><span class="stdlib-function">'
                     post = '</span></a>'
-                elif cur_tok+1 != len(tokens) and tok+tokens[cur_tok+1] in functions:
+                elif tok == 'operator' and cur_tok+1 != len(tokens) and tok+tokens[cur_tok+1] in functions:
                     op_name = get_operator_name(i, cur_tok, program_text, tokens)
                     op_id = functions[tok+tokens[cur_tok+1]]
                     pre = f'<a href="{op_id['file']}.pf.html#{op_id['id']}"><span class="stdlib-function">'
