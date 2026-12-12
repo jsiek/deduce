@@ -16,15 +16,9 @@
 import UInt
 import Ring
 
-recfun sum_upto(n : UInt) -> UInt
-  measure n of UInt
-{
-  if n = 0 then 0
-  else n + sum_upto(n ∸ 1)
-}
-terminates {
-  arbitrary n:UInt
-  uint_monus_one_less[n]
+recursive sum_upto(UInt) -> UInt {
+  sum_upto(zero) = 0
+  sum_upto(suc(n)) = (1 + n) + sum_upto(n)
 }
 
 // A quick test of the definition: 0+1+2+3+4+5 = 15.

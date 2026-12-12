@@ -93,6 +93,7 @@ known_tokens = {
     'IN': 'keyword',
     'INDUCTION': 'keyword',
     'INDUCTIVE': 'keyword',
+    'DECREASING': 'keyword',
     'INJECTIVE': 'keyword',
     'INT': 'prim',
     'INVARIANT': 'keyword',

@@ -674,6 +674,43 @@ proof
   apply (apply uint_ind[P, toNat(n), n] to eq) to prem
 end
 
+// A `recursive` function over the UInt view calls itself on the `p` of
+// `suc(p)`, so it terminates (#1435).
+lemma uint_view_induction: all P:fn UInt -> bool.
+  if (all x:UInt. if (all p:UInt. if uint_view(x) = suc(p) then P(p))
+                  then P(x))
+  then all n:UInt. P(n)
+proof
+  arbitrary P:fn UInt -> bool
+  assume step
+  have base: P(0) by {
+    apply step[0] to {
+      arbitrary p:UInt
+      assume eq: uint_view(0) = suc(p)
+      conclude false by evaluate in eq
+    }
+  }
+  have next: all m:UInt. if P(m) then P(1 + m) by {
+    arbitrary m:UInt
+    assume IH: P(m)
+    apply step[1 + m] to {
+      arbitrary p:UInt
+      assume eq: uint_view(1 + m) = suc(p)
+      have eq2: suc(m) = suc(p)
+        by replace symmetric inc_one_add | uint_view_inc in eq
+      have eq3: 1 + m = 1 + p by {
+        have: uint_unview(suc(m)) = uint_unview(suc(p)) by replace eq2.
+        expand uint_unview in recall uint_unview(suc(m)) = uint_unview(suc(p))
+      }
+      have m_p: m = p by apply uint_add_both_sides_of_equal[1, m, p] to eq3
+      conclude P(p) by replace m_p in IH
+    }
+  }
+  apply uint_induction[P] to base, next
+end
+
+decreasing UInt by uint_view_induction
+
 // Induction starting from an arbitrary base point `k`: prove `P(k)` and
 // the step from `m ≥ k` to `1 + m`, then conclude `P(n)` for all `n ≥ k`.
 theorem uint_k_induction: all P: fn UInt -> bool, k:UInt.

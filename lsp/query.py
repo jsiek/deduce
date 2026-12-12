@@ -345,7 +345,7 @@ REFINE_SUPPORTED_SHAPES: tuple[str, ...] = (
 COMPLETION_KEYWORDS: tuple[str, ...] = (
     # declaration / structure
     "theorem", "lemma", "postulate", "define", "recursive", "recfun",
-    "union", "inductive", "predicate", "relation", "import", "export",
+    "union", "inductive", "decreasing", "predicate", "relation", "import", "export",
     "module", "auto", "assert", "print", "operator", "associative",
     "terminates", "measure", "trace", "generic", "fun", "λ",
     # visibility

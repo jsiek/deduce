@@ -618,6 +618,7 @@ imp_block: "{" imp_stmt_list "}"                   -> imp_block
  | "private" "module" identifier "in" identifier -> private_module_declaration
  | "trace" identifier -> trace
  | "inductive" type "by" atomic_proof -> inductive_decl
+ | "decreasing" type "by" atomic_proof -> decreasing_decl
 
 // Concepts, models, and where clauses (#1264).
 concept_ref: IDENT "<" type_list ">"

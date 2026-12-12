@@ -523,6 +523,10 @@ def _spec_Inductive() -> ast.Inductive:
     return ast.Inductive(_meta(), ast.IntType(_meta()), _var("thm"))
 
 
+def _spec_Decreasing() -> ast.Decreasing:
+    return ast.Decreasing(_meta(), ast.IntType(_meta()), _var("thm"))
+
+
 def _spec_Module() -> ast.Module:
     return ast.Module(_meta(), "M")
 
@@ -701,6 +705,7 @@ _SPECIMEN_FACTORIES: dict[type, Callable[[], ast.AST]] = {
     ast.Print: _spec_Print,
     ast.Auto: _spec_Auto,
     ast.Inductive: _spec_Inductive,
+    ast.Decreasing: _spec_Decreasing,
     ast.Module: _spec_Module,
     ast.Export: _spec_Export,
     ast.Associative: _spec_Associative,

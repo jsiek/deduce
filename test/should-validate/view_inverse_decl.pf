@@ -53,6 +53,36 @@ view UnaryInversePred {
   inverse unary_inverse_inverse
 }
 
+// Shows that a recursive function over the view terminates (#1435).
+theorem unary_inverse_decreasing: all P:fn UnaryInverse -> bool.
+  if (all x:UnaryInverse.
+        if (all p:UnaryInverse. if unary_inverse_into(x) = UInvViewSucc(p)
+                                then P(p))
+        then P(x))
+  then all n:UnaryInverse. P(n)
+proof
+  arbitrary P:fn UnaryInverse -> bool
+  assume step
+  induction UnaryInverse
+  case UInvZero {
+    apply step[UInvZero] to {
+      arbitrary p:UnaryInverse
+      assume eq: unary_inverse_into(UInvZero) = UInvViewSucc(p)
+      conclude false by evaluate in eq
+    }
+  }
+  case UInvSucc(n) assume IH {
+    apply step[UInvSucc(n)] to {
+      arbitrary p:UnaryInverse
+      assume eq: unary_inverse_into(UInvSucc(n)) = UInvViewSucc(p)
+      have n_p: n = p by injective UInvViewSucc evaluate in eq
+      conclude P(p) by replace n_p in IH
+    }
+  }
+end
+
+decreasing UnaryInversePred by unary_inverse_decreasing
+
 recursive unary_inverse_length(UnaryInversePred) -> UInt {
   unary_inverse_length(UInvViewZero) = 0
   unary_inverse_length(UInvViewSucc(p)) = 1 + unary_inverse_length(p)

@@ -28,26 +28,14 @@
 import UInt
 import Ring
 
-recfun factorial(n : UInt) -> UInt
-  measure n of UInt
-{
-  if n = 0 then 1
-  else n * factorial(n ∸ 1)
-}
-terminates {
-  arbitrary n:UInt
-  uint_monus_one_less[n]
+recursive factorial(UInt) -> UInt {
+  factorial(zero) = 1
+  factorial(suc(n)) = (1 + n) * factorial(n)
 }
 
-recfun fact_iter(n : UInt, acc : UInt) -> UInt
-  measure n of UInt
-{
-  if n = 0 then acc
-  else fact_iter(n ∸ 1, n * acc)
-}
-terminates {
-  arbitrary n:UInt
-  uint_monus_one_less[n]
+recursive fact_iter(UInt, UInt) -> UInt {
+  fact_iter(zero, acc) = acc
+  fact_iter(suc(n), acc) = fact_iter(n, (1 + n) * acc)
 }
 
 define fast_factorial : fn UInt -> UInt = λn { fact_iter(n, 1) }

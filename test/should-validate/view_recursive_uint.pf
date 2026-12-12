@@ -1,0 +1,55 @@
+// #1435: `recursive` over the UInt view. `inductive UInt by
+// uint_induction` shows that the functions terminate, and `expand`
+// unfolds a call whose argument is `0`, `1 + n`, a literal, or a sum
+// that starts with a literal.
+
+import UInt
+
+recursive double(UInt) -> UInt {
+  double(zero) = 0
+  double(suc(n)) = 2 + double(n)
+}
+
+recursive evenb(UInt) -> bool {
+  evenb(zero) = true
+  evenb(suc(n)) = not evenb(n)
+}
+
+assert double(4) = 8
+assert evenb(6)
+assert not evenb(7)
+
+theorem double_two: double(2) = 4
+proof
+  expand double | double | double.
+end
+
+theorem double_add: all n:UInt. double(n) = n + n
+proof
+  induction UInt
+  case zero {
+    expand double.
+  }
+  case suc(n') assume IH: double(n') = n' + n' {
+    equations
+      double(1 + n') = 2 + double(n')     by expand double.
+                 ... = 2 + (n' + n')      by replace IH.
+                 ... = # (1 + n') + (1 + n') #
+                     by replace uint_add_commute[n', 1 + n'].
+  }
+end
+
+// `evenb(2 + double(n'))` unfolds twice: `2 + d` is `1 + (1 + d)`.
+theorem evenb_double: all n:UInt. evenb(double(n)) = true
+proof
+  induction UInt
+  case zero {
+    expand double | evenb.
+  }
+  case suc(n') assume IH: evenb(double(n')) = true {
+    equations
+      evenb(double(1 + n')) = evenb(2 + double(n'))         by expand double.
+                        ... = not (not evenb(double(n')))   by expand evenb | evenb.
+                        ... = true                          by replace IH.
+  }
+end

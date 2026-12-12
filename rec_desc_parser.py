@@ -13,7 +13,7 @@ from abstract_syntax import (
     GenRecFun, Generic, Hole, IfThen, ImpIntro, Import,
     ImpAlloc, ImpAssert, ImpAssign, ImpAssume, ImpCall, ImpCallExpr, ImpIf, ImpReturn,
     ImpStmt, ImpVar, ImpWhile, LValueField, LValueIndex, LValueVar,
-    IndCase, Induction, Inductive, Lambda, MakeArray, Mark,
+    Decreasing, IndCase, Induction, Inductive, Lambda, MakeArray, Mark,
     Module, ModusPonens, MutableArrayType, ObjectDecl, ObjectField,
     ObserverDecl, Omitted,
     Or, PAndElim, PAnnot, PExtensionality, PHelpUse, PHole, PInjective, PLet,
@@ -2302,7 +2302,7 @@ def parse_resource_decl(visibility: str) -> Statement:
   return ResourceDecl(meta_from_tokens(start, previous_token()), name,
                       typarams, params, body, visibility=visibility)
 
-statement_keywords = {'assert', 'define', 'import', 'inductive', 'object',
+statement_keywords = {'assert', 'decreasing', 'define', 'import', 'inductive', 'object',
                       'observer',
                       'print',
                       'theorem', 'lemma', 'postulate', 'predicate', 'recursive',
@@ -2460,6 +2460,15 @@ def parse_statement() -> Statement:
     pf = parse_proof_hi()
     meta = meta_from_tokens(start, previous_token())
     return Inductive(meta, ty, pf)
+
+  elif token.type == 'DECREASING':
+    start = current_token()
+    advance()
+    view = parse_type()
+    consume_token('BY', '"by"', context='after view part of "decreasing"')
+    pf = parse_proof_hi()
+    meta = meta_from_tokens(start, previous_token())
+    return Decreasing(meta, view, pf)
 
 
   elif token.type == 'MODULE':

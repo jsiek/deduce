@@ -5,7 +5,7 @@ file, together with the bookkeeping that supports them across imports.
 This covers the ``Declaration`` family (``Theorem``, ``Postulate``,
 ``Predicate``, ``Union``, ``TypeAlias``, ``ObjectDecl``, ``ObserverDecl``,
 ``ResourceDecl``,
-``RecFun``, ``GenRecFun``, ``ViewRecFun``, ``ViewDecl``, ``Define``,
+``RecFun``, ``GenRecFun``, ``ViewDecl``, ``Define``,
 ``Import``) and the non-``Declaration``
 statements (``Auto``, ``Inductive``, ``Module``, ``Export``,
 ``Associative``, ``Trace``, ``Assert``, ``Print``). Their AST helpers
@@ -103,7 +103,7 @@ class Declaration(Statement):
     # A declaration is not a reducible term: reducing or substituting into
     # one yields the declaration unchanged. (The recursive `AST` default is
     # only meaningful for terms; declarations that live in the runtime
-    # environment as values -- `RecFun`, `GenRecFun`, `ViewRecFun` -- rely
+    # environment as values -- `RecFun`, `GenRecFun` -- rely
     # on this.)
     return self
 
@@ -1380,7 +1380,13 @@ class GenRecFun(Declaration):
   measure_ty: Type
   body: Term
   terminates: Proof
-  trusted_terminates: bool = False
+  # A `recursive` function over a view (#1435): the view's name, and for
+  # each case of the body's `switch`, the value of the source type the
+  # case stands for, `out(C(xs))`. The view's `inductive` theorem, not a
+  # measure, shows that it terminates, and `expand` unfolds a call whose
+  # argument matches one of these shapes.
+  view: Optional[str] = field(default=None, kw_only=True)
+  view_shapes: List[Term] = field(default_factory=list, kw_only=True)
   # `@WellFounded<measure_ty>.<`, recorded by ``uniquify`` with the
   # models in scope: the termination conditions compare the measure with
   # the `<` of the model of WellFounded at the measure's type, whose
@@ -1433,8 +1439,7 @@ class GenRecFun(Declaration):
     return GenRecFun(self.location, new_name, new_type_params,
                      new_vars, new_returns, new_measure,
                      new_measure_ty, new_body, new_terminates,
-                     self.trusted_terminates, visibility=self.visibility,
-                     less=less, where=where)
+                     visibility=self.visibility, less=less, where=where)
     
   _exports_overload = True
 
@@ -1495,75 +1500,6 @@ class GenRecFun(Declaration):
     if res is not None:
       return res
     return isinstance(other, GenRecFun) and self.name == other.name
-
-@dataclass
-class ViewRecFun(Declaration):
-  type_params: List[str]
-  vars: List[Tuple[str,Type]]
-  returns: Type
-  view_name: str
-  view_subject: Term
-  cases: List[SwitchCase]
-
-  def uniquify(self, env: object, ctx: object) -> ViewRecFun:
-    env = cast(UniquifyEnv, env)
-    ctx = cast(UniquifyContext, ctx)
-    new_name = generate_name(self.name, ctx)
-    extend(env, self.name, new_name, self.location)
-
-    body_env, new_type_params = uniquify_type_params(
-        env, self.type_params, ctx, self.location, extend)
-
-    new_returns = self.returns.uniquify(body_env, ctx)
-    new_var_types = [t.uniquify(body_env, ctx) if t else None
-                     for (_, t) in self.vars]
-    new_vars = cast(List[Tuple[str, Type]],
-                    [(generate_name(x, ctx), nt)
-                     for ((x, _), nt) in zip(self.vars, new_var_types)])
-    for ((old, _), (new, _)) in zip(self.vars, new_vars):
-      overwrite(body_env, old, new, self.location)
-
-    def uniquify_case(c: SwitchCase) -> SwitchCase:
-      case_env = copy_dict(body_env)
-      pattern = c.pattern
-      params = pattern.bindings()
-      new_params = [generate_name(x, ctx) for x in params]
-      for (old, new) in zip(params, new_params):
-        case_env[old] = [new]
-      new_pat = pattern.with_bindings(new_params).uniquify(case_env, ctx)
-      new_body = c.body.uniquify(case_env, ctx)
-      return SwitchCase(c.location, new_pat, new_body)
-
-    if self.view_name not in env.keys():
-      user_error(self.location, "undefined view " + self.view_name)
-    if len(env[self.view_name]) != 1:
-      user_error(self.location, "view names may not be overloaded: "
-                 + self.view_name)
-    new_view_name = env[self.view_name][0]
-    new_view_subject = self.view_subject.uniquify(body_env, ctx)
-    new_cases = [uniquify_case(c) for c in self.cases]
-    return ViewRecFun(self.location, new_name, new_type_params,
-                      new_vars, new_returns, new_view_name,
-                      new_view_subject, new_cases,
-                      visibility=self.visibility)
-
-  _exports_overload = True
-
-  def __str__(self) -> str:
-    return self.name if get_unique_names() else base_name(self.name)
-
-  def pretty_print(self, indent: int) -> str:
-    header = complete_name(self.name) \
-        + ('<' + ','.join([name2str(t) for t in self.type_params]) + '>' \
-           if len(self.type_params) > 0 else '') \
-      + '(' + ', '.join([base_name(x) + ':' + str(t) if t else x for (x,t) in self.vars])\
-      + ') -> ' + str(self.returns)
-    ret = self.visibility_prefix() + 'viewrec ' + header \
-      + '\nview ' + base_name(self.view_name) \
-      + '(' + str(self.view_subject) + ')\n' \
-      + '\n'.join([c.pretty_print(indent+2)
-                   for c in self.cases]) + '\n'
-    return indent*' ' + ret
 
 @dataclass
 class ViewDecl(Declaration):
@@ -1831,7 +1767,7 @@ def _interface(stmt: Statement) -> tuple[str, list[object]]:
       return 'definition', [stmt.body]
     case RecFun():
       return 'type', [stmt.params, stmt.returns]
-    case GenRecFun() | ViewRecFun():
+    case GenRecFun():
       return 'type', [[t for _, t in stmt.vars], stmt.returns]
     case Define():
       body = stmt.body.body if isinstance(stmt.body, Generic) else stmt.body
@@ -2139,6 +2075,19 @@ class Inductive(Statement):
 
   def __str__(self) -> str:
     return 'inductive ' + str(self.typ) + ' by ' + str(self.thm_name)
+
+  def collect_exports(self, export_env: UniquifyEnv, importing_module: str) -> None:
+    pass
+
+@dataclass
+class Decreasing(Statement):
+  """`decreasing V by thm`: thm shows that a `recursive` function over
+  view V terminates (#1435)."""
+  view: Type
+  thm_name: Term
+
+  def __str__(self) -> str:
+    return 'decreasing ' + str(self.view) + ' by ' + str(self.thm_name)
 
   def collect_exports(self, export_env: UniquifyEnv, importing_module: str) -> None:
     pass

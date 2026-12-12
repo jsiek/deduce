@@ -13,27 +13,15 @@
 import UInt
 
 // double(n) = 2 * n, defined directly so that each step adds two.
-recfun double(n : UInt) -> UInt
-  measure n of UInt
-{
-  if n = 0 then 0
-  else 2 + double(n ∸ 1)
-}
-terminates {
-  arbitrary n:UInt
-  uint_monus_one_less[n]
+recursive double(UInt) -> UInt {
+  double(zero) = 0
+  double(suc(n)) = 2 + double(n)
 }
 
 // evenb(n) is true exactly when n is even. It flips on each step.
-recfun evenb(n : UInt) -> bool
-  measure n of UInt
-{
-  if n = 0 then true
-  else not evenb(n ∸ 1)
-}
-terminates {
-  arbitrary n:UInt
-  uint_monus_one_less[n]
+recursive evenb(UInt) -> bool {
+  evenb(zero) = true
+  evenb(suc(n)) = not evenb(n)
 }
 
 // Quick tests of the definitions.

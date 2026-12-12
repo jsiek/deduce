@@ -922,6 +922,53 @@ proof
 end
 ```
 
+## Decreasing (Statement) {#decreasing}
+
+```deduce-grammar
+statement ::= "decreasing" type "by" atomic_proof
+```
+
+A `recursive` function over a [view](#view) calls itself on the fields
+of `into(x)` that have the view's source type. The statement
+`decreasing V by thm` names the theorem that shows such recursion over
+view `V` terminates. For a view with source `S`, the theorem must be
+
+```
+all P:fn S -> bool.
+  if (all x:S. if (all ys. if into(x) = C(ys) then P(y)) and ... then P(x))
+  then all x:S. P(x)
+```
+
+with one `all ys` case for each field `y` of type `S` of each
+constructor `C` of the view's target. With P(x) = "the function
+terminates on x", the theorem shows that the function terminates on
+every x. If a view has no `decreasing` statement, Deduce rejects a
+`recursive` function over it, and the error message shows the theorem
+to prove.
+
+For example, the UInt library proves the following and declares
+`decreasing UInt by uint_view_induction`, which allows the definition
+of `double` below.
+
+```
+lemma uint_view_induction: all P:fn UInt -> bool.
+  if (all x:UInt. if (all p:UInt. if uint_view(x) = suc(p) then P(p))
+                  then P(x))
+  then all n:UInt. P(n)
+```
+
+```{.deduce^#decreasing_example}
+recursive double(UInt) -> UInt {
+  double(zero) = 0
+  double(suc(n)) = 2 + double(n)
+}
+
+assert double(3) = 6
+```
+
+See [View](#view) for a complete example that declares a view and its
+`decreasing` theorem.
+
 ## Define (Statement) {#define-statement}
 
 ```deduce-grammar
@@ -3746,6 +3793,17 @@ ordinary term-level `switch` can also use the view's target constructors.
 Proof-level `switch` and `induction` can use the same case shape when the
 type's proof machinery supports it.
 
+A `recursive` function over a view calls itself on the fields of
+`into(x)` that have the source type, so it needs a theorem, declared
+with [`decreasing`](#decreasing), that shows such recursion terminates.
+
+Each case `C(xs)` of the view stands for the source value `out(C(xs))`.
+`expand f` unfolds a call `f(a)` when `a` has the form of one of these
+values. For UInt, whose case `suc(m)` stands for `1 + m`, `f(1 + n)` takes
+the case `suc(m)` with `m := n`, and so does `f(5)`, with `m := 4`. A call
+whose argument is a variable doesn't unfold. Do a case split with
+`induction` or `switch` first.
+
 The following example defines a simple predecessor view for a unary
 number type, then uses the normal `recursive` syntax to recurse
 through that view.
@@ -3802,16 +3860,49 @@ view UnaryPred {
   inverse unary_inverse
 }
 
+theorem unary_pred_decreasing: all P:fn Unary -> bool.
+  if (all x:Unary. if (all p:Unary. if unary_into(x) = ViewSucc(p) then P(p))
+                   then P(x))
+  then all n:Unary. P(n)
+proof
+  arbitrary P:fn Unary -> bool
+  assume step
+  induction Unary
+  case UZero {
+    apply step[UZero] to {
+      arbitrary p:Unary
+      assume eq: unary_into(UZero) = ViewSucc(p)
+      conclude false by evaluate in eq
+    }
+  }
+  case USucc(n) assume IH {
+    apply step[USucc(n)] to {
+      arbitrary p:Unary
+      assume eq: unary_into(USucc(n)) = ViewSucc(p)
+      have n_p: n = p by injective ViewSucc evaluate in eq
+      conclude P(p) by replace n_p in IH
+    }
+  }
+end
+
+decreasing UnaryPred by unary_pred_decreasing
+
 recursive unary_length(UnaryPred) -> UInt {
   unary_length(ViewZero) = 0
   unary_length(ViewSucc(p)) = 1 + unary_length(p)
 }
+
+theorem unary_length_two: unary_length(USucc(USucc(UZero))) = 2
+proof
+  expand 3*unary_length.
+end
 ```
 
 In the example above, `unary_length` has type `fn Unary -> UInt`, and
 the recursive call
 `unary_length(p)` is allowed because the `ViewSucc` case binds
-`p : Unary`.
+`p : Unary`. `unary_pred_decreasing` shows that `unary_length`
+terminates.
 
 ## Visibility {#visibility}
 
@@ -4062,6 +4153,7 @@ import Triangle
 <<choose_example>>
 <<conclude_example>>
 <<conjunct_example>>
+<<decreasing_example>>
 <<define_example>>
 <<define_term_example>>
 <<define_proof_example>>

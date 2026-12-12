@@ -37,7 +37,6 @@ from abstract_syntax import (
     Union,
     VarRef,
     ViewDecl,
-    ViewRecFun,
 )
 from checker_common import *
 
@@ -209,8 +208,6 @@ def _collect_referenced_names(
         out.add(node.into)
         out.add(node.out)
         out.add(node.roundtrip)
-    if isinstance(node, ViewRecFun):
-        out.add(node.view_name)
     if hasattr(node, "__dict__"):
         for k, v in cast(dict[str, object], vars(node)).items():
             if k in ("location", "__hash_cache__"):
@@ -256,7 +253,7 @@ def _collect_defined_names(stmt: Statement) -> set[str]:
 # imports bring in whole modules, and so on.
 _NAME_ONLY_STATEMENTS = (
     Assert, Define, GenRecFun, Postulate, PostulateFun, PostulateType,
-    Predicate, Print, RecFun, Theorem, TypeAlias, Union, ViewRecFun,
+    Predicate, Print, RecFun, Theorem, TypeAlias, Union,
 )
 
 
@@ -302,7 +299,7 @@ _type_check_cache: dict[str, dict[tuple[int, int], _TypeCheckEntry]] = {}
 # The statements whose type check is cached: the ones that do real
 # work in ``type_check_stmt`` and have no side effect there.
 TYPE_CHECK_CACHED_STATEMENTS = (
-    Assert, Define, GenRecFun, Postulate, Print, RecFun, Theorem, ViewRecFun,
+    Assert, Define, GenRecFun, Postulate, Print, RecFun, Theorem,
 )
 
 

@@ -1,0 +1,4 @@
+./test/should-error/view_recursive_no_decreasing.pf:54.1-57.2: flip recurses through view Bad, so it needs a theorem that shows such recursion terminates. Prove
+	all P:(fn Bad -> bool). if (all x:Bad. if (all y:Bad. if bad_into(x) = ViewSucc(y) then P(y)) then P(x)) then all x:Bad. P(x)
+and declare it with
+	decreasing Bad by <theorem>

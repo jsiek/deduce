@@ -315,7 +315,7 @@ class LoweringCtx:
         if isinstance(s, ast.Theorem) or isinstance(s, ast.Postulate) \
            or isinstance(s, ast.PostulateType) \
            or isinstance(s, ast.Predicate) or isinstance(s, ast.Auto) \
-           or isinstance(s, ast.Inductive) or isinstance(s, ast.Module) \
+           or isinstance(s, (ast.Inductive, ast.Decreasing)) or isinstance(s, ast.Module) \
            or isinstance(s, ast.Export) or isinstance(s, ast.Associative) \
            or isinstance(s, ast.Trace):
             return None
