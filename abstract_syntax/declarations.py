@@ -1544,6 +1544,11 @@ class ViewDecl(Declaration):
 
   _exports_overload = True
 
+  def print_theorems_statement(self, f: TextIO) -> None:
+    # Other modules see only the view's name: its source, functions and
+    # proofs are how its module implements it.
+    print(self.pretty_print(0).split(' {')[0] + '\n', file=f)
+
   def __str__(self) -> str:
     return self.name if get_unique_names() else base_name(self.name)
 

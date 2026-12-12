@@ -19,7 +19,7 @@ import UIntPowLog
 */
 
 // Sum `f(s), f(s+1), ..., f(s+k-1)` over UInt.
-fun uint_summation(k:UInt, begin:UInt, f:fn UInt->UInt) {
+opaque fun uint_summation(k:UInt, begin:UInt, f:fn UInt->UInt) {
   fromNat(summation(toNat(k), toNat(begin), λ i { toNat(f(fromNat(i))) }))
 }
 
@@ -159,9 +159,7 @@ proof
       λ i { toNat(h(fromNat(i))) }] to p1, p2).
 end
 
-// UInt analogue of `summation_const_one`: summing the constant `1`
-// over a UInt range of length `n` equals `n`. Transported through
-// `toNat`/`fromNat` to the Nat lemma.
+// Summing the constant `1` over a UInt range of length `n` equals `n`.
 theorem uint_summation_const_one: all n:UInt. all s:UInt.
   uint_summation(n, s, fun i:UInt { 1 }) = n
 proof
@@ -186,10 +184,8 @@ proof
   summation_const_one[toNat(n), toNat(s)]
 end
 
-// UInt analogue of `summation_pow2_succ` (lib/Nat.pf): the geometric
-// sum closed form `1 + Σ_{i<n} 2^i = 2^n`. Transported through
-// `toNat`/`fromNat` to the Nat lemma. The additive form keeps the
-// closed form in UInt (no monus).
+// The geometric sum closed form `1 + Σ_{i<n} 2^i = 2^n`. The additive
+// form keeps the closed form in UInt (no monus).
 theorem uint_summation_pow2_succ: all n:UInt.
   (1:UInt) + uint_summation(n, 0, fun i:UInt { 2 ^ i }) = 2 ^ n
 proof
@@ -221,10 +217,9 @@ proof
   summation_pow2_succ[toNat(n)]
 end
 
-// UInt analogue of `summation_pow_succ` (lib/Nat.pf): the generic
-// geometric sum closed form `1 + (a − 1) · Σ_{i<n} a^i = a^n` for
-// `1 ≤ a`. Transported through `toNat`/`fromNat` to the Nat lemma.
-// The additive form keeps the closed form in UInt (no rationals).
+// The generic geometric sum closed form `1 + (a − 1) · Σ_{i<n} a^i = a^n`
+// for `1 ≤ a`. The additive form keeps the closed form in UInt (no
+// rationals).
 theorem uint_summation_pow_succ: all a:UInt. if 1 ≤ a then
   all n:UInt.
   (1:UInt) + (a ∸ 1) * uint_summation(n, 0, fun i:UInt { a ^ i }) = a ^ n
@@ -261,9 +256,8 @@ proof
   apply summation_pow_succ[toNat(a)] to one_le_toNat_a
 end
 
-// UInt analogue of `sum_n` (lib/Nat.pf): twice the sum 0+1+...+(n-1)
-// equals n*(n ∸ 1). Transported through `toNat`/`fromNat` to the Nat
-// lemma. The doubled form keeps the closed form in UInt (no rationals).
+// Twice the sum 0+1+...+(n-1) equals n*(n ∸ 1). The doubled form keeps
+// the closed form in UInt (no rationals).
 theorem uint_summation_id: all n:UInt.
   2 * uint_summation(n, 0, fun i:UInt { i }) = n * (n ∸ 1)
 proof

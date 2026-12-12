@@ -68,4 +68,4 @@ Strict-then-weak chains use the mixed transitivity variants — for example `int
 
 The Deduce surface syntax does not have separate `≥` / `>` operators; write `b ≤ a` for `a ≥ b` and `b < a` for `a > b`. The library follows the same convention, so search for the `_less_equal_` / `_less_` lemma whose pattern matches your goal after that flip.
 
-For a full inventory of inequality lemmas, browse [`lib/UIntLess.pf`](https://github.com/jsiek/deduce/blob/main/lib/UIntLess.pf), [`lib/IntLess.pf`](https://github.com/jsiek/deduce/blob/main/lib/IntLess.pf), and [`lib/NatLess.pf`](https://github.com/jsiek/deduce/blob/main/lib/NatLess.pf); the `_add` / `_mult` cancellation lemmas live in the corresponding `*Add.pf` / `*Mult.pf` files.
+For a full inventory of inequality theorems, browse [`lib/UIntLess.pf`](../lib/UIntLess.pf) and [`lib/IntLess.pf`](../lib/IntLess.pf); the `_add` / `_mult` cancellation theorems live in the corresponding `*Add*.pf` / `*Mult.pf` files.

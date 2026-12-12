@@ -3494,13 +3494,13 @@ The output of this program will be:
 >> sum([2, 3])
 >>> sum([3])
 >>>> sum(@[]<UInt>)
-<<<< bzero
+<<<< 0
 <<< 3
 << 5
 < 6
 ```
 
-Where `bzero`, `3`, `5`, and `6` are the return values of `sum`.
+Where `0`, `3`, `5`, and `6` are the return values of `sum`.
 
 ## Transitive (Proof) {#transitive}
 
