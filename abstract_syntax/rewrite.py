@@ -59,9 +59,9 @@ def count_marks(formula: AST) -> int:
       return 1 + count_marks(subject)
     case TermInst(_, _, subject, _, _):
       return count_marks(subject)
-    case Var() | OverloadedVar() | ResolvedVar() | Numeral():
+    case Var() | OverloadedVar() | ResolvedVar():
       return 0
-    case Bool(_, _, _) | UIntLit(_, _, _):
+    case Bool(_, _, _) | Numeral(_, _, _):
       return 0
     case And(_, _, args):
       return sum([count_marks(arg) for arg in args])
@@ -117,9 +117,9 @@ def find_mark(formula: AST) -> None:
       raise MarkException(subject)
     case TermInst(_, _, subject, _, _):
       find_mark(subject)
-    case Var() | OverloadedVar() | ResolvedVar() | Numeral():
+    case Var() | OverloadedVar() | ResolvedVar():
       pass
-    case Bool(_, _, _) | UIntLit(_, _, _):
+    case Bool(_, _, _) | Numeral(_, _, _):
       pass
     case And(_, _, args):
       for and_arg in args:
@@ -204,9 +204,9 @@ def replace_mark(formula: Term | SwitchCase, replacement: Term) -> Term | Switch
     case TermInst(loc2, tyof, subject, tyargs, inferred):
       return TermInst(loc2, tyof, replace_mark(subject, replacement), tyargs, inferred,
                       dicts=formula.dicts, models=formula.models)
-    case Var() | OverloadedVar() | ResolvedVar() | Numeral():
+    case Var() | OverloadedVar() | ResolvedVar():
       return formula
-    case Bool(loc2, tyof, _) | UIntLit(loc2, tyof, _):
+    case Bool(loc2, tyof, _) | Numeral(loc2, tyof, _):
       return formula
     case And(loc2, tyof, args):
       return And(loc2, tyof, [replace_mark(and_arg, replacement) \
@@ -362,9 +362,7 @@ def rewrite_aux(loc: Meta, formula: Term | SwitchCase, equation: Formula | AutoR
                       models=formula.models)
     case OverloadedVar() | ResolvedVar() | Var():
       return formula
-    case Numeral() if not may_match_in_numeral(_as_rule(loc, equation, env)):
-      return formula
-    case Bool(loc2, tyof, _) | UIntLit(loc2, tyof, _):
+    case Bool(loc2, tyof, _) | Numeral(loc2, tyof, _):
       return formula
     case And(loc2, tyof, args):
       return And(loc2, tyof, [rewrite_aux(loc, arg, equation, env, depth - 1) for arg in args])
@@ -635,10 +633,6 @@ def formula_match(
     case _ if isinstance(pattern_frm, VarRef) and isinstance(frm, VarRef) \
               and pattern_frm.get_name() == frm.get_name():
       pass
-    case (Numeral(), Numeral()):
-      if pattern_frm != frm:
-        match_failed(loc, lambda: "formula: " + str(frm) + "\n"
-                     + "does not match expected formula: " + str(pattern_frm))
     case _ if isinstance(pattern_frm, VarRef) and pattern_frm in vars:
       tyvar_name = pattern_frm.get_name()
       if tyvar_name in matching.keys():

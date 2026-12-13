@@ -139,8 +139,8 @@ def _spec_OverloadedVar() -> ast.OverloadedVar:
     return ast.OverloadedVar(_meta(), None, ["y.0", "y.1"])
 
 
-def _spec_UIntLit() -> ast.UIntLit:
-    return ast.UIntLit(_meta(), ast.IntType(_meta()), 42)
+def _spec_Numeral() -> ast.Numeral:
+    return ast.Numeral(_meta(), ast.IntType(_meta()), 42)
 
 
 def _spec_Bool() -> ast.Bool:
@@ -208,11 +208,11 @@ def _spec_MakeArray() -> ast.MakeArray:
 
 
 def _spec_ArrayGet() -> ast.ArrayGet:
-    return ast.ArrayGet(_meta(), None, _var("xs"), ast.UIntLit(_meta(), None, 0))
+    return ast.ArrayGet(_meta(), None, _var("xs"), ast.Numeral(_meta(), None, 0))
 
 
 def _spec_ArraySet() -> ast.ArraySet:
-    return ast.ArraySet(_meta(), None, _var("xs"), ast.UIntLit(_meta(), None, 0),
+    return ast.ArraySet(_meta(), None, _var("xs"), ast.Numeral(_meta(), None, 0),
                         _var("v"))
 
 
@@ -623,7 +623,7 @@ _SPECIMEN_FACTORIES: dict[type, Callable[[], ast.AST]] = {
     ast.Var: _spec_Var,
     ast.ResolvedVar: _spec_ResolvedVar,
     ast.OverloadedVar: _spec_OverloadedVar,
-    ast.UIntLit: _spec_UIntLit,
+    ast.Numeral: _spec_Numeral,
     ast.Bool: _spec_Bool,
     ast.Hole: _spec_Hole,
     ast.Omitted: _spec_Omitted,

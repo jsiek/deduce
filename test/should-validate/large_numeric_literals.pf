@@ -3,8 +3,9 @@ module UInt
 import Nat
 import UInt
 
-// Large-but-supported numeric literals must *type-check* near MAX_LITERAL
-// (4000) without blowing the recursion limit -- the regression from #1021.
+// Large-but-supported numeric literals must *type-check* near
+// MAX_NAT_LITERAL (ℕ1000) without blowing the recursion limit -- the
+// regression from #1021.
 //
 // Runtime *evaluation* of UInt arithmetic on such values used to be
 // pathologically slow under the unary literal representation (~100s/parser
@@ -16,8 +17,8 @@ import UInt
 private define _big_uint : UInt = 4000
 private define _sum_uint : UInt = 1500 + 1500
 private define _lt_uint  : bool = 3000 < 4000
-private define _big_nat  : Nat  = ℕ4000
-assert ℕ3000 = ℕ3000
+private define _big_nat  : Nat  = ℕ1000
+assert ℕ750 = ℕ750
 
 // UInt runtime-evaluation coverage restored now that large literals evaluate
 // in O(log N) (#1050): equality, ordering, and each arithmetic operator on
@@ -32,7 +33,7 @@ assert 4000 ∸ 1500 = 2500
 assert 4000 / 7 = 571
 assert 4000 % 7 = 3
 
-lemma nat_lit_max: ℕ4000 = ℕ4000
+lemma nat_lit_max: ℕ1000 = ℕ1000
 proof
   .
 end
@@ -44,5 +45,5 @@ private fun nat_pred(n : Nat) {
   }
 }
 
-assert nat_pred(ℕ4000) = ℕ3999
-assert not (ℕ3999 = ℕ4000)
+assert nat_pred(ℕ1000) = ℕ999
+assert not (ℕ999 = ℕ1000)

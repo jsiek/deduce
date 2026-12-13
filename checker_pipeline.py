@@ -31,11 +31,11 @@ from checker_concepts import (
 from abstract_syntax import (
     All, And, BoolType, ConceptDecl, ModelDecl, Array, ArrayGet, ArraySet, Assert, AST, Associative, Auto, Binding, Bool,
     Call, Conditional, Constructor, Declaration, Define, Env, Export,
-    UIntLit,
+    Numeral,
     Formula, FunCase, FunctionType, GenRecFun, Generic, GenericUnknownInst,
     Hole, IfThen, ImpAlloc, ImpAssert, ImpAssign, ImpAssume, ImpCallExpr,
     Decreasing, ImpIf, ImpReturn, ImpStmt, ImpVar, ImpWhile, Import, Inductive, Lambda,
-    LValueField, LValueIndex, LValueVar, MakeArray, Module, Numeral,
+    LValueField, LValueIndex, LValueVar, MakeArray, Module,
     MutableArrayType, ObjectDecl,
     ObjectField, ObserverDecl, Omitted, Or, OverloadType, OverloadedVar, PSorry, PVar,
     PatternBool, PatternCons, Postulate, PostulateFun, PostulateType, Predicate, Print, ProcDecl, ProcParam,
@@ -2005,7 +2005,7 @@ def find_rec_calls(name: str, term: Term | RecFun | GenRecFun,
       return find_rec_calls(name, subject, env)
     case Var() | OverloadedVar() | ResolvedVar():
       return []
-    case Bool(loc2, _, _) | UIntLit(loc2, _, _):
+    case Bool(loc2, _, _) | Numeral(loc2, _, _):
       return []
     case And(loc2, _, args):
       return sum([find_rec_calls(name, arg, env) for arg in args], [])
@@ -2017,8 +2017,6 @@ def find_rec_calls(name: str, term: Term | RecFun | GenRecFun,
       return find_rec_calls(name, frm2, env)
     case Some(loc2, _, _, frm2):
       return find_rec_calls(name, frm2, env)
-    case Numeral() if callable_name(term.suc) != name:
-      return []
     case Call(loc2, _, rator, args):
       calls = find_rec_calls(name, rator, env) + \
           sum([find_rec_calls(name, arg, env) for arg in args], [])

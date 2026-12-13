@@ -50,7 +50,7 @@ from abstract_syntax import (
     ResolvedVar, Term, TermInst, Type, Var, VarRef, base_name, full_reduce,
     get_dont_reduce_opaque, get_reduce_only, get_unfold_depth,
     isUInt, mkEqual,
-    mkIntLit, mkUIntLit, Numeral, remove_mark, rewrite_aux,
+    mkIntLit, mkNumeral, remove_mark, rewrite_aux,
     set_dont_reduce_opaque, set_reduce_only, set_unfold_depth, uintToInt,
 )
 from checker_concepts import find_model
@@ -476,14 +476,13 @@ class _Builder:
     # A literal, as the goal's, so that the same auto rules for literals
     # apply to both: `+5 - +7` to `-2` (#1358), `real(+2 * +2)` to
     # `real(+4)` (#1379).
-    return mkUIntLit(self.loc, n)
+    return mkNumeral(self.loc, n)
 
   def _resolve(self, t: Term) -> Term:
     """Resolve the base names in a literal built by the parser's helpers."""
     if isinstance(t, (Var, ResolvedVar)) and t.get_name() in self.names:
       return self.var(t.get_name())
     if isinstance(t, Call):
-      # By `_map_children`, which keeps a `Numeral` (#1025) compact.
       return t._map_children(self._resolve)
     return t
 
@@ -492,7 +491,7 @@ class _Builder:
                                  'PLUS' if q >= 0 else 'MINUS'))
     if q.denominator == 1:
       return self.call('rat', num)
-    return self.call('frac', num, mkUIntLit(self.loc, q.denominator))
+    return self.call('frac', num, mkNumeral(self.loc, q.denominator))
 
   def lin(self, e: Lin) -> Term:
     match e:
@@ -1079,8 +1078,6 @@ def _scale_op(frm: Term) -> list[Term]:
       ops = funty.where.operations()
       i = next(i for i, wm in enumerate(ops) if base_name(wm.member) == 'scale')
       return [dicts[i]] if isinstance(dicts[i], VarRef) else []
-    case Numeral():
-      return []
     case Call(_, _, rator, args):
       return [v for a in [rator] + args for v in _scale_op(a)][:1]
     case And(_, _, args):

@@ -34,18 +34,18 @@ def test_substitute_rewrites_typeof_annotation() -> None:
 
 def test_reduce_leaves_typeof_annotation_unchanged() -> None:
     original_type = ast.ArrayType(_m(), _type_var("T"))
-    term = ast.UIntLit(_m(), original_type, 7)
+    term = ast.Numeral(_m(), original_type, 7)
 
     out = term.reduce({})
 
-    assert isinstance(out, ast.UIntLit)
+    assert isinstance(out, ast.Numeral)
     assert out.value == 7
     assert out.typeof is original_type
     assert out.typeof == ast.ArrayType(_m(), _type_var("T"))
 
 
 def test_equality_ignores_typeof_annotation() -> None:
-    assert ast.UIntLit(_m(), ast.IntType(_m()), 7) == ast.UIntLit(
+    assert ast.Numeral(_m(), ast.IntType(_m()), 7) == ast.Numeral(
         _m(), ast.BoolType(_m()), 7
     )
     assert ast.Var(_m(), ast.IntType(_m()), "x") == ast.Var(

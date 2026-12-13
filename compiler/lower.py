@@ -487,7 +487,7 @@ class LoweringCtx:
 
         if isinstance(t, ast.Bool):
             return ir.Bool(t.value)
-        if isinstance(t, ast.UIntLit):
+        if isinstance(t, ast.Numeral):
             return self._uint_literal(t.value)
         if isinstance(t, ast.VarRef):
             name = self._resolve(t)

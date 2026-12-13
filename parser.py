@@ -22,7 +22,7 @@ from abstract_syntax import (
     Theorem, Trace, TypeAlias, TypeInst, TypeType, Union, Var,
     ViewDecl, build_equations_proof, list_of_and, list_of_or,
     extract_tuple, listToNodeList, mkDegrees, mkGeometryFigure, mkIntLit,
-    mkLitNat, mkTwoColumn, mkUIntLit, remove_mark,
+    mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 import copy
 import re
@@ -704,7 +704,7 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
                            parse_tree_to_ast(e.children[2], e))
     elif e.data == 'int':
         num = int(_token_text(e, 0))
-        return mkUIntLit(e.meta, num)
+        return mkNumeral(e.meta, num)
     elif e.data == 'nat':
         return mkLitNat(e.meta, int(_token_text(e, 0)[1:]))
     elif e.data == 'pos_int':

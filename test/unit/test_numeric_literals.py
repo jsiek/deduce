@@ -1,8 +1,8 @@
 """Unit tests for numeric-literal builders (issues #1021, #1025).
 
 Covers the compact binary builder ``intToUInt`` (correctness and its
-O(log n) depth), the compact unary ``Numeral`` that ``intToNat``
-builds, and the ``check_nat_literal_size`` guard that turns an
+O(log n) depth), the unary chain that ``intToNat`` builds, and the
+``check_nat_literal_size`` guard that turns an
 oversized ``Nat`` literal into a clean located ``ParseError`` instead of
 a mid-check recursion crash.
 """
@@ -52,33 +52,11 @@ def test_check_nat_literal_size_rejects_oversized(n: int) -> None:
 
 
 def test_uint_literal_has_no_size_limit() -> None:
-    assert ast.uintToInt(ast.mkUIntLit(Meta(), 10**9)) == 10**9
+    assert ast.uintToInt(ast.mkNumeral(Meta(), 10**9)) == 10**9
 
 
-def _chain(n: int) -> ast.Term:
-    """``suc^n(zero)`` built one call at a time."""
-    term: ast.Term = ast.mkZero(Meta())
-    for _ in range(n):
-        term = ast.mkSuc(Meta(), term)
-    return term
-
-
-def test_nat_literal_is_a_numeral() -> None:
-    # A literal stores its number (#1025): `natToInt` and `==` take
-    # constant time even for a billion.
-    big = ast.intToNat(Meta(), 10**9)
-    assert isinstance(big, ast.Numeral)
-    assert ast.natToInt(big) == 10**9
-    assert big == ast.intToNat(Meta(), 10**9)
-    assert big != ast.intToNat(Meta(), 10**9 + 1)
-
-
-def test_numeral_is_its_suc_chain() -> None:
-    # To code that takes it apart, a numeral is `suc(suc(suc(zero)))`.
+def test_nat_literal_is_its_suc_chain() -> None:
     three = ast.intToNat(Meta(), 3)
-    assert three == _chain(3) and _chain(3) == three
-    assert three != _chain(2) and _chain(4) != three
-    assert ast.base_name(three.rator.get_name()) == 'suc'
-    assert three.args == [ast.intToNat(Meta(), 2)]
-    assert str(three) == str(_chain(3)) == 'suc(suc(suc(zero)))'
+    assert str(three) == 'suc(suc(suc(zero)))'
+    assert ast.natToInt(three) == 3
     assert ast.intToNat(Meta(), 0) == ast.mkZero(Meta())
