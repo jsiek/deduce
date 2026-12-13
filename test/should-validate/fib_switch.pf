@@ -1,15 +1,17 @@
-module UInt
+// A recfun that does `switch` on a UInt gets a termination obligation
+// with the public view shape, `n = 1 + n1`, not the private
+// `uint_view(n) = suc(n1)` (#1426).
 
-import Nat
+import UInt
 
-private recfun fib(n : Nat) -> Nat
-  measure n of Nat
+private recfun fib(n : UInt) -> UInt
+  measure n of UInt
 {
   switch n {
-    case 0 { ℕ0 }
+    case zero { 0 }
     case suc(n1) {
       switch n1 {
-        case 0 { ℕ1 }
+        case zero { 1 }
         case suc(n2) {
           fib(n1) + fib(n2)
         }
@@ -18,28 +20,21 @@ private recfun fib(n : Nat) -> Nat
   }
 }
 terminates  {
-  arbitrary n:Nat
-  have A: all n1:Nat, n2:Nat. if (n = suc(n1) and n1 = suc(n2)) then n1 < n by {
-    arbitrary n1:Nat, n2:Nat
-    assume prem: n = suc(n1) and n1 = suc(n2)
-    suffices suc(n2) < suc(suc(n2))
-      by replace conjunct 0 of prem | conjunct 1 of prem.
-    suffices suc(suc(n2)) ≤ suc(suc(n2)) by expand operator <.
-    less_equal_refl
+  arbitrary n:UInt
+  have A: all n1:UInt, n2:UInt. if (n = 1 + n1 and n1 = 1 + n2) then n1 < n by {
+    arbitrary n1:UInt, n2:UInt
+    assume prem: n = 1 + n1 and n1 = 1 + n2
+    replace conjunct 0 of prem
+    uint_less_plus1[n1]
   }
-  have B: all n1:Nat, n2:Nat. if (n = suc(n1) and n1 = suc(n2)) then n2 < n by {
-    arbitrary n1:Nat, n2:Nat
-    assume prem: n = suc(n1) and n1 = suc(n2)
-    suffices n2 < suc(suc(n2))
-      by replace conjunct 0 of prem | conjunct 1 of prem.
-    suffices suc(n2) ≤ suc(suc(n2)) by expand operator <.
-    replace nat_suc_one_add
-    suffices n2 ≤ ℕ1 + n2 by add_both_sides_of_less_equal[ℕ1, n2, ℕ1 + n2]
-    less_equal_add_left
+  have B: all n1:UInt, n2:UInt. if (n = 1 + n1 and n1 = 1 + n2) then n2 < n by {
+    arbitrary n1:UInt, n2:UInt
+    assume prem: n = 1 + n1 and n1 = 1 + n2
+    replace conjunct 0 of prem | conjunct 1 of prem
+    show n2 < 2 + n2
+    apply uint_less_trans[n2, 1 + n2, 2 + n2] to uint_less_plus1[n2], uint_less_plus1[1 + n2]
   }
   A, B
 }
 
-
-
-
+assert fib(10) = 55
