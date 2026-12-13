@@ -42,7 +42,7 @@ from abstract_syntax import (
     ProcSpec, Proof, ProofBinding, RecFun, ResolvedVar, ResourceDecl, Rule, Some,
     Statement, Switch, SwitchCase, TAnnote, TermBinding, TLet, Term, TermInst, Theorem,
     Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, VarRef, VerboseLevel,
-    ViewDecl, WhereClause, alpha_equiv, base_name, callable_name,
+    ViewDecl, WhereClause, alpha_equiv, base_name, bijective_view_for_source_type, callable_name,
     check_post_typecheck_invariants, find_file, first_non_value, full_reduce, hide_type_args, is_function_value, mkEqual,
     print_theorems, register_library_name, type_match, type_names,
 )
@@ -1998,6 +1998,24 @@ def add_condition(cond: Term, call: "RecCall") -> "RecCall":
 def add_vars(vars: list[tuple[str, Type]], call: "RecCall") -> "RecCall":
     return RecCall(vars + call.vars, call.conditions, call.args)
 
+def _switch_case_condition(loc: Meta, subject: Term, pattern: PatternCons,
+                           env: Env) -> Term:
+  """What a `switch` case knows: `subject = C(ys)`. A `switch` on a type
+  with a view has the subject `into(x)`; then the case knows
+  `x = out(C(ys))`, by the view's inverse theorem, with `out` unfolded.
+  For UInt, `n = 1 + m` rather than the private `uint_view(n) = suc(m)`
+  (#1426)."""
+  match subject:
+    case Call(_, _, rator, [x]) \
+        if (found := bijective_view_for_source_type(loc, cast(Type, x.typeof), env)) \
+            and callable_name(rator) == found[0].into:
+      view, source_ty, target_ty, sub = found
+      type_args = [cast(Type, sub[p]) for p in view.type_params]
+      case_env = check_pattern(pattern, target_ty, env, {})
+      return mkEqual(loc, x, view_out_shape(loc, view, pattern, target_ty,
+                                            source_ty, type_args, case_env))
+  return mkEqual(loc, subject, pattern_to_term(pattern))
+
 def find_rec_calls(name: str, term: Term | RecFun | GenRecFun,
                    env: Env) -> list["RecCall"]:
   match term:
@@ -2033,13 +2051,13 @@ def find_rec_calls(name: str, term: Term | RecFun | GenRecFun,
             cond = mkEqual(loc3, subject, value)
             new_c_body_calls = [add_condition(cond, call) for call in c_body_calls]
           case PatternCons(loc3, cons, params):
-            cond = mkEqual(loc3, subject, pattern_to_term(c.pattern))
-            new_c_body_calls = [add_condition(cond, call) for call in c_body_calls]
             cases_present: PatternCoverage = {}
             new_cons, params_types = check_constructor_pattern(
                 loc3, cons, params, subject.typeof, env, cases_present)
             c.pattern.constructor = new_cons
-            new_c_body_calls = [add_vars(params_types, call) for call in new_c_body_calls]
+            cond = _switch_case_condition(loc3, subject, c.pattern, env)
+            new_c_body_calls = [add_vars(params_types, add_condition(cond, call))
+                                for call in c_body_calls]
         calls += new_c_body_calls
       return calls
   
