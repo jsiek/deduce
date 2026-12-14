@@ -191,6 +191,23 @@ def test_plain_induction_rejected_gives_joint_skeleton() -> None:
     assert diags and all("incomplete proof" in d.message for d in diags)
 
 
+def test_non_uniform_union_gives_plain_skeleton() -> None:
+    """A union that holds itself at other type arguments needs no joint
+    induction: no induction lists every instance (#1489)."""
+    source = (
+        "union P<A, B> { pr(A, B) }\n"
+        "union Nest<T> { nil_  cons(T, Nest<P<T, T>>) }\n"
+        "\n"
+        "theorem t: all n:Nest<bool>. n = n\n"
+        "proof\n"
+        "  ?\n"
+        "end\n"
+    )
+    edit = induction_skeleton_at("test.pf", source, Position(line=6, column=3))
+    assert edit is not None
+    assert edit.new_text.startswith("induction Nest<bool>\n")
+
+
 def test_nested_union_gives_joint_skeleton() -> None:
     """A union held inside another type, as ``List<RTree>`` holds trees,
     gets the joint skeleton even with one constructor (#1489)."""

@@ -2413,7 +2413,11 @@ def induction_types(typs: list[Type], env: Env
   (`union A ... and B ...`, or just the union itself), as `ts:List<RTree>`
   in `rnode(List<RTree>)`, or if it holds a listed type inside another
   type. A mention inside a function type, as in `lim(fn UInt -> Ord)`,
-  does not count: no induction can list a function type. Also returns
+  does not count: no induction can list a function type. Neither does a
+  part whose type is another instance of a listed union, as
+  `Nest<Pair<T,T>>` in `union Nest<T> { nil_  cons(T, Nest<Pair<T,T>>) }`:
+  no induction can list every instance (and so the list stays finite:
+  the list grows only by types of unions not yet listed). Also returns
   the first such part that `typs` does not list, with its constructor and
   union, or None."""
   listed = list(typs)
@@ -2427,7 +2431,10 @@ def induction_types(typs: list[Type], env: Env
     for c in union.alternatives:
       for (declared, part) in zip(c.parameters,
                                   c.instantiate_parameters(union.type_params, args)):
-        if part in listed or union_of(part, env) is None:
+        part_union = union_of(part, env)
+        if part in listed or part_union is None \
+           or any(getattr(union_of(t, env), 'name', None) == part_union.name
+                  for t in listed):
           continue
         if _mentions(declared, group) or any(occurs_in(t, part) for t in listed):
           listed.append(part)

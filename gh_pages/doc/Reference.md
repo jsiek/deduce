@@ -2088,7 +2088,10 @@ has a part whose type is a union declared together with it
 holds a listed type inside another type, as `List<RTree>` holds trees,
 then that type must be listed too, or the part would get no induction
 hypothesis. A part of a function type, as in `lim(fn UInt -> Ord)`, does
-not count, since no induction lists a function type. So the plain
+not count, since no induction lists a function type, and neither does a
+part whose type is another instance of a listed union, as
+`Nest<Pair<T,T>>` in `union Nest<T> { nil_  cons(T, Nest<Pair<T,T>>) }`,
+since no induction lists every instance. So the plain
 `induction RTree` is an error, and so is `induction Expr` for the group
 `Expr` and `Stmt`:
 
