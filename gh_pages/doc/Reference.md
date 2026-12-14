@@ -2011,6 +2011,7 @@ proof
   case [] { . }
   case node(t, ts') assume IH1: 0 < leaves(t),
                            IH2: if ts' ≠ [] then 0 < leaves_all(ts') {
+    assume _
     expand leaves_all
     algebra
   }

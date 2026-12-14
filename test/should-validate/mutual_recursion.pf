@@ -36,6 +36,7 @@ proof
   case [] { . }
   case node(t, ts') assume IH1: 0 < leaves(t),
                            IH2: if ts' ≠ [] then 0 < leaves_all(ts') {
+    assume _
     expand leaves_all
     algebra
   }
@@ -233,7 +234,7 @@ recursive count_e(Expr<Stmt>) -> UInt {
 }
 and count_ss(List<Stmt>) -> UInt {
   count_ss([]) = 0
-  count_ss(node(s, ss)) = count_s(s) + count_ss(ss)
+  count_ss(node(st, ss)) = count_s(st) + count_ss(ss)
 }
 and count_s(Stmt) -> UInt {
   count_s(print_(e)) = 1 + count_e(e)
@@ -245,14 +246,14 @@ assert count_e(block([print_(num(1)), skip], plus(num(2), num(3)))) = 7
 theorem count_positive:
   (all e:Expr<Stmt>. 0 < count_e(e))
   and (all ss:List<Stmt>. 0 ≤ count_ss(ss))
-  and (all s:Stmt. 0 < count_s(s))
+  and (all st:Stmt. 0 < count_s(st))
 proof
   induction Expr<Stmt> and List<Stmt> and Stmt
   case num(n) { evaluate }
   case plus(a, b) assume IHa, IHb { expand count_e  algebra }
   case block(ss, e) assume IHss, IHe { expand count_e  algebra }
   case [] { evaluate }
-  case node(s, ss) assume IHs, IHss { algebra }
+  case node(st, ss) assume IHst, IHss { algebra }
   case print_(e) assume IHe { expand count_s  algebra }
   case skip { evaluate }
 end
