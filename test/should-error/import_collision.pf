@@ -1,0 +1,3 @@
+// A module next to this file and one in an import directory have the
+// same name: importing it is an error that names both files (#1459 C1).
+import CollisionTwin

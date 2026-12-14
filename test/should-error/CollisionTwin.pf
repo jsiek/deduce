@@ -1,0 +1,7 @@
+// One of two files named CollisionTwin.pf (the other is in
+// test/test-imports), for import_collision.pf (#1459 C1). As a fixture
+// of its own it fails on purpose.
+theorem t: false
+proof
+  .
+end

@@ -1,0 +1,3 @@
+// The should-error fixtures are checked without the standard library,
+// as with `--no-stdlib`, so an imported file gets none either (#1459 C1).
+import EvensNoImports

@@ -1,0 +1,9 @@
+// `evens_defs.pf` sits next to this file, which is not an import
+// directory: an import is looked up first in the folder of the file
+// that contains it. It uses `Set` without importing it (#1459 C1).
+import evens_defs
+
+theorem two_even: 2 ∈ evens({1, 2, 3})
+proof
+  expand evens.
+end

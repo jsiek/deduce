@@ -402,8 +402,10 @@ exits.
 Tells Deduce to include the given `directory-name` in the list of
 directories to search when importing a file. For example, if `test.pf`
 imports `Curry`, and `Curry.pf` resides in a folder named `howard`,
-then `--dir howard` will allow `test.pf` to import `Church`. Note that
-`--dir` expects a directory name, not an individual file.
+then `--dir howard` will allow `test.pf` to import `Curry`. Note that
+`--dir` expects a directory name, not an individual file. A file next
+to `test.pf` needs no `--dir`: the folder of the importing file is
+searched first.
 
 The rest of the command line arguments are useful primarily for the
 authors of Deduce. Users of Deduce can ignore them.
@@ -411,8 +413,9 @@ authors of Deduce. Users of Deduce can ignore them.
 `--no-stdlib`
 
 Deduce, by default, will import the entire standard library
-(in `/lib` of the Deduce repository). However if this argument is supplied, it
-will not do so.
+(in `/lib` of the Deduce repository) into every file outside it,
+including the files your file imports. However if this argument is
+supplied, it will not do so for any file.
 
 `--lalr`
 

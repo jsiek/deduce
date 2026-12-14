@@ -1,0 +1,6 @@
+// One of two files named CollisionTwin.pf (the other is in
+// test/should-error), for test/should-error/import_collision.pf (#1459 C1).
+theorem t: true
+proof
+  .
+end

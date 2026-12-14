@@ -129,6 +129,19 @@ def set_workspace_folder(folder: Optional[str]) -> None:
   global workspace_folder
   workspace_folder = folder
 
+# The standard-library modules that every file outside `lib/` imports
+# automatically, whether it is checked itself or reached through an
+# `import` (#1459). Set by ``lsp.library.check_file`` from the prelude of
+# each check, so it is empty under `--no-stdlib` and for files in `lib/`.
+import_prelude: tuple[str, ...] = ()
+
+def get_import_prelude() -> tuple[str, ...]:
+  return import_prelude
+
+def set_import_prelude(prelude: tuple[str, ...]) -> None:
+  global import_prelude
+  import_prelude = prelude
+
 # flag for recursive descent parser
 
 recursive_descent: bool = True

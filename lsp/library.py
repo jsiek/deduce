@@ -84,7 +84,6 @@ import parser as _lark_parser
 import proof_checker as _proof_checker
 import rec_desc_parser as _rd_parser
 from abstract_syntax import (
-    Import,
     Statement,
     Trace,
     Var,
@@ -92,6 +91,7 @@ from abstract_syntax import (
     add_uniquified_module,
     get_recursive_descent,
     get_uniquified_modules,
+    prelude_imports,
     set_current_module,
 )
 from error import ErrorSink, WarningRecord, get_active_warning_sink, set_active_warning_sink
@@ -100,6 +100,7 @@ from flags import (
     get_debugger,
     get_verbose,
     set_debugger,
+    set_import_prelude,
 )
 from proof_checker import check_deduce, uniquify_deduce
 
@@ -349,6 +350,8 @@ def _check_file_impl(
     module_name = Path(filename).stem
     if get_verbose():
         print("Deducing file:", filename)
+    # The files this one imports get the same prelude (#1459).
+    set_import_prelude(tuple(prelude))
 
     ast: Optional[list[Statement]] = None
     try:
@@ -404,30 +407,7 @@ def _check_file_impl(
                     experimental_imperative=experimental_imperative,
                 )
 
-            if len(prelude) > 0:
-                # Suppress the prelude entry for any module the user explicitly
-                # imports with `using`/`hiding`. Both imports run during
-                # ``uniquify_deduce`` and additively populate the env, so an
-                # unfiltered prelude entry races ahead of a filtered user
-                # entry and pollutes the env with names the user wanted to
-                # exclude. Skipping the prelude entry leaves the user's
-                # filtered import as the only one for that module. See #365.
-                user_filtered_modules = {
-                    s.name
-                    for s in ast
-                    if isinstance(s, Import)
-                    and (s.using is not None or s.hiding is not None)
-                }
-                imports = [
-                    # `Meta` is from lark.tree and has minimal type
-                    # stubs (mypy reports its constructor as untyped).
-                    # Tag the call with `type: ignore[no-untyped-call]`;
-                    # the runtime behavior is unchanged.
-                    Import(Meta(), name, visibility="private")  # type: ignore[no-untyped-call, unused-ignore]
-                    for name in prelude
-                    if name not in user_filtered_modules
-                ]
-                ast = imports + ast
+            ast = prelude_imports(prelude, ast) + ast
 
             # `--trace f`: a `trace f` statement at the end, so uniquify
             # resolves `f` among the names visible in the file; the
@@ -441,7 +421,12 @@ def _check_file_impl(
             # statement says otherwise, not in the module of the file
             # checked before it.
             set_current_module(module_name)
-            ast = uniquify_deduce(ast, ctx)
+            # An import of this file from a file it imports is a cycle.
+            _abstract_syntax.declarations.modules_being_imported = (module_name,)
+            try:
+                ast = uniquify_deduce(ast, ctx)
+            finally:
+                _abstract_syntax.declarations.modules_being_imported = ()
             if use_cache:
                 add_uniquified_module(module_name, ast)
 
@@ -618,6 +603,7 @@ _SCOPED_STATE: tuple[_TrackedAttr, ...] = (
     (_flags, "expect_static_fail_flag"),
     (_abstract_syntax.core, "current_module"),
     (_abstract_syntax.declarations, "hidden_names_stack"),
+    (_abstract_syntax.declarations, "modules_being_imported"),
     (_abstract_syntax.terms, "reduce_all"),
     (_abstract_syntax.terms, "eval_all"),
     (_abstract_syntax.terms, "as_written"),

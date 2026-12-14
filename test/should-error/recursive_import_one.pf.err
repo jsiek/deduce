@@ -1,1 +1,1 @@
-./test/should-error/recursive_import_one.pf:1.1-1.28: could not find a file for import: recursive_import_two
+./test/should-error/recursive_import_two.pf:1.1-1.28: import cycle: recursive_import_one imports recursive_import_two imports recursive_import_one

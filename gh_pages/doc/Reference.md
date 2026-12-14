@@ -1907,6 +1907,21 @@ Import all of the definitions and theorems from the specified file
 imported from outside the module, and a private module only from the
 module it is private to; see [Module](#module).
 
+`import M` looks for `M.pf` first in the folder of the file that
+contains the `import`, then in the folder Deduce runs from, the
+folders listed in `~/.config/deduce/libraries`, those given with
+`--dir`, and the standard library. So `hw.pf` can import its neighbor
+`my_defs.pf` wherever Deduce is run from. If `M.pf` is found both next
+to the importing file and in one of the other folders (a file `Set.pf`
+of your own next to the library's `Set`), it is an error that names
+both files: rename one of them.
+
+Every file outside the standard library gets the standard library
+without importing it, whether it is checked itself or imported by
+another file: `my_defs.pf` may use `Set` and `UInt` with no `import`
+lines. Writing `import Set` anyway is allowed. With `--no-stdlib` no
+file gets the standard library.
+
 The optional `using` clause restricts the import to a whitelist of
 top-level names; `hiding` excludes a blacklist. The names are matched
 against the primary name of each top-level statement in the imported
