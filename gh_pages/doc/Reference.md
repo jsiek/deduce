@@ -1969,6 +1969,63 @@ proof
 end
 ```
 
+### Induction on several types at once
+
+A proof of the form
+
+```
+induction T_1 and ... and T_n
+case c_1(e_11,...,e_1k) assume IH_1, ... { X_1 }
+...
+```
+
+proves the formula `(all x_1:T_1. P_1) and ... and (all x_n:T_n. P_n)`.
+Each `T_i` must be a union type. There is one case for each constructor
+of `T_1`, in order, then one for each constructor of `T_2`, and so on.
+For each part `e` of a constructor whose type is one of the `T_j`, the
+case has the induction hypothesis `P_j` with `x_j` replaced by `e`.
+
+This is how to prove a property of
+[mutually recursive functions](#recursive-function), such as `leaves`
+and `leaves_all` on the rose tree `RTree`. A tree `rnode(ts)` holds the
+list `ts` of trees, so the property of trees goes together with one of
+lists of trees:
+
+```{.deduce^#induction_joint_example}
+theorem leaves_positive_both:
+  (all t:RTree. 0 < leaves(t))
+  and (all ts:List<RTree>. if ts ≠ [] then 0 < leaves_all(ts))
+proof
+  induction RTree and List<RTree>
+  case rnode(ts) assume IH: if ts ≠ [] then 0 < leaves_all(ts) {
+    switch ts {
+      case [] { evaluate }
+      case node(t, ts') assume ts_eq {
+        have ne: ts ≠ [] by { replace ts_eq. }
+        expand leaves
+        replace symmetric ts_eq
+        apply IH to ne
+      }
+    }
+  }
+  case [] { . }
+  case node(t, ts') assume IH1: 0 < leaves(t),
+                           IH2: if ts' ≠ [] then 0 < leaves_all(ts') {
+    expand leaves_all
+    algebra
+  }
+end
+
+theorem leaves_positive: all t:RTree. 0 < leaves(t)
+proof
+  conjunct 0 of leaves_positive_both
+end
+```
+
+The case for `rnode(ts)` has the hypothesis for the list `ts`, and
+the case for `node(t, ts')` has one for the tree `t` and one for the
+list `ts'`.
+
 ### Induction by a named theorem
 
 `induction T by thm` proves `all x:T. P` with the induction theorem
@@ -3305,6 +3362,39 @@ If you need to pattern match on a parameter that is not the first, you
 can use a `switch` statement. A recursive function can also follow the
 cases of a [view](#view), such as `zero` and `suc(n)` for `UInt`. For
 recursion that follows neither, use [`recfun`](#recfun).
+
+### Mutually recursive functions
+
+Functions that call each other are defined together: the first with
+`recursive`, each of the others with `and`. The rules above apply to
+each function of the group, and a recursive call may call any function
+of the group, as long as its first argument is a part of the current
+constructor. For example, a tree whose node has a list of children (a
+rose tree) needs one function for a tree and one for a list of trees:
+
+```{.deduce^#mutual_recursion_example}
+union RTree {
+  rnode(List<RTree>)
+}
+
+recursive leaves(RTree) -> UInt {
+  leaves(rnode(ts)) = if ts = [] then 1 else leaves_all(ts)
+}
+and leaves_all(List<RTree>) -> UInt {
+  leaves_all([]) = 0
+  leaves_all(node(t, ts')) = leaves(t) + leaves_all(ts')
+}
+
+assert leaves(rnode([rnode([]), rnode([rnode([]), rnode([])])])) = 3
+```
+
+Deduce approves of `leaves_all(ts)` because `ts` is part of
+`rnode(ts)`, and of `leaves(t)` and `leaves_all(ts')` because `t` and
+`ts'` are parts of `node(t, ts')`. Each call takes a part of the
+argument, so the functions always terminate. A function of a group
+cannot follow the cases of a view, and each must call a function of the
+group. To prove something about such functions, prove it for each type
+at once with [`induction RTree and List<RTree>`](#induction).
 
 
 ## Relation (Statement) {#relation}
@@ -4727,6 +4817,8 @@ import Linear
 <<equations_expand_example>>
 <<if_then_else_example>>
 <<induction_example>>
+<<mutual_recursion_example>>
+<<induction_joint_example>>
 <<induction_by_k_example>>
 <<induction_by_strong_example>>
 <<injective_example>>
