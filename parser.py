@@ -1008,6 +1008,11 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         typ = parse_tree_to_ast(e.children[0], e)
         cases = parse_tree_to_list(e.children[1], e)
         return Induction(e.meta, typ, cases)
+    elif e.data == 'induction_by':
+        typ = parse_tree_to_ast(e.children[0], e)
+        thm = parse_tree_to_ast(e.children[1], e)
+        cases = parse_tree_to_list(e.children[2], e)
+        return Induction(e.meta, typ, cases, thm)
     elif e.data == 'rule_induction':
         hyp = _token_text(e, 0)
         cases = parse_tree_to_list(e.children[1], e)
@@ -1250,6 +1255,8 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         #return PatternCons(e.meta, Var(e.meta, str(e.children[0].value)), [])
     elif e.data == 'pattern_zero':
         return PatternCons(e.meta, Var(e.meta, None, 'zero'), [])
+    elif e.data == 'pattern_int':
+        return PatternTerm(e.meta, mkNumeral(e.meta, int(_token_text(e, 0))), [])
     elif e.data == 'pattern_true':
         return PatternBool(e.meta, True)
     elif e.data == 'pattern_false':

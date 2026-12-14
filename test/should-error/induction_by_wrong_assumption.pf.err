@@ -1,0 +1,9 @@
+./test/should-error/induction_by_wrong_assumption.pf:8.44-8.49: incorrect assumption in induction case, expected
+	0 < k
+but got
+	1 < k
+Expected a case shaped like:
+	case with m. 1 + m assume H0, IH1  {
+		?
+	}
+see ref/induction.html

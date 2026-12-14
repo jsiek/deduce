@@ -1,0 +1,96 @@
+import UInt
+import Ring
+import Linear
+
+// `induction T by thm` names its induction theorem where it is used. The
+// predicate is read off the goal, and each case's assumptions arrive
+// with the predicate already replaced by the goal.
+
+// Induction from 2: `uint_k_induction` takes the starting point in
+// brackets and concludes `all n:UInt. if k ≤ n then P(n)`.
+theorem quad_less_3pow: all n:UInt. if 2 ≤ n then n * n < 3 ^ n
+proof
+  induction UInt by uint_k_induction[2]
+  case 2 { evaluate }
+  case with k. 1 + k assume k2: 2 ≤ k, IH: k * k < 3 ^ k {
+    have IH_le: 1 + k * k ≤ 3 ^ k by replace uint_less_is_less_equal in IH
+    have two_k: 2 * k ≤ k * k
+      by apply uint_mult_mono_le2 to k2, (conclude k ≤ k by .)
+    have a: 1 + 2 * k ≤ 1 + k * k
+      by apply uint_add_mono_less_equal to (conclude (1:UInt) ≤ 1 by .), two_k
+    have b: 1 + 2 * k ≤ 3 ^ k by apply uint_less_equal_trans to a, IH_le
+    have c: (1 + k * k) + (1 + 2 * k) ≤ 3 ^ k + 3 ^ k
+      by apply uint_add_mono_less_equal to IH_le, b
+    have d: 3 ^ k + 3 ^ k ≤ (3 ^ k + 3 ^ k) + 3 ^ k
+      by uint_less_equal_add[3 ^ k + 3 ^ k, 3 ^ k]
+    have lhs: 1 + (1 + k) * (1 + k) = (1 + k * k) + (1 + 2 * k) by algebra
+    have rhs: 3 ^ (1 + k) = (3 ^ k + 3 ^ k) + 3 ^ k by {
+      replace uint_pow_add_r[3, 1, k]
+      algebra
+    }
+    replace uint_less_is_less_equal | lhs | rhs
+    apply uint_less_equal_trans to c, d
+  }
+end
+
+// Strong induction: `uint_strong_induction` has a single premise, so
+// there is a single case, whose assumption is itself an `all`.
+theorem div2_exists: all n:UInt. some q:UInt, r:UInt. n = 2 * q + r and r < 2
+proof
+  induction UInt by uint_strong_induction
+  case with n. n
+    assume IH: all m:UInt. if m < n then (some q:UInt, r:UInt. m = 2 * q + r and r < 2) {
+    cases uint_dichotomy[2, n]
+    case two_le_n {
+      obtain m where n_eq: n = 2 + m from apply uint_le_exists_monus[2, n] to two_le_n
+      have m_less_n: m < n by {
+        replace n_eq | uint_less_is_less_equal
+        apply uint_add_mono_less_equal to (conclude (1:UInt) ≤ 2 by .), (conclude m ≤ m by .)
+      }
+      obtain q, r where m_eq: m = 2 * q + r and r < 2 from apply IH[m] to m_less_n
+      choose 1 + q, r
+      replace n_eq | (conjunct 0 of m_eq)
+      (conclude 2 + (2 * q + r) = 2 * (1 + q) + r by algebra), (conjunct 1 of m_eq)
+    }
+    case n_less_2 {
+      choose 0, n
+      n_less_2
+    }
+  }
+end
+
+// Another principle, proved here: two-step induction.
+theorem uint_two_step_induction: all P: fn UInt -> bool.
+  if P(0) and P(1) and (all m:UInt. if P(m) and P(1 + m) then P(2 + m))
+  then all n:UInt. P(n)
+proof
+  arbitrary P: fn UInt -> bool
+  assume prem
+  have both: all n:UInt. P(n) and P(1 + n) by {
+    // Naming the theorem that `inductive UInt` registers gives its own
+    // cases, `0` and `1 + m`, in place of the view's `zero` and `suc(m)`.
+    induction UInt by uint_induction
+    case 0 { conjunct 0 of prem, conjunct 1 of prem }
+    case with m. 1 + m assume IH {
+      conjunct 1 of IH, (apply (conjunct 2 of prem)[m] to IH)
+    }
+  }
+  arbitrary n:UInt
+  conjunct 0 of both[n]
+end
+
+// Each case of a two-step induction has two induction hypotheses.
+theorem two_step_parity: all n:UInt. some q:UInt. n = 2 * q or n = 1 + 2 * q
+proof
+  induction UInt by uint_two_step_induction
+  case 0 { choose 0 . }
+  case 1 { choose 0 . }
+  case with m. 2 + m
+    assume IH: (some q:UInt. m = 2 * q or m = 1 + 2 * q), IH1 {
+    obtain q where m_eq: m = 2 * q or m = 1 + 2 * q from IH
+    choose 1 + q
+    cases m_eq
+    case even { replace even  (conclude 2 + 2 * q = 2 * (1 + q) by algebra) }
+    case odd { replace odd  (conclude 2 + (1 + 2 * q) = 1 + 2 * (1 + q) by algebra) }
+  }
+end

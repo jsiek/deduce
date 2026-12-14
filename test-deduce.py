@@ -493,6 +493,7 @@ PARSER_ROUND_TRIP_FILES = (
     "./test/should-validate/extensionality-tlet.pf",  # term-let equality args
     # Remaining issue #931 AST-drift fixes:
     "./test/should-validate/custom_induction.pf",     # `with xs. term` pattern
+    "./test/should-validate/induction_by_theorem.pf", # `induction T by thm[args]`, `case 2`
     "./test/should-validate/theorem_false2.pf",       # `replace p | q in ...`
     # `Associative.__str__` must preserve the grammar's `in` keyword and
     # operator identifier spelling.

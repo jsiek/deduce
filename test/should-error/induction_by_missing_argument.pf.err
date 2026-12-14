@@ -1,0 +1,2 @@
+./test/should-error/induction_by_missing_argument.pf:6.3-10.4: induction theorem uint_k_induction expects 1 argument (k:UInt) in brackets, but was given 0
+see ref/induction.html

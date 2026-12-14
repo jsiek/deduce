@@ -333,6 +333,12 @@ def _spec_ImpIntro() -> ast.ImpIntro:
     return ast.ImpIntro(_meta(), "h", _var("p"), _spec_PVar())
 
 
+def _spec_ImpIntroAnd() -> ast.ImpIntroAnd:
+    return ast.ImpIntroAnd(
+        _meta(), [("h", _var("p"))], [_var("f")], _spec_PVar()
+    )
+
+
 def _spec_AllIntro() -> ast.AllIntro:
     return ast.AllIntro(
         _meta(), ("x", ast.IntType(_meta())), (0, 1), _spec_PVar()
@@ -398,7 +404,9 @@ def _spec_IndCase() -> ast.IndCase:
 
 
 def _spec_Induction() -> ast.Induction:
-    return ast.Induction(_meta(), ast.IntType(_meta()), [_spec_IndCase()])
+    return ast.Induction(
+        _meta(), ast.IntType(_meta()), [_spec_IndCase()], _spec_PVar()
+    )
 
 
 def _spec_RuleInductionCase() -> ast.RuleInductionCase:
@@ -668,6 +676,7 @@ _SPECIMEN_FACTORIES: dict[type, Callable[[], ast.AST]] = {
     ast.Cases: _spec_Cases,
     ast.ModusPonens: _spec_ModusPonens,
     ast.ImpIntro: _spec_ImpIntro,
+    ast.ImpIntroAnd: _spec_ImpIntroAnd,
     ast.AllIntro: _spec_AllIntro,
     ast.AllElim: _spec_AllElim,
     ast.AllElimTypes: _spec_AllElimTypes,

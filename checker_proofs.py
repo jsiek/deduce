@@ -24,7 +24,7 @@ from abstract_syntax import (
     All, AllElim, AllElimTypes, AllIntro, And, ApplyDefsFact, ConceptMemberProof,
     ApplyDefsGoal, Bool, BoolType, Call, Cases,
     AlgebraGoal, Constructor, Env, EvaluateFact, EvaluateGoal, Formula,
-    FunctionType, Hole, IfThen, ImpIntro, IndCase, Induction,
+    FunctionType, Hole, IfThen, ImpIntro, ImpIntroAnd, IndCase, Induction,
     InductiveInfo, Lambda,
     ModusPonens, Omitted, Or, OverloadedVar, OverloadType, PAndElim, PAnnot,
     PExtensionality, PHelpUse, PHole, PInjective, PLet, PModel, PRecall,
@@ -64,18 +64,17 @@ from error import (
 from flags import get_proof_outline, get_target_hole_location, get_verbose
 import style
 
-# ``generate_conjunct_body`` is defined in ``checker_induction`` and injected
-# into this module's namespace at runtime by the ``proof_checker`` facade
-# (see ``proof_checker._link_modules``). The TYPE_CHECKING import avoids a
+# ``generate_conjunct_body`` and ``match_induction`` are defined in
+# ``checker_induction`` and injected into this module's namespace at
+# runtime by the ``proof_checker`` facade (see ``proof_checker._link_modules``). The TYPE_CHECKING import avoids a
 # static cycle with ``checker_induction`` (which imports
 # ``generate_proof_name`` from this file) while still letting mypy resolve
 # the symbol.
 if TYPE_CHECKING:
-    from checker_induction import generate_conjunct_body
+    from checker_induction import generate_conjunct_body, match_induction
 
 CheckedFormula: TypeAlias = Term
 Substitution: TypeAlias = dict[str, Term | Type]
-TypeSubstitution: TypeAlias = dict[str, Type]
 ViewMatch: TypeAlias = tuple[ViewDecl, Type, Type, list[Type]]
 
 name_id = 0
@@ -981,6 +980,110 @@ def unfold_view_out(view: ViewDecl, term: Term, env: Env) -> Term:
   finally:
     set_reduce_only(old_reduce_only)
 
+def _custom_induction_proof(
+    loc: Meta,
+    typ: Type,
+    goal: All,
+    cases: list[IndCase],
+    custom_ind: InductiveInfo,
+    args: list[Term],
+    env: Env,
+    where: str,
+    expected_cases: str | None = None,
+) -> Proof | None:
+  """A proof of ``goal`` (``all x:typ. ...``) by the induction theorem
+  ``custom_ind`` applied to ``args``: the theorem, instantiated with a
+  predicate read off the goal, applied to the proofs of its premises, one
+  per case. Reports a diagnostic and returns None when the goal or the
+  cases don't fit the theorem."""
+  fun_name = custom_ind["fun"]
+  fun_var = ResolvedVar(loc, custom_ind["fun_ty"], fun_name)
+  thm = cast(Proof, custom_ind["thm"])
+  subst: Substitution = {}
+
+  if custom_ind["tys"]:
+    match typ:
+      case TypeInst(_, _, type_args):
+        assert len(custom_ind["tys"]) == len(type_args) # Enforced by match_induction_fun
+        for k, v in zip(custom_ind["tys"], type_args):
+          subst[k] = v
+          thm = AllElimTypes(loc, thm, v, (0, 1))
+      case _:
+        internal_error(loc, "expected a TypeInst for generic custom induction")
+  thm = AllElim(loc, thm, fun_var, (0, 1))
+
+  # The theorem's other variables: the conclusion's variable, if it is
+  # one of them, becomes a fresh variable; `args` are the rest.
+  var = custom_ind["var"]
+  extra = [(x, ty) for (x, ty) in custom_ind["params"] if x != var]
+  if len(args) != len(extra):
+    add_diagnostic(loc, 'induction theorem ' + str(custom_ind["thm"]) + ' expects '
+          + str(len(extra)) + ' argument' + ('' if len(extra) == 1 else 's')
+          + (' (' + ', '.join(base_name(x) + ':' + str(ty) for (x, ty) in extra)
+             + ')' if extra else '')
+          + ' in brackets, but was given ' + str(len(args)) + givens_str(env))
+    return None
+  args = list(args)
+  fresh_x = generate_proof_name('x')
+  for name, ty in custom_ind["params"]:
+    ty = ty.substitute(subst)
+    arg: Term
+    if name == var:
+      arg = subst[name] = ResolvedVar(loc, ty, fresh_x)
+      env = env.declare_term_var(loc, fresh_x, ty)
+    else:
+      arg = args.pop(0)
+      subst[name] = type_check_term(arg, ty, env, None, [])
+    thm = AllElim(loc, thm, arg, (0, 1))
+
+  # The predicate: the goal's body, less the theorem's guard.
+  goal_x, goal_ty = goal.var
+  body = goal.body if goal.pos[0] == 0 else update_all_head(goal.body)
+  guard = custom_ind["guard"]
+  if guard is not None:
+    goal_guard = guard.substitute(
+        subst | {var: ResolvedVar(loc, goal_ty, goal_x)}).reduce(env)
+    match body:
+      case IfThen(_, _, prem, conc) if prem.reduce(env) == goal_guard:
+        body = conc
+      case _:
+        add_diagnostic(loc, 'induction theorem ' + str(custom_ind["thm"]) + ' proves a formula of the form\n\tall '
+              + base_name(goal_x) + ':' + str(goal_ty) + '. if ' + str(goal_guard)
+              + ' then ...\nnot\n\t' + str(goal) + givens_str(env))
+        return None
+  pfun = Lambda(loc, custom_ind["fun_ty"], [goal.var], body)
+
+  conjuncts = [c.substitute(subst) for c in custom_ind["conjuncts"]]
+  if len(cases) != len(conjuncts):
+    plural = '' if len(conjuncts) == 1 else 's'
+    if expected_cases is None:
+      expected_cases = custom_induction_expected_cases(conjuncts)
+    add_diagnostic(loc, 'expected ' + str(len(conjuncts)) \
+          + ' case' + plural + ' ' + where \
+          + ' but have ' + str(len(cases)) \
+          + '\nExpected cases:\n' + expected_cases \
+          + givens_str(env))
+    return None
+
+  annots: list[Proof] = [
+      PAnnot(loc, conjunct,
+             generate_conjunct_body(loc, conjunct, case, {fun_name: pfun}, env))
+      for (conjunct, case) in zip(conjuncts, cases)]
+  new_pf: Proof = ModusPonens(loc, thm,
+                              annots[0] if len(annots) == 1 else PTuple(loc, annots))
+  if var in subst:
+    conclusion: Formula = Call(loc, BoolType(loc), fun_var, [subst[var]])
+    if guard is not None:
+      conclusion = IfThen(loc, BoolType(loc), guard.substitute(subst), conclusion)
+    new_pf = PAnnot(loc, All(loc, BoolType(loc), (fresh_x, typ), (0, 1), conclusion),
+                    AllIntro(loc, (fresh_x, typ), (0, 1), new_pf))
+  new_pf = PTLetNew(loc, fun_name, pfun, ApplyDefsFact(loc, [fun_var], new_pf))
+
+  if get_verbose():
+    print("Generated custom induction:")
+    print(new_pf)
+  return new_pf
+
 def _check_induction_via_custom_induction(
     loc: Meta,
     typ: Type,
@@ -989,61 +1092,13 @@ def _check_induction_via_custom_induction(
     custom_ind: InductiveInfo,
     env: Env,
     expected_cases: str | None = None,
+    args: list[Term] = [],
 ) -> None:
-  conjuncts = custom_ind["conjuncts"]
-  fun_name = custom_ind["fun"]
-  fun_ty = custom_ind['fun_ty']
-  type_vars = custom_ind['tys']
-  type_subst = {}
-
-  types_elimmed = custom_ind["thm"]
-
-  if len(cases) != len(conjuncts):
-    plural = '' if len(conjuncts) == 1 else 's'
-    if expected_cases is None:
-      expected_cases = custom_induction_expected_cases(conjuncts)
-    add_diagnostic(loc, 'expected ' + str(len(conjuncts)) \
-          + ' case' + plural + ' for custom induction on ' + str(typ) \
-          + ', but have ' + str(len(cases)) \
-          + '\nExpected cases:\n' + expected_cases \
-          + givens_str(env))
-    return
-
-  if type_vars != []:
-    match typ:
-      case TypeInst(loc, _, params):
-        assert len(type_vars) == len(params) # Enforced by match_induction_fun
-        for k, v in zip(type_vars, params):
-          type_subst[k] = v
-          types_elimmed = AllElimTypes(loc, types_elimmed, v, (0, 1))
-      case _:
-        internal_error(loc, "Expected a type inst")
-
-  pfun = Lambda(loc, fun_ty, [formula.var], formula.body)
-  fun_var = ResolvedVar(loc, fun_ty, fun_name)
-
-  annots = []
-
-  for (conjunct, case) in zip(conjuncts, cases):
-    conjunct = conjunct.substitute(type_subst)
-    new_body = generate_conjunct_body(loc, conjunct, case, fun_var, type_subst, env)
-    new_body = ApplyDefsGoal(loc, [fun_var], new_body)
-
-    annot = PAnnot(loc, conjunct, new_body)
-    annots.append(annot)
-
-  new_pf = PTLetNew(loc, fun_name, pfun,
-                    ApplyDefsFact(loc, [fun_var],
-                                  ModusPonens(loc,
-                                              AllElim(loc, types_elimmed,
-                                                      fun_var,  (0, 1)),
-                                              PTuple(loc, annots))))
-
-  if get_verbose():
-    print("Generated custom induction:")
-    print(new_pf)
-
-  _try_check_proof_of(new_pf, formula, env)
+  new_pf = _custom_induction_proof(
+      loc, typ, formula, cases, custom_ind, args, env,
+      'for custom induction on ' + str(typ) + ',', expected_cases)
+  if new_pf is not None:
+    _try_check_proof_of(new_pf, formula, env)
 
 def _check_induction_via_view(loc: Meta, typ: Type,
                               formula: All,
@@ -1195,28 +1250,12 @@ def _check_switch_via_custom_induction(loc: Meta, new_subject: Term,
   is the right tool. We refuse non-``Var`` subjects on this path
   because the ``formula[subject -> x]`` substitution only works
   reliably when the subject is a variable name."""
-  conjuncts = custom_ind["conjuncts"]
-  fun_name = custom_ind["fun"]
-  fun_ty = custom_ind['fun_ty']
-  type_vars = custom_ind['tys']
-  type_subst: TypeSubstitution = {}
-  types_elimmed = cast(Proof, custom_ind["thm"])
-
   if not isinstance(new_subject, VarRef):
     add_diagnostic(loc, '`switch` on `' + str(ty) + '` with a non-variable'
           + ' subject is not supported (would need a case-analysis lemma'
           + ' to relate the subject to each case pattern). Bind the'
           + ' subject first: `define n = ' + str(new_subject)
           + '` and then `switch n`.'
-          + givens_str(env))
-    return
-
-  if len(cases) != len(conjuncts):
-    plural = '' if len(conjuncts) == 1 else 's'
-    add_diagnostic(loc, 'expected ' + str(len(conjuncts))
-          + ' case' + plural + ' in switch on `' + str(ty) + '`,'
-          + ' but have ' + str(len(cases))
-          + '\nExpected cases:\n' + custom_induction_expected_cases(conjuncts)
           + givens_str(env))
     return
 
@@ -1233,44 +1272,16 @@ def _check_switch_via_custom_induction(loc: Meta, new_subject: Term,
             + givens_str(env))
       return
 
-  if type_vars != []:
-    match ty:
-      case TypeInst(_, _, params):
-        assert len(type_vars) == len(params)
-        for k, v in zip(type_vars, params):
-          type_subst[k] = v
-          types_elimmed = AllElimTypes(loc, types_elimmed, v, (0, 1))
-      case _:
-        internal_error(loc, "expected a TypeInst for generic custom induction")
-
   fresh_x = generate_proof_name('x')
   motive_var = ResolvedVar(loc, ty, fresh_x)
-  pfun_body = cast(Term, formula.substitute({new_subject.get_name(): motive_var}))
-  pfun = Lambda(loc, fun_ty, [(fresh_x, ty)], pfun_body)
-  fun_var = ResolvedVar(loc, fun_ty, fun_name)
-
-  annots = []
-  for (conjunct, scase) in zip(conjuncts, cases):
-    conjunct = cast(Formula, conjunct.substitute(type_subst))
-    ind_case = IndCase(scase.location, scase.pattern, [], scase.body)
-    new_body = generate_conjunct_body(loc, conjunct, ind_case, fun_var,
-                                      type_subst, env)
-    new_body = ApplyDefsGoal(loc, [fun_var], new_body)
-    annot = PAnnot(loc, conjunct, new_body)
-    annots.append(annot)
-
-  all_x_P = ModusPonens(loc,
-                        AllElim(loc, types_elimmed, fun_var, (0, 1)),
-                        PTuple(loc, annots))
-  specialized = ApplyDefsFact(loc, [fun_var],
-                              AllElim(loc, all_x_P, new_subject, (0, 1)))
-  new_pf = PTLetNew(loc, fun_name, pfun, specialized)
-
-  if get_verbose():
-    print("Generated custom-view switch:")
-    print(new_pf)
-
-  _try_check_proof_of(new_pf, formula, env)
+  motive = All(loc, BoolType(loc), (fresh_x, ty), (0, 1),
+               cast(Formula, formula.substitute({new_subject.get_name(): motive_var})))
+  new_pf = _custom_induction_proof(
+      loc, ty, motive,
+      [IndCase(scase.location, scase.pattern, [], scase.body) for scase in cases],
+      custom_ind, [], env, 'in switch on `' + str(ty) + '`,')
+  if new_pf is not None:
+    _try_check_proof_of(AllElim(loc, new_pf, new_subject, (0, 1)), formula, env)
 
 def proof_advice(formula: CheckedFormula, env: Env) -> str:
     prefix = style.dark_green('Advice:') + '\n'
@@ -1870,6 +1881,24 @@ def _check_proof_of_imp_intro(proof: ImpIntro, formula: CheckedFormula, env: Env
       add_diagnostic(proof.location, 'the assume statement is for if-then formula, not ' + str(formula)
             + givens_str(env))
 
+def _check_proof_of_imp_intro_and(proof: ImpIntroAnd, formula: CheckedFormula, env: Env) -> None:
+  loc = proof.location
+  frms = [frm for (_, frm) in proof.assumptions]
+  defs = {d.get_name(): env.get_value_of_term_var(d)
+          for d in proof.definitions if isinstance(d, ResolvedVar)}
+  match formula:
+    case IfThen(_, _, prem, conc) \
+         if And(loc, BoolType(loc), frms).reduce(env) \
+            == prem.substitute(defs).reduce(env):
+      body_env = env
+      for (label, frm) in proof.assumptions:
+        body_env = body_env.declare_local_proof_var(loc, label, frm)
+      _try_check_proof_of(proof.body, conc, body_env)
+    case _:
+      add_diagnostic(loc, 'expected a proof of\n\t' + str(formula)
+            + '\nwhich the assumptions\n\t' + ', '.join(str(frm) for frm in frms)
+            + '\ndo not fit' + givens_str(env))
+
 def _check_implies(env: Env, loc: Meta, frm1: Formula, frm2: Formula) -> None:
   """``check_implies``, with ``_define_hint`` added to its error."""
   try:
@@ -2122,7 +2151,26 @@ def _check_proof_of_induction(proof: Induction, formula: CheckedFormula, env: En
       add_diagnostic(loc, 'induction expected an all-formula, not ' + str(formula)
             + givens_str(env))
 
-  # TODO: Allow for specification of what type to use
+  if proof.thm is not None:
+    thm = proof.thm
+    args: list[Term] = []
+    while isinstance(thm, AllElim):
+      args.insert(0, thm.arg)
+      thm = thm.univ
+    if not isinstance(thm, PVar):
+      add_diagnostic(loc, 'expected the name of an induction theorem after `by`, '
+            + 'perhaps with arguments in brackets, not ' + str(proof.thm)
+            + givens_str(env))
+      return
+    if not isinstance(formula, All):
+      return
+    named_ind = match_induction(loc, env.get_formula_of_proof_var(thm),
+                                cast(Type, get_type_name(typ)))
+    named_ind["thm"] = thm
+    _check_induction_via_custom_induction(loc, typ, formula, cases, named_ind,
+                                          env, args=args)
+    return
+
   custom_ind = env.get_inductive(typ)
 
   view_match = _bijective_view_for_source_type(loc, typ, env)
@@ -2449,6 +2497,7 @@ _CHECK_PROOF_OF_HANDLERS = {
   SomeIntro: _check_proof_of_some_intro,
   SomeElim: _check_proof_of_some_elim,
   ImpIntro: _check_proof_of_imp_intro,
+  ImpIntroAnd: _check_proof_of_imp_intro_and,
   PTLetNew: _check_proof_of_tlet_new,
   PModel: _check_proof_of_model,
   PLet: _check_proof_of_let,

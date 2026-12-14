@@ -310,11 +310,9 @@ end
 
 theorem uint_gcd_divides: all b:UInt, a:UInt. divides(gcd(a,b), a) and divides(gcd(a,b), b)
 proof
-  define P = fun b':UInt {all a:UInt. divides(gcd(a,b'), a) and divides(gcd(a,b'), b')}
-  have X: all j:UInt. (if (all i:UInt. (if i < j then P(i))) then P(j)) by {
-    arbitrary j:UInt
-    assume IH: all i:UInt. (if i < j then P(i))
-    expand P
+  induction UInt by uint_strong_induction
+  case with j. j assume IH: all i:UInt. (if i < j then
+      (all a:UInt. divides(gcd(a,i), a) and divides(gcd(a,i), i))) {
     cases uint_zero_or_positive[j]
       case j_z {
         arbitrary a:UInt
@@ -337,7 +335,7 @@ proof
         have smaller: a % j < j
           by apply uint_mod_less_divisor[a,j] to j_pos
         have div_j_div_aj: divides(gcd(j, a % j), j) and divides(gcd(j, a % j), a % j)
-          by (expand P in apply IH[a%j] to smaller)[j]
+          by (apply IH[a%j] to smaller)[j]
         have j_ne_z: not (j = 0) by apply uint_pos_not_zero to j_pos
         have A: divides(gcd(a, j), a) by {
           expand gcd
@@ -353,8 +351,6 @@ proof
         A, B
       }
   }
-  arbitrary b:UInt
-  expand P in apply uint_strong_induction[P,b] to X
 end
 
 theorem uint_gcd_divides_left: all a:UInt, b:UInt. divides(gcd(a,b), a)

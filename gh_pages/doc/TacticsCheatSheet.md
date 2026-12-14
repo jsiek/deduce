@@ -72,6 +72,7 @@ If a name on this page is unfamiliar, follow the link in the Reference column fo
 | `switch x { case ctor(args) assume eq { ... } }` | Same, with `eq : x = ctor(args)` available in the branch. |
 | `cases p case name: Pi { ... } ...` | Disjunction elimination on `p : P1 or P2 or ...`. |
 | `induction T case ctor(args) assume IH { ... }` | Structural induction over the union type `T`. |
+| `induction T by thm[args] case with xs. t assume H, IH { ... }` | Induction by the theorem `thm`, one case per premise: `induction UInt by uint_k_induction[2]` starts at 2 (goal `all n:UInt. if 2 ≤ n then ...`, cases `case 2` and `case with k. 1 + k assume k2, IH`), and `induction UInt by uint_strong_induction` has the single case `case with n. n assume IH`, where `IH : all i:UInt. if i < n then ...`. The assumptions are already stated in terms of the goal: no `define P` or `expand P`. |
 | `obtain x where eq: P from p` | Existential elimination: `p : ∃x. P` introduces a fresh `x` together with `eq : P`. |
 
 ## Connective introductions

@@ -1,0 +1,11 @@
+import UInt
+
+// The stated induction hypothesis is not the one the theorem gives.
+theorem t: all n:UInt. if 2 ≤ n then 0 < n
+proof
+  induction UInt by uint_k_induction[2]
+  case 2 { evaluate }
+  case with k. 1 + k assume k2: 2 ≤ k, IH: 1 < k {
+    ?
+  }
+end

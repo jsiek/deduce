@@ -31,3 +31,19 @@ proof
     IH
   }
 end
+
+// The same theorem named at the point of use. Each conjunct of the
+// premise `P(tl) and P(nil)` is an assumption of its own.
+theorem exampl_by : all K : type, V : type. all tll : TwoList<K, V>.
+  tlFun(tll)
+proof
+  arbitrary K : type, V:type
+  induction TwoList<K, V> by tl_induction
+  case nil {
+    evaluate
+  }
+  case with k', tl'. knode(k', tl') assume IH: tlFun(tl'), IH_nil: tlFun(@nil<K, V>) {
+    expand tlFun
+    IH
+  }
+end

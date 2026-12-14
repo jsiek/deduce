@@ -1,0 +1,8 @@
+import UInt
+
+// The theorem after `by` is not an induction theorem.
+theorem t: all n:UInt. 0 ≤ n
+proof
+  induction UInt by uint_add_commute
+  case 0 { . }
+end

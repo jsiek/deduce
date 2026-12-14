@@ -1,0 +1,12 @@
+./test/should-error/induction_by_bad_theorem.pf:6.3-7.15: expected an induction theorem for UInt, which starts with a predicate
+	all P: fn UInt -> bool
+not
+	all x:UInt, y:UInt. x + y = y + x
+An induction theorem for a type T has one of the forms
+	all P: fn T -> bool, ys. if premises then all x:T. P(x)
+	all P: fn T -> bool, ys. if premises then all x:T. if guard then P(x)
+	all P: fn T -> bool, ys, x:T. if premises then P(x)
+	all P: fn T -> bool, ys, x:T. if premises then (if guard then P(x))
+where each premise has the form
+	[all xs.] [if hypotheses then] P(t)
+see ref/induction.html

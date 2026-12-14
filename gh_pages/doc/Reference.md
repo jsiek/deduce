@@ -1786,6 +1786,7 @@ the re-exports.
 
 ```deduce-grammar
 conclusion ::= "induction" type induction_case_list
+conclusion ::= "induction" type "by" atomic_proof induction_case_list
 induction_case_list ::= ε
 induction_case_list ::= induction_case induction_case_list
 induction_case ::= "case" pattern "{" proof_or_hole "}"
@@ -1828,6 +1829,91 @@ proof
 end
 ```
 
+### Induction by a named theorem
+
+`induction T by thm` proves `all x:T. P` with the induction theorem
+`thm` instead of structural induction, for example to start the
+induction at 2 or to use strong induction. There is one case for each
+premise of the theorem, in the theorem's order. Deduce reads the
+predicate off the goal, so the goal and the assumptions of each case
+are stated directly in terms of `P`.
+
+For example, `uint_k_induction` is induction starting from `k`:
+
+```
+theorem uint_k_induction: all P: fn UInt -> bool, k:UInt.
+  if (P(k) and (all m:UInt. (if k ≤ m and P(m) then P(1 + m))))
+  then all n:UInt. if k ≤ n then P(n)
+```
+
+The arguments in brackets are the theorem's variables other than the
+predicate, here the starting point `k`. The theorem concludes
+`if k ≤ n then P(n)`, so the goal must have the form
+`all n:UInt. if 2 ≤ n then ...`. The premise `P(k)` becomes `case 2`. The
+premise `all m:UInt. (if k ≤ m and P(m) then P(1 + m))` becomes a case
+whose `with` [pattern](#pattern) names `m` and whose `assume` names the
+two hypotheses, in order: the side condition `2 ≤ k` and the induction
+hypothesis. Stating the formula of an assumption is optional.
+
+```{.deduce^#induction_by_k_example}
+theorem induction_by_k_example: all n:UInt. if 2 ≤ n then n + 2 ≤ n * n
+proof
+  induction UInt by uint_k_induction[2]
+  case 2 { evaluate }
+  case with k. 1 + k assume k2: 2 ≤ k, IH: k + 2 ≤ k * k {
+    have step1: (1 + k) + 2 ≤ 1 + k * k
+      by apply uint_add_mono_less_equal to (conclude (1:UInt) ≤ 1 by .), IH
+    have step2: 1 + k * k ≤ 1 + k * k + 2 * k
+      by uint_less_equal_add[1 + k * k, 2 * k]
+    have sq: (1 + k) * (1 + k) = 1 + k * k + 2 * k by algebra
+    replace sq
+    apply uint_less_equal_trans to step1, step2
+  }
+end
+```
+
+Strong induction is `uint_strong_induction`:
+
+```
+theorem uint_strong_induction: all P: fn UInt -> bool, n:UInt.
+  if (all j:UInt. if (all i:UInt. if i < j then P(i)) then P(j))
+  then P(n)
+```
+
+It has one premise, so there is one case, and its induction hypothesis
+covers every smaller number.
+
+```{.deduce^#induction_by_strong_example}
+theorem induction_by_strong_example:
+  all n:UInt. some q:UInt, r:UInt. n = 2 * q + r and r < 2
+proof
+  induction UInt by uint_strong_induction
+  case with n. n
+    assume IH: all m:UInt. if m < n then (some q:UInt, r:UInt. m = 2 * q + r and r < 2) {
+    cases uint_dichotomy[2, n]
+    case two_le_n {
+      obtain m where n_eq: n = 2 + m from apply uint_le_exists_monus[2, n] to two_le_n
+      have m_less_n: m < n by {
+        replace n_eq | uint_less_is_less_equal
+        apply uint_add_mono_less_equal to (conclude (1:UInt) ≤ 2 by .), (conclude m ≤ m by .)
+      }
+      obtain q, r where m_eq: m = 2 * q + r and r < 2 from apply IH[m] to m_less_n
+      choose 1 + q, r
+      replace n_eq | (conjunct 0 of m_eq)
+      (conclude 2 + (2 * q + r) = 2 * (1 + q) + r by algebra), (conjunct 1 of m_eq)
+    }
+    case n_less_2 {
+      choose 0, n
+      n_less_2
+    }
+  }
+end
+```
+
+Any theorem of the shape described under
+[Inductive (Statement)](#inductive) can follow `by`, including one that
+you prove yourself.
+
 For induction over an inductively-defined predicate (rather than a
 union type), see [`rule induction`](#rule-induction).
 
@@ -1854,19 +1940,40 @@ theorem uint_induction: all P:fn UInt -> bool.
   then all n : UInt. P(n)
 ```
 
-All theorems must be of a similar form to the one above,
-including a function from the desired inductive type to bool, 
-and a set of formulas that are either calls or if-thens that 
-lead to the conclusion of the form `all n : T. P(n)`.
+An induction theorem, whether declared with `inductive` or named in
+[`induction T by thm`](#induction), has the form
 
-When performing induction on a type that has custom induction defined,
-cases with free variables must use the "with" [pattern](#pattern) to
-instantiate them. For example:
+```
+all P: fn T -> bool, ys. if premise_1 and ... and premise_n then conclusion
+```
+
+* `P` is the predicate. A generic theorem starts with `all U:type.` for
+  the type parameters of `T`.
+* `ys` are optional further variables, such as the starting point `k` of
+  `uint_k_induction`. A theorem that has them cannot be declared with
+  `inductive`, because their values are given where the theorem is used:
+  `induction UInt by uint_k_induction[2]`.
+* Each premise has the form `all xs. if H_1 and ... and H_k then P(t)`,
+  where the `all` and the `if` are optional. Each hypothesis `H_i` is any
+  formula: an induction hypothesis such as `P(m)` or
+  `all i:UInt. if i < j then P(i)`, or a side condition such as `k ≤ m`.
+* The conclusion is `all x:T. P(x)` or, with a guard,
+  `all x:T. if G then P(x)`. Alternatively `x` is one of the variables
+  `ys` and the conclusion is `P(x)` or `if G then P(x)`, as in
+  `uint_strong_induction`.
+
+Each premise is one case of the induction. A premise with variables
+`xs` needs a "with" [pattern](#pattern) that names them, and its
+hypotheses are named, in order, after `assume`:
 ```
 case with x. 1 + x assume IH { ... }
 ```
+The hypotheses are stated in terms of the goal, not `P`, and writing
+their formulas is optional. If the conclusion has a guard `G`, the goal
+must be `all x:T. if G then ...`, and the predicate is what follows
+`then`.
 
-For `UInt`, this means `induction UInt` uses the public zero/successor
+For `UInt`, plain `induction UInt` uses the public zero/successor
 view constructors, not the private binary constructors. The library still
 registers `uint_induction` as the supporting theorem that supplies the
 recursive successor IH. The two public cases are:
@@ -2538,6 +2645,7 @@ are omitted, see [Operator Precedence](#operator-precedence).
 ```deduce-grammar
 pattern ::= identifier
 pattern ::= "0"
+pattern ::= number
 pattern ::= "true"
 pattern ::= "false"
 pattern ::= "[" "]"
@@ -2547,6 +2655,10 @@ pattern ::= "with" identifier_list "." term
 
 This syntax is used in [Switch (Term)](#switch-term), [Switch (Proof)](#switch-proof),
 and [Recursive Function (Statement)](#function-statement) via a Parameter List.
+
+A `with` pattern, and a number other than `0`, name a case of an
+induction theorem: see [Induction](#induction) and
+[Inductive (Statement)](#inductive).
 
 
 ## Parameter List {#parameter-list}
@@ -4360,6 +4472,8 @@ import BigO
 import Rat
 import Real
 import Triangle
+import Ring
+import Linear
 
 <<function_length_example>>
 <<all_example_bool>>
@@ -4391,6 +4505,8 @@ import Triangle
 <<equations_expand_example>>
 <<if_then_else_example>>
 <<induction_example>>
+<<induction_by_k_example>>
+<<induction_by_strong_example>>
 <<injective_example>>
 <<instantiate_proof_example>>
 <<instantiate_example>>

@@ -120,7 +120,7 @@ def switch_pattern_could_match_alts(
   return any(alt.name in candidates for alt in alts)
 
 
-def gen_conjunct_advice(conjunct: Formula, arbs: list[str], ihs: list[str]) -> str:
+def gen_conjunct_advice(conjunct: Formula, arbs: list[str], hyps: list[Formula]) -> str:
   """Render one custom-induction conjunct as a suggested ``case`` skeleton.
 
   Used to build the "Expected a case shaped like ..." advice shown when a
@@ -128,20 +128,24 @@ def gen_conjunct_advice(conjunct: Formula, arbs: list[str], ihs: list[str]) -> s
   dispatch (``checker_proofs``) and custom-induction body generation
   (``checker_induction``). Unrecognized conjunct shapes yield the empty
   string so advice generation never crashes while a user error is being
-  assembled.
+  assembled. An assumption is named ``IH`` if it mentions the predicate
+  and ``H`` if it is a side condition.
   """
   match conjunct:
     case All(_, _, (n, _), _, b):
-      return gen_conjunct_advice(b, arbs + [base_name(n)], ihs)
-    case IfThen(_, _, _, b):
-      return gen_conjunct_advice(b, arbs, ihs + [f"IH{len(ihs)}"])
-    case Call(_, _, _, [arg]):
+      return gen_conjunct_advice(b, arbs + [base_name(n)], hyps)
+    case IfThen(_, _, prem, b):
+      return gen_conjunct_advice(
+          b, arbs, hyps + (prem.args if isinstance(prem, And) else [prem]))
+    case Call(_, _, VarRef() as pred, [arg]):
       withs = ""
       if arbs:
         withs = "with " + ", ".join(arbs) + ". "
       assumes = ""
-      if ihs:
-        assumes = "assume " + ", ".join(ihs) +" "
+      if hyps:
+        assumes = "assume " + ", ".join(
+            ("IH" if pred.get_name() in hyp.free_vars() else "H") + str(i)
+            for (i, hyp) in enumerate(hyps)) + " "
       return f"\t\tcase {withs}{arg} {assumes} {'{'}\n\t\t\t?\n{'\t\t}'}"
   return ""
 

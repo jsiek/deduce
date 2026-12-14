@@ -1907,7 +1907,13 @@ def collect_env(stmt: Statement, env: Env) -> Env:
       frm = env.get_formula_of_proof_var(name)
       if not isinstance(cast(object, typ), VarRef):
         user_error(loc, "Only able to declare uninstantiated union types inductive")
-      return env.declare_inductive(loc, match_induction(frm, typ), name)
+      info = match_induction(loc, frm, typ)
+      if any(x != info["var"] for (x, _) in info["params"]):
+        user_error(loc, str(name) + ' takes arguments besides the predicate,'
+                   + ' so it cannot be the default induction for ' + str(typ)
+                   + '\nName it where it is used instead:\n\tinduction '
+                   + str(typ) + ' by ' + str(name) + '[...]')
+      return env.declare_inductive(loc, info, name)
 
     case Decreasing(loc, view_ref, thm):
       view = env.get_view(view_ref) if isinstance(view_ref, VarRef) else None

@@ -1,0 +1,8 @@
+import UInt
+
+// Induction from 2 has a base case and a step case.
+theorem t: all n:UInt. if 2 ≤ n then 0 < n
+proof
+  induction UInt by uint_k_induction[2]
+  case 2 { evaluate }
+end
