@@ -21,6 +21,11 @@ Every public name in these files is also listed, with its documentation, in the 
   `some m:UInt. n = 2 * m`); `uint_even_mod` (`Even(n) = (n % 2 = 0)`) and
   `uint_odd_mod` (`Odd(n) = (n % 2 = 1)`) are auto rules on literals, so
   `assert Odd(7)` computes and `.` proves `Odd(7)`.
+  `prime(n)` says `2 ≤ n` and the only divisors of `n` are `1` and `n`;
+  `is_prime(n)` tests it by trial division, and `uint_prime_is_prime`
+  (`prime(n) = is_prime(n)`) is an auto rule on literals, so
+  `assert prime(7)` computes and `evaluate` proves `prime(7)`; pass
+  `is_prime` as a function, as in `filter(xs, is_prime)`.
 - ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers.
   `Even` and `Odd` on literals compute too (`int_even_abs`, `int_odd_abs`):
   `assert Odd(-7)`.
