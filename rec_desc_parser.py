@@ -30,7 +30,7 @@ from abstract_syntax import (
     TAnnote, TLet, Term, TermInst,
     Theorem, Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, ViewDecl, AssocType, ConceptDecl, ConceptMember, ConceptMemberProof, ConceptRef, ModelDecl, PModel, WhereClause,
     build_equations_proof, list_of_and, list_of_or, extract_tuple,
-    listToNodeList, mkSetLiteral, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
+    listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
@@ -305,6 +305,14 @@ def parse_term_hi() -> Term:
   elif token.type == 'DEGREES':
     advance()
     return mkDegrees(meta_from_tokens(token, token), token.value)
+
+  elif token.type == 'CHAR':
+    advance()
+    return mkCharLiteral(meta_from_tokens(token, token), token.value)
+
+  elif token.type == 'STRING':
+    advance()
+    return mkStringLiteral(meta_from_tokens(token, token), token.value)
 
   elif token.type in ('ANGLE_FIGURE', 'ANGLE_MEASURE', 'TRIANGLE_FIGURE'):
     advance()

@@ -377,6 +377,9 @@ PARSER_ROUND_TRIP_FILES = (
     # Two-column proofs (#1194): `Given:`, `Prove:`, rows `N. P by r`,
     # row references `N`, nested in `have` and `cases`.
     "./test/should-validate/two_column.pf",
+    # Character and string literals (#1458): `'a'`, `"abc"`, `""`, the
+    # escapes, and `'` inside identifiers next to literals.
+    "./test/should-validate/string_literals.pf",
     # Broaden coverage to additional small files that already
     # round-trip cleanly under today's pretty-printer. Each one
     # exercises a distinct surface construct so a regression in

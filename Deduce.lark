@@ -76,6 +76,11 @@ DEGREES.2: /[0-9]+°/
 // previous token, so that it only matches at the start of a line (`x = 1.`
 // is still INT followed by DOT); `parser_common` trims that whitespace.
 ROW_NUMBER.2: /[ \t\f\r]*\n[ \t\f\r\n]*[0-9]+\./
+// `'a'` stands for `char(97)` and `"ab"` for the list `['a', 'b']`. The
+// escapes are `\\`, `\'`, `\"`, `\n` and `\t`. An identifier may contain
+// `'` but not start with it, so `x'` is still one IDENT.
+CHAR: /'([^'\\\n]|\\[\\'"nt])'/
+STRING: /"([^"\\\n]|\\[\\'"nt])*"/
 
 ?term:  iff_term
 
@@ -187,6 +192,8 @@ operator_name: OPERATOR -> identifier
 ?atomic_term: INT                                      -> int
     | NAT                                          -> nat
     | DEGREES                                      -> degrees
+    | CHAR                                         -> char_literal
+    | STRING                                       -> string_literal
     | ANGLE_FIGURE                                 -> geometry_figure
     | ANGLE_MEASURE                                -> geometry_figure
     | TRIANGLE_FIGURE                              -> geometry_figure

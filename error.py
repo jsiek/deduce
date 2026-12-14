@@ -495,6 +495,9 @@ def lark_unexpected_chars_to_parse_error(exc: object, filename: str) -> 'ParseEr
   elif char == '°':
     msg = ("'°' goes right after a number, as in `90°`, which means `deg(+90)`.\n"
            "For any other number of degrees, write `deg(x)`.")
+  elif char in ('"', "'"):
+    msg = ("a string literal is written \"abc\" and a character literal 'a',\n"
+           "each on one line. The escapes are \\\\ \\' \\\" \\n \\t.")
   else:
     msg = (f"unexpected character {char!r} in input "
            "(no terminal matches it in the current parser context)")

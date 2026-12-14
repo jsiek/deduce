@@ -21,7 +21,7 @@ from abstract_syntax import (
     SwitchCase, SwitchProof, SwitchProofCase, TAnnote, TLet, TermInst,
     Theorem, Trace, TypeAlias, TypeInst, TypeType, Union, Var,
     ViewDecl, build_equations_proof, list_of_and, list_of_or,
-    extract_tuple, listToNodeList, mkSetLiteral, mkDegrees, mkGeometryFigure, mkIntLit,
+    extract_tuple, listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDegrees, mkGeometryFigure, mkIntLit,
     mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 import copy
@@ -757,6 +757,10 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         return operator_symbol[e.data.removeprefix('identifier_')]
     elif e.data == 'degrees':
         return mkDegrees(e.meta, _token_text(e, 0))
+    elif e.data == 'char_literal':
+        return mkCharLiteral(e.meta, _token_text(e, 0))
+    elif e.data == 'string_literal':
+        return mkStringLiteral(e.meta, _token_text(e, 0))
     elif e.data == 'geometry_figure':
         return mkGeometryFigure(e.meta, _token_text(e, 0))
     elif e.data == 'true_literal':

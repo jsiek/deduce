@@ -1,0 +1,152 @@
+import UInt
+import List
+import Set
+import String
+
+// `'a'` is `char(97)` and `"ab"` is the list `['a', 'b']`.
+
+define Q : Set<String> = {"ab", "aaaa", "xyz", "banf"}
+
+assert {"aaaa", "banf"} ⊆ Q
+assert "xyz" ∈ Q
+assert not ("ba" ∈ Q)
+assert not ("ab" = "aaaa")
+assert 'a' < 'k'
+assert length("banf") = 4
+assert "ab" ++ "c" = "abc"
+
+theorem char_less_example: 'a' < 'k'
+proof
+  .
+end
+
+theorem string_set_example: {"aaaa", "banf"} ⊆ Q
+proof
+  expand Q.
+end
+
+// The literals are sugar.
+assert 'a' = char(97)
+assert "abc" = ['a', 'b', 'c']
+assert "abc" = node(char(97), node(char(98), node(char(99), empty)))
+assert "" = @[]<Char>
+assert length("") = 0
+assert char_code('A') = 65
+assert "λx" = [char(955), 'x']
+
+// An identifier may contain `'`, but a literal starts with one.
+define x' = 'x'
+define y' = 'y'
+fun first_char(c : Char, d : Char) { c }
+assert first_char(x', 'a') = 'x'
+assert first_char(x','a') = 'x'
+assert [y', 'b'] = "yb"
+assert [y','b'] = "yb"
+
+// Escapes.
+assert '\\' = char(92)
+assert '\'' = char(39)
+assert '\"' = char(34)
+assert '"' = char(34)
+assert '\n' = char(10)
+assert '\t' = char(9)
+assert ' ' = char(32)
+assert "'" = ['\'']
+assert length("a\\b\'c\"d\ne\t") = 10
+assert length("// not a comment") = 16
+
+// Values print back as literals.
+print 'a'
+print "abc"
+print ""
+print reverse("abc")
+print "tab\tquote\"backslash\\newline\n"
+print ['\'', '"']
+print [char(7), 'a']
+print char(1114112)
+
+// Characters are ordered by code point.
+assert 'a' ≤ 'a'
+assert 'k' > 'a'
+assert 'k' ≥ 'k'
+assert 'Z' < 'a'
+assert not ('k' < 'a')
+
+theorem char_order_example: 'a' ≤ 'b' and 'b' > 'a' and 'b' ≥ 'a' and not ('b' < 'a')
+proof
+  .
+end
+
+theorem char_less_trans_example: all c:Char. if c < 'k' and 'k' < 'z' then c < 'z'
+proof
+  arbitrary c:Char
+  char_less_trans[c, 'k', 'z']
+end
+
+// Strings are in alphabetical order.
+assert "aaaa" < "ab"
+assert "ab" < "abc"
+assert "apple" < "k"
+assert not ("kiwi" < "k")
+assert "ab" ≤ "ab"
+assert not ("b" ≤ "ab")
+assert "" < "a"
+
+theorem string_less_example: "apple" < "k"
+proof
+  evaluate
+end
+
+// Digits.
+assert is_digit('7')
+assert not is_digit('a')
+assert digit_value('7') = 7
+assert foldr(map("2027", digit_value), 0, fun d:UInt, s:UInt { d + s }) = 11
+
+theorem digit_example: is_digit('7') and digit_value('7') = 7
+proof
+  expand is_digit | digit_value.
+end
+
+theorem digit_value_example: all c:Char. if is_digit(c) then digit_value(c) < 12
+proof
+  arbitrary c:Char
+  assume d
+  have less_10: digit_value(c) < 10 by apply char_digit_value_less to d
+  apply uint_less_trans[digit_value(c), 10, 12] to less_10, .
+end
+
+// Prefix, suffix, substring.
+assert is_prefix("ba", "banf")
+assert not is_prefix("an", "banf")
+assert is_suffix("nf", "banf")
+assert not is_suffix("an", "banf")
+assert is_substring("an", "banf")
+assert is_substring("", "banf")
+assert not is_substring("bn", "banf")
+assert is_prefix([1, 2], [1, 2, 3])
+
+theorem prefix_example: all s:String. is_prefix("ab", "ab" ++ s)
+proof
+  arbitrary s:String
+  is_prefix_append<Char>["ab", s]
+end
+
+theorem substring_example: all s:String, t:String. is_substring("ab", s ++ ("ab" ++ t))
+proof
+  arbitrary s:String, t:String
+  is_substring_append<Char>[s, "ab", t]
+end
+
+// The strings of Q with four characters.
+define L4 : Set<String> = {"aaaa", "banf"}
+
+theorem four_characters: all s:String. if s ∈ L4 then length(s) = 4
+proof
+  arbitrary s:String
+  expand L4
+  assume s_in
+  cases s_in
+  case aaaa { replace symmetric aaaa  evaluate }
+  case banf { replace symmetric banf  evaluate }
+end

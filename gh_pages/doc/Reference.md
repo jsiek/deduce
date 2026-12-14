@@ -618,6 +618,60 @@ case y_l_x: y < x {
 ```
 
 
+## Character (Term) {#character-term}
+
+```deduce-grammar
+atomic_term ::= CHAR
+```
+
+A character literal is one character between single quotes, as in
+`'a'`. Deduce treats it as syntactic sugar for `char(n)`, where `n` is
+the character's Unicode code point, so `'a'` is `char(97)`. The escapes
+are `'\\'` (backslash), `'\''` (single quote), `'\"'` (double quote),
+`'\n'` (newline), and `'\t'` (tab).
+
+Deduce prints `char(97)` back as `'a'`. A `char(n)` whose `n` is not
+the code point of a printable character prints as `char(n)`.
+
+```{.deduce^#character_term_example}
+assert 'a' = char(97)
+assert 'a' < 'k'
+
+theorem character_term_example: 'a' < 'k' and not ('k' ≤ 'a')
+proof
+  .
+end
+```
+
+An [identifier](#identifier) may contain `'` but not start with it, so
+`x'` is an identifier and `f(x', 'a')` applies `f` to the variable `x'`
+and the character `'a'`.
+
+## Character (Type) {#character-type}
+
+The `Char` type represents a character by its Unicode code point and
+is defined in `String.pf` as follows.
+
+```
+union Char {
+  char(UInt)
+}
+```
+
+`char_code(c)` is the code point of `c`. Characters are ordered by code
+point with `<`, `≤`, `>`, and `≥`, which puts the lowercase letters in
+alphabetical order, and likewise the uppercase letters and the digits.
+Auto rules compute these comparisons on [character
+literals](#character-term). `is_digit(c)` says whether `c` is one of
+`'0'` through `'9'`, and `digit_value(c)` is the number that a digit
+stands for.
+
+```{.deduce^#character_type_example}
+assert char_code('A') = 65
+assert is_digit('7') and digit_value('7') = 7
+assert not is_digit('x')
+```
+
 
 ## Choose (Proof) {#choose}
 
@@ -3273,6 +3327,68 @@ atomic_proof ::= "sorry"
 `sorry` is the get-out-of-jail free card. It can prove anything.
 However, it prints a warning message with the location of the `sorry`.
 
+## String (Term) {#string-term}
+
+```deduce-grammar
+atomic_term ::= STRING
+```
+
+A string literal is a sequence of characters between double quotes, on
+one line. Deduce treats `"abc"` as syntactic sugar for the
+[list](#list-term) of [characters](#character-term) `['a', 'b', 'c']`,
+that is, `node(char(97), node(char(98), node(char(99), empty)))`. The
+empty string `""` is the empty list of characters, `@[]<Char>`. The
+escapes are the same as in a character literal: `\\`, `\'`, `\"`,
+`\n`, and `\t`.
+
+Deduce prints a list of printable characters back as a string literal.
+
+```{.deduce^#string_term_example}
+assert "abc" = ['a', 'b', 'c']
+assert length("banf") = 4
+assert "ab" ++ "c" = "abc"
+assert not ("ab" = "aaaa")
+
+define Q : Set<String> = {"ab", "aaaa", "xyz", "banf"}
+
+theorem string_term_example: {"aaaa", "banf"} ⊆ Q
+proof
+  expand Q.
+end
+```
+
+## String (Type) {#string-type}
+
+The `String` type is a list of characters, defined in `String.pf` as
+follows.
+
+```
+type String = List<Char>
+```
+
+So the functions and theorems about [lists](#list-type) apply to
+strings: `length`, `++`, `reverse`, `map`, and so on. `String.pf` adds
+the alphabetical (lexicographic) order on strings, `<` and `≤`, and
+three functions on lists of any type: `is_prefix(xs, ys)`,
+`is_suffix(xs, ys)`, and `is_substring(xs, ys)` say whether `xs` is at
+the start of `ys`, at the end of `ys`, or anywhere in `ys` as a
+contiguous block.
+
+```{.deduce^#string_type_example}
+assert "apple" < "k"
+assert "ab" < "abc"
+assert reverse("abc") = "cba"
+assert is_prefix("ba", "banf")
+assert is_suffix("nf", "banf")
+assert is_substring("an", "banf")
+
+theorem string_type_example: all s:String. is_prefix("ab", "ab" ++ s)
+proof
+  arbitrary s:String
+  is_prefix_append<Char>["ab", s]
+end
+```
+
 ## Suffices (Proof Statement) {#suffices}
 
 ```deduce-grammar
@@ -4171,6 +4287,7 @@ import UInt
 import Int
 import List
 import Set
+import String
 import MultiSet
 import Maps
 import Pair
@@ -4194,6 +4311,8 @@ import Triangle
 <<assume_example>>
 <<list_example>>
 <<call_example>>
+<<character_term_example>>
+<<character_type_example>>
 <<choose_example>>
 <<conclude_example>>
 <<conjunct_example>>
@@ -4223,6 +4342,8 @@ import Triangle
 <<simplify_arith_if>>
 <<simplify_with_if>>
 <<simplify_auto>>
+<<string_term_example>>
+<<string_type_example>>
 <<switch_example>>
 <<switch_proof_list_example>>
 <<switch_proof_example>>

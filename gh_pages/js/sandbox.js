@@ -94,8 +94,12 @@ require(['vs/editor/editor.main'], function () {
         // The main tokenizer for our languages
         tokenizer: {
             root: [
-                // identifiers and keywords
-                [/[a-zA-Z'$][\w$]*/, {
+                // string and character literals
+                [/"([^"\\]|\\.)*"/, 'primitive'],
+                [/'([^'\\]|\\.)'/, 'primitive'],
+
+                // identifiers and keywords (an identifier may contain `'`)
+                [/[a-zA-Z$][\w$']*/, {
                     cases: {
                         '@typeKeywords': 'typeKeyword',
                         '@keywords': 'keyword',

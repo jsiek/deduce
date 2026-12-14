@@ -1,0 +1,6 @@
+
+
+define greeting = "hello
+                  ^
+./test/parse/string_unterminated.pf:2.19-2.20: a string literal is written "abc" and a character literal 'a',
+each on one line. The escapes are \\ \' \" \n \t.
