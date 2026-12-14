@@ -343,6 +343,33 @@ proof
   }
 end
 
+// If not everything satisfies `P`, then something does not.
+theorem not_all_some: all T:type, P:fn T -> bool.
+  if not (all x:T. P(x)) then some x:T. not P(x)
+proof
+  arbitrary T:type, P:fn T -> bool
+  assume not_all
+  suffices not (not (some x:T. not P(x))) by replace double_neg.
+  assume not_some
+  apply not_all to {
+    arbitrary x:T
+    suffices not (not P(x)) by replace double_neg.
+    assume not_px
+    apply not_some to { choose x  not_px }
+  }
+end
+
+// If nothing satisfies `P`, then everything satisfies `not P`.
+theorem not_some_all: all T:type, P:fn T -> bool.
+  if not (some x:T. P(x)) then all x:T. not P(x)
+proof
+  arbitrary T:type, P:fn T -> bool
+  assume not_some
+  arbitrary x:T
+  assume px
+  apply not_some to { choose x  px }
+end
+
 fun xor(x : bool, y : bool) {
   if x then not y
   else y

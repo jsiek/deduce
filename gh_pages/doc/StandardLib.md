@@ -62,7 +62,11 @@ Every public name in these files is also listed, with its documentation, in the 
 
 ## Logic and Algorithms
 
-- ([`Base.thm`](../lib/Base.thm), [`Base.pf`](../lib/Base.pf)): Base proofs about propositional and predicate logic
+- ([`Base.thm`](../lib/Base.thm), [`Base.pf`](../lib/Base.pf)): Base proofs about propositional and predicate logic,
+  among them disjunctive syllogism (`or_not` drops the left disjunct,
+  `or_not_right` the right one) and the classical quantifier negations
+  `not_all_some` and `not_some_all`, instantiated with the predicate:
+  `apply not_all_some[fun n:UInt { n < 5 }] to h`.
 - ([`BigO.thm`](../lib/BigO.thm), [`BigO.pf`](../lib/BigO.pf)): Big-O asymptotic analysis on `fn UInt -> UInt`,
   with the classes `O_1`, `O_log`, `O_sqrt`, `O_n`, `O_n_log_n`,
   `O_n_sqrt_n`, `O_n2`, `O_n3`, and `O_2pow_n`, and the change of base for
