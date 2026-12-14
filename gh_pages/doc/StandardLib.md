@@ -9,7 +9,9 @@ Every public name in these files is also listed, with its documentation, in the 
 
 ## Numbers
 
-- ([`UInt.thm`](../lib/UInt.thm), [`UInt.pf`](../lib/UInt.pf)): Unsigned integers (natural numbers)
+- ([`UInt.thm`](../lib/UInt.thm), [`UInt.pf`](../lib/UInt.pf)): Unsigned integers (natural numbers).
+  Square roots and logarithms round down: `sqrt(17) = 4`, `log(1000) = 9`
+  (base 2), and `log(7, 50) = 2` (base 7).
 - ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
   Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)
@@ -60,7 +62,10 @@ Every public name in these files is also listed, with its documentation, in the 
 ## Logic and Algorithms
 
 - ([`Base.thm`](../lib/Base.thm), [`Base.pf`](../lib/Base.pf)): Base proofs about propositional and predicate logic
-- ([`BigO.thm`](../lib/BigO.thm), [`BigO.pf`](../lib/BigO.pf)): Big-O asymptotic analysis on `fn UInt -> UInt`
+- ([`BigO.thm`](../lib/BigO.thm), [`BigO.pf`](../lib/BigO.pf)): Big-O asymptotic analysis on `fn UInt -> UInt`,
+  with the classes `O_1`, `O_log`, `O_sqrt`, `O_n`, `O_n_log_n`,
+  `O_n_sqrt_n`, `O_n2`, `O_n3`, and `O_2pow_n`, and the change of base for
+  logarithms (`bigo_log_base_change`).
 - ([`Counting.thm`](../lib/Counting.thm), [`Counting.pf`](../lib/Counting.pf)):
   The binomial coefficient `binomial(n, k)`, "n choose k", e.g.
   `binomial(5, 2) = 10`.

@@ -614,6 +614,31 @@ proof
   conclude a + b < c + d by apply less_toNat to B
 end
 
+// Mixed transitivity: `x < y ≤ z` gives `x < z`.
+theorem uint_less_trans_less_equal_right: all x:UInt, y:UInt, z:UInt.
+  if x < y and y ≤ z then x < z
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume prem
+  have xy: 1 + x ≤ y by replace uint_less_is_less_equal in conjunct 0 of prem
+  replace uint_less_is_less_equal
+  apply uint_less_equal_trans to xy, conjunct 1 of prem
+end
+
+// Mixed transitivity: `x ≤ y < z` gives `x < z`.
+theorem uint_less_trans_less_equal_left: all x:UInt, y:UInt, z:UInt.
+  if x ≤ y and y < z then x < z
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume prem
+  have yz: 1 + y ≤ z by replace uint_less_is_less_equal in conjunct 1 of prem
+  have one: (1:UInt) ≤ 1 by uint_less_equal_refl
+  have xy: 1 + x ≤ 1 + y
+    by apply uint_add_mono_less_equal to one, conjunct 0 of prem
+  replace uint_less_is_less_equal
+  apply uint_less_equal_trans to xy, yz
+end
+
 // For positive `x`, the successor is at most `x + x`; useful as a quick
 // upper-bound step when reasoning about doubling.
 theorem uint_add_one_le_double: all x:UInt. if 0 < x then 1 + x ≤ x + x

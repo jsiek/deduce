@@ -2107,3 +2107,246 @@ proof
 
   upper, lower
 end
+
+/*
+  Square roots and logarithms to other bases
+*/
+
+// Square-root time: `sqrt(n)` is the floor of √n.
+fun O_sqrt(n:UInt) { sqrt(n) }
+
+// n√n time.
+fun O_n_sqrt_n(n:UInt) { n * sqrt(n) }
+
+// Hierarchy: constant ≲ square root. For n ≥ 1, sqrt(n) ≥ 1.
+theorem bigo_constant_le_sqrt: O_1 ≲ O_sqrt
+proof
+  expand operator≲ | O_1 | O_sqrt
+  choose 1, 1
+  arbitrary n:UInt
+  assume one_n: 1 ≤ n
+  show 1 ≤ 1 * sqrt(n)
+  have n_pos: 0 < n by replace uint_less_is_less_equal[0, n] one_n
+  apply uint_pos_implies_one_le to (apply uint_sqrt_pos to n_pos)
+end
+
+// Hierarchy: square root ≲ linear, since `sqrt(n) ≤ n` for every `n`.
+theorem bigo_sqrt_le_linear: O_sqrt ≲ O_n
+proof
+  expand operator≲ | O_sqrt | O_n
+  choose 0, 1
+  arbitrary n:UInt
+  assume _
+  uint_sqrt_less_equal
+end
+
+// Linear is not bounded by square root. If `n ≤ c * sqrt(n)` held from
+// `n0` on, then at `n = m * m` with `m = 1 + c + n0` it would give
+// `m * m ≤ c * m`, so `m ≤ c`.
+theorem bigo_linear_not_le_sqrt: not (O_n ≲ O_sqrt)
+proof
+  assume H: O_n ≲ O_sqrt
+  obtain n0, c where H_all: all n:UInt. if n0 ≤ n then n ≤ c * sqrt(n)
+    from expand operator≲ | O_n | O_sqrt in H
+  have key: all m:UInt. if n0 ≤ m and c < m then false by {
+    arbitrary m:UInt
+    assume prem
+    have m_pos: 0 < m
+      by apply uint_less_trans_less_equal_left to uint_zero_le[c], conjunct 1 of prem
+    have one_m: 1 ≤ m by apply uint_pos_implies_one_le to m_pos
+    have m_mm: 1 * m ≤ m * m
+      by apply uint_mult_mono_le2 to one_m, uint_less_equal_refl[m]
+    have n0_mm: n0 ≤ m * m
+      by apply uint_less_equal_trans to conjunct 0 of prem, m_mm
+    have bound: m * m ≤ c * m
+      by replace uint_sqrt_square in apply H_all[m * m] to n0_mm
+    have m_c: m ≤ c
+      by apply uint_pos_mult_right_cancel_less_equal[m, m, c] to m_pos, bound
+    have absurd: c < c
+      by apply uint_less_trans_less_equal_right to conjunct 1 of prem, m_c
+    conclude false by apply uint_less_irreflexive to absurd
+  }
+  have n0_m: n0 ≤ 1 + c + n0 by uint_less_equal_add_left[1 + c, n0]
+  have c_m: c < 1 + c + n0 by {
+    replace uint_less_is_less_equal
+    uint_less_equal_add[1 + c, n0]
+  }
+  apply key[1 + c + n0] to n0_m, c_m
+end
+
+// Pointwise bound behind `bigo_log_le_sqrt`: with `k = log(n)` and `j`
+// half of `k`, `2^j * 2^j ≤ 2^k ≤ n`, so `j < 2^j ≤ sqrt(n)`.
+lemma uint_half_log_le_sqrt: all n:UInt, j:UInt.
+  if 0 < n and 2 * j ≤ log(n) then 1 + j ≤ sqrt(n)
+proof
+  arbitrary n:UInt, j:UInt
+  assume prem
+  have one_two: (1:UInt) ≤ 2 by .
+  have pow_le: 2 ^ (2 * j) ≤ 2 ^ log(n)
+    by apply (apply uint_pow_le_mono_r[log(n), 2, 2 * j] to one_two) to conjunct 1 of prem
+  have pow_n: 2 ^ (2 * j) ≤ n
+    by apply uint_less_equal_trans to pow_le, (apply uint_expt_log_less_equal to conjunct 0 of prem)
+  have sq: 2 ^ j * 2 ^ j ≤ n
+    by replace uint_two_mult | uint_pow_add_r in pow_n
+  have pow_sqrt: 2 ^ j ≤ sqrt(n) by apply uint_sqrt_greatest to sq
+  have j_pow: 1 + j ≤ 2 ^ j by replace uint_less_is_less_equal in uint_less_two_pow[j]
+  apply uint_less_equal_trans to j_pow, pow_sqrt
+end
+
+lemma uint_log_le_two_sqrt: all n:UInt. if 0 < n then log(n) ≤ 2 * sqrt(n)
+proof
+  arbitrary n:UInt
+  assume n_pos
+  have half: some j:UInt. 2 * j ≤ log(n) and log(n) ≤ 2 * (1 + j) by {
+    cases uint_Even_or_Odd[log(n)]
+    case ev {
+      obtain j where kj: log(n) = 2 * j from expand Even in ev
+      choose j
+      replace kj | uint_dist_mult_add
+      uint_less_equal_add_left[2, 2 * j]
+    }
+    case od {
+      obtain j where kj: log(n) = 1 + 2 * j from expand Odd in od
+      choose j
+      replace kj | uint_dist_mult_add
+      uint_less_equal_add_left[1, 2 * j], uint_less_equal_add_left[1, 1 + 2 * j]
+    }
+  }
+  obtain j where bounds: 2 * j ≤ log(n) and log(n) ≤ 2 * (1 + j) from half
+  have j_sqrt: 1 + j ≤ sqrt(n)
+    by apply uint_half_log_le_sqrt[n, j] to n_pos, conjunct 0 of bounds
+  have two_j: 2 * (1 + j) ≤ 2 * sqrt(n) by apply uint_mult_mono_le[2] to j_sqrt
+  apply uint_less_equal_trans to conjunct 1 of bounds, two_j
+end
+
+// Hierarchy: log ≲ square root, since `log(n) ≤ 2 * sqrt(n)` for n ≥ 1.
+theorem bigo_log_le_sqrt: O_log ≲ O_sqrt
+proof
+  expand operator≲ | O_log | O_sqrt
+  choose 1, 2
+  arbitrary n:UInt
+  assume one_n: 1 ≤ n
+  have n_pos: 0 < n by replace uint_less_is_less_equal[0, n] one_n
+  apply uint_log_le_two_sqrt to n_pos
+end
+
+// Linear is bounded by n√n: for n ≥ 1, sqrt(n) ≥ 1.
+theorem bigo_linear_le_n_sqrt_n: O_n ≲ O_n_sqrt_n
+proof
+  expand operator≲ | O_n | O_n_sqrt_n
+  choose 1, 1
+  arbitrary n:UInt
+  assume one_n: 1 ≤ n
+  show n ≤ 1 * (n * sqrt(n))
+  have n_pos: 0 < n by replace uint_less_is_less_equal[0, n] one_n
+  have one_sqrt: 1 ≤ sqrt(n)
+    by apply uint_pos_implies_one_le to (apply uint_sqrt_pos to n_pos)
+  apply uint_mult_mono_le[n] to one_sqrt
+end
+
+// n√n is bounded by quadratic: sqrt(n) ≤ n, so n * sqrt(n) ≤ n * n.
+theorem bigo_n_sqrt_n_le_quadratic: O_n_sqrt_n ≲ O_n2
+proof
+  expand operator≲ | O_n_sqrt_n | O_n2
+  choose 0, 1
+  arbitrary n:UInt
+  assume _
+  show n * sqrt(n) ≤ 1 * (n * n)
+  apply uint_mult_mono_le[n] to uint_sqrt_less_equal[n]
+end
+
+// One direction of the change of base: for n ≥ b,
+// `log(a, n) < (1 + log(a, b)) * (1 + log(b, n)) ≤ 2 * (1 + log(a, b)) * log(b, n)`.
+theorem bigo_log_base_le: all a:UInt, b:UInt.
+  if 2 ≤ a and 2 ≤ b
+  then (fun n:UInt { log(a, n) }) ≲ (fun n:UInt { log(b, n) })
+proof
+  arbitrary a:UInt, b:UInt
+  assume prem
+  have two_a: 2 ≤ a by prem
+  have two_b: 2 ≤ b by prem
+  expand operator≲
+  choose b, 2 * (1 + log(a, b))
+  arbitrary n:UInt
+  assume b_n: b ≤ n
+  show log(a, n) ≤ 2 * (1 + log(a, b)) * log(b, n)
+  have zero_two: (0:UInt) < 2 by .
+  have n_pos: 0 < n
+    by apply uint_less_trans_less_equal_right
+       to zero_two, (apply uint_less_equal_trans to two_b, b_n)
+  have change: log(a, n) ≤ (1 + log(a, b)) * (1 + log(b, n))
+    by apply uint_less_implies_less_equal
+       to (apply uint_log_base_change[a, b, n] to two_a, two_b, n_pos)
+  have one_log: 1 ≤ log(b, n) by apply uint_log_base_greater_one to two_b, b_n
+  have double: 1 + log(b, n) ≤ 2 * log(b, n) by {
+    replace uint_two_mult
+    apply uint_add_mono_less_equal to one_log, uint_less_equal_refl[log(b, n)]
+  }
+  have scaled: (1 + log(a, b)) * (1 + log(b, n)) ≤ (1 + log(a, b)) * (2 * log(b, n))
+    by apply uint_mult_mono_le[1 + log(a, b)] to double
+  have bound: log(a, n) ≤ (1 + log(a, b)) * (2 * log(b, n))
+    by apply uint_less_equal_trans to change, scaled
+  replace uint_mult_commute[1 + log(a, b), 2] in bound
+end
+
+// Change of base: logarithms to any two bases (each at least 2) are
+// asymptotically equivalent, e.g. `log(2, n)` and `log(7, n)`.
+theorem bigo_log_base_change: all a:UInt, b:UInt.
+  if 2 ≤ a and 2 ≤ b
+  then (fun n:UInt { log(a, n) }) ≈ (fun n:UInt { log(b, n) })
+proof
+  arbitrary a:UInt, b:UInt
+  assume prem
+  expand operator≈
+  (apply bigo_log_base_le[a, b] to prem),
+  (apply bigo_log_base_le[b, a] to conjunct 1 of prem, conjunct 0 of prem)
+end
+
+// The logarithm to any base (at least 2) is in the class `O_log`.
+theorem bigo_log_base_equiv_log: all b:UInt.
+  if 2 ≤ b then (fun n:UInt { log(b, n) }) ≈ O_log
+proof
+  arbitrary b:UInt
+  assume two_b
+  have two_two: (2:UInt) ≤ 2 by .
+  have b_two: (fun n:UInt { log(b, n) }) ≈ (fun n:UInt { log(2, n) })
+    by apply bigo_log_base_change[b, 2] to two_b, two_two
+  have pointwise: all m:UInt. (fun n:UInt { log(2, n) })(m) = O_log(m) by {
+    arbitrary m:UInt
+    expand O_log
+    uint_log_base_two
+  }
+  have two_log: (fun n:UInt { log(2, n) }) ≈ O_log
+    by apply bigo_pointwise_eq[fun n:UInt { log(2, n) }, O_log] to pointwise
+  apply bigo_equiv_trans to b_two, two_log
+end
+
+// The threshold may be strict: `f ≲ g` exactly when `f(n) ≤ c * g(n)`
+// for all `n > N`, the form in which textbooks often define big-O.
+theorem bigo_iff_strict_threshold: all f:fn UInt->UInt, g:fn UInt->UInt.
+  f ≲ g ⇔ (some N:UInt, c:UInt. all n:UInt. if N < n then f(n) ≤ c * g(n))
+proof
+  arbitrary f:fn UInt->UInt, g:fn UInt->UInt
+  have fwd: if f ≲ g
+            then (some N:UInt, c:UInt. all n:UInt. if N < n then f(n) ≤ c * g(n)) by {
+    assume fg
+    obtain n0, c where fg_all: all n:UInt. if n0 ≤ n then f(n) ≤ c * g(n)
+      from expand operator≲ in fg
+    choose n0, c
+    arbitrary n:UInt
+    assume n0_n: n0 < n
+    apply fg_all to (apply uint_less_implies_less_equal to n0_n)
+  }
+  have bkwd: if (some N:UInt, c:UInt. all n:UInt. if N < n then f(n) ≤ c * g(n))
+             then f ≲ g by {
+    assume strict
+    obtain N, c where strict_all: all n:UInt. if N < n then f(n) ≤ c * g(n) from strict
+    expand operator≲
+    choose 1 + N, c
+    arbitrary n:UInt
+    assume N_n: 1 + N ≤ n
+    have N_lt: N < n by replace uint_less_is_less_equal N_n
+    apply strict_all to N_lt
+  }
+  fwd, bkwd
+end

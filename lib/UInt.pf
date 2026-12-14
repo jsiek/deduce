@@ -8,7 +8,7 @@ import Nat
 
   This module re-exports the UInt representation-independent API:
   conversions to/from Nat, order, arithmetic, division, powers,
-  logarithms, and parity facts. Import this module when proving about
+  logarithms, square roots, and parity facts. Import this module when proving about
   ordinary unsigned integer arithmetic.
 */
 
@@ -20,6 +20,7 @@ public import UIntMult
 public import UIntMonus
 public import UIntDiv
 public import UIntPowLog
+public import UIntSqrt
 public import UIntEvenOdd
 public import UIntSum
 
