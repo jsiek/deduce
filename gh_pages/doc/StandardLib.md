@@ -17,7 +17,13 @@ Every public name in these files is also listed, with its documentation, in the 
   `uint_summation_zero`, `uint_summation_next`
   (`uint_summation(1 + n, s, f) = uint_summation(n, s, f) + f(s + n)`),
   `uint_product_zero` and `uint_product_next`.
-- ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers
+  `Even(n)` and `Odd(n)` are defined with `some` (`Even(n)` is
+  `some m:UInt. n = 2 * m`); `uint_even_mod` (`Even(n) = (n % 2 = 0)`) and
+  `uint_odd_mod` (`Odd(n) = (n % 2 = 1)`) are auto rules on literals, so
+  `assert Odd(7)` computes and `.` proves `Odd(7)`.
+- ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers.
+  `Even` and `Odd` on literals compute too (`int_even_abs`, `int_odd_abs`):
+  `assert Odd(-7)`.
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
   Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)
   and `rat(n)` for an integer, e.g. `frac(+3, 4) + rat(+1) = frac(+7, 4)`.

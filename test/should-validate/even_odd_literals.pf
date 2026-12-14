@@ -1,0 +1,44 @@
+import UInt
+import Int
+
+// Even and Odd on literals compute (#1459 B), while Even and Odd stay
+// defined with `some`, so `expand Even` and `choose` still work.
+assert Odd(7)
+assert not Even(7)
+assert Even(0)
+assert Even(1000)
+assert Odd(-7)
+assert Even(+10)
+assert not Odd(+0)
+
+theorem seven_odd: Odd(7)
+proof
+  .
+end
+
+theorem seven_odd_by_choose: Odd(7)
+proof
+  expand Odd
+  choose 3
+  .
+end
+
+theorem minus_three_not_even: not Even(-3)
+proof
+  .
+end
+
+// The remainder form holds for every n, not only literals.
+theorem uint_even_iff_mod: all n:UInt. Even(n) ⇔ n % 2 = 0
+proof
+  arbitrary n:UInt
+  replace uint_even_mod.
+end
+
+theorem uint_odd_succ_even: all n:UInt. if n % 2 = 1 then Odd(n)
+proof
+  arbitrary n:UInt
+  assume h
+  replace uint_odd_mod
+  h
+end
