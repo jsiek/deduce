@@ -645,6 +645,9 @@ proof
 end
 ```
 
+Because `choose` is a keyword, it cannot be the name of a function. The
+binomial coefficient "n choose k" is `binomial(n, k)` in `Counting.pf`.
+
 ## Comma (Logical And Introduction) {#comma}
 
 ```deduce-grammar
@@ -1803,6 +1806,10 @@ proof
  conclude x = z by transitive (recall x = y) (recall y = z)
 end
 ```
+
+Because `injective` is a keyword, it cannot be the name of a function.
+The property that a function `f` is injective is `is_injective(f)` in
+`Function.pf`, next to `is_onto(f)` and `is_bijective(f)`.
 
 
 ## Instantiation (Proof) {#instantiation-proof}
@@ -2972,6 +2979,12 @@ conclusion ::= "reflexive"
 
 The proof `reflexive` proves that `a = a` for any term `a`.
 
+Because `reflexive`, [`symmetric`](#symmetric) and
+[`transitive`](#transitive) are keywords, they cannot be the names of
+functions. The properties of a relation `R : fn T, T -> bool` are
+`is_reflexive(R)`, `is_symmetric(R)` and `is_transitive(R)` in
+`Relation.pf`.
+
 ## Replace (Proof) {#replace}
 
 ```deduce-grammar
@@ -3468,6 +3481,9 @@ for any terms `a` and `b`. If `X` proves an equation under `all`, such
 as `all x. a = b`, then `symmetric X` proves `all x. b = a`, so
 `replace symmetric X` rewrites any instance of `b` to `a`.
 
+The property that a relation `R` is symmetric is `is_symmetric(R)` in
+`Relation.pf` (see [Reflexive](#reflexive)).
+
 
 ## Theorem (Statement) {#theorem}
 
@@ -3557,6 +3573,9 @@ terms `a`, `b`, and `c`. If both are quantified over the same
 variables, as in `all x. a = b` and `all y. b = c`, then
 `transitive X Y` proves `all x. a = c`. To chain instances of them
 instead, instantiate them, as in `transitive X[t] Y[t]`.
+
+The property that a relation `R` is transitive is `is_transitive(R)` in
+`Relation.pf` (see [Reflexive](#reflexive)).
 
 ## True (Formula) {#true}
 
