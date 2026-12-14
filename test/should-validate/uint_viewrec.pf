@@ -7,9 +7,9 @@ fun keep(n:UInt) {
 
 assert keep(2) = 2
 
-recursive replicate<T>(UInt, T) -> List<T> {
-  replicate(zero, x) = []
-  replicate(suc(p), x) = node(x, replicate(p, x))
+recursive copies<T>(UInt, T) -> List<T> {
+  copies(zero, x) = []
+  copies(suc(p), x) = node(x, copies(p, x))
 }
 
-print replicate(3, 42)
+print copies(3, 42)

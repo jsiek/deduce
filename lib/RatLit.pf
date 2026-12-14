@@ -39,6 +39,8 @@ proof
 end
 
 auto rat_int_eq
+// A UInt literal embedded in Rat is the Int literal: `rat(2)` is `rat(+2)`.
+auto rat_uint_int on literals
 auto rat_int_add
 auto rat_int_mult
 auto rat_int_neg

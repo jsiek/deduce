@@ -1,0 +1,50 @@
+import UInt
+import Int
+import Rat
+import Real
+import Linear
+import Ring
+
+// `0.2` is the exact rational frac(+1, 5) (#1459 B, decimal literals).
+define p : Rat = 0.2
+
+assert p = frac(+1, 5)
+assert 0.2 + 0.3 = 0.5
+assert 1.5 = frac(+3, 2)
+assert 0.50 = frac(+1, 2)
+assert 2.0 = rat(+2)
+assert -0.5 = frac(-1, 2)
+assert 0.1 + 0.2 = 0.3
+assert 0.25 * 4.0 = rat(+1)
+assert 0.3 < 0.31
+
+print p + 0.3
+
+theorem decimal_sum: 0.2 + 0.3 = frac(+1, 2)
+proof
+  .
+end
+
+theorem decimal_less: 0.1 < 0.2 and 0.2 ≤ 0.2
+proof
+  .
+end
+
+// A period followed by a space or a line break still ends a proof.
+theorem two: all x:UInt. if x = 2 then x = 2
+proof
+  arbitrary x:UInt
+  assume e: x = 2
+  conclude x = 2 by replace e.
+end
+
+theorem algebra_decimal: all x:Rat. 0.5 * x + 0.5 * x = x
+proof
+  arbitrary x:Rat
+  algebra
+end
+
+theorem real_decimal: real(0.2) + real(0.3) = real(0.5)
+proof
+  .
+end

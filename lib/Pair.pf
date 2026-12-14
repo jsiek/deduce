@@ -52,3 +52,7 @@ proof
     }
   }
 end
+
+// Projections of a pair built with `pair` reduce automatically (#1459 C7).
+auto first_pair
+auto second_pair

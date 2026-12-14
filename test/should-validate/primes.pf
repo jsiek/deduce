@@ -1,0 +1,49 @@
+import UInt
+import List
+
+// Prime numbers (#1459 B): `prime` is the definition, and on literals
+// it computes.
+assert prime(7)
+assert not prime(1)
+assert not prime(0)
+assert prime(2)
+assert not prime(91)
+assert prime(97)
+assert is_prime(97)
+assert filter([2, 3, 4, 5, 6, 7, 8, 9], is_prime) = [2, 3, 5, 7]
+
+theorem seven_prime: prime(7)
+proof
+  evaluate
+end
+
+theorem ninety_one_not_prime: not prime(91)
+proof
+  evaluate
+end
+
+// Reasoning with the definition.
+theorem prime_divisor_three: all p:UInt. if prime(p) and divides(3, p) then p = 3
+proof
+  arbitrary p:UInt
+  assume prem
+  have only: all d:UInt. if divides(d, p) then d = 1 or d = p
+    by conjunct 1 of expand prime in conjunct 0 of prem
+  cases apply only[3] to conjunct 1 of prem
+  case three_one { conclude false by three_one }
+  case three_p { symmetric three_p }
+end
+
+theorem prime_at_least_two: all p:UInt. if prime(p) then 2 ≤ p
+proof
+  arbitrary p:UInt
+  assume pp
+  conjunct 0 of expand prime in pp
+end
+
+// The computable test agrees with the definition for every n.
+theorem prime_iff_is_prime: all n:UInt. prime(n) ⇔ is_prime(n)
+proof
+  arbitrary n:UInt
+  replace uint_prime_is_prime.
+end

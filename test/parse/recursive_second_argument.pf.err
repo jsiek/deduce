@@ -1,0 +1,16 @@
+./test/parse/recursive_second_argument.pf:4.1-6.14: while parsing
+	statement ::= "recursive" identifier type_params_opt "(" type_list ")"
+			 "->" type "{" fun_case* "}"
+
+./test/parse/recursive_second_argument.pf:6.3-6.14: while parsing
+	fun_case ::= identifier "(" param_list ")" "=" term
+
+
+  perm(n, suc(r)) = n * perm(n ∸ 1, r)
+             ^
+
+./test/parse/recursive_second_argument.pf:6.14-6.15: expected closing parenthesis ")" , not
+	(
+A recursive function takes apart only its first argument; the other parameters are variables. To recurse on another argument, put it first,
+as in f(suc(r), n), and if the order matters to users, add
+	fun g(n : UInt, r : UInt) { f(r, n) }

@@ -1946,6 +1946,21 @@ Import all of the definitions and theorems from the specified file
 imported from outside the module, and a private module only from the
 module it is private to; see [Module](#module).
 
+`import M` looks for `M.pf` first in the folder of the file that
+contains the `import`, then in the folder Deduce runs from, the
+folders listed in `~/.config/deduce/libraries`, those given with
+`--dir`, and the standard library. So `hw.pf` can import its neighbor
+`my_defs.pf` wherever Deduce is run from. If `M.pf` is found both next
+to the importing file and in one of the other folders (a file `Set.pf`
+of your own next to the library's `Set`), it is an error that names
+both files: rename one of them.
+
+Every file outside the standard library gets the standard library
+without importing it, whether it is checked itself or imported by
+another file: `my_defs.pf` may use `Set` and `UInt` with no `import`
+lines. Writing `import Set` anyway is allowed. With `--no-stdlib` no
+file gets the standard library.
+
 The optional `using` clause restricts the import to a whitelist of
 top-level names; `hiding` excludes a blacklist. The names are matched
 against the primary name of each top-level statement in the imported
@@ -2227,7 +2242,7 @@ the expected case shape in the error message.
 ## Injective (Proof) {#injective}
 
 ```deduce-grammar
-proof_stmt ::= "injective" term
+proof_stmt ::= "injective" identifier
 ```
 
 The `injective` proof rule allows you to conclude that the inputs to a
@@ -2692,7 +2707,7 @@ tighter rule listed above it.
 |     1 | `exponent_term`        | `^`                                                                                | exponent                                                           |
 |     2 | `multiplicative_term`  | `*`  `/`  `%`  `∘` (also `.o.`)                                                    | multiply, divide, modulo, function composition                     |
 |     3 | `additive_term`        | `+`  `-`  `∸` (also `.-.`)  `⊝` (also `~-`)  `++`  `∪`  `∩` (also `&`)  `⨄` (also `.+.`)  | add, subtract, monus, list append, set/multiset union/intersection |
-|     4 | `comparison_term`      | `<`  `>`  `≤` (also `<=`)  `≥` (also `>=`)  `⊆` (also `(=`)  `∈` (also `in`)  `≲` (also `<~`)  `≈` (also `~~`)  `≅` (also `~=`)  `∼` (also `~`)  `∥`  `⊥` | comparisons, subset, membership, geometry relations |
+|     4 | `comparison_term`      | `<`  `>`  `≤` (also `<=`)  `≥` (also `>=`)  `⊆` (also `(=`)  `⊊`  `∈` (also `in`)  `∉` (also `notin`)  `≲` (also `<~`)  `≈` (also `~~`)  `≅` (also `~=`)  `∼` (also `~`)  `∥`  `⊥` | comparisons, subset, membership, geometry relations |
 |     5 | `equality_term`        | `=`  `≠` (also `/=`)                                                               | equality, inequality                                               |
 |     6 | `logical_term`         | `and`  `or`  `:`                                                                   | logical conjunction, disjunction, type annotation                  |
 |     7 | `iff_term`             | `iff` (also `<=>`, `⇔`)                                                            | biconditional                                                      |
@@ -2739,13 +2754,19 @@ comparison_term ::= comparison_term "≥" additive_term
 comparison_term ::= comparison_term ">=" additive_term
 comparison_term ::= comparison_term "⊆" additive_term
 comparison_term ::= comparison_term "(=" additive_term
+comparison_term ::= comparison_term _PROPER_SUBSET additive_term   // ⊊
 comparison_term ::= comparison_term "∈" additive_term
 comparison_term ::= comparison_term "in" additive_term
+comparison_term ::= comparison_term _NOT_MEMBER additive_term      // ∉
+comparison_term ::= comparison_term "notin" additive_term
 atomic_term ::= "∅"
 atomic_term ::= ".0."
 ```
 
 and the empty set `∅` (ASCII `.0.`) stands for `empty_set()` from `Set.pf`.
+`x ∉ A` (ASCII `x notin A`) stands for `not (x ∈ A)`, as `x ≠ y` stands
+for `not (x = y)`. `A ⊊ B` is the proper subset of `Set.pf`, and `𝒫(A)`
+stands for `power_set(A)`, the power set.
 
 The most common surprise is that **(in)equality binds tighter than the
 logical connectives**, so
@@ -3169,10 +3190,24 @@ name even if nearby edits move the line and column.
 
 ## Rational Number (Type) {#rational-number}
 
+```deduce-grammar
+atomic_term ::= DECIMAL                                // 0.25 is frac(+1, 4)
+```
+
 The type `Rat` of rational numbers is defined in the standard library
-module `Rat` (`Rat.pf`). There is no special literal syntax: write
-`frac(n, d)` for the rational `n / d`, where `n` is an `Int` and `d` is a
-`UInt`, and `rat(n)` for an integer `n` (an `Int` or a `UInt`).
+module `Rat` (`Rat.pf`). Write `frac(n, d)` for the rational `n / d`,
+where `n` is an `Int` and `d` is a `UInt`, and `rat(n)` for an integer
+`n` (an `Int` or a `UInt`).
+
+A decimal such as `0.2` or `1.50` is an exact `Rat`: digits, a period,
+and digits, with no spaces. It stands for the `frac` in lowest terms,
+so `0.2` is `frac(+1, 5)`, `1.50` is `frac(+3, 2)`, and `2.0` is
+`frac(+2, 1)`, which simplifies to `rat(+2)`. There is no rounding:
+`0.1 + 0.2 = 0.3` holds. `-0.5` is the negation `- 0.5`, which equals
+`frac(-1, 2)`. Write `0.5`, not `.5`. A period followed by a space or
+the end of a line is still a period, so `replace e.` and `x = 2.` are
+unchanged. A decimal cannot be a pattern of `switch`. Values are
+printed as `frac`s: `print 0.2 + 0.3` prints `frac(+1, 2)`.
 
 The representation is canonical, so `=` on `Rat` is equality of rational
 numbers: `frac(+2, 4) = frac(+1, 2)`. Use `num(x)` and `den(x)` to read a
@@ -3195,6 +3230,7 @@ assert frac(+1, 2) + frac(+1, 3) = frac(+5, 6)
 assert frac(-6, 4) = - frac(+3, 2)
 assert num(frac(-6, 4)) = -3 and den(frac(-6, 4)) = 2
 assert frac(+1, 3) < frac(+1, 2)
+assert 0.2 + 0.3 = 0.5 and 1.5 = frac(+3, 2)
 
 theorem concrete_rat: frac(+1, 2) * rat(+2) = rat(+1)
 proof
@@ -3212,7 +3248,8 @@ is proved from them. Run `python deduce.py --postulates file.pf` to list
 the axioms a file depends on (see [Postulate](#postulate)).
 
 Write reals with the embeddings `real(n)` for an `Int` or `UInt` `n` and
-`real(q)` for a `Rat` `q`, for example `real(+3)` or `real(frac(+1, 2))`.
+`real(q)` for a `Rat` `q`, for example `real(+3)`, `real(frac(+1, 2))`,
+or, with a decimal, `real(0.5)`.
 The operations are `+`, `-` (unary and binary), `*`, `inv`, `/`, `≤`,
 `<`, `>`, `≥`, `max`, `min`, `abs`, and `sqrt`. As for `Rat`,
 `inv(real(+0)) = real(+0)`, so `x / real(+0) = real(+0)`. `sqrt(x)` is
@@ -3242,6 +3279,7 @@ proof
 end
 
 assert real(frac(+1, 2)) + real(frac(+1, 2)) = real(+1)
+assert real(0.2) + real(0.3) = real(0.5)
 ```
 
 ## Reason {#reason}
@@ -3280,23 +3318,24 @@ Instead, the definition gives a *measure*, a term over the parameters,
 and a proof, after `terminates`, that the measure gets smaller at every
 recursive call. So every call terminates.
 
-For example, `replicate(n, x)` makes a list of `n` copies of `x`. It
+For example, `copies(n, x)` makes a list of `n` copies of `x` (the standard
+library's `replicate` does the same by recursion on the `UInt` view). It
 recurses on `n ∸ 1`, which isn't part of a constructor of `UInt`, so it
 is a `recfun` with measure `n`:
 
 ```{.deduce^#recfun_replicate_example}
-recfun replicate<T>(n : UInt, x : T) -> List<T>
+recfun copies<T>(n : UInt, x : T) -> List<T>
   measure n of UInt
 {
   if n = 0 then []
-  else node(x, replicate(n ∸ 1, x))
+  else node(x, copies(n ∸ 1, x))
 }
 terminates {
   arbitrary n:UInt
   uint_monus_one_less[n]
 }
 
-assert replicate(3, 7) = [7, 7, 7]
+assert copies(3, 7) = [7, 7, 7]
 ```
 
 * The parameters are written with their types, as for `fun`, followed
@@ -3334,7 +3373,7 @@ assert replicate(3, 7) = [7, 7, 7]
   case, that the subject equals the case's pattern, for all the
   variables the pattern binds. The calls' facts are combined with `and`, and the
   whole formula is quantified over the parameters that occur in it. For
-  `replicate`, the call is in the `else` branch of `if n = 0`, and `x`
+  `copies`, the call is in the `else` branch of `if n = 0`, and `x`
   doesn't occur, so the proof proves
 
   ```
@@ -4204,6 +4243,7 @@ row_list ::= row
     | row row_list
 row ::= ROW_NUMBER term reason
 atomic_proof ::= INT                                   // a row number
+atomic_proof ::= DECIMAL                               // a nested row number, such as 2.1
 ```
 
 A two-column proof is the Statement | Reason format of a high school
@@ -4240,6 +4280,28 @@ end
   `assume a: A` and `assume b: B`, write `Given: A, B`.
 * An error in the reason of row 4 begins with `row 4:`.
 
+The reason of a row can be a two-column proof of its own. Number its
+rows `2.1.`, `2.2.`, and so on inside the reason of row 2 (to any
+depth: `2.1.3.`), and cite them as `2.1`. A row inside can cite the
+rows of the outer table above it. A row numbered `2.1.` must be in the
+reason of row 2, or Deduce reports where it belongs. An inner table may
+also start again at `1.`; then its `1` hides the outer row `1`.
+
+```{.deduce^#two_column_nested_example}
+theorem two_column_nested_example: all T:type, A:Set<T>, B:Set<T>, C:Set<T>, x:T.
+  if x ∈ A - B and C ⊆ B then not (x ∈ C)
+proof
+  arbitrary T:type, A:Set<T>, B:Set<T>, C:Set<T>, x:T
+  assume prem: x ∈ A - B and C ⊆ B
+  1. x ∈ A and not (x ∈ B)   by replace member_diff_equal in conjunct 0 of prem
+  2. not (x ∈ C)             by {
+       assume xC: x ∈ C
+       2.1. x ∈ B            by apply (expand operator ⊆ in conjunct 1 of prem) to xC
+       2.2. false            by apply (conjunct 1 of 1) to 2.1
+     }
+end
+```
+
 A two-column proof desugars into `have`s:
 
 ```
@@ -4251,6 +4313,9 @@ k. Pk by rk                have k: Pk by rk
                            k
                          }
 ```
+
+Row `2.1` is `have` with a label that the rows after it, in the same
+reason, can cite as `2.1`.
 
 `deduce.py --two-column` prints every theorem of a checked file as a
 two-column table, and `deduce.py --two-column html` as an HTML table.
@@ -4910,6 +4975,7 @@ import Linear
 <<trace_example>>
 <<type_alias_example>>
 <<two_column_example>>
+<<two_column_nested_example>>
 <<uint_sqrt_log_example>>
 ```
 -->

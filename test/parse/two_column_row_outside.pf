@@ -1,0 +1,8 @@
+// Row 2.1 is a step of row 2, so it goes in the reason of row 2 (#1459 C4).
+theorem t: all P:bool. if P then P and P
+proof
+  arbitrary P:bool
+  assume p: P
+  1. P          by p
+  2.1. P and P  by (1, 1)
+end

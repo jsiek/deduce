@@ -73,6 +73,7 @@ from abstract_syntax import (
     Union,
     Var,
     VarRef,
+    get_type_name,
     ViewDecl,
     base_name,
     bijective_view_for_source_type,
@@ -694,25 +695,18 @@ def reset_recursive_call_count() -> None:
 def check_recursive_call(
     call: Call, recfun: RecursiveName, subterms: SubtermNames, env: Env
 ) -> None:
-  # print('check_recursive_call(' + repr(call) + ') in ' + str(recfun))
-  # print('callable_name = ' + str(callable_name(call.rator)))
   if recfun is None or callable_name(call.rator) not in recfun:
       return
   increment_recursive_call_count()
-
-  if isinstance(call.args[0], VarRef):
-    if not (call.args[0].get_name() in subterms):
-      user_error(call.location, "ill-formed recursive call\n" \
-            + "expected first argument to be " \
-            + " or ".join([base_name(x) for x in subterms]) \
-            + ", not " + str(call.args[0])
-            + _nested_recursion_hint(call, recfun, subterms, env))
-  else:
-    user_error(call.location, "ill-formed recursive call\n" \
-          + "expected first argument to be " \
-          + " or ".join([base_name(x) for x in subterms]) \
-          + ", not " + str(call.args[0])
-          + _nested_recursion_hint(call, recfun, subterms, env))
+  arg = call.args[0]
+  if isinstance(arg, VarRef) and arg.get_name() in subterms:
+    return
+  user_error(call.location, "ill-formed recursive call\n"
+      + "expected first argument to be "
+      + " or ".join([base_name(x) for x in subterms]) + ", not " + str(arg)
+      + (_nested_recursion_hint(call, recfun, subterms, env)
+         or '\n\nA recursive call must be on a part of the value that its '
+            'case takes apart, so that the recursion ends.'))
 
 def _occurs_in(ty: Type, outer: Type) -> bool:
   """Whether the type `ty` is a type argument of `outer`, at any depth."""
@@ -729,7 +723,7 @@ def _nested_recursion_hint(call: Call, recfun: tuple[str, ...],
   for x in subterms:
     x_ty = env.get_type_of_term_var(ResolvedVar(call.location, None, x))
     if ty is not None and isinstance(x_ty, Type) and _occurs_in(ty, x_ty):
-      return '\nThe part ' + str(base_name(x)) + ' : ' + str(x_ty) \
+      return '\n\nThe part ' + str(base_name(x)) + ' : ' + str(x_ty) \
         + ' holds values of type ' + str(ty) + '. To recurse into it,' \
         + ' define a function on ' + str(x_ty) + ' together with ' \
         + str(base_name(recfun[0])) + ', joined by `and`, for example:\n' \

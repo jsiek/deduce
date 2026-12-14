@@ -1,0 +1,204 @@
+module UInt
+
+import Base
+import UIntDefs
+import UIntLess
+import UIntAdd
+import UIntMult
+import UIntMonus
+import UIntDiv
+
+/*
+  Prime numbers.
+
+  `prime(n)` is the definition: `n` is at least 2 and its only divisors
+  are 1 and `n`. `is_prime(n)` computes the same thing by trial
+  division, and `uint_prime_is_prime` says they agree, so
+  `assert prime(7)` computes and `evaluate` proves `prime(7)`.
+*/
+
+// `prime(n)`: `n` is at least 2 and its only divisors are 1 and itself.
+// For a literal, `assert prime(7)` computes (`uint_prime_is_prime`).
+fun prime(n:UInt) {
+  2 ≤ n and (all d:UInt. if divides(d, n) then d = 1 or d = n)
+}
+
+// `no_factor(k, n)`: none of 2, 3, ..., 1 + k divides `n`.
+private recursive no_factor(UInt, UInt) -> bool {
+  no_factor(zero, n) = true
+  no_factor(suc(k), n) = not (n % (2 + k) = 0) and no_factor(k, n)
+}
+
+lemma less_one_add_cases: all d:UInt, m:UInt. if d < 1 + m then d < m or d = m
+proof
+  arbitrary d:UInt, m:UInt
+  assume dm
+  cases uint_trichotomy[d, m]
+  case lt { lt }
+  case eq { eq }
+  case gt: m < d {
+    have le: 1 + m ≤ d by replace uint_less_is_less_equal in gt
+    conclude false by apply uint_less_trans_less_equal_left to le, dm
+  }
+end
+
+lemma no_factor_sound: all k:UInt. all n:UInt.
+  if no_factor(k, n) then (all d:UInt. if 2 ≤ d and d < 2 + k then not (n % d = 0))
+proof
+  induction UInt by uint_induction
+  case 0 {
+    arbitrary n:UInt
+    assume _
+    arbitrary d:UInt
+    assume dd
+    have d2: 2 ≤ d by dd
+    have d_lt: d < 2 by dd
+    conclude false by apply uint_less_trans_less_equal_left to d2, d_lt
+  }
+  case with k'. 1 + k' assume IH {
+    arbitrary n:UInt
+    assume nf
+    have nf2: not (n % (2 + k') = 0) and no_factor(k', n)
+      by expand no_factor in nf
+    arbitrary d:UInt
+    assume dd
+    have d2: 2 ≤ d by dd
+    have d_lt: d < 1 + (2 + k') by dd
+    cases apply less_one_add_cases[d, 2 + k'] to d_lt
+    case lt {
+      apply (apply IH[n] to conjunct 1 of nf2)[d] to d2, lt
+    }
+    case eq {
+      replace eq
+      conjunct 0 of nf2
+    }
+  }
+end
+
+lemma no_factor_complete: all k:UInt. all n:UInt.
+  if (all d:UInt. if 2 ≤ d and d < 2 + k then not (n % d = 0)) then no_factor(k, n)
+proof
+  induction UInt by uint_induction
+  case 0 {
+    arbitrary n:UInt
+    assume _
+    expand no_factor.
+  }
+  case with k'. 1 + k' assume IH {
+    arbitrary n:UInt
+    assume all_d
+    have top: not (n % (2 + k') = 0)
+      by apply all_d[2 + k'] to uint_less_equal_add[2, k'], uint_less_plus1[2 + k']
+    have rest: no_factor(k', n) by {
+      apply IH[n] to arbitrary d:UInt
+                     assume dd
+                     have d_lt: d < 2 + k' by dd
+                     have d_lt2: d < 1 + (2 + k')
+                       by apply uint_less_trans to d_lt, uint_less_plus1[2 + k']
+                     apply all_d[d] to (conjunct 0 of dd), d_lt2
+    }
+    expand no_factor
+    top, rest
+  }
+end
+
+lemma divides_mod_zero: all d:UInt, n:UInt. if 0 < d and divides(d, n) then n % d = 0
+proof
+  arbitrary d:UInt, n:UInt
+  assume prem
+  obtain k where dk: d * k = n from expand divides in conjunct 1 of prem
+  replace symmetric dk
+  apply uint_mult_mod_left_zero[k, d] to conjunct 0 of prem
+end
+
+lemma mod_zero_divides: all d:UInt, n:UInt. if 0 < d and n % d = 0 then divides(d, n)
+proof
+  arbitrary d:UInt, n:UInt
+  assume prem
+  have dm: (n / d) * d + n % d = n by apply uint_div_mod[n, d] to conjunct 0 of prem
+  have e: (n / d) * d = n by replace conjunct 1 of prem in dm
+  expand divides
+  choose n / d
+  replace uint_mult_commute[d, n / d]
+  e
+end
+
+// Trial division: `n` is prime if it is at least 2 and none of
+// 2, ..., n - 1 divides it. `is_prime(97) = true`.
+fun is_prime(n:UInt) {
+  2 ≤ n and no_factor(n ∸ 2, n)
+}
+
+// The test `is_prime` agrees with `prime`. As an auto rule on literals,
+// it lets `assert prime(7)` compute and `.` prove `prime(7)`.
+theorem uint_prime_is_prime: all n:UInt. prime(n) = is_prime(n)
+proof
+  arbitrary n:UInt
+  expand is_prime
+  have fwd: if prime(n) then 2 ≤ n and no_factor(n ∸ 2, n) by {
+    assume p
+    have n2: 2 ≤ n by conjunct 0 of expand prime in p
+    have only: all d:UInt. if divides(d, n) then d = 1 or d = n
+      by conjunct 1 of expand prime in p
+    have e: 2 + (n ∸ 2) = n by apply uint_monus_add_identity[n, 2] to n2
+    have nf: no_factor(n ∸ 2, n) by {
+      apply no_factor_complete[n ∸ 2, n] to
+        arbitrary d:UInt
+        assume dd
+        assume r: n % d = 0
+        have d2: 2 ≤ d by dd
+        have d_lt: d < n by replace e in conjunct 1 of dd
+        have d_pos: 0 < d by apply uint_less_trans_less_equal_right[0, 2, d] to ., d2
+        cases apply only[d] to apply mod_zero_divides[d, n] to d_pos, r
+        case d1 {
+          conclude false by replace d1 in d2
+        }
+        case dn {
+          conclude false by replace dn in d_lt
+        }
+    }
+    n2, nf
+  }
+  have bwd: if 2 ≤ n and no_factor(n ∸ 2, n) then prime(n) by {
+    assume prem
+    have n2: 2 ≤ n by prem
+    have e: 2 + (n ∸ 2) = n by apply uint_monus_add_identity[n, 2] to n2
+    have none: all d:UInt. if 2 ≤ d and d < 2 + (n ∸ 2) then not (n % d = 0)
+      by apply no_factor_sound[n ∸ 2, n] to conjunct 1 of prem
+    have n_pos: 0 < n by apply uint_less_trans_less_equal_right[0, 2, n] to ., n2
+    expand prime
+    n2, (arbitrary d:UInt
+         assume dvd
+         have d_le: d ≤ n by apply uint_divides_less_equal[d, n] to dvd, n_pos
+         cases uint_zero_or_positive[d]
+         case d0 {
+           obtain k where dk: d * k = n from expand divides in dvd
+           have z: 0 = n by replace d0 in dk
+           conclude false by replace symmetric z in n_pos
+         }
+         case d_pos {
+           have d1: 1 ≤ d by replace uint_less_is_less_equal in d_pos
+           cases uint_trichotomy[d, 1]
+           case lt1: d < 1 {
+             conclude false by apply uint_less_trans_less_equal_left to d1, lt1
+           }
+           case eq1: d = 1 { eq1 }
+           case gt1: 1 < d {
+             have d2: 2 ≤ d by replace uint_less_is_less_equal in gt1
+             cases uint_trichotomy[d, n]
+             case dn_lt: d < n {
+               have d_lt: d < 2 + (n ∸ 2) by { replace e  dn_lt }
+               have nz: not (n % d = 0) by apply none[d] to d2, d_lt
+               conclude false by apply nz to apply divides_mod_zero[d, n] to d_pos, dvd
+             }
+             case dn_eq: d = n { dn_eq }
+             case nd_lt: n < d {
+               conclude false by apply uint_less_trans_less_equal_right to nd_lt, d_le
+             }
+           }
+         })
+  }
+  apply iff_equal to fwd, bwd
+end
+
+auto uint_prime_is_prime on literals

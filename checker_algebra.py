@@ -541,7 +541,7 @@ class _Builder:
 
   def fact(self, f: tuple[str, Lin, Lin]) -> Term:
     rel, a, b = f
-    return self.call('lin_fact', self.var('r' + rel), self.lin(a), self.lin(b))
+    return self.call('lin_fact', self.var('lin_' + rel), self.lin(a), self.lin(b))
 
   def dfact(self, f: tuple[str, Lin, Lin]) -> Term:
     rel, a, b = f

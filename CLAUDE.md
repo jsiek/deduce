@@ -106,7 +106,7 @@ In `lsp/lsp_server.py`, pygls's I/O loop reads messages and talks to the client,
 
 ### Imports and the prelude
 
-`init_import_directories` seeds `.` plus anything in `~/.config/deduce/libraries`. `--dir <path>` adds another. The stdlib at `lib/` is auto-added unless the file being checked already lives in `lib/` (handled by `check_in_prelude`) or `--no-stdlib` is passed; when included, every `.pf` file in `lib/` is prepended as a private `Import` statement (the prelude) before checking. `lib/*.thm` and `test/**/*.thm` are generated artifacts — they are gitignored and `make clean` removes them.
+`import M` resolves (`declarations.find_file`) first in the folder of the importing file, then in the LSP workspace folder and the import directories: `init_import_directories` seeds `.` plus anything in `~/.config/deduce/libraries`, `--dir <path>` adds another, and `lib/` comes last. A module found both next to the importer and elsewhere is an error naming both files (except between files of `lib/`). The stdlib at `lib/` is auto-added unless the file being checked already lives in `lib/` (handled by `check_in_prelude`) or `--no-stdlib` is passed; when included, every top-level module of `lib/` is prepended as a private `Import` statement (the prelude) before checking. Imported files outside `lib/` get the same prelude (`flags.import_prelude`, set per check by `lsp.library.check_file`, applied in `Import.uniquify`). `lib/*.thm` and `test/**/*.thm` are generated artifacts — they are gitignored and `make clean` removes them.
 
 ### Tests directory layout
 

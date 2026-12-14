@@ -1,0 +1,10 @@
+./test/parse/two_column_row_outside.pf:2.1-7.15: while parsing
+	proof_stmt ::= "theorem" identifier ":" formula "proof" proof "end"
+
+  2.1. P and P  by (1, 1)
+  ^^^^
+
+./test/parse/two_column_row_outside.pf:7.3-7.7: row 2.1 is a step of row 2, so it goes in the reason of row 2, as in
+	2. ... by {
+	  2.1. ... by ...
+	}

@@ -1,0 +1,22 @@
+import UInt
+import Int
+
+// Cancelling a positive factor in a quotient (#1459 B).
+theorem half_of_double: all y:Int. (+2 * y) / +2 = y
+proof
+  arbitrary y:Int
+  .
+end
+
+theorem third_of_triple: all y:Int. (y * +3) / +3 = y
+proof
+  arbitrary y:Int
+  .
+end
+
+theorem cancel_positive: all n:Int, y:Int. if +0 < n then (n * y) / n = y
+proof
+  arbitrary n:Int, y:Int
+  assume n_pos
+  apply int_mult_div_cancel[n, y] to n_pos
+end

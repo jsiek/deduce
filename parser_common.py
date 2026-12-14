@@ -6,10 +6,50 @@
 # imperative syntax behind the same flag. This module is the single
 # home for that shared state so the two parsers cannot drift apart.
 
+from contextlib import contextmanager
+from typing import Iterator
+
 from lark import Lark, Token
 from lark.tree import Meta
 
 from error import ParseError
+
+# Names written in a term that stand for a library function: `𝒫(A)` is
+# `power_set(A)` (#1459).
+term_name_alias = {'𝒫': 'power_set'}
+
+# The numbers of the rows of two-column proofs whose reasons are being
+# parsed, innermost last (#1459).
+enclosing_rows: tuple[str, ...] = ()
+
+def row_label(number: str) -> str:
+  """The `have` label of row `2.1`, which may not contain a period,
+  since a period separates a name from its unique suffix."""
+  return number.replace('.', '_')
+
+@contextmanager
+def in_row(meta: Meta, number: str) -> Iterator[None]:
+  """Parse the reason of row ``number`` (`2.1`), after checking that a
+  dotted row sits in the reason of the row its number names."""
+  global enclosing_rows
+  parent, dot, _ = number.rpartition('.')
+  inside = enclosing_rows[-1] if enclosing_rows else None
+  if dot and parent != inside:
+    example = '\n\t' + parent + '. ... by {\n\t  ' + number + '. ... by ...\n\t}'
+    if inside is None:
+      raise ParseError(meta, 'row ' + number + ' is a step of row ' + parent
+                       + ', so it goes in the reason of row ' + parent
+                       + ', as in' + example)
+    raise ParseError(meta, 'row ' + number + ' is a step of row ' + parent
+                     + ', but it is in the reason of row ' + inside
+                     + '.\nNumber it ' + inside + '.1, ' + inside
+                     + '.2, and so on, or start again at 1.')
+  saved = enclosing_rows
+  enclosing_rows = saved + (number,)
+  try:
+    yield
+  finally:
+    enclosing_rows = saved
 
 filename: str = '???'
 

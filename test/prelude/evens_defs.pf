@@ -1,0 +1,3 @@
+// No imports: a file outside lib/ gets the standard library even when
+// another file imports it (#1459 C1). See import_sibling.pf.
+fun evens(A : Set<UInt>) { set_of_pred(fun x:UInt { x ∈ A and x % 2 = 0 }) }

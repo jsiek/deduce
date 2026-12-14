@@ -30,7 +30,7 @@ from abstract_syntax import (
     TAnnote, TLet, Term, TermInst,
     Theorem, Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, ViewDecl, AssocType, ConceptDecl, ConceptMember, ConceptMemberProof, ConceptRef, ModelDecl, PModel, WhereClause,
     build_equations_proof, extract_tuple,
-    listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
+    listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDecimal, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
@@ -40,7 +40,7 @@ from edit_distance import closest_keyword, edit_distance
 from parser_common import (
     experimental_imperative_keywords, get_experimental_imperative_enabled,
     keyword_hint, make_lark_parser, require_experimental_imperative,
-    set_experimental_imperative, trim_row_number,
+    in_row, row_label, set_experimental_imperative, term_name_alias, trim_row_number,
 )
 # Re-exported so ``rec_desc_parser.<name>`` stays a valid module attribute
 # for the callers (LSP, declarations, tests) that reach through the active
@@ -53,8 +53,10 @@ from parser_common import set_filename as set_filename
 expt_operators = { '^' }
 mult_operators = {'*', '/', '%', '∘', '.o.'}
 add_operators = {'+', '-', '∸', '.-.', '∪', '|', '∩', '&', '⨄', '.+.', '++', '⊝', '~-' }
-compare_operators = {'<', '>', '≤', '<=', '≥', '>=', '⊆', '(=', '∈', 'in', '≲', '<~', '≈', '~~',
+compare_operators = {'<', '>', '≤', '<=', '≥', '>=', '⊆', '(=', '⊊', '∈', 'in', '≲', '<~', '≈', '~~',
                      '≅', '~=', '∼', '~', '∥', '||', '⊥', '_|_'}
+# `x ∉ A` (ASCII `x notin A`) stands for `not (x ∈ A)`.
+not_member_operators = {'∉', 'notin'}
 equal_operators = {'=', '≠', '/='}
 iff_operators = {'iff', "<=>", "⇔"}
 
@@ -307,6 +309,16 @@ def parse_term_hi() -> Term:
     advance()
     return mkDegrees(meta_from_tokens(token, token), token.value)
 
+  elif token.type == 'DECIMAL':
+    advance()
+    return mkDecimal(meta_from_tokens(token, token), token.value)
+
+  elif token.type == 'DOT' and current_position + 1 < len(token_list) \
+       and next_token().type == 'INT' and next_token().start_pos == token.end_pos:
+    raise ParseError(meta_from_tokens(token, next_token()),
+                     'a decimal starts with a digit: write 0.' + next_token().value
+                     + ', not .' + next_token().value)
+
   elif token.type == 'CHAR':
     advance()
     return mkCharLiteral(meta_from_tokens(token, token), token.value)
@@ -521,8 +533,7 @@ def parse_term_hi() -> Term:
     try:
       name = parse_identifier()
       meta = meta_from_tokens(token, token)
-      var = Var(meta, None, name)
-      return var
+      return Var(meta, None, term_name_alias.get(name, name))
     except ParseError:
       raise ParseError(meta_from_tokens(token, current_token()),
             'expected a term, not\n\t' + quote(current_token().value)
@@ -624,14 +635,17 @@ def parse_left_assoc_binop(next_level: Callable[[], Term],
   # then fold each `<op> <next_level>` into a `Call` of the operator's `Var`.
   token = current_token()
   term = next_level()
-  while (not end_of_file()) and current_token().value in operators:
+  negated = not_member_operators if operators is compare_operators else set()
+  while (not end_of_file()) and current_token().value in operators | negated:
+    op = current_token().value
     rator = Var(meta_from_tokens(current_token(), current_token()),
-                None, to_unicode.get(current_token().value,
-                                     current_token().value))
+                None, '∈' if op in negated else to_unicode.get(op, op))
     advance()
     right = next_level()
-    term = Call(meta_from_tokens(token, previous_token()), None,
-                rator, [term,right])
+    meta = meta_from_tokens(token, previous_token())
+    term = Call(meta, None, rator, [term,right])
+    if op in negated:
+      term = IfThen(meta, None, term, Bool(meta, None, False))
   return term
 
 def parse_term_expt() -> Term:
@@ -878,10 +892,10 @@ def parse_proof_hi() -> Proof:
     advance()
     return PTrue(meta_from_tokens(token, token))
 
-  elif token.type == 'INT':
-    # A reference to a row of a two-column proof.
+  elif token.type in ('INT', 'DECIMAL'):
+    # A reference to a row of a two-column proof: `2` or `2.1`.
     advance()
-    return PVar(meta_from_tokens(token, token), token.value)
+    return PVar(meta_from_tokens(token, token), row_label(token.value))
 
   elif token.type == 'EQUATIONS':
     advance()
@@ -1229,7 +1243,10 @@ def parse_proof_statement() -> tuple[Proof | None, bool]:
 
   elif token.type == 'INJECTIVE':
     advance()
-    constr = parse_term()
+    # Only the constructor's name, so `injective node (conjunct 0 of h)`
+    # is not read as a call of `node`.
+    constr_token = current_token()
+    constr = Var(meta_from_tokens(constr_token, constr_token), None, parse_identifier())
     meta = meta_from_tokens(token, previous_token())
     return PInjective(meta, constr, None), False
 
@@ -1317,9 +1334,11 @@ def parse_two_column() -> Proof:
       start = current_token()
       advance()
       stmt = parse_term()
-      reason = parse_reason()
+      number = start.value[:-1]
+      with in_row(meta_from_tokens(start, start), number):
+        reason = parse_reason()
       rows.append((meta_from_tokens(start, previous_token()),
-                   start.value[:-1], stmt, reason))
+                   row_label(number), stmt, reason))
     if not rows:
       raise ParseError(meta_from_tokens(current_token(), current_token()),
                        'expected a numbered row, such as\n\t1. P by reason\nnot\n\t'
@@ -2650,7 +2669,11 @@ def parse_function_type() -> Type:
                       context='after parenthesized parameter types')
       else:
         consume_token('RPAR', 'closing ")"')
+        # `fn (fn A -> B), C -> D`: the first parameter type is in parentheses.
         param_types = [first_type]
+        while current_token().type == 'COMMA':
+          advance()
+          param_types.append(parse_type())
     else:
       param_types = parse_type_list()
     consume_token('ARROW', '"->"', context='after parameter types')
@@ -2756,7 +2779,10 @@ def parse_pattern() -> Pattern:
       return parse_constructor_pattern()
     except ParseError:
       raise ParseError(meta_from_tokens(start_token, current_token()),
-            'expected a pattern, not\n\t' + quote(current_token().value))
+            'expected a pattern, not\n\t' + quote(current_token().value)
+            + ('\nA decimal is not a pattern: test it with `if x = '
+               + current_token().value + ' then ...`'
+               if current_token().type == 'DECIMAL' else ''))
     except Exception as e:
       raise ParseError(meta_from_tokens(start_token, previous_token()), "Unexpected error while parsing:\n\t" \
         + str(e))
@@ -2858,7 +2884,12 @@ def parse_fun_case() -> FunCase:
     if current_token().type == 'LPAR':
       advance()
       pat_list = parse_pattern_list()
-      consume_token('RPAR', 'closing parenthesis ")"')
+      consume_token('RPAR', 'closing parenthesis ")"', advice=
+        'A recursive function takes apart only its first argument; the other '
+        'parameters are variables. To recurse on another argument, put it first,\n'
+        'as in f(suc(r), n), and if the order matters to users, add\n'
+        '\tfun g(n : UInt, r : UInt) { f(r, n) }'
+        if current_token().type == 'LPAR' else '')
     consume_token('EQUAL', '"=" and then a term',)
     body = parse_term()
     meta = meta_from_tokens(start_token, previous_token())

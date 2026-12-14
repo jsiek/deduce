@@ -1,6 +1,7 @@
 /*
-  Counting: binomial coefficients.
+  Counting: factorials and binomial coefficients.
 
+  `factorial(n)` is n!, the number of ways to arrange `n` things in a row.
   `binomial(n, k)` is "n choose k", the number of ways to choose `k`
   things out of `n`. It is named `binomial` because `choose` is a proof
   keyword.
@@ -9,25 +10,236 @@
 import Base
 import UInt
 
-// "n choose k", by Pascal's rule:
-// `binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)`.
-recursive binomial(UInt, UInt) -> UInt {
-  binomial(zero, k) = if k = 0 then 1 else 0
-  binomial(suc(n), k) =
-    if k = 0 then 1
-    else binomial(n, k ∸ 1) + binomial(n, k)
+// `factorial(n)` is n! = 1 * 2 * ... * n, with `factorial(0) = 1`.
+// Laws: `factorial_zero`, `factorial_suc`, `factorial_pos`.
+recursive factorial(UInt) -> UInt {
+  factorial(zero) = 1
+  factorial(suc(n)) = (1 + n) * factorial(n)
+}
+
+assert factorial(0) = 1
+assert factorial(5) = 120
+
+theorem factorial_zero: factorial(0) = 1
+proof
+  expand factorial.
+end
+
+theorem factorial_suc: all n:UInt. factorial(1 + n) = (1 + n) * factorial(n)
+proof
+  arbitrary n:UInt
+  expand factorial.
+end
+
+theorem factorial_pos: all n:UInt. 0 < factorial(n)
+proof
+  induction UInt
+  case zero { expand factorial. }
+  case suc(n') assume IH: 0 < factorial(n') {
+    replace factorial_suc[n']
+    apply uint_pos_mult_both_sides_of_less[1 + n', 0, factorial(n')] to ., IH
+  }
+end
+
+// `perm(n, r)` is the number of ways to arrange `r` of `n` things in a
+// row: n * (n - 1) * ... * (n - r + 1), which is n! / (n - r)!, and 0
+// if `r > n`. Laws: `perm_zero`, `perm_suc`, `perm_suc_right`,
+// `perm_self`, `perm_less`, `perm_factorial`.
+recursive perm(UInt, UInt) -> UInt {
+  perm(zero, r) = if r = 0 then 1 else 0
+  perm(suc(n), r) = if r = 0 then 1 else (1 + n) * perm(n, r ∸ 1)
+}
+
+assert perm(5, 2) = 20
+assert perm(5, 5) = 120
+assert perm(3, 4) = 0
+
+// There is one way to arrange nothing.
+theorem perm_zero: all n:UInt. perm(n, 0) = 1
+proof
+  induction UInt
+  case zero { expand perm. }
+  case suc(n') { expand perm. }
+end
+
+// Pick the first of `1 + r` things (`1 + n` ways), then arrange `r` of
+// the remaining `n`.
+theorem perm_suc: all n:UInt, r:UInt. perm(1 + n, 1 + r) = (1 + n) * perm(n, r)
+proof
+  arbitrary n:UInt, r:UInt
+  expand perm.
+end
+
+lemma uint_zero_monus: all r:UInt. 0 ∸ r = 0
+proof
+  arbitrary r:UInt
+  apply uint_monus_zero_iff_less_eq[0, r] to .
+end
+
+// Arranging one more thing: there are `n ∸ r` choices for the last one.
+theorem perm_suc_right: all n:UInt. all r:UInt. perm(n, 1 + r) = perm(n, r) * (n ∸ r)
+proof
+  induction UInt
+  case zero {
+    arbitrary r:UInt
+    expand perm
+    replace uint_zero_monus.
+  }
+  case suc(n') assume IH {
+    induction UInt
+    case zero {
+      replace perm_suc[n', 0] | perm_zero.
+    }
+    case suc(r') {
+      replace perm_suc[n', 1 + r'] | IH[r'] | perm_suc[n', r'] | uint_add_both_monus[1, n', r'].
+    }
+  }
+end
+
+// Arranging all `n` things.
+theorem perm_self: all n:UInt. perm(n, n) = factorial(n)
+proof
+  induction UInt
+  case zero { replace perm_zero | factorial_zero. }
+  case suc(n') assume IH {
+    replace perm_suc | IH | factorial_suc.
+  }
+end
+
+// There is no way to arrange more than `n` of `n` things.
+theorem perm_less: all n:UInt, r:UInt. if n < r then perm(n, r) = 0
+proof
+  arbitrary n:UInt, r:UInt
+  assume nr
+  have le: 1 + n ≤ r by replace uint_less_is_less_equal in nr
+  obtain j where rj: r = (1 + n) + j from apply uint_le_exists_monus to le
+  have nj: n ≤ n + j by uint_less_equal_add
+  replace rj | perm_suc_right[n, n + j]
+        | apply uint_monus_zero_iff_less_eq[n, n + j] to nj.
+end
+
+// `perm(n, r) = n! / (n - r)!`, stated without division.
+theorem perm_factorial: all n:UInt. all r:UInt.
+  if r ≤ n then perm(n, r) * factorial(n ∸ r) = factorial(n)
+proof
+  induction UInt
+  case zero {
+    arbitrary r:UInt
+    assume r0
+    have rz: r = 0 by apply uint_less_equal_zero to r0
+    replace rz | perm_zero.
+  }
+  case suc(n') assume IH {
+    induction UInt
+    case zero { assume _  replace perm_zero. }
+    case suc(r') {
+      assume rn
+      have rn': r' ≤ n' by rn
+      replace perm_suc | uint_add_both_monus[1, n', r'] | factorial_suc
+      replace symmetric (apply IH[r'] to rn').
+    }
+  }
+end
+
+// "n choose k": the arrangements of `k` of `n` things, divided by the
+// `k!` orders of each choice. Computing it this way is fast:
+// `binomial(52, 5) = 2598960` takes a few multiplications. Laws:
+// `binomial_zero`, `binomial_pascal` (Pascal's rule
+// `binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)`),
+// `binomial_one`, `binomial_less`, `binomial_self`,
+// `binomial_factorial_perm`, `binomial_factorial`.
+fun binomial(n:UInt, k:UInt) {
+  perm(n, k) / factorial(k)
 }
 
 assert binomial(5, 2) = 10
 assert binomial(6, 3) = 20
 assert binomial(4, 5) = 0
 
+// Pascal's triangle, the definition of "n choose k" by Pascal's rule.
+private recursive pascal(UInt, UInt) -> UInt {
+  pascal(zero, k) = if k = 0 then 1 else 0
+  pascal(suc(n), k) =
+    if k = 0 then 1
+    else pascal(n, k ∸ 1) + pascal(n, k)
+}
+
+lemma pascal_perm: all n:UInt. all k:UInt. pascal(n, k) * factorial(k) = perm(n, k)
+proof
+  induction UInt
+  case zero {
+    induction UInt
+    case zero { expand pascal | perm | factorial. }
+    case suc(k') { expand pascal | perm. }
+  }
+  case suc(n') assume IH {
+    induction UInt
+    case zero { expand pascal | perm | factorial. }
+    case suc(k') {
+      have step: pascal(1 + n', 1 + k') = pascal(n', k') + pascal(n', 1 + k')
+        by expand pascal.
+      have e1: pascal(n', 1 + k') * factorial(1 + k') = perm(n', k') * (n' ∸ k') by {
+        replace symmetric perm_suc_right[n', k']
+        IH[1 + k']
+      }
+      have e2: pascal(n', k') * factorial(1 + k') = (1 + k') * perm(n', k') by {
+        replace factorial_suc | symmetric IH[k']
+              | uint_mult_commute[pascal(n', k'), 1 + k'].
+      }
+      have split: pascal(1 + n', 1 + k') * factorial(1 + k')
+          = (1 + k') * perm(n', k') + perm(n', k') * (n' ∸ k') by {
+        replace step
+              | uint_dist_mult_add_right[pascal(n', k'), pascal(n', 1 + k'), factorial(1 + k')]
+              | e1 | e2.
+      }
+      replace split | perm_suc
+      cases uint_dichotomy[k', n']
+      case kn: k' ≤ n' {
+        have e: (1 + k') + (n' ∸ k') = 1 + n'
+          by replace apply uint_monus_add_identity[n', k'] to kn.
+        replace symmetric e | uint_mult_commute[perm(n', k'), n' ∸ k']
+              | uint_dist_mult_add_right[1 + k', n' ∸ k', perm(n', k')].
+      }
+      case nk: n' < k' {
+        replace apply perm_less[n', k'] to nk.
+      }
+    }
+  }
+end
+
+lemma binomial_is_pascal: all n:UInt, k:UInt. binomial(n, k) = pascal(n, k)
+proof
+  arbitrary n:UInt, k:UInt
+  expand binomial
+  replace symmetric pascal_perm[n, k]
+  apply uint_mult_div_inverse[pascal(n, k), factorial(k)] to factorial_pos[k]
+end
+
+// Each choice of `k` things can be arranged in `k!` orders.
+theorem binomial_factorial_perm: all n:UInt, k:UInt.
+  binomial(n, k) * factorial(k) = perm(n, k)
+proof
+  arbitrary n:UInt, k:UInt
+  replace binomial_is_pascal
+  pascal_perm[n, k]
+end
+
+// `binomial(n, k) = n! / (k! (n - k)!)`, stated without division.
+theorem binomial_factorial: all n:UInt, k:UInt.
+  if k ≤ n then binomial(n, k) * factorial(k) * factorial(n ∸ k) = factorial(n)
+proof
+  arbitrary n:UInt, k:UInt
+  assume kn
+  replace binomial_factorial_perm
+  apply perm_factorial[n, k] to kn
+end
+
 // There is one way to choose nothing.
 theorem binomial_zero: all n:UInt. binomial(n, 0) = 1
 proof
-  induction UInt
-  case zero { expand binomial. }
-  case suc(n') assume IH { expand binomial. }
+  arbitrary n:UInt
+  expand binomial
+  replace perm_zero | factorial_zero.
 end
 
 // Pascal's rule.
@@ -35,37 +247,20 @@ theorem binomial_pascal: all n:UInt, k:UInt.
   binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)
 proof
   arbitrary n:UInt, k:UInt
-  expand binomial.
+  replace binomial_is_pascal[1 + n, 1 + k] | binomial_is_pascal[n, k]
+        | binomial_is_pascal[n, 1 + k]
+  expand pascal.
 end
 
 // There are `n` ways to choose one thing out of `n`.
 theorem binomial_one: all n:UInt. binomial(n, 1) = n
 proof
-  induction UInt
-  case zero {
-    expand binomial.
-  }
-  case suc(n') assume IH: binomial(n', 1) = n' {
-    simplify with binomial_pascal[n', 0] | binomial_zero | IH.
-  }
-end
-
-lemma binomial_past: all n:UInt. all j:UInt. binomial(n, 1 + (n + j)) = 0
-proof
-  induction UInt
-  case zero {
-    arbitrary j:UInt
-    expand binomial.
-  }
-  case suc(n') assume IH: all j:UInt. binomial(n', 1 + (n' + j)) = 0 {
-    arbitrary j:UInt
-    replace binomial_pascal[n', 1 + n' + j] | IH[j]
-    have rearrange: 2 + n' + j = 1 + n' + (1 + j)
-      by replace uint_add_commute[n', 1 + j] | uint_add_commute[j, n'].
-    simplify
-    replace rearrange
-    IH[1 + j]
-  }
+  arbitrary n:UInt
+  expand binomial
+  replace perm_suc_right[n, 0] | perm_zero
+  expand factorial
+  replace factorial_zero
+  uint_div_one[n]
 end
 
 // There is no way to choose more than `n` things out of `n`.
@@ -73,22 +268,108 @@ theorem binomial_less: all n:UInt, k:UInt. if n < k then binomial(n, k) = 0
 proof
   arbitrary n:UInt, k:UInt
   assume nk
-  have le: 1 + n ≤ k by replace uint_less_is_less_equal in nk
-  obtain j where kj: k = (1 + n) + j from apply uint_le_exists_monus to le
-  replace kj
-  binomial_past[n, j]
+  expand binomial
+  replace apply perm_less[n, k] to nk
+  apply uint_zero_div[factorial(k)] to factorial_pos[k]
 end
 
 // There is one way to choose everything.
 theorem binomial_self: all n:UInt. binomial(n, n) = 1
 proof
+  arbitrary n:UInt
+  expand binomial
+  replace perm_self
+  apply uint_div_cancel[factorial(n)] to factorial_pos[n]
+end
+
+// The sequence that starts with `a`, `b` and continues by adding the
+// last two terms: `fib_from(n, a, b)` is its term number `n`, counting
+// from 0. It walks the sequence, so it takes `n` additions.
+private recursive fib_from(UInt, UInt, UInt) -> UInt {
+  fib_from(zero, a, b) = a
+  fib_from(suc(n), a, b) = fib_from(n, b, a + b)
+}
+
+lemma fib_from_suc: all n:UInt, a:UInt, b:UInt.
+  fib_from(1 + n, a, b) = fib_from(n, b, a + b)
+proof
+  arbitrary n:UInt, a:UInt, b:UInt
+  expand fib_from.
+end
+
+lemma fib_from_add_two: all k:UInt. all a:UInt, b:UInt.
+  fib_from(2 + k, a, b) = fib_from(1 + k, a, b) + fib_from(k, a, b)
+proof
   induction UInt
   case zero {
-    expand binomial.
+    arbitrary a:UInt, b:UInt
+    simplify
+    expand fib_from | fib_from | fib_from
+    replace uint_add_commute[b, a].
   }
-  case suc(n') assume IH: binomial(n', n') = 1 {
-    have none: binomial(n', 1 + n') = 0
-      by apply binomial_less[n', 1 + n'] to uint_less_plus1[n']
-    replace binomial_pascal[n', n'] | IH | none.
+  case suc(k') assume IH {
+    arbitrary a:UInt, b:UInt
+    simplify
+    replace fib_from_suc[2 + k', a, b] | fib_from_suc[1 + k', a, b] | fib_from_suc[k', a, b]
+    IH[b, a + b]
   }
+end
+
+// The Fibonacci numbers 0, 1, 1, 2, 3, 5, 8, ...: `fib(0) = 0`,
+// `fib(1) = 1`, and `fib(2 + k) = fib(1 + k) + fib(k)` (`fib_zero`,
+// `fib_one`, `fib_add_two`). Use these three theorems in proofs; for
+// strong induction, see `induction UInt by uint_strong_induction`.
+fun fib(n:UInt) {
+  fib_from(n, 0, 1)
+}
+
+// The Lucas numbers 2, 1, 3, 4, 7, 11, ...: `lucas(0) = 2`,
+// `lucas(1) = 1`, and `lucas(2 + k) = lucas(1 + k) + lucas(k)`
+// (`lucas_zero`, `lucas_one`, `lucas_add_two`).
+fun lucas(n:UInt) {
+  fib_from(n, 2, 1)
+}
+
+assert fib(0) = 0
+assert fib(1) = 1
+assert fib(10) = 55
+assert lucas(0) = 2
+assert lucas(5) = 11
+
+theorem fib_zero: fib(0) = 0
+proof
+  expand fib | fib_from.
+end
+
+theorem fib_one: fib(1) = 1
+proof
+  expand fib
+  replace fib_from_suc[0, 0, 1]
+  expand fib_from.
+end
+
+theorem fib_add_two: all k:UInt. fib(2 + k) = fib(1 + k) + fib(k)
+proof
+  arbitrary k:UInt
+  expand fib
+  fib_from_add_two[k, 0, 1]
+end
+
+theorem lucas_zero: lucas(0) = 2
+proof
+  expand lucas | fib_from.
+end
+
+theorem lucas_one: lucas(1) = 1
+proof
+  expand lucas
+  replace fib_from_suc[0, 2, 1]
+  expand fib_from.
+end
+
+theorem lucas_add_two: all k:UInt. lucas(2 + k) = lucas(1 + k) + lucas(k)
+proof
+  arbitrary k:UInt
+  expand lucas
+  fib_from_add_two[k, 2, 1]
 end

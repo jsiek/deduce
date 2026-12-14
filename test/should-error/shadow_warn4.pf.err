@@ -2,3 +2,5 @@
 ./test/should-error/shadow_warn4.pf:16.9-16.36: WARNING: b2 is already defined
 ./test/should-error/shadow_warn4.pf:16.26-16.34: ill-formed recursive call
 expected first argument to be b1 or b2, not b2
+
+A recursive call must be on a part of the value that its case takes apart, so that the recursion ends.

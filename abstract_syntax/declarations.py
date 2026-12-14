@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING, ClassVar, Iterator, Sequence
 from .core import *
 from .terms import *
 from .proofs import *
+from flags import get_import_prelude, set_import_prelude
 
 if TYPE_CHECKING:
     from .env import Env
@@ -1892,12 +1893,59 @@ def stdlib_prelude(lib_dir: str) -> list[str]:
         prelude.append(file[:-3])
   return prelude
 
+LIB_DIR = os.path.realpath(os.path.join(os.path.dirname(__file__), '..', 'lib'))
+
+def in_lib(filename: str) -> bool:
+  return os.path.dirname(os.path.realpath(filename)) == LIB_DIR
+
+def prelude_imports(prelude: Sequence[str], ast: Sequence[Statement]) -> list[Import]:
+  """The private imports of the standard library that go in front of
+  ``ast``. A module the file imports with `using` or `hiding` is left
+  out, so that its filter decides which names come in (#365)."""
+  filtered = {s.name for s in ast if isinstance(s, Import)
+              and (s.using is not None or s.hiding is not None)}
+  return [Import(Meta(), name, visibility='private')  # type: ignore[no-untyped-call, unused-ignore]
+          for name in prelude if name not in filtered]
+
+# The modules whose import is being processed, outermost first, to
+# report an import cycle instead of recursing forever.
+modules_being_imported: tuple[str, ...] = ()
+
+@contextmanager
+def importing(name: str) -> Iterator[None]:
+  """While the module `name` is uniquified, an import of it is a cycle."""
+  global modules_being_imported
+  saved = modules_being_imported
+  modules_being_imported = saved + (name,)
+  try:
+    yield
+  finally:
+    modules_being_imported = saved
+
 def find_file(loc: Meta, name: str) -> str:
+  """The file of module ``name``: first in the folder of the file that
+  imports it, then in the workspace folder and the import directories.
+  A module found both next to the importer and elsewhere is an error,
+  so that a student's `Set.pf` does not silently replace the library's
+  (#1459)."""
+  importer = getattr(loc, 'filename', None)
+  local = None
+  if not loc.empty and importer and os.path.isfile(importer):
+    candidate = os.path.join(os.path.dirname(importer), name + '.pf')
+    if os.path.isfile(candidate):
+      local = candidate
   folder = get_workspace_folder()
-  for dir in ([folder] if folder else []) + get_import_directories():
-    filename = os.path.join(dir, name + ".pf")
-    if os.path.isfile(filename):
-      return filename
+  other = next((f for dir in ([folder] if folder else []) + get_import_directories()
+                if os.path.isfile(f := os.path.join(dir, name + '.pf'))), None)
+  if local is not None:
+    if other is not None and not in_lib(local) \
+       and os.path.realpath(other) != os.path.realpath(local):
+      user_error(loc, 'two files could be imported as ' + name + ':\n\t'
+                 + local + '\nnext to this file, and\n\t' + other
+                 + '\nRename one of them.')
+    return local
+  if other is not None:
+    return other
   user_error(loc, 'could not find a file for import: ' + name)
 
 def greatest_lower_bound(vis1: str, vis2: str) -> str:
@@ -2033,7 +2081,13 @@ class Import(Declaration):
     # sharing this process does not inherit a stale current module.
     try:
       global uniquified_modules
-      if self.name in uniquified_modules.keys():
+      if self.name in modules_being_imported:
+        cycle = modules_being_imported[modules_being_imported.index(self.name):]
+        user_error(self.location, 'import cycle: '
+                   + ' imports '.join(cycle + (self.name,)))
+      elif self.name in uniquified_modules.keys():
+        if not self.location.empty:
+          find_file(self.location, self.name)  # reports a name collision
         new_ast = uniquified_modules[self.name]
       else:
         filename = find_file(self.location, self.name)
@@ -2048,7 +2102,20 @@ class Import(Declaration):
         set_filename(filename)
         parsed_ast = parse(src, trace=False)
         set_filename(old_filename)
-        new_ast = uniquify_deduce(parsed_ast, ctx)
+        # A file outside lib/ gets the standard library even when it is
+        # imported rather than checked itself (#1459). A prelude module
+        # imports the others it needs, as the files in lib/ do, and so
+        # do the files it imports.
+        prelude = get_import_prelude()
+        no_prelude = self.name in prelude or in_lib(filename)
+        if not no_prelude:
+          parsed_ast = prelude_imports(prelude, parsed_ast) + parsed_ast
+        with importing(self.name):
+          set_import_prelude(() if no_prelude else prelude)
+          try:
+            new_ast = uniquify_deduce(parsed_ast, ctx)
+          finally:
+            set_import_prelude(prelude)
         uniquified_modules[self.name] = new_ast
         digest = _module_digest(src, ctx.scope, new_ast)
         if digest is not None:

@@ -11,11 +11,12 @@ import UIntMonus
 import UIntPowLog
 
 /*
-  Finite summation over UInt ranges.
+  Finite sums and products over UInt ranges.
 
   `uint_summation(k, s, f)` sums `f(s), ..., f(s + k - 1)`. It is
   defined by transporting through `toNat`/`fromNat`, so the theorems
   below mirror those of the underlying Nat `summation`.
+  `uint_product(k, s, f)` multiplies the same terms.
 */
 
 // Sum `f(s), f(s+1), ..., f(s+k-1)` over UInt.
@@ -54,19 +55,19 @@ proof
   uint_toNat_fromNat
 end
 
-// The empty summation is zero.
-lemma uint_summation_bzero:
+// The empty summation is zero (auto-rewrite).
+theorem uint_summation_zero:
   all begin:UInt, f:fn UInt->UInt.
-  uint_summation(bzero, begin, f) = bzero
+  uint_summation(0, begin, f) = 0
 proof
   arbitrary begin:UInt, f:fn UInt->UInt
-  suffices toNat(uint_summation(bzero, begin, f)) = toNat(bzero)
+  suffices toNat(uint_summation(0, begin, f)) = toNat(0)
     by uint_toNat_injective
-  expand toNat
   replace toNat_uint_summation
-  expand toNat
   evaluate
 end
+
+auto uint_summation_zero
 
 // UInt analogue of `summation_cong`: pointwise-equal summands over
 // shifted ranges yield equal sums.
@@ -288,4 +289,43 @@ proof
   have tonat_two: toNat(2:UInt) = ℕ2 by evaluate
   replace tonat_two | tonat_one
   sum_n[toNat(n)]
+end
+
+// The product `f(s) * f(s+1) * ... * f(s+k-1)` over UInt, with the same
+// arguments as `uint_summation`: `uint_product(3, 1, fun i { i }) = 6`.
+// Laws: `uint_product_zero` (the empty product is 1) and
+// `uint_product_next`.
+recursive uint_product(UInt, UInt, fn UInt->UInt) -> UInt {
+  uint_product(zero, s, f) = 1
+  uint_product(suc(k), s, f) = f(s) * uint_product(k, 1 + s, f)
+}
+
+theorem uint_product_zero: all s:UInt, f:fn UInt->UInt. uint_product(0, s, f) = 1
+proof
+  arbitrary s:UInt, f:fn UInt->UInt
+  expand uint_product.
+end
+
+auto uint_product_zero
+
+lemma uint_product_suc: all k:UInt, s:UInt, f:fn UInt->UInt.
+  uint_product(1 + k, s, f) = f(s) * uint_product(k, 1 + s, f)
+proof
+  arbitrary k:UInt, s:UInt, f:fn UInt->UInt
+  expand uint_product.
+end
+
+theorem uint_product_next: all n:UInt, s:UInt, f:fn UInt->UInt.
+  uint_product(1 + n, s, f) = uint_product(n, s, f) * f(s + n)
+proof
+  induction UInt by uint_induction
+  case 0 {
+    arbitrary s:UInt, f:fn UInt->UInt
+    replace uint_product_suc.
+  }
+  case with n'. 1 + n' assume IH {
+    arbitrary s:UInt, f:fn UInt->UInt
+    replace uint_product_suc[1 + n', s, f] | IH[1 + s, f] | uint_product_suc[n', s, f]
+    replace uint_add_commute[s, 1].
+  }
 end

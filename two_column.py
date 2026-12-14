@@ -16,7 +16,7 @@ from typing import Optional, Sequence
 
 from abstract_syntax import (
     All, AllIntro, IfThen, ImpIntro, PAnnot, PLet, PRecall, Proof,
-    Statement, Term, Theorem, base_name, is_row_label,
+    Statement, Term, Theorem, base_name, is_row_label, row_number,
 )
 
 
@@ -57,7 +57,7 @@ def _table(proof: Optional[Proof]) -> tuple[Table, Optional[Proof]]:
         proof = body
       case PLet(label=label, proved=frm, because=because):
         steps, rest = _table(because)
-        number = base_name(label) + ('.' if is_row_label(label) else ':')
+        number = (row_number(label) + '.') if is_row_label(label) else base_name(label) + ':'
         reason = 'the steps below' if rest is None else _one_line(rest)
         table.rows.append(Row(number, _one_line(frm), reason,
                               steps if steps.rows else None))

@@ -1,0 +1,69 @@
+import UInt
+import Counting
+import Linear
+import Ring
+
+// Fibonacci and Lucas numbers from the standard library (#1459 B).
+// Proofs use `fib_zero`, `fib_one`, and `fib_add_two`, never `expand fib`.
+
+assert fib(0) = 0
+assert fib(1) = 1
+assert fib(2) = 1
+assert fib(6) = 8
+assert fib(30) = 832040
+assert fib(100) = 354224848179261915075
+assert lucas(0) = 2
+assert lucas(1) = 1
+assert lucas(2) = 3
+assert lucas(6) = 18
+
+theorem fib_one_add_pos: all n:UInt. 0 < fib(1 + n)
+proof
+  induction UInt
+  case zero {
+    simplify with fib_one.
+  }
+  case suc(n') assume IH: 0 < fib(1 + n') {
+    simplify
+    replace fib_add_two[n']
+    have le: fib(1 + n') ≤ fib(1 + n') + fib(n') by uint_less_equal_add
+    apply uint_less_trans_less_equal_right to IH, le
+  }
+end
+
+// A strong induction: each case may use the theorem for every smaller n.
+theorem lucas_fib: all n:UInt. lucas(1 + n) = fib(n) + fib(2 + n)
+proof
+  induction UInt by uint_strong_induction
+  case with n. n assume IH {
+    cases uint_zero_or_add_one[n]
+    case n0 {
+      simplify with n0 | lucas_one | fib_add_two[0] | fib_one | fib_zero.
+    }
+    case n_pos {
+      obtain m where nm: n = 1 + m from n_pos
+      cases uint_zero_or_add_one[m]
+      case m0 {
+        simplify with nm | m0 | lucas_add_two[0] | lucas_one | lucas_zero
+                    | fib_add_two[1] | fib_add_two[0] | fib_one | fib_zero.
+      }
+      case m_pos {
+        obtain k where mk: m = 1 + k from m_pos
+        have IH1: lucas(2 + k) = fib(1 + k) + fib(3 + k) by {
+          have lt: 1 + k < n by { replace nm | mk  algebra }
+          apply IH[1 + k] to lt
+        }
+        have IH0: lucas(1 + k) = fib(k) + fib(2 + k) by {
+          have lt: k < n by { replace nm | mk  algebra }
+          apply IH[k] to lt
+        }
+        replace nm | mk
+        simplify
+        show lucas(3 + k) = fib(2 + k) + fib(4 + k)
+        replace lucas_add_two[1 + k] | IH1 | IH0
+              | fib_add_two[2 + k] | fib_add_two[1 + k] | fib_add_two[k]
+        algebra
+      }
+    }
+  }
+end

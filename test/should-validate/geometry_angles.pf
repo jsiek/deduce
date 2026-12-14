@@ -125,7 +125,7 @@ proof
 end
 
 // Every measure is between 0° and 180°.
-theorem range: all A:Point, B:Point, C:Point.
+theorem angle_range: all A:Point, B:Point, C:Point.
   0° ≤ m∠ABC and m∠ABC ≤ 180°
 proof
   arbitrary A:Point, B:Point, C:Point

@@ -1,0 +1,20 @@
+import UInt
+
+// A period after a digit, followed by a space or a line break, still
+// ends a proof step; only digits on both sides make a decimal
+// (#1459 B, decimal literals).
+theorem t: all x:UInt. if x = 2 then x + 0 = 2
+proof
+  arbitrary x:UInt
+  assume e: x = 2
+  have h: x = 2 by replace e.
+  conclude x + 0 = 2 by replace e.
+end
+
+theorem u: all x:UInt. if x = 1 then 1 = x
+proof
+  arbitrary x:UInt
+  assume e: x = 1
+  1. x = 1 by e
+  2. 1 = x by symmetric 1
+end

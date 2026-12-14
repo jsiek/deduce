@@ -767,6 +767,16 @@ def mkGeometryFigure(loc: Meta, text: str) -> Term:
                      f'digits; for other names write {fun}(P, Q, R).')
   return Call(loc, None, Var(loc, None, fun), [Var(loc, None, n) for n in names])
 
+def mkDecimal(loc: Meta, text: str) -> Term:
+  """The decimal `0.2`: the exact rational `frac(+1, 5)`, in lowest terms."""
+  if text.count('.') != 1:
+    raise ParseError(loc, text + ' is not a number: a decimal has one period, as in 0.25')
+  whole, digits = text.split('.')
+  n, d = int(whole + digits), 10 ** len(digits)
+  g = math.gcd(n, d)
+  return Call(loc, None, Var(loc, None, 'frac'),
+              [mkIntLit(loc, n // g, 'PLUS'), mkNumeral(loc, d // g)])
+
 def mkDegrees(loc: Meta, text: str) -> Term:
   return Call(loc, None, Var(loc, None, 'deg'), [mkIntLit(loc, int(text[:-1]), 'PLUS')])
 

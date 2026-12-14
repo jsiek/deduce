@@ -1,0 +1,2 @@
+// A decimal has one period (#1459 B, decimal literals).
+define v = 1.2.3

@@ -21,7 +21,7 @@ from abstract_syntax import (
     SwitchCase, SwitchProof, SwitchProofCase, TAnnote, TLet, TermInst,
     Theorem, Trace, TypeAlias, TypeInst, TypeType, Union, Var,
     ViewDecl, build_equations_proof,
-    extract_tuple, listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDegrees, mkGeometryFigure, mkIntLit,
+    extract_tuple, listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDecimal, mkDegrees, mkGeometryFigure, mkIntLit,
     mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 import copy
@@ -33,7 +33,8 @@ from flags import VerboseLevel, get_experimental_imperative
 from error import ParseError, lark_unexpected_chars_to_parse_error
 from parser_common import (
     experimental_imperative_keywords, get_experimental_imperative_enabled,
-    keyword_hint, make_lark_parser, set_experimental_imperative,
+    in_row, keyword_hint, make_lark_parser, row_label, set_experimental_imperative,
+    term_name_alias,
 )
 from parser_common import require_experimental_imperative as _require_experimental_imperative
 # Re-exported so ``parser.<name>`` stays a valid module attribute for the
@@ -223,7 +224,7 @@ def parse_tree_to_optional_identifier(e: ParseNode) -> str | None:
 infix_ops = {'add', 'sub', 'nat_sub', 'o_sub', 'mul', 'div', 'mod', 'circ', 'pow',
              'and', 'or','equal', 'not_equal',
              'less', 'greater', 'less_equal', 'greater_equal',
-             'subset_equal', 'union_op', 'intersect', 'membership',
+             'subset_equal', 'proper_subset', 'union_op', 'intersect', 'membership',
              'approx_equal', 'approx_less_equal',
              'congruent', 'similar', 'parallel', 'perpendicular',
              'multiset_sum',
@@ -243,7 +244,7 @@ operator_symbol = {'add': '+', 'sub': '-', 'mul': '*', 'div': '/', 'circ': '∘'
                    'approx_less_equal': '≲', 'approx_equal': '≈',
                    'congruent': '≅', 'similar': '∼',
                    'parallel': '∥', 'perpendicular': '⊥',
-                   'subset_equal': '⊆', 'union_op': '∪', 'intersect': '∩',
+                   'subset_equal': '⊆', 'proper_subset': '⊊', 'union_op': '∪', 'intersect': '∩',
                    'membership': '∈', 'multiset_sum': '⨄', 'append': '++'}
 
 impl_num = 0
@@ -712,7 +713,8 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
     elif e.data == 'set_literal':
         return mkSetLiteral(e.meta, parse_tree_to_list(e.children[0], e))
     elif e.data == 'term_var':
-        return Var(e.meta, None, parse_tree_to_ast(e.children[0], e))
+        name = parse_tree_to_ast(e.children[0], e)
+        return Var(e.meta, None, term_name_alias.get(name, name))
     elif e.data == 'conditional':
         return Conditional(e.meta, None,
                            parse_tree_to_ast(e.children[0], e),
@@ -771,6 +773,8 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         return operator_symbol[e.data.removeprefix('identifier_')]
     elif e.data == 'degrees':
         return mkDegrees(e.meta, _token_text(e, 0))
+    elif e.data == 'decimal':
+        return mkDecimal(e.meta, _token_text(e, 0))
     elif e.data == 'char_literal':
         return mkCharLiteral(e.meta, _token_text(e, 0))
     elif e.data == 'string_literal':
@@ -808,11 +812,11 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
                        parse_tree_to_list(e.children[0], e),
                        parse_tree_to_ast(e.children[2], e),
                        where=_where_clause(e.meta, e.children[1], e))
-    elif e.data == 'not_equal':
+    elif e.data in ('not_equal', 'not_membership'):
         kids = [parse_tree_to_ast(c, e) for c in e.children]
-        return IfThen(e.meta, None, 
-                      Call(e.meta, None, Var(e.meta, None, '='),
-                           kids),
+        op = '=' if e.data == 'not_equal' else '∈'
+        return IfThen(e.meta, None,
+                      Call(e.meta, None, Var(e.meta, None, op), kids),
                       Bool(e.meta, None, False))
     elif e.data in infix_ops:
         return Call(e.meta, None, Var(e.meta, None, operator_symbol[e.data]),
@@ -853,7 +857,7 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
             proof_stmt.body = body
         return proof_stmt
     elif e.data == 'row_ref':
-        return PVar(e.meta, _token_text(e, 0))
+        return PVar(e.meta, row_label(_token_text(e, 0)))
     elif e.data in ('two_column_given', 'two_column_prove', 'two_column_rows'):
         given = prove = None
         if e.data == 'two_column_given':
@@ -866,9 +870,11 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         rows = []
         for r in map(_expect_tree, _row_trees(_expect_tree(e.children[-1]))):
             setattr(r.meta, 'filename', get_filename())
-            rows.append((r.meta, _token_text(r, 0)[:-1],
-                         parse_tree_to_ast(r.children[1], r),
-                         parse_tree_to_ast(r.children[2], r)))
+            number = _token_text(r, 0)[:-1]
+            stmt = parse_tree_to_ast(r.children[1], r)
+            with in_row(meta_from_token(cast(Token, r.children[0])), number):
+                reason = parse_tree_to_ast(r.children[2], r)
+            rows.append((r.meta, row_label(number), stmt, reason))
         return mkTwoColumn(given, prove, rows)
     elif e.data == 'modus_ponens':
         e1, e2 = e.children
@@ -902,7 +908,7 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         eq2 = parse_tree_to_ast(e2, e)
         return PTransitive(e.meta, eq1, eq2)
     elif e.data == 'injective_proof':
-        constr = parse_tree_to_ast(e.children[0], e)
+        constr = Var(e.meta, None, parse_tree_to_ast(e.children[0], e))
         return PInjective(e.meta, constr, None)
     elif e.data == 'extensionality_proof':
         return PExtensionality(e.meta, None)

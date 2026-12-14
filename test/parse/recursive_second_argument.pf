@@ -1,0 +1,7 @@
+// A recursive function takes apart only its first argument (#1459 C2).
+import UInt
+
+recursive perm(UInt, UInt) -> UInt {
+  perm(n, zero) = 1
+  perm(n, suc(r)) = n * perm(n ∸ 1, r)
+}

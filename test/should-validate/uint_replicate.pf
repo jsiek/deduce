@@ -1,60 +1,60 @@
 import UInt
 import List
 
-recfun replicate<T>(n : UInt, x : T) -> List<T>
+recfun copies<T>(n : UInt, x : T) -> List<T>
   measure n of UInt
 {
   if n = 0 then []
-  else node(x, replicate(n ∸ 1, x))
+  else node(x, copies(n ∸ 1, x))
 }
 terminates {
   arbitrary n:UInt
   uint_monus_one_less[n]
 }
 
-assert replicate(3, 7) = [7, 7, 7]
+assert copies(3, 7) = [7, 7, 7]
 
-theorem replicate_add: all T:type. all m:UInt. all n:UInt, x:T.
-  replicate(m + n, x) = replicate(m, x) ++ replicate(n, x)
+theorem copies_add: all T:type. all m:UInt. all n:UInt, x:T.
+  copies(m + n, x) = copies(m, x) ++ copies(n, x)
 proof
   arbitrary T:type
   induction UInt
   case zero {
     arbitrary n:UInt, x:T
-    expand replicate | operator++.
+    expand copies | operator++.
   }
   case suc(m') assume IH: all n:UInt, x:T.
-      replicate(m' + n, x) = replicate(m', x) ++ replicate(n, x) {
+      copies(m' + n, x) = copies(m', x) ++ copies(n, x) {
     arbitrary n:UInt, x:T
     equations
-      replicate((1 + m') + n, x)
-          = replicate(1 + (m' + n), x)             by .
-      ... = node(x, replicate(m' + n, x))          by expand replicate.
-      ... = node(x, replicate(m', x) ++ replicate(n, x))
+      copies((1 + m') + n, x)
+          = copies(1 + (m' + n), x)             by .
+      ... = node(x, copies(m' + n, x))          by expand copies.
+      ... = node(x, copies(m', x) ++ copies(n, x))
                                                     by replace IH[n, x].
-      ... = # node(x, replicate(m', x)) ++ replicate(n, x) #
+      ... = # node(x, copies(m', x)) ++ copies(n, x) #
                                                     by expand operator++.
-      ... = # replicate(1 + m', x) # ++ replicate(n, x)
-                                                    by expand replicate.
+      ... = # copies(1 + m', x) # ++ copies(n, x)
+                                                    by expand copies.
   }
 end
 
-theorem length_replicate: all T:type. all n:UInt. all x:T.
-  length(replicate(n, x)) = n
+theorem length_copies: all T:type. all n:UInt. all x:T.
+  length(copies(n, x)) = n
 proof
   arbitrary T:type
   induction UInt
   case zero {
     arbitrary x:T
-    expand replicate | length.
+    expand copies | length.
   }
-  case suc(n') assume IH: all x:T. length(replicate(n', x)) = n' {
+  case suc(n') assume IH: all x:T. length(copies(n', x)) = n' {
     arbitrary x:T
     equations
-      length(replicate(1 + n', x))
-          = length(node(x, replicate((1 + n') ∸ 1, x))) by expand replicate.
-      ... = 1 + length(replicate((1 + n') ∸ 1, x))      by expand length.
-      ... = 1 + length(replicate(n', x))                by .
+      length(copies(1 + n', x))
+          = length(node(x, copies((1 + n') ∸ 1, x))) by expand copies.
+      ... = 1 + length(copies((1 + n') ∸ 1, x))      by expand length.
+      ... = 1 + length(copies(n', x))                by .
       ... = 1 + n'                                      by replace IH[x].
   }
 end

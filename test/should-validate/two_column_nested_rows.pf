@@ -1,0 +1,40 @@
+import Set
+
+// Rows inside the reason of row 2 are numbered 2.1, 2.2, ... and cited
+// as `2.1`; rows of the outer table can be cited from inside (#1459 C4).
+theorem diff_not_both: all T:type, A:Set<T>, B:Set<T>, C:Set<T>, x:T.
+  if x ∈ A - B and C ⊆ B then not (x ∈ C)
+proof
+  arbitrary T:type, A:Set<T>, B:Set<T>, C:Set<T>, x:T
+  assume prem: x ∈ A - B and C ⊆ B
+  1. x ∈ A and not (x ∈ B)   by replace member_diff_equal in conjunct 0 of prem
+  2. not (x ∈ C)             by {
+       assume xC: x ∈ C
+       2.1. x ∈ B            by apply (expand operator ⊆ in conjunct 1 of prem) to xC
+       2.2. false            by apply (conjunct 1 of 1) to 2.1
+     }
+end
+
+// An inner table may also start again at 1.
+theorem restart: all P:bool, Q:bool. if P and Q then Q and P
+proof
+  arbitrary P:bool, Q:bool
+  1. if P and Q then Q and P   by {
+       assume pq: P and Q
+       1. Q                    by conjunct 1 of pq
+       2. Q and P              by (1, conjunct 0 of pq)
+     }
+end
+
+// Rows nest to any depth.
+theorem deep: all P:bool. if P then P and P
+proof
+  arbitrary P:bool
+  1. if P then P and P    by {
+       assume p: P
+       1.1. P and P       by {
+              1.1.1. P    by p
+              1.1.2. P and P by (1.1.1, 1.1.1)
+            }
+     }
+end

@@ -1,5 +1,6 @@
 ./test/should-error/mutual_recursion_map.pf:10.56-10.65: ill-formed recursive call
 expected first argument to be ts, not t
+
 The part ts : List<RTree> holds values of type RTree. To recurse into it, define a function on List<RTree> together with leaves, joined by `and`, for example:
 	recursive size(RTree) -> UInt {
 	  size(rnode(ts)) = 1 + size_all(ts)

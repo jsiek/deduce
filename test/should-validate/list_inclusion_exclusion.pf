@@ -1,0 +1,33 @@
+// Inclusion-exclusion on lists, from the standard library (#1459,
+// part B).
+import UInt
+import List
+
+fun in_both(xs:List<UInt>, ys:List<UInt>) {
+  filter(xs, fun x:UInt { contains(ys, x) })
+}
+
+assert length(dedup([1, 2, 3] ++ [2, 3, 4])) + length(in_both([1, 2, 3], [2, 3, 4]))
+     = length([1, 2, 3]) + length([2, 3, 4])
+
+// |A ∪ B| + |A ∩ B| = |A| + |B|, with the union computed by `dedup`
+// and the intersection by `filter`.
+theorem union_plus_inter: all xs:List<UInt>, ys:List<UInt>.
+  if no_dup(xs) and no_dup(ys)
+  then length(dedup(xs ++ ys)) + length(in_both(xs, ys)) = length(xs) + length(ys)
+proof
+  arbitrary xs:List<UInt>, ys:List<UInt>
+  assume h
+  apply inclusion_exclusion<UInt>[xs, ys, dedup(xs ++ ys), in_both(xs, ys)] to
+    conjunct 0 of h, conjunct 1 of h, no_dup_dedup<UInt>[xs ++ ys], {
+      expand in_both
+      apply no_dup_filter<UInt>[xs, fun x:UInt { contains(ys, x) }] to conjunct 0 of h
+    }, {
+      arbitrary x:UInt
+      replace contains_dedup | contains_append.
+    }, {
+      arbitrary x:UInt
+      expand in_both
+      replace contains_filter.
+    }
+end

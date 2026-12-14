@@ -1,0 +1,16 @@
+import Base
+
+// Disjunctive syllogism in both directions (#1459 C9).
+theorem drop_left: all P:bool, Q:bool. if (P or Q) and not P then Q
+proof
+  arbitrary P:bool, Q:bool
+  assume h
+  apply or_not to h
+end
+
+theorem drop_right: all P:bool, Q:bool. if (P or Q) and not Q then P
+proof
+  arbitrary P:bool, Q:bool
+  assume h
+  apply or_not_right to h
+end
