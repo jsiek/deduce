@@ -2082,6 +2082,44 @@ The case for `rnode(ts)` has the hypothesis for the list `ts`, and
 the case for `node(t, ts')` has one for the tree `t` and one for the
 list `ts'`.
 
+The list of types must be complete: if a constructor of a listed type
+has a part whose type is a union declared together with it
+([unions that mention each other](#unions-that-mention-each-other)), or
+holds a listed type inside another type, as `List<RTree>` holds trees,
+then that type must be listed too, or the part would get no induction
+hypothesis. A part of a function type, as in `lim(fn UInt -> Ord)`, does
+not count, since no induction lists a function type. So the plain
+`induction RTree` is an error, and so is `induction Expr` for the group
+`Expr` and `Stmt`:
+
+```
+block has a part of type Stmt, which is declared together with Expr,
+so plain induction gives no hypothesis for it.
+State a formula for each type:
+	(all e:Expr. ...) and (all s:Stmt. ...)
+and prove both with
+	induction Expr and Stmt
+```
+
+The joint induction gives each part of type `Expr` or `Stmt` its
+hypothesis:
+
+```{.deduce^#induction_union_group_example}
+theorem size_positive:
+  (all e:Expr. 0 < size_e(e)) and (all s:Stmt. 0 < size_s(s))
+proof
+  induction Expr and Stmt
+  case num(n) { evaluate }
+  case plus(a, b) assume IHa, IHb { expand size_e. }
+  case block(s, e) assume IHs, IHe { expand size_e. }
+  case skip { evaluate }
+  case print_(e) assume IHe { expand size_s. }
+end
+```
+
+To take apart a value without induction hypotheses, use
+[`switch`](#switch-proof).
+
 ### Induction by a named theorem
 
 `induction T by thm` proves `all x:T. P` with the induction theorem
@@ -3495,6 +3533,28 @@ cannot follow the cases of a view, and each must call a function of the
 group. To prove something about such functions, prove it for each type
 at once with [`induction RTree and List<RTree>`](#induction).
 
+Functions on [unions that mention each other](#unions-that-mention-each-other),
+such as `Expr` and `Stmt`, are defined the same way, one function for
+each union:
+
+```{.deduce^#mutual_union_functions_example}
+recursive size_e(Expr) -> UInt {
+  size_e(num(n)) = 1
+  size_e(plus(a, b)) = 1 + size_e(a) + size_e(b)
+  size_e(block(s, e)) = 1 + size_s(s) + size_e(e)
+}
+and size_s(Stmt) -> UInt {
+  size_s(skip) = 1
+  size_s(print_(e)) = 1 + size_e(e)
+}
+
+assert size_e(E1) = 6
+```
+
+A function on one union of the group that calls only itself, such as
+one that counts the `plus` nodes of an expression outside its blocks,
+needs no group.
+
 
 ## Relation (Statement) {#relation}
 
@@ -4424,7 +4484,11 @@ function.
 ## Union (Statement) {#union}
 
 ```deduce-grammar
-statement ::= visibility "union" IDENT type_params_opt "{" constructor_list "}"
+statement ::= visibility "union" union_member mutual_union_list
+union_member ::= IDENT type_params_opt "{" constructor_list "}"
+mutual_union_list ::= ε
+mutual_union_list ::= mutual_union mutual_union_list
+mutual_union ::= "and" union_member
 constructor_list ::= ε
 constructor_list ::= constructor constructor_list
 constructor ::= IDENT
@@ -4458,6 +4522,34 @@ define T1 : Tree = Leaf(4)
 define T2 : Tree = Leaf(7)
 define T3 : Tree = Internal(T1, 5, T2)
 ```
+
+### Unions that mention each other
+
+A union may mention only itself and the types declared above it. Unions
+that mention each other are declared together: the first with `union`,
+each of the others with `and`. Each union of the group has its own type
+parameters, and the visibility in front of `union` applies to all of
+them. For example, an expression may contain a statement, and a
+statement may contain an expression:
+
+```{.deduce^#union_group_example}
+union Expr {
+  num(UInt)
+  plus(Expr, Expr)
+  block(Stmt, Expr)
+}
+and Stmt {
+  skip
+  print_(Expr)
+}
+
+define E1 : Expr = block(print_(num(1)), plus(num(2), num(3)))
+```
+
+The unions of a group need different names and different constructor
+names. Functions on them call each other
+([mutually recursive functions](#mutually-recursive-functions)), and
+proofs about them use [induction on several types at once](#induction-on-several-types-at-once).
 
 ## Unsigned Integer (Type) {#unsigned-integer}
 
@@ -4958,6 +5050,9 @@ import Linear
 <<induction_example>>
 <<mutual_recursion_example>>
 <<induction_joint_example>>
+<<union_group_example>>
+<<mutual_union_functions_example>>
+<<induction_union_group_example>>
 <<induction_by_k_example>>
 <<induction_by_strong_example>>
 <<injective_example>>

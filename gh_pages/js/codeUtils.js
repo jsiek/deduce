@@ -22,6 +22,8 @@ function codeToHTML(code) {
     const recRe = new RegExp("(?<=\\brecursive\\s)\\w+(?=\\s*[\\(|<])", "g")
     const thmRe = new RegExp("(?<=\\btheorem\\s)\\w+(?=\\s*:)", "g")
     const uniRe = new RegExp("(?<=\\bunion\\s)\\w+(?=\\s*<)?", "g")
+    // The further unions of `union A { ... } and B { ... }`.
+    const andRe = new RegExp("(?<=^and\\s)\\w+(?=\\s*[{<])", "gm")
     const defRe = new RegExp("(?<=\\bdefine\\s)\\w+(?=\\s*:)?", "g")
 	const appRe = new RegExp("(\\w+)\\(", "g")
     let defs = []
@@ -30,6 +32,7 @@ function codeToHTML(code) {
         .concat(Array.from(code.matchAll(recRe)).flat())
         .concat(Array.from(code.matchAll(thmRe)).flat())
         .concat(Array.from(code.matchAll(uniRe)).flat())
+        .concat(Array.from(code.matchAll(andRe)).flat())
         .concat(Array.from(code.matchAll(defRe)).flat())
 		.concat(Array.from(code.matchAll(appRe)).map(e => e[1]))
     defs = defs.filter(e => e !== undefined && e !== "operator")
