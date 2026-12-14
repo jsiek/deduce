@@ -987,18 +987,9 @@ end
 // factor of 2 to land on 2^(1+m).
 lemma uint_quad_le_2pow: all n:UInt. if 4 ≤ n then n * n ≤ 2 ^ n
 proof
-  define P = fun n:UInt { n * n ≤ 2 ^ n }
-  have base: P(4) by {
-    expand P
-    show 4 * 4 ≤ 2 ^ 4
-    .
-  }
-  have ind: all m:UInt. if 4 ≤ m and P(m) then P(1 + m) by {
-    arbitrary m:UInt
-    assume prem
-    have m_ge_4: 4 ≤ m by prem
-    have IH: m * m ≤ 2 ^ m by expand P in prem
-    expand P
+  induction UInt by uint_k_induction[4]
+  case 4 { . }
+  case with m. 1 + m assume m_ge_4: 4 ≤ m, IH: m * m ≤ 2 ^ m {
     show (1 + m) * (1 + m) ≤ 2 ^ (1 + m)
 
     have expand_sq: (1 + m) * (1 + m) = 1 + 2 * m + m * m by {
@@ -1060,7 +1051,6 @@ proof
     replace pow_step
     step_chain
   }
-  expand P in apply uint_k_induction[P, 4] to base, ind
 end
 
 // Quadratic is bounded by exponential: O(n^2) ≲ O(2^n), with threshold
@@ -1083,18 +1073,9 @@ end
 // of 2 to land on 2^(1+m).
 lemma uint_cube_le_2pow: all n:UInt. if 10 ≤ n then n * n * n ≤ 2 ^ n
 proof
-  define P = fun n:UInt { n * n * n ≤ 2 ^ n }
-  have base: P(10) by {
-    expand P
-    show 10 * 10 * 10 ≤ 2 ^ 10
-    .
-  }
-  have ind: all m:UInt. if 10 ≤ m and P(m) then P(1 + m) by {
-    arbitrary m:UInt
-    assume prem
-    have m_ge_10: 10 ≤ m by prem
-    have IH: m * m * m ≤ 2 ^ m by expand P in prem
-    expand P
+  induction UInt by uint_k_induction[10]
+  case 10 { . }
+  case with m. 1 + m assume m_ge_10: 10 ≤ m, IH: m * m * m ≤ 2 ^ m {
     show (1 + m) * (1 + m) * (1 + m) ≤ 2 ^ (1 + m)
 
     have m_ge_4: 4 ≤ m by {
@@ -1196,7 +1177,6 @@ proof
     replace pow_step
     step_chain
   }
-  expand P in apply uint_k_induction[P, 10] to base, ind
 end
 
 // Cubic is bounded by exponential: O(n^3) ≲ O(2^n), with threshold
