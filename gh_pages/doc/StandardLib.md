@@ -57,7 +57,8 @@ Every public name in these files is also listed, with its documentation, in the 
   `is_onto(f)`, `is_bijective(f)`, and `is_onto_on(f, A, B)` for sets
   `A` and `B`; with the laws of composition `g ∘ f`.
 - ([`Option.pf`](../lib/Option.pf)): Optional values
-- ([`Pair.pf`](../lib/Pair.pf)): Pairs
+- ([`Pair.pf`](../lib/Pair.pf)): Pairs. `first(pair(a, b))` simplifies
+  to `a` and `second(pair(a, b))` to `b` automatically.
 
 ## Logic and Algorithms
 
