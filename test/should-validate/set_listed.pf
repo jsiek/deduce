@@ -1,3 +1,7 @@
+import UInt
+import Set
+import List
+
 // Sets written by listing their elements compute with auto rules.
 
 define A : Set<UInt> = {1, 2, 3, 4, 5}
@@ -74,6 +78,24 @@ theorem set_of_sets: {{1, 2}, {3}} = {{3}, {2, 1}}
 proof
   .
 end
+
+// `evaluate` unfolds A and B, then the auto rules apply.
+theorem diff_evaluate: A - B = {5, 3, 1}
+proof
+  evaluate
+end
+
+theorem inter_subset_evaluate: A ∩ B ⊆ B
+proof
+  evaluate
+end
+
+// `assert` uses the auto rules when evaluation alone can't decide.
+assert A - B = {5, 3, 1}
+assert not (A - B = {1, 3})
+assert A ∩ B ⊆ B
+assert not (A ⊆ B)
+assert 2 ∈ A ∩ B
 
 // `set_of` of a list literal is a listed set.
 theorem set_of_listed: set_of([1, 2, 3]) = {3, 2, 1}

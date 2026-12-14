@@ -1,0 +1,8 @@
+import UInt
+import Set
+import List
+
+define A : Set<UInt> = {1, 2, 3, 4, 5}
+define B : Set<UInt> = {0, 2, 4, 6, 8}
+
+assert A - B = {1, 3}

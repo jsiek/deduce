@@ -44,7 +44,7 @@ from abstract_syntax import (
     Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, VarRef, VerboseLevel,
     ViewDecl, WhereClause, alpha_equiv, base_name, bijective_view_for_source_type, callable_name,
     check_post_typecheck_invariants, find_file, first_non_value, full_reduce, hide_type_args, is_function_value, mkEqual,
-    print_theorems, register_library_name, type_match, type_names,
+    print_theorems, register_library_name, set_dont_reduce_opaque, set_reduce_all, type_match, type_names,
 )
 from checker_cache import (
     TYPE_CHECK_CACHED_STATEMENTS, _TypeCheckEntry, _collect_defined_names,
@@ -2122,17 +2122,18 @@ def warn_unverified_imperative(decl: Declaration) -> None:
           "imperative layer, issue #854)")
 
 
-def _require_value(loc: Meta, command: str, verb: str, written: Term,
-                   result: Term, env: Env) -> None:
+def _non_value_message(command: str, verb: str, written: Term,
+                       result: Term, env: Env) -> str | None:
   # `print` and `assert` handle only data built from constructors
   # (Booleans, numbers, lists, arrays, and other unions): for those,
   # evaluation gives a canonical value, so syntactic equality is
-  # equality. Reject functions, values containing them (e.g. a Set),
-  # and terms that evaluation could not reduce. The message shows the
-  # term as written: its evaluated form can expose internals.
+  # equality. The message, if any, rejects a function, a value
+  # containing one (e.g. a Set), or a term that evaluation could not
+  # reduce. It shows the term as written: its evaluated form can expose
+  # internals.
   bad = first_non_value(result, env)
   if bad is None:
-    return
+    return None
   if is_function_value(bad, env):
     reason = ('is a function' if is_function_value(result, env)
               else 'evaluates to something that contains a function')
@@ -2143,10 +2144,42 @@ def _require_value(loc: Meta, command: str, verb: str, written: Term,
               + 'function of a postulated type such as Real), or an '
               + 'operation that does not apply (such as an out-of-bounds '
               + 'index)')
-  user_error(loc, command + ' can only ' + verb + ' data built from '
-             + 'constructors, such as Booleans, numbers, and lists, but\n\t'
-             + str(written) + '\n' + reason + '.'
-             + '\nTo reason about it, prove a theorem instead.')
+  return (command + ' can only ' + verb + ' data built from '
+          + 'constructors, such as Booleans, numbers, and lists, but\n\t'
+          + str(written) + '\n' + reason + '.'
+          + '\nTo reason about it, prove a theorem instead.')
+
+def _assert_by_evaluation(loc: Meta, frm: Term, env: Env) -> str | None:
+  # Reports a failed assertion. Returns None if the assertion holds, or
+  # the reason why evaluation could not decide it.
+  negated = False
+  match frm:
+    case IfThen(_, _, Call(_, _, VarRef(), [_, _]) as equation, Bool(_, _, False)):
+      negated = True
+    case _:
+      equation = frm
+  match equation:
+    case Call(_, _, VarRef() as rator, [lhs, rhs]) if rator.get_name() == '=':
+      L = full_reduce(lhs, env)
+      R = full_reduce(rhs, env)
+      stuck = (_non_value_message('assert', 'compare', lhs, L, env)
+               or _non_value_message('assert', 'compare', rhs, R, env))
+      if stuck is None and (L == R) == negated:
+        user_error(loc, 'assertion failed:\n\t' + str(L)
+                   + (' = ' if negated else ' ≠ ') + str(R) + '\n')
+      return stuck
+  result = full_reduce(frm, env)
+  match result:
+    case Bool(_, _, True):
+      return None
+    case Bool(_, _, False):
+      user_error(loc, 'assertion failed: ' + str(frm))
+  return ('assert could not evaluate this to true or '
+          + 'false; it evaluated to:\n\t' + str(result) + '\n'
+          + 'It uses a function, something with no definition '
+          + '(such as a `postulate fun`), or an operation that '
+          + 'does not apply (such as an out-of-bounds index).\n'
+          + 'To reason about it, prove a theorem instead.')
 
 def check_proofs(stmt: Statement, env: Env) -> None:
   if not get_postulate_report():
@@ -2279,47 +2312,30 @@ def _check_proofs(stmt: Statement, env: Env) -> None:
   
     case Print(loc, trm):
       result = full_reduce(trm, env)
-      _require_value(loc, 'print', 'show', trm, result, env)
+      if (message := _non_value_message('print', 'show', trm, result, env)):
+        user_error(loc, message)
       print(str(hide_type_args(result)))
-      
+
     case Assert(loc, frm):
-      match frm:
-        case Call(_, _, rator, [lhs, rhs]) if isinstance(rator, VarRef) and rator.get_name() == '=':
-          L = full_reduce(lhs, env)
-          R = full_reduce(rhs, env)
-          _require_value(loc, 'assert', 'compare', lhs, L, env)
-          _require_value(loc, 'assert', 'compare', rhs, R, env)
-          if L == R:
+      stuck = _assert_by_evaluation(loc, frm, env)
+      if stuck is not None:
+        # Evaluation can't compare functions, and a Set is one. The auto
+        # rules may still decide the formula, as the `evaluate` proof
+        # does: they compute on sets that list their elements.
+        set_reduce_all(True)
+        set_dont_reduce_opaque(True)
+        try:
+          result = frm.reduce(env)
+        finally:
+          set_reduce_all(False)
+          set_dont_reduce_opaque(False)
+        match result:
+          case Bool(_, _, True):
             pass
-          else:
-              user_error(loc, 'assertion failed:\n' +
-                    '\t' + str(L) + ' ≠ ' + str(R) + '\n')
-        case IfThen(_, _,
-                    Call(_, _, rator, [lhs, rhs]),
-                    Bool(_, _, False)) if isinstance(rator, VarRef) and rator.get_name() == '=':
-          L = full_reduce(lhs, env)
-          R = full_reduce(rhs, env)
-          _require_value(loc, 'assert', 'compare', lhs, L, env)
-          _require_value(loc, 'assert', 'compare', rhs, R, env)
-          if L != R:
-            pass
-          else:
-              user_error(loc, 'assertion failed:\n' +
-                    '\t' + str(L) + ' = ' + str(R) + '\n')
-        case _:
-          result = full_reduce(frm, env)
-          match result:
-            case Bool(_, _, True):
-              pass
-            case Bool(_, _, False):
-              user_error(loc, 'assertion failed: ' + str(frm))
-            case result:
-              user_error(loc, 'assert could not evaluate this to true or '
-                    + 'false; it evaluated to:\n\t' + str(result) + '\n'
-                    + 'It uses a function, something with no definition '
-                    + '(such as a `postulate fun`), or an operation that '
-                    + 'does not apply (such as an out-of-bounds index).\n'
-                    + 'To reason about it, prove a theorem instead.')
+          case Bool(_, _, False):
+            user_error(loc, 'assertion failed: ' + str(frm))
+          case _:
+            user_error(loc, stuck)
 
     case Auto(loc, _):
       pass

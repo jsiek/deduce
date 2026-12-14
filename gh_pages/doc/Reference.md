@@ -315,10 +315,19 @@ assert (if true then 7 else 5+6) = 7
 
 `assert` is for checking concrete computations on data built from
 constructors, such as Booleans, numbers, lists, and other unions. Both
-sides of an equation must evaluate to such data. A function, a value
-containing one (such as a `Set`), or a term that cannot be evaluated
-(for example a use of a `postulate fun`) is reported as an error rather
-than compared. To establish facts about those, prove a theorem.
+sides of an equation must evaluate to such data. Otherwise (for a
+function, a value containing one such as a `Set`, or a use of a
+`postulate fun`) `assert` tries the auto rules, as the
+[`evaluate`](#evaluate) proof does, and reports an error if they don't
+reduce the term to `true` or `false`. The auto rules of `Set.pf` decide
+facts about [sets that list their elements](#set-term):
+
+```{.deduce^#assert_set_example}
+assert {1, 2, 3, 4, 5} - {0, 2, 4} = {5, 3, 1}
+assert {2, 4} ⊆ {0, 2, 4}
+```
+
+To establish other facts, prove a theorem.
 
 
 ## Associative (Statement) {#associative}
@@ -4179,6 +4188,7 @@ import Triangle
 <<apply_to_example>>
 <<arbitrary_example>>
 <<assert_example>>
+<<assert_set_example>>
 <<assume_example>>
 <<list_example>>
 <<call_example>>
