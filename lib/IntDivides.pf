@@ -425,3 +425,41 @@ proof
   replace uint_gcd_lcm_product[abs(a), abs(b)]
   replace int_abs_mult[a, b].
 end
+
+// Dividing a multiple of a positive integer by it: `(+2 * y) / +2 = y`.
+// As a conditional auto rule it fires when `+0 < n` reduces to `true`,
+// so `.` simplifies `(+2 * y) / +2` to `y`.
+theorem int_mult_div_cancel: all n:Int, y:Int. if +0 < n then (n * y) / n = y
+proof
+  arbitrary n:Int, y:Int
+  assume n_pos
+  have nz: not (n = +0) by {
+    assume nz
+    conclude false by replace nz in n_pos
+  }
+  have dvd: divides(n, n * y) by { expand divides  choose y. }
+  have r: (n * y) % n = +0
+    by apply (conjunct 0 of apply int_divides_iff_mod_zero[n, n * y] to nz) to dvd
+  have dm: ((n * y) / n) * n + (n * y) % n = n * y
+    by apply int_div_mod[n * y, n] to nz
+  have e: ((n * y) / n) * n = y * n by {
+    transitive (replace r in dm) int_mult_commute[n, y]
+  }
+  have le_a: ((n * y) / n) * n ≤ y * n by { replace e  int_less_equal_refl[y * n] }
+  have le_b: y * n ≤ ((n * y) / n) * n by { replace e  int_less_equal_refl[y * n] }
+  apply int_less_equal_antisymmetric to
+    (apply int_pos_mult_right_cancel_le[n, (n * y) / n, y] to n_pos, le_a),
+    (apply int_pos_mult_right_cancel_le[n, y, (n * y) / n] to n_pos, le_b)
+end
+
+auto int_mult_div_cancel
+
+theorem int_mult_div_cancel_right: all n:Int, y:Int. if +0 < n then (y * n) / n = y
+proof
+  arbitrary n:Int, y:Int
+  assume n_pos
+  replace int_mult_commute[y, n]
+  apply int_mult_div_cancel[n, y] to n_pos
+end
+
+auto int_mult_div_cancel_right

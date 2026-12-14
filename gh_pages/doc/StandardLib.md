@@ -32,7 +32,9 @@ Every public name in these files is also listed, with its documentation, in the 
   `is_prime` as a function, as in `filter(xs, is_prime)`.
 - ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers.
   `Even` and `Odd` on literals compute too (`int_even_abs`, `int_odd_abs`):
-  `assert Odd(-7)`.
+  `assert Odd(-7)`. `int_mult_div_cancel` (if `+0 < n` then
+  `(n * y) / n = y`) and `int_mult_div_cancel_right` are conditional auto
+  rules, so `.` proves `(+2 * y) / +2 = y`.
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
   Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)
   and `rat(n)` for an integer, e.g. `frac(+3, 4) + rat(+1) = frac(+7, 4)`.
