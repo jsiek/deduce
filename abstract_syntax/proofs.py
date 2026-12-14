@@ -1007,7 +1007,7 @@ ALGEBRA_NAMES = (
   'lin_fact', 'rle', 'rlt', 'req', 'node', 'empty',
   'DiscreteOrderedSemiring', 'dlin_refute', 'dlin_disprove', 'dlin_prove_le',
   'dlin_prove_lt', 'dlin_prove_eq', 'dlin_le', 'dlin_lt', 'dlin_eq',
-  'dlin_eq_rev',
+  'dlin_eq_rev', 'uint_monus_add_identity',
   'pos', 'negsuc', 'rat', 'frac', 'real', '*',
   'CommRing', 'CommSemiring', 'Field', 'ring_prove', 'semiring_prove',
   'field_prove', 'rvar', 'rzero', 'rone', 'rconst', 'radd', 'rsub', 'rneg',

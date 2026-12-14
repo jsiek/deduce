@@ -39,6 +39,8 @@ At the types that model ``DiscreteOrderedSemiring`` instead (UInt and
 Int, #1458), the sides are polynomials (``RExpr``) whose monomials are
 the unknowns, a strict ``a < b`` is read as ``a + 1 ≤ b``, and the
 theorems are ``dlin_prove_le`` and its neighbors (``_check_discrete``).
+An unknown `n ∸ m` comes with `m + (n ∸ m) = n` when `m ≤ n` follows
+from the givens (``_monus_equations``).
 """
 
 from __future__ import annotations
@@ -583,9 +585,11 @@ def _negation(frm: Formula) -> Formula | None:
 
 def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
                   check_proof: Callable[[Proof, Env], Formula],
-                  merge: bool = True) -> None:
+                  merge: bool = True, monus: bool = True) -> None:
   """Prove ``goal``. If ``merge``, the linear mode first merges the atoms
-  that are equal polynomials (``_atom_equations``)."""
+  that are equal polynomials (``_atom_equations``); if ``monus``, it
+  adds what it can prove about the unknowns `n ∸ m`
+  (``_monus_equations``)."""
   loc = proof.location
   goal = remove_mark(goal)
   if isinstance(goal, Bool) and goal.value is True:
@@ -609,15 +613,40 @@ def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
       available.append(c)
   relations = [r for c in available if (r := _relation(c)) is not None]
   if target is not None:
-    ty = target[1].typeof
+    tys = [target[1].typeof]
   elif relations:
-    # Refute at the first type of the givens that `algebra` works at.
-    tys = [r[1].typeof for r in relations]
-    ty = next((t for t in tys if _linear_concept(proof, env, t)), tys[0])
+    # Refute at a type of the givens that `algebra` works at.
+    tys = []
+    for r in relations:
+      if r[1].typeof not in tys:
+        tys.append(r[1].typeof)
+    tys = [t for t in tys if _linear_concept(proof, env, t)] or tys[:1]
   else:
     user_error(loc, 'algebra found no equations or inequalities among the'
                ' givens')
-  assert ty is not None
+  error: UserError | None = None
+  for ty in tys:
+    assert ty is not None
+    try:
+      _check_linear(proof, goal, negated, target, available, relations, ty,
+                    ring_note, env, check_proof, merge, monus)
+      return
+    except UserError as e:
+      error = error or e
+  assert error is not None
+  raise error
+
+
+def _check_linear(proof: AlgebraGoal, goal: Formula, negated: Formula | None,
+                  target: tuple[str, Term, Term] | None,
+                  available: list[Formula], relations: list[tuple[str, Term, Term]],
+                  ty: Type, ring_note: str, env: Env,
+                  check_proof: Callable[[Proof, Env], Formula],
+                  merge: bool, monus: bool) -> None:
+  """Prove ``goal`` (``target``, its negation if ``negated``, or false)
+  by linear arithmetic at ``ty`` from ``relations``, the relations among
+  the givens ``available``."""
+  loc = proof.location
   concept = _linear_concept(proof, env, ty)
   if concept is None:
     if ring_note:
@@ -629,14 +658,18 @@ def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
     user_error(loc, 'algebra works at the types that model ' + ring
                + 'LinearArith (such as Rat, Real, and Angle)' + (',' if ring else '')
                + ' or DiscreteOrderedSemiring (such as UInt and Int), not ' + str(ty))
-  if concept == 'DiscreteOrderedSemiring':
-    _check_discrete(proof, goal, negated, target, available,
-                    [r for r in relations if r[1].typeof == ty], ty, ring_note,
-                    env, check_proof)
-    return
-
   sides = [s for (_, a, b) in ([target] if target else []) + relations
            if a.typeof == ty for s in (a, b)]
+  if concept == 'DiscreteOrderedSemiring':
+    if 'semiring_prove' not in proof.names:
+      user_error(loc, 'algebra at ' + str(ty) + ' needs lib/Ring.pf; add `import Ring`')
+    if monus:
+      available = available + _monus_equations(proof, sides, env, check_proof)
+    _check_discrete(proof, goal, negated, target, available,
+                    [r for c in available if (r := _relation(c)) is not None
+                     and r[1].typeof == ty], ty, ring_note, env, check_proof)
+    return
+
   if merge and (eqs := _atom_equations(proof, sides, env, check_proof)):
     # Rewrite the goal and the givens by the equations, as `replace`
     # would, and read them again.
@@ -724,6 +757,42 @@ def _linear_concept(proof: AlgebraGoal, env: Env, ty: Type) -> str | None:
   """The concept that ``ty`` models whose theorems prove linear facts."""
   return next((c for c in ('LinearArith', 'DiscreteOrderedSemiring')
                if _has_model(proof, env, c, ty)), None)
+
+
+def _monus_equations(proof: AlgebraGoal, sides: list[Term], env: Env,
+                     check_proof: Callable[[Proof, Env], Formula]) -> list[Formula]:
+  """For each unknown `n ∸ m` of ``sides`` such that `m ≤ n` follows
+  from the givens by `algebra`, the equation `m + (n ∸ m) = n`
+  (uint_monus_add_identity), as field mode proves that a denominator
+  is nonzero. Proving `m ≤ n` does not use these equations: it would
+  find the same unknown and try the same proof, without end."""
+  if 'uint_monus_add_identity' not in proof.names:
+    return []
+  loc, name = proof.location, proof.names['uint_monus_add_identity'][0]
+  reifier = _Reifier()
+  for s in sides:
+    reifier.ring(s)
+  eqs: list[Formula] = []
+  i = 0
+  while i < len(reifier.atoms):
+    match _call(reifier.atoms[i]):
+      case ('∸', [n, m]):
+        try:
+          frm = check_proof(AllElim(loc, AllElim(loc, PVar(loc, name), n, (0, 1)),
+                                    m, (0, 1)), env)
+          if isinstance(frm, IfThen):
+            check_algebra(proof, frm.premise, env, check_proof, monus=False)
+            frm = frm.conclusion
+          if (r := _relation(frm)) is not None:
+            record_implicit_use(name)
+            eqs.append(frm)
+            # `n` and `m` may hold more such unknowns.
+            reifier.ring(r[1])
+            reifier.ring(r[2])
+        except UserError:
+          pass
+    i += 1
+  return eqs
 
 
 # A fact of lib/Linear.pf over the integers: (rel, a, b) for the `RExpr`s

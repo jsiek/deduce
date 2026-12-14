@@ -28,7 +28,7 @@ public import List
 public import Rat
 public import Real
 public import Algebra
-public import Ring
+import Ring
 
 concept LinearArith<T> {
   refines OrderedQVectorSpace<T>
