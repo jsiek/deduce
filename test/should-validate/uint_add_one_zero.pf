@@ -1,0 +1,21 @@
+import UInt
+
+// `n + 1 = 0` folds to `false`, like `1 + n = 0` (#1459 C11).
+theorem uint_add_one_not_zero: all n:UInt. (n + 1 = 0) = false
+proof
+  arbitrary n:UInt
+  .
+end
+
+theorem uint_one_add_not_zero: all n:UInt. (1 + n = 0) = false
+proof
+  arbitrary n:UInt
+  .
+end
+
+theorem uint_add_one_zero_absurd: all n:UInt. if n + 1 = 0 then false
+proof
+  arbitrary n:UInt
+  assume h
+  h
+end
