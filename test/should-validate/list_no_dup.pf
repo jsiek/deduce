@@ -1,0 +1,61 @@
+// no_dup and dedup from the standard library (#1459, part B).
+import UInt
+import List
+
+assert no_dup([3, 1, 2])
+assert not no_dup([3, 1, 3])
+assert dedup([1, 2, 1, 3, 2]) = [1, 2, 3]
+assert no_dup(dedup([5, 5, 5, 4]))
+assert no_dup(range(0, 10))
+
+theorem dedup_keeps: all xs:List<UInt>, x:UInt.
+  if contains(xs, x) then contains(dedup(xs), x)
+proof
+  arbitrary xs:List<UInt>, x:UInt
+  assume c
+  replace contains_dedup
+  c
+end
+
+theorem dedup_twice: all xs:List<UInt>. dedup(dedup(xs)) = dedup(xs)
+proof
+  arbitrary xs:List<UInt>
+  apply dedup_no_dup<UInt>[dedup(xs)] to no_dup_dedup<UInt>[xs]
+end
+
+theorem evens_no_dup: all xs:List<UInt>.
+  if no_dup(xs) then no_dup(filter(xs, fun x:UInt { x % 2 = 0 }))
+proof
+  arbitrary xs:List<UInt>
+  no_dup_filter
+end
+
+theorem without_three: all xs:List<UInt>.
+  not contains(remove_all(xs, 3), 3)
+proof
+  arbitrary xs:List<UInt>
+  replace contains_remove_all.
+end
+
+theorem two_ranges: no_dup(range(0, 3) ++ range(3, 6))
+proof
+  apply no_dup_append<UInt>[range(0, 3), range(3, 6)] to
+    no_dup_range[0, 3], no_dup_range[3, 6], {
+      arbitrary x:UInt
+      assume c
+      replace contains_range
+      have x3: x < 3 by conjunct 1 of (replace contains_range in c)
+      assume h
+      have n: not (x < 3) by {
+        assume x3'
+        conclude false by apply (apply uint_not_less_equal_iff_greater[3, x] to x3') to h
+      }
+      apply n to x3
+    }
+end
+
+theorem filter_member: contains(filter([1, 2, 3, 4], fun x:UInt { 2 < x }), 4)
+proof
+  replace contains_filter
+  evaluate
+end

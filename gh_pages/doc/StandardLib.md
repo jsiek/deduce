@@ -90,6 +90,18 @@ Every public name in these files is also listed, with its documentation, in the 
     (`contains(interval(n, a), x) = (a ≤ x and x < a + n)`), and
     `interval_add`
     (`interval(m + n, a) = interval(m, a) ++ interval(n, a + m)`).
+  - `no_dup(xs)` says that no element occurs twice in `xs`, and
+    `dedup(xs)` removes the duplicates, keeping the first occurrence of
+    each element: `dedup([1, 2, 1, 3]) = [1, 2, 3]`. Theorems:
+    `contains_dedup` (`contains(dedup(xs), x) = contains(xs, x)`),
+    `no_dup_dedup`, `dedup_no_dup` (if `no_dup(xs)` then
+    `dedup(xs) = xs`), `no_dup_append`, `no_dup_filter`,
+    `no_dup_remove_all`, `no_dup_range`, and `no_dup_interval`. Also
+    `contains_filter`
+    (`contains(filter(xs, p), x) = (contains(xs, x) and p(x))`),
+    `contains_remove_all`
+    (`contains(remove_all(xs, y), x) = (contains(xs, x) and not (x = y))`),
+    and `remove_all_not_contains`.
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and
