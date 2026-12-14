@@ -54,19 +54,19 @@ proof
   uint_toNat_fromNat
 end
 
-// The empty summation is zero.
-lemma uint_summation_bzero:
+// The empty summation is zero (auto-rewrite).
+theorem uint_summation_zero:
   all begin:UInt, f:fn UInt->UInt.
-  uint_summation(bzero, begin, f) = bzero
+  uint_summation(0, begin, f) = 0
 proof
   arbitrary begin:UInt, f:fn UInt->UInt
-  suffices toNat(uint_summation(bzero, begin, f)) = toNat(bzero)
+  suffices toNat(uint_summation(0, begin, f)) = toNat(0)
     by uint_toNat_injective
-  expand toNat
   replace toNat_uint_summation
-  expand toNat
   evaluate
 end
+
+auto uint_summation_zero
 
 // UInt analogue of `summation_cong`: pointwise-equal summands over
 // shifted ranges yield equal sums.
