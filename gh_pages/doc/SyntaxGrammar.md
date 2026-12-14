@@ -63,7 +63,9 @@ Deduce uses some Unicode characters, but in case it is difficult for you to use 
 | ≤       | <=   |
 | ≥       | >=   |
 | ⊆       | (=   |
+| ÷       | ./.  |
 | ∈       | in   |
+| ∉       | notin |
 | ∪       | \|   |
 | ∩       | &    |
 | ⨄       | .+.  |

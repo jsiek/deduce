@@ -330,7 +330,8 @@ erased.
 | Feature | Notes |
 | --- | --- |
 | `union` declarations | Constructors are tagged. |
-| `recursive` and `fun` | Top-level functions, including operators (`+`, `*`, etc.). |
+| `recursive` and `fun` | Top-level functions, including operators (`+`, `*`, etc.) and mutually recursive functions (`recursive f … and g …`). |
+| `/` and `÷` | `7 / 2` is the `Rat` `7/2`, printed as the interpreter prints it; `7 ÷ 2` is `3`. |
 | `recfun … measure … terminates` | The measure expression and `terminates` proof both erase. |
 | `define` | Bindings to functions, lambdas, or values. |
 | `λ` lambdas | Closure-converted automatically; capture surrounding variables. |
