@@ -4,6 +4,6 @@ but got
 0 < leaves_all(ts)
 in particular
 0 < leaves_all(ts)
-≠
+≠
 if ts ≠ [] then 0 < leaves_all(ts)
 see ref/induction.html

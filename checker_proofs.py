@@ -2346,7 +2346,7 @@ def _check_induction_case(
         (small_frm1,small_frm2) = isolate_difference(new_frm1, frm2)
         msg = 'incorrect induction hypothesis, expected\n' \
             + str(frm2) + '\nbut got\n' + str(new_frm1) \
-            + '\nin particular\n' + str(small_frm1) + '\n≠\n' + str(small_frm2)
+            + '\nin particular\n' + str(small_frm1) + '\n≠\n' + str(small_frm2)
         add_diagnostic(frm1.location, msg
               + givens_str(body_env))
     body_env = body_env.declare_local_proof_var(loc, x, frm2)
