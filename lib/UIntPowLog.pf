@@ -1,5 +1,6 @@
 module UInt
 
+import Base
 import Nat
 import UIntDefs
 import UIntToFrom
@@ -13,7 +14,8 @@ import UIntLess
 
   These facts mirror the Nat power/log library, with proofs typically
   reducing correctness to the corresponding Nat theorem through
-  `toNat`.
+  `toNat`. The last section defines `log(b, n)`, the logarithm to an
+  arbitrary base.
 */
 
 /*
@@ -1040,4 +1042,354 @@ proof
     apply uint_pow2_lt_implies_lt to pow_lt
   }
   fwd, bkwd
+end
+
+/*
+  Logarithm to an arbitrary base
+*/
+
+// Converse of `uint_pow_lt_mono_r`: strict inequality on powers of the
+// same base implies strict inequality on exponents.
+theorem uint_pow_lt_implies_lt_r: all c:UInt, a:UInt, b:UInt.
+  if 1 ≤ a then if a^b < a^c then b < c
+proof
+  arbitrary c:UInt, a:UInt, b:UInt
+  assume one_le_a
+  assume pow_lt: a^b < a^c
+  cases uint_dichotomy[c, b]
+  case c_le_b {
+    have pow_le: a^c ≤ a^b
+      by apply (apply uint_pow_le_mono_r[b, a, c] to one_le_a) to c_le_b
+    have absurd: a^b < a^b
+      by apply uint_less_trans_less_equal_right to pow_lt, pow_le
+    conclude false by apply uint_less_irreflexive to absurd
+  }
+  case b_lt_c { b_lt_c }
+end
+
+// Every number is below its power of two.
+theorem uint_less_two_pow: all n:UInt. n < 2 ^ n
+proof
+  define P = fun n:UInt { 1 + n ≤ 2 ^ n }
+  have base: P(0) by {
+    expand P.
+  }
+  have step: all m:UInt. if P(m) then P(1 + m) by {
+    arbitrary m:UInt
+    expand P
+    assume IH: 1 + m ≤ 2 ^ m
+    have one: 1 ≤ 2 ^ m by uint_one_le_pow2[m]
+    have sum: 1 + (1 + m) ≤ 2 ^ m + 2 ^ m
+      by apply uint_add_mono_less_equal to one, IH
+    replace uint_pow_add_r[2, 1, m] | uint_two_mult
+    sum
+  }
+  arbitrary n:UInt
+  replace uint_less_is_less_equal
+  expand P in (apply uint_induction[P] to base, step)[n]
+end
+
+// The largest `j ≤ k` with `b ^ j ≤ n`, or `0` if there is none.
+private recfun log_search(k : UInt, b : UInt, n : UInt) -> UInt
+  measure k of UInt
+{
+  if k = 0 then 0
+  else if b ^ k ≤ n then k
+  else log_search(k ∸ 1, b, n)
+}
+terminates {
+  arbitrary k:UInt, b:UInt, n:UInt
+  assume cond: not (k = 0) and not (b ^ k ≤ n)
+  apply uint_monus_one_less to conjunct 0 of cond
+}
+
+// Logarithm to the base `b`, rounding down: `log(7, 50) = 2`, and
+// `log(2, n) = log(n)` (`uint_log_base_two`). If `b < 2` or `n = 0`
+// then `log(b, n) = 0`. The main theorems, for `2 ≤ b` and `0 < n`, are
+// `uint_expt_log_base_less_equal` (`b ^ log(b, n) ≤ n`) and
+// `uint_less_expt_log_base` (`n < b ^ (1 + log(b, n))`). See also
+// `uint_log_base_unique`, `uint_log_base_mono`, `uint_log_base_pow`,
+// and `uint_log_base_change`.
+opaque fun log(b : UInt, n : UInt) {
+  if b < 2 then 0 else log_search(log(n), b, n)
+}
+
+// The two unfoldings of `log_search`: at `0` and at `1 + k`.
+lemma log_search_zero: all b:UInt, n:UInt. log_search(0, b, n) = 0
+proof
+  arbitrary b:UInt, n:UInt
+  expand log_search.
+end
+
+lemma log_search_suc: all k:UInt, b:UInt, n:UInt.
+  log_search(1 + k, b, n)
+  = (if b ^ (1 + k) ≤ n then 1 + k else log_search(k, b, n))
+proof
+  arbitrary k:UInt, b:UInt, n:UInt
+  equations
+    log_search(1 + k, b, n)
+        = (if b ^ (1 + k) ≤ n then 1 + k else log_search(k, b, n))
+      by expand log_search.
+end
+
+// For positive `n`, the search from `k` returns an `r ≤ k` with
+// `b ^ r ≤ n`, and if it stopped below `k` then `n < b ^ (1 + r)`.
+lemma log_search_spec: all b:UInt, n:UInt, k:UInt.
+  if 0 < n
+  then b ^ log_search(k, b, n) ≤ n
+       and log_search(k, b, n) ≤ k
+       and (if log_search(k, b, n) < k then n < b ^ (1 + log_search(k, b, n)))
+proof
+  arbitrary b:UInt, n:UInt, k:UInt
+  assume n_pos
+  define P = fun j:UInt {
+    b ^ log_search(j, b, n) ≤ n
+    and log_search(j, b, n) ≤ j
+    and (if log_search(j, b, n) < j then n < b ^ (1 + log_search(j, b, n)))
+  }
+  have base: P(0) by {
+    expand P
+    replace log_search_zero
+    apply uint_pos_implies_one_le to n_pos
+  }
+  have step: all m:UInt. if P(m) then P(1 + m) by {
+    arbitrary m:UInt
+    assume IH_P
+    have IH: b ^ log_search(m, b, n) ≤ n
+        and log_search(m, b, n) ≤ m
+        and (if log_search(m, b, n) < m then n < b ^ (1 + log_search(m, b, n)))
+      by expand P in IH_P
+    expand P
+    replace log_search_suc
+    switch b ^ (1 + m) ≤ n {
+      case true assume le {
+        le
+      }
+      case false assume nle {
+        have n_lt: n < b ^ (1 + m) by apply uint_not_less_equal_iff_greater to nle
+        have r_le: log_search(m, b, n) ≤ 1 + m
+          by apply uint_less_equal_trans to conjunct 1 of IH, uint_less_equal_add_left[1, m]
+        have upper: if log_search(m, b, n) < 1 + m
+                    then n < b ^ (1 + log_search(m, b, n)) by {
+          assume _
+          have lt_or_eq: log_search(m, b, n) < m or log_search(m, b, n) = m
+            by expand operator≤ in conjunct 1 of IH
+          cases lt_or_eq
+          case lt { apply conjunct 2 of IH to lt }
+          case eq { replace eq n_lt }
+        }
+        conjunct 0 of IH, r_le, upper
+      }
+    }
+  }
+  expand P in (apply uint_induction[P] to base, step)[k]
+end
+
+// The definition of `log(b, n)` for a base of at least two.
+lemma log_base_unfold: all b:UInt, n:UInt.
+  if 2 ≤ b then log(b, n) = log_search(log(n), b, n)
+proof
+  arbitrary b:UInt, n:UInt
+  assume two_b
+  have not_small: not (b < 2) by {
+    assume b_lt
+    have absurd: b < b by apply uint_less_trans_less_equal_right to b_lt, two_b
+    conclude false by apply uint_less_irreflexive to absurd
+  }
+  equations
+    log(b, n) = log_search(log(n), b, n)
+      by expand log replace (apply eq_false to not_small).
+end
+
+// A base below two has no logarithm: the result is zero.
+theorem uint_log_base_small: all b:UInt, n:UInt. if b < 2 then log(b, n) = 0
+proof
+  arbitrary b:UInt, n:UInt
+  assume b_lt
+  expand log
+  replace (apply eq_true to b_lt).
+end
+
+// `log(b, 0)` is zero (by convention).
+theorem uint_log_base_zero: all b:UInt. log(b, 0) = 0
+proof
+  arbitrary b:UInt
+  cases uint_dichotomy[2, b]
+  case two_b {
+    replace (apply log_base_unfold[b, 0] to two_b) | log_search_zero.
+  }
+  case b_lt { apply uint_log_base_small[b, 0] to b_lt }
+end
+
+// The specification of `log(b, n)`. A search that reaches `log(n)` is
+// bounded by `n < 2 ^ (1 + log(n)) ≤ b ^ (1 + log(n))`.
+lemma log_base_spec: all b:UInt, n:UInt.
+  if 2 ≤ b and 0 < n
+  then b ^ log(b, n) ≤ n and n < b ^ (1 + log(b, n))
+proof
+  arbitrary b:UInt, n:UInt
+  assume prem
+  have S: b ^ log_search(log(n), b, n) ≤ n
+      and log_search(log(n), b, n) ≤ log(n)
+      and (if log_search(log(n), b, n) < log(n)
+           then n < b ^ (1 + log_search(log(n), b, n)))
+    by apply log_search_spec[b, n, log(n)] to conjunct 1 of prem
+  have upper: n < b ^ (1 + log_search(log(n), b, n)) by {
+    have lt_or_eq: log_search(log(n), b, n) < log(n) or log_search(log(n), b, n) = log(n)
+      by expand operator≤ in conjunct 1 of S
+    cases lt_or_eq
+    case lt { apply conjunct 2 of S to lt }
+    case eq {
+      replace eq
+      have n_lt: n < 2 ^ (1 + log(n)) by apply less_pow_log to conjunct 1 of prem
+      have pow_le: 2 ^ (1 + log(n)) ≤ b ^ (1 + log(n))
+        by apply uint_pow_le_mono_l[1 + log(n), 2, b] to conjunct 0 of prem
+      apply uint_less_trans_less_equal_right to n_lt, pow_le
+    }
+  }
+  replace (apply log_base_unfold[b, n] to conjunct 0 of prem)
+  conjunct 0 of S, upper
+end
+
+// Lower bound for the base-`b` logarithm: `b ^ log(b, n) ≤ n`.
+theorem uint_expt_log_base_less_equal: all b:UInt, n:UInt.
+  if 2 ≤ b and 0 < n then b ^ log(b, n) ≤ n
+proof
+  arbitrary b:UInt, n:UInt
+  assume prem
+  conjunct 0 of (apply log_base_spec[b, n] to prem)
+end
+
+// Strict upper bound for the base-`b` logarithm: `n < b ^ (1 + log(b, n))`.
+theorem uint_less_expt_log_base: all b:UInt, n:UInt.
+  if 2 ≤ b and 0 < n then n < b ^ (1 + log(b, n))
+proof
+  arbitrary b:UInt, n:UInt
+  assume prem
+  conjunct 1 of (apply log_base_spec[b, n] to prem)
+end
+
+// `log(b, n)` is the only `k` with `b ^ k ≤ n < b ^ (1 + k)`.
+theorem uint_log_base_unique: all b:UInt, n:UInt, k:UInt.
+  if 2 ≤ b and b ^ k ≤ n and n < b ^ (1 + k) then log(b, n) = k
+proof
+  arbitrary b:UInt, n:UInt, k:UInt
+  assume prem
+  have two_b: 2 ≤ b by prem
+  have one_two: (1:UInt) ≤ 2 by .
+  have one_b: 1 ≤ b by apply uint_less_equal_trans to one_two, two_b
+  have b_pos: 0 < b by replace uint_less_is_less_equal one_b
+  have n_pos: 0 < n
+    by apply uint_less_trans_less_equal_right to (apply uint_pow_pos[b, k] to b_pos), conjunct 1 of prem
+  have lower: b ^ log(b, n) ≤ n by apply uint_expt_log_base_less_equal to two_b, n_pos
+  have upper: n < b ^ (1 + log(b, n)) by apply uint_less_expt_log_base to two_b, n_pos
+  have r_lt: log(b, n) < 1 + k
+    by apply (apply uint_pow_lt_implies_lt_r[1 + k, b, log(b, n)] to one_b)
+       to (apply uint_less_trans_less_equal_left to lower, conjunct 2 of prem)
+  have k_lt: k < 1 + log(b, n)
+    by apply (apply uint_pow_lt_implies_lt_r[1 + log(b, n), b, k] to one_b)
+       to (apply uint_less_trans_less_equal_left to conjunct 1 of prem, upper)
+  apply uint_less_equal_antisymmetric to
+    (apply uint_less_add_one_implies_less_equal to r_lt),
+    (apply uint_less_add_one_implies_less_equal to k_lt)
+end
+
+// The base-two logarithm is `log`.
+theorem uint_log_base_two: all n:UInt. log(2, n) = log(n)
+proof
+  arbitrary n:UInt
+  cases uint_zero_or_positive[n]
+  case nz {
+    replace nz | uint_log_base_zero.
+  }
+  case n_pos {
+    have two_two: (2:UInt) ≤ 2 by .
+    apply uint_log_base_unique[2, n, log(n)] to two_two,
+      (apply uint_expt_log_less_equal to n_pos), (apply less_pow_log to n_pos)
+  }
+end
+
+// The base-`b` logarithm inverts the power: `log(b, b ^ k) = k`.
+theorem uint_log_base_pow: all b:UInt, k:UInt. if 2 ≤ b then log(b, b ^ k) = k
+proof
+  arbitrary b:UInt, k:UInt
+  assume two_b
+  have one_lt_b: 1 < b by replace uint_less_is_less_equal two_b
+  have upper: b ^ k < b ^ (1 + k)
+    by apply uint_pow_lt_mono_r[1 + k, b, k] to one_lt_b
+  apply uint_log_base_unique[b, b ^ k, k] to two_b, uint_less_equal_refl[b ^ k], upper
+end
+
+// The base-`b` logarithm is monotone in its second argument.
+theorem uint_log_base_mono: all b:UInt, x:UInt, y:UInt.
+  if x ≤ y then log(b, x) ≤ log(b, y)
+proof
+  arbitrary b:UInt, x:UInt, y:UInt
+  assume x_y
+  cases uint_dichotomy[2, b]
+  case two_b {
+    cases uint_zero_or_positive[x]
+    case xz {
+      replace xz | uint_log_base_zero
+      uint_zero_le
+    }
+    case x_pos {
+      have y_pos: 0 < y by apply uint_less_trans_less_equal_right to x_pos, x_y
+      have one_two: (1:UInt) ≤ 2 by .
+      have one_b: 1 ≤ b by apply uint_less_equal_trans to one_two, two_b
+      have lower: b ^ log(b, x) ≤ y
+        by apply uint_less_equal_trans
+           to (apply uint_expt_log_base_less_equal to two_b, x_pos), x_y
+      have upper: y < b ^ (1 + log(b, y)) by apply uint_less_expt_log_base to two_b, y_pos
+      have lt: log(b, x) < 1 + log(b, y)
+        by apply (apply uint_pow_lt_implies_lt_r[1 + log(b, y), b, log(b, x)] to one_b)
+           to (apply uint_less_trans_less_equal_left to lower, upper)
+      apply uint_less_add_one_implies_less_equal to lt
+    }
+  }
+  case b_lt {
+    replace (apply uint_log_base_small[b, x] to b_lt)
+    uint_zero_le
+  }
+end
+
+// `log(b, n) ≥ 1` whenever `n ≥ b`.
+theorem uint_log_base_greater_one: all b:UInt, n:UInt.
+  if 2 ≤ b and b ≤ n then 1 ≤ log(b, n)
+proof
+  arbitrary b:UInt, n:UInt
+  assume prem
+  have log_b: log(b, b) = 1 by apply uint_log_base_pow[b, 1] to conjunct 0 of prem
+  have mono: log(b, b) ≤ log(b, n) by apply uint_log_base_mono[b, b, n] to conjunct 1 of prem
+  replace log_b in mono
+end
+
+// Change of base: `log(a, n) < (1 + log(a, b)) * (1 + log(b, n))`, so
+// logarithms to different bases differ by at most a constant factor.
+theorem uint_log_base_change: all a:UInt, b:UInt, n:UInt.
+  if 2 ≤ a and 2 ≤ b and 0 < n
+  then log(a, n) < (1 + log(a, b)) * (1 + log(b, n))
+proof
+  arbitrary a:UInt, b:UInt, n:UInt
+  assume prem
+  have two_a: 2 ≤ a by prem
+  have two_b: 2 ≤ b by prem
+  have n_pos: 0 < n by prem
+  have one_two: (1:UInt) ≤ 2 by .
+  have zero_two: (0:UInt) < 2 by .
+  have one_a: 1 ≤ a by apply uint_less_equal_trans to one_two, two_a
+  have b_pos: 0 < b by apply uint_less_trans_less_equal_right to zero_two, two_b
+  have n_lt: n < b ^ (1 + log(b, n)) by apply uint_less_expt_log_base to two_b, n_pos
+  have b_le: b ≤ a ^ (1 + log(a, b))
+    by apply uint_less_implies_less_equal to (apply uint_less_expt_log_base to two_a, b_pos)
+  have pow_le: b ^ (1 + log(b, n)) ≤ (a ^ (1 + log(a, b))) ^ (1 + log(b, n))
+    by apply uint_pow_le_mono_l[1 + log(b, n), b, a ^ (1 + log(a, b))] to b_le
+  have pow_le2: b ^ (1 + log(b, n)) ≤ a ^ ((1 + log(a, b)) * (1 + log(b, n)))
+    by replace uint_pow_mul_r in pow_le
+  have lower: a ^ log(a, n) ≤ n by apply uint_expt_log_base_less_equal to two_a, n_pos
+  have pow_lt: a ^ log(a, n) < a ^ ((1 + log(a, b)) * (1 + log(b, n)))
+    by apply uint_less_trans_less_equal_left
+       to lower, (apply uint_less_trans_less_equal_right to n_lt, pow_le2)
+  apply (apply uint_pow_lt_implies_lt_r[(1 + log(a, b)) * (1 + log(b, n)), a, log(a, n)] to one_a)
+  to pow_lt
 end
