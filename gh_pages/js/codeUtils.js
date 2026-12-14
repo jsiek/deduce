@@ -1,14 +1,12 @@
 import { operators, prims, types, keywords, libs } from './codeKeywords.js'
 
+// A token that is not part of a longer word; "(?!)" never matches.
 function getRegex(ls) {
-	if (ls.length == 0) return "$"
-    let fullRegex = ls.reduce((a, s) => `\\b${s}\\b|` + a, "")
-    return fullRegex.substring(0, fullRegex.length - 1)
+    return getRegexSymbols(ls.map(s => `(?<!\\w)(?:${s})(?!\\w)`))
 }
 
 function getRegexSymbols(ls) {
-    let fullRegex = ls.reduce((a, s) => `${s}|` + a, "")
-    return fullRegex.substring(0, fullRegex.length - 1)
+    return ls.toReversed().join("|") || "(?!)"
 }
 
 function replaceLeadingTabs(str) {
@@ -36,13 +34,17 @@ function codeToHTML(code) {
 		.concat(Array.from(code.matchAll(appRe)).map(e => e[1]))
     defs = defs.filter(e => e !== undefined && e !== "operator")
 	
-    // prep regex
-    const ore = new RegExp(getRegexSymbols(operators), "g")
-    const pre = new RegExp(getRegex(prims), "g")
-    const tre = new RegExp(getRegex(types) + '|' + getRegex(libs), "g")
-    const kre = new RegExp(getRegex(keywords), "g")
-    const dre = new RegExp(getRegex(defs), "g")
-    const cre = new RegExp("(\\&sol;\\*(.|\r|\n)+\\*\\&sol;|\\&sol;\\&sol;[^\r\n]+)", "g")
+    // One regex with a named group per token class, earlier groups winning.
+    // Matching all classes in a single pass keeps a later class from matching
+    // inside the <span class="..."> markup an earlier class produced.
+    const tokenRe = new RegExp([
+        ["comment", "\\&sol;\\*(.|\r|\n)+\\*\\&sol;|\\&sol;\\&sol;[^\r\n]+"],
+        ["operator", getRegexSymbols(operators)],
+        ["prim", getRegex(prims)],
+        ["type", getRegex(types) + '|' + getRegex(libs)],
+        ["keyword", getRegex(keywords)],
+        ["defines", getRegex(defs)],
+    ].map(([cls, re]) => `(?<${cls}>${re})`).join("|"), "g")
     // remove first new line
     code = (code[0] == '\n' ? code.substring(1) : code)
     // fixing things for html
@@ -56,12 +58,10 @@ function codeToHTML(code) {
     // (heavy quote) lexing (heavy quote)
     code = code.replaceAll("\t", "    ");
     code = code.replaceAll(" ", "\x00"); // temporary
-    code = code.replaceAll(cre, "<span class=\"comment\">$&</span>");
-    code = code.replaceAll(ore, "<span class=\"operator\">$&</span>");
-    code = code.replaceAll(pre, "<span class=\"prim\">$&</span>");
-    code = code.replaceAll(tre, "<span class=\"type\">$&</span>");
-    code = code.replaceAll(kre, "<span class=\"keyword\">$&</span>");
-    code = code.replaceAll(dre, "<span class=\"defines\">$&</span>");
+    code = code.replaceAll(tokenRe, (tok, ...args) => {
+        const cls = Object.keys(args.at(-1)).find(k => args.at(-1)[k] !== undefined)
+        return `<span class="${cls}">${tok}</span>`
+    });
     code = code.replaceAll("\n", "<br>\n");
     code = code.replaceAll("\x00", "&nbsp;"); // told you it was temporary
     // unicode replacement
@@ -86,6 +86,8 @@ function codeToHTML(code) {
 
     return code;
 }
+
+export { codeToHTML }
 
 function removeImports(code){
     let split = code.split("\n");

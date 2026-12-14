@@ -48,6 +48,11 @@ jobs:
       - name: Check links into the Reference
         run: python ./gh_pages/scripts/doc_links.py
 
+      - name: Check code highlighting
+        run: |
+          python ./gh_pages/scripts/code_block_syntax_generator.py
+          node ./gh_pages/scripts/check_highlighting.mjs
+
   regression:
     name: regression (${{ matrix.name }})
     runs-on: ubuntu-latest
