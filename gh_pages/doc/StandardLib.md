@@ -52,6 +52,14 @@ Every public name in these files is also listed, with its documentation, in the 
     (`length(product(xs, ys)) = length(xs) * length(ys)`) and
     `contains_product`
     (`contains(product(xs, ys), pair(x, y)) = (contains(xs, x) and contains(ys, y))`).
+  - `all_of(xs, p)` and `any_of(xs, p)` test whether every (some)
+    element satisfies `p`: `all_of([2, 4], fun x:UInt { x % 2 = 0 })`.
+    Theorems: `all_of_append`, `any_of_append`, `all_of_contains`
+    (`all_of(xs, p) = (all x:T. if contains(xs, x) then p(x))`),
+    `any_of_contains`
+    (`any_of(xs, p) = (some x:T. contains(xs, x) and p(x))`), and
+    `not_all_of`
+    (`(not all_of(xs, p)) = any_of(xs, fun x:T { not p(x) })`).
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and

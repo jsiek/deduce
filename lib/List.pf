@@ -288,6 +288,28 @@ recursive product<T,U>(List<T>, List<U>) -> List< Pair<T,U> > {
 assert product([1, 2], [3, 4]) = [pair(1, 3), pair(1, 4), pair(2, 3), pair(2, 4)]
 assert length(product([1, 2, 3], [true, false])) = 6
 
+// Does every element satisfy `p`? True for the empty list.
+//   all_of([2, 4, 6], fun x:UInt { x % 2 = 0 }) = true
+recursive all_of<T>(List<T>, fn T -> bool) -> bool {
+  all_of(empty, p) = true
+  all_of(node(x, xs), p) = p(x) and all_of(xs, p)
+}
+
+assert all_of([2, 4, 6], fun x:UInt { x % 2 = 0 })
+assert not all_of([2, 3, 6], fun x:UInt { x % 2 = 0 })
+assert all_of(@[]<UInt>, fun x:UInt { false })
+
+// Does some element satisfy `p`? False for the empty list.
+//   any_of([1, 4, 5], fun x:UInt { x % 2 = 0 }) = true
+recursive any_of<T>(List<T>, fn T -> bool) -> bool {
+  any_of(empty, p) = false
+  any_of(node(x, xs), p) = p(x) or any_of(xs, p)
+}
+
+assert any_of([1, 4, 5], fun x:UInt { x % 2 = 0 })
+assert not any_of([1, 3, 5], fun x:UInt { x % 2 = 0 })
+assert not any_of(@[]<UInt>, fun x:UInt { true })
+
 /********************** Theorems *********************************/
 
 // Length distributes over append: |xs ++ ys| = |xs| + |ys|.
@@ -1619,5 +1641,150 @@ proof
       }
     }
     apply iff_equal to fwd, bwd
+  }
+end
+
+/********************** all_of and any_of *************************/
+
+// `all_of` over `xs ++ ys` holds when it holds over both parts.
+theorem all_of_append: all T:type, xs:List<T>, ys:List<T>, p:fn T -> bool.
+  all_of(xs ++ ys, p) = (all_of(xs, p) and all_of(ys, p))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>, p:fn T -> bool
+    expand operator++ | all_of.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<T>, p:fn T -> bool
+    expand operator++ | all_of
+    replace IH[ys, p].
+  }
+end
+
+// `any_of` over `xs ++ ys` holds when it holds over one of the parts.
+theorem any_of_append: all T:type, xs:List<T>, ys:List<T>, p:fn T -> bool.
+  any_of(xs ++ ys, p) = (any_of(xs, p) or any_of(ys, p))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>, p:fn T -> bool
+    expand operator++ | any_of.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<T>, p:fn T -> bool
+    expand operator++ | any_of
+    replace IH[ys, p].
+  }
+end
+
+// `all_of(xs, p)` says that every element of `xs` satisfies `p`.
+theorem all_of_contains: all T:type, xs:List<T>, p:fn T -> bool.
+  all_of(xs, p) = (all x:T. if contains(xs, x) then p(x))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary p:fn T -> bool
+    expand all_of | contains.
+  }
+  case node(y, xs') assume IH {
+    arbitrary p:fn T -> bool
+    have fwd: if all_of(node(y, xs'), p)
+              then (all x:T. if contains(node(y, xs'), x) then p(x)) by {
+      assume h
+      have py: p(y) by expand all_of in h
+      have rest: all x:T. if contains(xs', x) then p(x)
+        by replace IH[p] in conjunct 1 of expand all_of in h
+      arbitrary x:T
+      assume c
+      cases expand contains in c
+      case e { replace symmetric e  py }
+      case c2 { apply rest[x] to c2 }
+    }
+    have bwd: if (all x:T. if contains(node(y, xs'), x) then p(x))
+              then all_of(node(y, xs'), p) by {
+      assume h
+      expand all_of
+      have py: p(y) by apply h[y] to expand contains.
+      have rest: all_of(xs', p) by {
+        replace IH[p]
+        arbitrary x:T
+        assume c
+        apply h[x] to (expand contains  c)
+      }
+      py, rest
+    }
+    apply iff_equal to fwd, bwd
+  }
+end
+
+// `any_of(xs, p)` says that some element of `xs` satisfies `p`.
+theorem any_of_contains: all T:type, xs:List<T>, p:fn T -> bool.
+  any_of(xs, p) = (some x:T. contains(xs, x) and p(x))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary p:fn T -> bool
+    expand any_of | contains.
+  }
+  case node(y, xs') assume IH {
+    arbitrary p:fn T -> bool
+    have fwd: if any_of(node(y, xs'), p)
+              then (some x:T. contains(node(y, xs'), x) and p(x)) by {
+      assume h
+      cases expand any_of in h
+      case py {
+        choose y
+        expand contains
+        py
+      }
+      case r {
+        obtain x where h2 from replace IH[p] in r
+        choose x
+        expand contains
+        h2
+      }
+    }
+    have bwd: if (some x:T. contains(node(y, xs'), x) and p(x))
+              then any_of(node(y, xs'), p) by {
+      assume h
+      obtain x where h2 from h
+      expand any_of
+      cases expand contains in conjunct 0 of h2
+      case e {
+        conclude p(y) or any_of(xs', p) by replace e  conjunct 1 of h2
+      }
+      case c {
+        have r: any_of(xs', p) by {
+          replace IH[p]
+          choose x
+          c, conjunct 1 of h2
+        }
+        conclude p(y) or any_of(xs', p) by r
+      }
+    }
+    apply iff_equal to fwd, bwd
+  }
+end
+
+// De Morgan: not every element satisfies `p` exactly when some
+// element fails `p`.
+theorem not_all_of: all T:type, xs:List<T>, p:fn T -> bool.
+  (not all_of(xs, p)) = any_of(xs, fun x:T { not p(x) })
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary p:fn T -> bool
+    expand all_of | any_of.
+  }
+  case node(y, xs') assume IH {
+    arbitrary p:fn T -> bool
+    expand all_of | any_of
+    replace not_and | IH[p].
   }
 end
