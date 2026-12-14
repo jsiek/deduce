@@ -24,6 +24,23 @@ proof
   }
 end
 
+// Eliminate the right side of a disjunction when it is known false
+// (the mirror of `or_not`).
+theorem or_not_right: all P:bool, Q:bool.
+  if (P or Q) and not Q
+  then P
+proof
+  arbitrary P:bool, Q:bool
+  suppose prem
+  cases conjunct 0 of prem
+  case p {
+    p
+  }
+  case q {
+    conclude false  by apply (conjunct 1 of prem) to q
+  }
+end
+
 // Boolean excluded middle: every boolean is either true or false.
 theorem ex_mid: all b:bool. b or not b
 proof
