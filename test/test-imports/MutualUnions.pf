@@ -22,6 +22,6 @@ and exec(Stmt) -> UInt {
 
 // An opaque group: importers see the types, not the constructors.
 opaque union Secret { hide(Box) }
-and Box { empty  wrap(Secret) }
+and Box { vacant  wrap(Secret) }
 
-fun secret() { hide(wrap(hide(empty))) }
+fun secret() { hide(wrap(hide(vacant))) }

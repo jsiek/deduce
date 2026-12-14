@@ -195,3 +195,32 @@ and qsize(Q) -> UInt {
 }
 
 assert psize(pq(qp(pq(qz)))) = 3
+
+// A switch on a union of a group.
+fun is_block(e:Expr) {
+  switch e {
+    case num(n) { false }
+    case plus(a, b) { false }
+    case block(s, e2) { true }
+  }
+}
+
+assert is_block(prog) and not is_block(num(1))
+
+// A part of a function type gets no induction hypothesis, and does not
+// make plain induction an error: no induction can list a function type.
+union Ord { ozero  osuc(Ord)  olim(fn UInt -> Ord) }
+
+recursive fin(Ord) -> UInt {
+  fin(ozero) = 0
+  fin(osuc(o)) = 1 + fin(o)
+  fin(olim(f)) = 0
+}
+
+theorem fin_osuc: all o:Ord. 0 < fin(osuc(o))
+proof
+  induction Ord
+  case ozero { evaluate }
+  case osuc(o) assume IH { expand fin. }
+  case olim(f) { evaluate }
+end
