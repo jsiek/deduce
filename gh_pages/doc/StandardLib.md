@@ -43,6 +43,15 @@ Every public name in these files is also listed, with its documentation, in the 
     and the product rule `length_concat_map`: if `length(f(x)) = k` for
     every `x` in `xs`, then `length(concat_map(xs, f)) = length(xs) * k`
     (likewise `length_concat`).
+  - `contains_map`:
+    `contains(map(xs, f), y) = (some x:T. contains(xs, x) and f(x) = y)`.
+  - `product(xs, ys)` is the Cartesian product, the list of all
+    `pair(x, y)` with `x` in `xs` and `y` in `ys`:
+    `product([1, 2], [3, 4]) = [pair(1, 3), pair(1, 4), pair(2, 3), pair(2, 4)]`.
+    Theorems: `length_product`
+    (`length(product(xs, ys)) = length(xs) * length(ys)`) and
+    `contains_product`
+    (`contains(product(xs, ys), pair(x, y)) = (contains(xs, x) and contains(ys, y))`).
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and
