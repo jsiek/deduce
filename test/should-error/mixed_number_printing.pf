@@ -1,0 +1,17 @@
+// A mixed operator stays as written in a goal, and a whole Rat or Real
+// constant next to a variable prints as a plain number; both forms paste
+// back (test/should-validate/mixed_numbers.pf) (#1487).
+import UInt
+import Int
+import Rat
+import Real
+
+theorem shapes: all x:Rat, y:Rat, n:UInt, i:Int, r:Real.
+  x / 2 + 2 * x - 1 + x * n + i * x = x - y
+  and max(x, 0) ≤ min(1, y) and x ≠ 0
+  and r * 2 + r / x + 1/2 * r + r - 0.5 = r + -2
+  and x + -2 = y and i < 1 and n + i = 0 and y - x = rat(+0) + rat(+1)
+proof
+  arbitrary x:Rat, y:Rat, n:UInt, i:Int, r:Real
+  ?
+end

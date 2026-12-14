@@ -1,1 +1,1 @@
-./test/should-error/assert_real.pf:5.1-5.44: assertion failed: real(+1) + real(+1) ≠ real(+2)
+./test/should-error/assert_real.pf:5.1-5.44: assertion failed: real(+1) + real(+1) ≠ 2

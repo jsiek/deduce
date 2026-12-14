@@ -1,0 +1,12 @@
+./test/should-error/whole_division_of_rat.pf:7.12-7.17: could not find a match for function call:
+	x ÷ 2
+argument types: Rat, UInt
+with a UInt on the right, `÷` needs a UInt or Int on the left, but x is a Rat
+closest overloads:
+	(fn (UInt, UInt) -> UInt)
+	(fn (Int, UInt) -> Int)
+	(fn (Int, Int) -> Int)
+	(fn (UInt, Int) -> Int)
+
+`÷` divides whole numbers; for a fraction write
+	x / 2

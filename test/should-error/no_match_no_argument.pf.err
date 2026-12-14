@@ -1,0 +1,9 @@
+./test/should-error/no_match_no_argument.pf:7.12-7.17: could not find a match for function call:
+	b + b
+argument types: bool, bool
+`+` is not defined for a bool; it is defined for UInt, Int and Rat
+closest overloads:
+	(fn (UInt, UInt) -> UInt)
+	(fn (Int, Int) -> Int)
+	(fn (UInt, Int) -> Int)
+	… and 6 more

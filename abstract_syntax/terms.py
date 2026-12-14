@@ -54,6 +54,7 @@ if TYPE_CHECKING:
         isLitNat,
         isNat,
         isNodeList,
+        isNumberConstant,
         isUInt,
         is_literal,
         match_uint_lit_plus,
@@ -64,6 +65,8 @@ if TYPE_CHECKING:
         ratToStr,
         setLiteralElements,
         stringLiteralBody,
+        towerConstant,
+        tower_rank,
         try_fast_lit_nat_arith,
         fold_uint_value,
         try_uint_lit_arith,
@@ -1197,6 +1200,31 @@ def _open_ended(trm: Term) -> bool:
       return len(args) == 1 and not isinstance(args[0], tuple) and _open_ended(args[0])
   return False
 
+# The operators that mix numbers of two types of the tower (#1487).
+_MIXING = frozenset({'+', '-', '*', '/', '<', '≤', '>', '≥', '=', 'max', 'min'})
+
+def _plain_operands(rator: Term, args: list[Term]) -> list[str | None]:
+  """For each operand of a mixing operator, the narrower number that it
+  prints as, if it is a constant of type Rat or Real beside a
+  non-constant operand: `x + 2` for `x + rat(+2)` and `r * (1/2)` for
+  `r * real(1/2)`; the operator converts it back (#1487). In a chain,
+  an operand after only constants keeps its conversion, since
+  `2 + 3 + x` would add 2 and 3 as UInts."""
+  name = callable_name(rator)
+  funty = getattr(rator, 'typeof', None)  # a reduced rator may be a RecFun
+  if get_verbose() or name is None or base_name(name) not in _MIXING \
+     or (base_name(name) != '=' and not (isinstance(funty, FunctionType)
+         and all(tower_rank(p) is not None for p in funty.param_types))):
+    return [None] * len(args)
+  varying = [not isNumberConstant(a) for a in args]
+  return [towerConstant(a) if any(varying[:k]) or (k == 0 and any(varying[1:2]))
+          else None for (k, a) in enumerate(args)]
+
+def _show_operand(arg: Term, plain: str | None, level: int, last: bool) -> str:
+  if plain is None:
+    return show(arg, level, last)
+  return '(' + plain + ')' if '/' in plain and _MULT < level else plain
+
 def show(trm: Term, level: int = 0, last: bool = True) -> str:
   """``trm`` printed where the context needs a term binding at least as
   tightly as ``level``, parenthesized only if the grammar needs it.
@@ -1217,14 +1245,17 @@ def _show(trm: Term, last: bool) -> str:
       same = isinstance(first, Call) and _infix_level(first) == level \
         and operator_display_name(first.rator) == name
       op = ' ' + name + ' '
-      return show(first, level if same else level + 1, False) + op \
-        + op.join(show(arg, level + 1, last and i == len(args) - 2)
+      plain = _plain_operands(rator, args)
+      return _show_operand(first, plain[0], level if same else level + 1, False) + op \
+        + op.join(_show_operand(arg, plain[i + 1], level + 1, last and i == len(args) - 2)
                   for i, arg in enumerate(args[1:]))
     case Call(_, _, rator, [arg]) if is_prefix_operator(rator):
       return operator_display_name(rator) + ' ' + show(arg, ATOM, last)
     case IfThen(_, _, prem, conc):
       if (sides := _not_equal_sides(trm)) is not None:
-        return show(sides[0], _EQUAL, False) + ' ≠ ' + show(sides[1], _EQUAL + 1, last)
+        plain = _plain_operands(cast(Call, prem).rator, list(sides))
+        return _show_operand(sides[0], plain[0], _EQUAL, False) + ' ≠ ' \
+          + _show_operand(sides[1], plain[1], _EQUAL + 1, last)
       if _is_negation(trm):
         return 'not ' + show(prem, ATOM, last)
       return 'if ' + show(prem, 0, False) + ' then ' + show(conc)
@@ -1474,8 +1505,9 @@ class Call(Term):
       # `Call(∘, f, Call(g, [args]))`.
       if _level(self.rator) < ATOM or _open_ended(self.rator):
         rator_str = "(" + rator_str + ")"
+      plain = _plain_operands(self.rator, self.args)
       return rator_str + "(" \
-        + ", ".join([str(arg) for arg in self.args])\
+        + ", ".join([p or str(arg) for (p, arg) in zip(plain, self.args)])\
         + ")"
 
   def __eq__(self, other: object) -> bool:

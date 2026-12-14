@@ -1,0 +1,19 @@
+./test/should-error/mixed_number_printing.pf:16.3-16.4: incomplete proof
+Goal:
+	((x / 2 + 2 * x) - 1) + x * n + i * x = x - y and max(x, 0) ≤ min(1, y) and x ≠ 0 and (r * 2 + r / x + (1 / 2) * r + r) - 1/2 = r + - 2 and x + - 2 = y and i < 1 and n + i = +0 and y - x = rat(+0) + rat(+1)
+Advice:
+	This goal simplifies to
+		((x / 2 + 2 * x) - 1) + x * rat(n) + rat(i) * x = x - y and max(x, 0) ≤ min(1, y) and x ≠ 0 and (r * 2 + r / real(x) + (1/2) * r + r) - 1/2 = r + -2 and x + -2 = y and i < +1 and pos(n) + i = +0 and y - x = 1
+	Consider using
+		simplify
+
+	Prove this logical-and formula by proving each of its parts,
+	shown below, then combine the proofs with commas.
+		((x / 2 + 2 * x) - 1) + x * n + i * x = x - y
+		max(x, 0) ≤ min(1, y)
+		x ≠ 0
+		(r * 2 + r / x + (1 / 2) * r + r) - 1/2 = r + - 2
+		x + - 2 = y
+		i < 1
+		n + i = +0
+		y - x = rat(+0) + rat(+1)

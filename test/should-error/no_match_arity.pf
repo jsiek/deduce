@@ -1,0 +1,6 @@
+// No overload takes this many arguments (#1487).
+import UInt
+import Int
+import Rat
+
+define y = max(1, 2, 3)

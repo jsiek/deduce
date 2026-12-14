@@ -1,0 +1,9 @@
+./test/should-error/no_match_one_argument.pf:8.12-8.17: could not find a match for function call:
+	x + b
+argument types: Rat, bool
+with a Rat on the left, `+` needs a UInt, Int or Rat on the right, but b is a bool
+closest overloads:
+	(fn (Rat, Rat) -> Rat)
+	(fn (Rat, UInt) -> Rat)
+	(fn (Rat, Int) -> Rat)
+	… and 6 more

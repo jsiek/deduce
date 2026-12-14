@@ -1,0 +1,2 @@
+./test/should-error/literal_argument_needs_conversion.pf:8.14-8.15: expected term of type Rat but got UInt
+To use a UInt as a Rat, write rat(2)

@@ -1,0 +1,9 @@
+./test/should-error/no_match_not_together.pf:9.12-9.17: could not find a match for function call:
+	a + x
+argument types: Angle, Rat
+`+` is defined for an Angle on the left and for a Rat on the right, but not for these together
+closest overloads:
+	(fn (Rat, Rat) -> Rat)
+	(fn (UInt, Rat) -> Rat)
+	(fn (Int, Rat) -> Rat)
+	… and 14 more

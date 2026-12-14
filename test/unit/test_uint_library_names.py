@@ -26,7 +26,7 @@ def test_uint_fast_path_ignores_earlier_same_named_binary(
     main.write_text(
         "import MyBin\n"
         "import UInt\n"
-        "assert (4000 * 4000 * 4000) / 3 / 4000 / 4000 = 1333\n")
+        "assert (4000 * 4000 * 4000) ÷ 3 ÷ 4000 ÷ 4000 = 1333\n")
     result = subprocess.run(
         [sys.executable, str(ROOT / "deduce.py"), "--no-stdlib",
          "--dir", str(ROOT / "lib"), "main.pf"],

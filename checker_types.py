@@ -79,6 +79,10 @@ from abstract_syntax import (
     bijective_view_for_source_type,
     callable_name,
     is_associative,
+    is_infix_operator,
+    isNumberConstant,
+    tower_conversion,
+    tower_rank,
     type_match,
     type_names,
     WhereClause,
@@ -467,44 +471,6 @@ def where_fun_type(loc: Meta, typarams: list[str], params: list[Type],
   return FunctionType(loc, typarams, params[:len(params) - k], returns,
                       where=where)
 
-def overload_mismatch_annotation(
-    loc: Meta,
-    overload_funty: Type,
-    arg_types: list[TypeExpr | None],
-    ret_ty: TypeExpr | None,
-) -> str | None:
-  """Return a short annotation explaining why this overload doesn't fit, or
-  ``None`` if neither side matches (in which case the bare overload type is
-  already informative on its own). The annotation distinguishes the two
-  common confusing cases: arguments line up but the return type is wrong,
-  or vice versa."""
-  match overload_funty:
-    case FunctionType(_, typarams, param_types, return_type):
-      type_params = type_names(loc, typarams)
-      args_match = (len(param_types) == len(arg_types))
-      if args_match:
-        m: TypeMatching = {}
-        try:
-          for (pt, at) in zip(param_types, arg_types):
-            type_match(loc, type_params, pt, at, m)
-        except MatchFailed:
-          args_match = False
-      ret_matches = True
-      if ret_ty is not None:
-        m = {}
-        try:
-          type_match(loc, type_params, return_type, ret_ty, m)
-        except MatchFailed:
-          ret_matches = False
-      if args_match and ret_ty is not None and not ret_matches:
-        return 'argument types match, but result type ' + str(return_type) \
-               + " doesn't match expected " + str(ret_ty)
-      if ret_ty is not None and ret_matches and not args_match:
-        return "result type matches, but argument types don't"
-      return None
-    case _:
-      return None
-
 def _function_type_covers(loc: Meta, general: Type, specific: Type) -> bool:
   """Return true when every call accepted by ``specific`` also fits
   ``general`` by instantiating ``general``'s type parameters."""
@@ -571,20 +537,148 @@ def _whole_division(term: Term) -> Call | None:
       return node
   return None
 
-def _division_hint(division: Call | None) -> str:
+def _division_hint(division: Call) -> str:
   """What to write instead of a `/` that gives a Rat where a whole number
   is expected (#1478)."""
-  if division is None:
-    return ('\nA Rat and a whole number do not mix here. `/` gives a fraction'
-            ' (a Rat);\nfor whole-number division write ÷ (ASCII ./.), as in'
-            ' 7 ÷ 2 = 3.\nTo use a whole number n as a Rat, write rat(n).')
   loc = division.location
   int_div = str(Call(loc, None, Var(loc, None, '÷'), division.args))
   return ('\n`/` gives a fraction (a Rat); for whole-number division write\n\t'
           + int_div + '\n(ASCII ' + int_div.replace(' ÷ ', ' ./. ') + ')')
 
-def _rat_and_whole(types: list[TypeExpr | None]) -> bool:
-  return any(_type_named(t, 'Rat') for t in types) and any(_is_whole(t) for t in types)
+def _a(ty: TypeExpr | None) -> str:
+  """``ty`` with an indefinite article: `a UInt`, `an Int`."""
+  s = str(ty)
+  return ('an ' if s[:1] in ('A', 'E', 'I', 'O', 'a', 'e', 'i', 'o') else 'a ') + s
+
+def _type_list(types: list[TypeExpr], conj: str) -> str:
+  """`UInt, Int or Rat`: the numbers of the tower first, narrowest first."""
+  ranked = sorted(types, key=lambda t: r if (r := tower_rank(t)) is not None else 9)
+  names = list(dict.fromkeys(str(t) for t in ranked))
+  shown = names[:6] + (['…'] if len(names) > 6 else [])
+  return shown[0] if len(shown) == 1 \
+    else ', '.join(shown[:-1]) + ' ' + conj + ' ' + shown[-1]
+
+def _one_of(types: list[TypeExpr]) -> str:
+  """`a UInt, Int or Rat`."""
+  return _a(cast(TypeExpr, _type_list(types, 'or')))
+
+_ORDINALS = ('first', 'second', 'third', 'fourth', 'fifth', 'sixth')
+
+def _fits(loc: Meta, funty: FunctionType, positions: Sequence[int],
+          arg_types: list[TypeExpr | None]) -> bool:
+  """Whether ``funty`` takes the argument types at ``positions`` together.
+  An unknown argument type fits anything."""
+  matching: TypeMatching = {}
+  try:
+    for i in positions:
+      if arg_types[i] is not None and not _has_overload_type(arg_types[i]):
+        type_match(loc, type_names(loc, funty.type_params), funty.param_types[i],
+                   arg_types[i], matching)
+    return True
+  except MatchFailed:
+    return False
+
+def _result_fits(loc: Meta, funty: FunctionType, ret_ty: TypeExpr | None) -> bool:
+  return _fits(loc, FunctionType(loc, funty.type_params, [funty.return_type],
+                                 funty.return_type), [0], [ret_ty])
+
+def _why_no_match(loc: Meta, call: Call, rator: Term, funtys: list[FunctionType],
+                  args: list[Term], arg_types: list[TypeExpr | None],
+                  ret_ty: TypeExpr | None) -> str:
+  """One line that says why no overload of ``rator`` fits the call,
+  from the overloads themselves (#1487): wrong number of arguments; one
+  argument that fits no overload given the others; arguments that each
+  fit some overload but not one together; arguments that fit but a
+  result of the wrong type; or arguments that fit no overload."""
+  name = '`' + str(base_name(cast(str, callable_name(rator)))) + '`'
+  k = len(args)
+  arity = [f for f in funtys if len(f.param_types) == k]
+  if not arity:
+    counts = sorted({len(f.param_types) for f in funtys})
+    return name + ' takes ' + ' or '.join(str(c) for c in counts) + ' argument' \
+      + ('' if counts == [1] else 's') + ', but ' + str(k) \
+      + (' was' if k == 1 else ' were') + ' given'
+  fit = [f for f in arity if _fits(loc, f, range(k), arg_types)]
+  if fit:
+    if ret_ty is not None and not any(_result_fits(loc, f, ret_ty) for f in fit):
+      return '`' + str(call) + '` is ' + _one_of([f.return_type for f in fit]) \
+        + ', but ' + _a(ret_ty) + ' is expected here'
+    return 'none of the overloads of ' + name + ' fit these arguments'
+  infix = is_infix_operator(rator) and k == 2
+  def nth(i: int) -> str:
+    return (_ORDINALS[i] if i < len(_ORDINALS) else str(i + 1) + 'th') + ' argument'
+  def where(i: int) -> str:
+    return ('on the left' if i == 0 else 'on the right') if infix else 'as the ' + nth(i)
+  others = {p: [f for f in arity if _fits(loc, f, [q for q in range(k) if q != p], arg_types)]
+            for p in range(k)}
+  culprits = [p for p in range(k) if others[p]]
+  if len(culprits) == 1:
+    p = culprits[0]
+    wanted = _one_of([f.param_types[p] for f in others[p]])
+    given = ', but ' + str(args[p]) + ' is ' + _a(arg_types[p])
+    if k == 1:
+      return name + ' takes ' + wanted + given
+    if k == 2:
+      q = 1 - p
+      return 'with ' + _a(arg_types[q]) + ' ' + where(q) + ', ' + name + ' needs ' \
+        + wanted + ' ' + where(p) + given
+    return 'the ' + nth(p) + ' of ' + name + ' must be ' + wanted + given
+  if culprits:
+    return name + ' is defined for ' + ' and for '.join(
+      _a(arg_types[p]) + ' ' + where(p) for p in culprits) \
+      + ', but not for these together'
+  given_types = list(dict.fromkeys(str(t) for t in arg_types))
+  return name + ' is not defined for ' + ' and '.join(_a(cast(TypeExpr, t)) for t in given_types) \
+    + '; it is defined for ' + _type_list([p for f in arity for p in f.param_types], 'and')
+
+def _closest(loc: Meta, funtys: list[FunctionType], arg_types: list[TypeExpr | None],
+             ret_ty: TypeExpr | None, shown: int = 3) -> str:
+  """The overloads that fit the most arguments (and then the result)."""
+  def score(f: FunctionType) -> tuple[bool, int, bool]:
+    k = len(arg_types)
+    if len(f.param_types) != k:
+      return (False, 0, False)
+    return (True, sum(_fits(loc, f, [i], arg_types) for i in range(k)),
+            ret_ty is None or _result_fits(loc, f, ret_ty))
+  # Overloads with another number of parameters only if none has this one.
+  same = [f for f in funtys if len(f.param_types) == len(arg_types)]
+  ranked = sorted(same or funtys, key=score, reverse=True)
+  if len(ranked) <= shown + 1:
+    shown = len(ranked)
+  return 'closest overloads:' + ''.join('\n\t' + str(f) for f in ranked[:shown]) \
+    + ('\n\t… and ' + str(len(ranked) - shown) + ' more' if len(ranked) > shown else '')
+
+def _convert(term: Term, wide: TypeExpr | None, env: Env) -> Term | None:
+  """``term``, a number, converted to the wider type ``wide`` of the
+  number tower, as `rat(n)`; None if there is no such conversion."""
+  narrow = term.typeof
+  name = tower_conversion(narrow, wide, env)
+  if name is None:
+    return None
+  loc = term.location
+  return Call(loc, wide, ResolvedVar(loc, FunctionType(loc, [], [narrow], wide), name),
+              [term])
+
+def _conversion_hint(term: Term, wide: TypeExpr | None, env: Env) -> str:
+  """How to write a number of a narrower type where a wider one is
+  expected, as in `define two : Rat = 2`: write `rat(2)` (#1487). Only a
+  literal or a variable is shown, since this runs on every overload that
+  does not fit."""
+  conversion = tower_conversion(term.typeof, wide, env)
+  if conversion is None:
+    return ''
+  shown = str(term) if isinstance(term, VarRef) or isNumberConstant(term) else '…'
+  return '\nTo use a ' + str(term.typeof) + ' as ' + _a(wide) + ', write ' \
+    + str(base_name(conversion)) + '(' + shown + ')'
+
+def _mix_numbers(lhs: Term, rhs: Term, env: Env) -> tuple[Term, Term] | None:
+  """The two sides of an equation between numbers of different types,
+  with the narrower one converted to the wider type (#1487)."""
+  if (left := _convert(lhs, rhs.typeof, env)) is not None:
+    return left, rhs
+  if (right := _convert(rhs, lhs.typeof, env)) is not None:
+    return lhs, right
+  return None
 
 def _resolve_overload(
     loc: Meta,
@@ -634,27 +728,23 @@ def _resolve_overload(
           )
       ]
   if len(matches) == 0:
-      arg_types = [type_synth_term(arg, env, None, []).typeof for arg in args]
+      checked = [type_synth_term(arg, env, None, []) for arg in args]
+      arg_types = [arg.typeof for arg in checked]
+      funtys = [ty for (_, ty) in overloads if isinstance(ty, FunctionType)]
       msg = 'could not find a match for function call:\n\t' \
             + str(call) + '\n' \
             + 'argument types: ' + ', '.join([str(t) for t in arg_types]) + '\n'
       if ret_ty is not None:
           msg += 'expected return type: ' + str(ret_ty) + '\n'
-      msg += 'overloads:'
-      for (x, ty) in overloads:
-          annotation = overload_mismatch_annotation(loc, ty, arg_types, ret_ty)
-          msg += '\n\t' + str(ty)
-          if annotation is not None:
-              msg += '   <-- ' + annotation
-      name = callable_name(new_rator)
-      if name is not None and base_name(name) == '/' and len(args) == 2 \
-         and all(_is_whole(t) for t in arg_types + [ret_ty]):
-          msg += '\n' + _division_hint(call)
-      elif _rat_and_whole(arg_types + [ret_ty]):
-          msg += '\n' + _division_hint(next(
-              (d for a in args
-               if (d := _whole_division(type_synth_term(a, env, None, [])))),
-              None))
+      msg += _why_no_match(loc, call, new_rator, funtys, args, arg_types, ret_ty) + '\n' \
+        + _closest(loc, funtys, arg_types, ret_ty)
+      division = _whole_division(Call(loc, None, new_rator, checked))
+      if _is_whole(ret_ty) and division is not None:
+          msg += '\n' + _division_hint(division)
+      elif base_name(cast(str, callable_name(new_rator))) == '÷' and len(args) == 2 \
+           and not all(_is_whole(t) for t in arg_types):
+          msg += '\n\n`÷` divides whole numbers; for a fraction write\n\t' \
+            + str(Call(loc, None, Var(loc, None, '/'), args))
       user_error(loc, msg)
   elif len(matches) > 1:
       user_error(loc, 'in call to ' + str(new_rator) + '\n'\
@@ -1166,7 +1256,9 @@ def type_synth_term(
         new_els = type_check_term(els, new_thn.typeof, env, recfun, subterms)
       if new_thn.typeof != new_els.typeof:
         user_error(loc, 'conditional expects same type for the two branches'\
-              + ' but ' + str(new_thn.typeof) + ' ≠ ' + str(new_els.typeof))
+              + ' but ' + str(new_thn.typeof) + ' ≠ ' + str(new_els.typeof)
+              + _conversion_hint(new_thn, new_els.typeof, env)
+              + _conversion_hint(new_els, new_thn.typeof, env))
       ret = Conditional(loc, new_thn.typeof, new_cond, new_thn, new_els)
       
     case Numeral(loc, _, value):
@@ -1273,17 +1365,16 @@ def type_synth_term(
         try:
           rhs = type_check_term(args[1], lhs.typeof, env, recfun, subterms)
         except UserError:
-          # `n / 2 = m` with `m : UInt` (#1478).
+          # Numbers of two types in the tower: the narrower side is
+          # converted, so `x = 0` is `x = rat(0)` (#1487).
           try:
             right = type_synth_term(args[1], env, recfun, subterms)
           except UserError:
             right = None
-          if right is None or not _rat_and_whole([lhs.typeof, right.typeof]):
+          mixed = None if right is None else _mix_numbers(lhs, right, env)
+          if mixed is None:
             raise
-          user_error(loc, 'the two sides of ' + op_name + ' have different types:\n\t'
-                     + str(lhs) + ' : ' + str(lhs.typeof) + '\n\t'
-                     + str(right) + ' : ' + str(right.typeof) + '\n'
-                     + _division_hint(_whole_division(lhs) or _whole_division(right)))
+          lhs, rhs = mixed
       ty = BoolType(loc)
       if lhs.typeof != rhs.typeof:
           user_error(loc, 'expected arguments of equality to have the same type, but\n' \
@@ -1539,7 +1630,7 @@ def type_check_term(
       ty = new_term.typeof
       if ty != typ:
         user_error(term.location, 'expected term of type ' + str(typ) \
-              + ' but got ' + str(ty))
+              + ' but got ' + str(ty) + _conversion_hint(new_term, typ, env))
       return new_term
       
     case Call(loc, _, rator, [arg]) if _var_ref_base_name(rator) == 'length':
@@ -1631,7 +1722,7 @@ def type_check_term(
       ty = new_term.typeof
       if ty != typ:
         user_error(term.location, 'expected term of type ' + str(typ) \
-              + ' but got ' + str(ty))
+              + ' but got ' + str(ty) + _conversion_hint(new_term, typ, env))
       return new_term
   
 def lookup_union(loc: Meta, typ: TypeExpr, env: Env) -> Union:

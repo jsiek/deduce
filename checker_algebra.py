@@ -570,6 +570,16 @@ def _relation(frm: Formula) -> tuple[str, Term, Term] | None:
   return None
 
 
+def _unmixed(frm: Formula, env: Env) -> Formula:
+  """``frm`` simplified if it compares numbers of two types, as `1 < x`
+  with `x : Rat`, so that both sides have the wider type (#1487)."""
+  negated = _negation(frm)
+  r = _relation(negated if negated is not None else frm)
+  if r is not None and r[1].typeof != r[2].typeof:
+    return frm.reduce(env)
+  return frm
+
+
 def _conjuncts(frm: Formula) -> list[Formula]:
   if isinstance(frm, And):
     return [c for a in frm.args for c in _conjuncts(a)]
@@ -599,6 +609,7 @@ def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
   ring_note = _check_ring(proof, goal, env, check_proof, merge)
   if ring_note is None:
     return
+  goal = _unmixed(goal, env)
   negated = _negation(goal)
   target = _relation(negated if negated is not None else goal)
   is_false = isinstance(goal, Bool) and goal.value is False
@@ -608,7 +619,7 @@ def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
 
   givens = env.local_proofs() + [check_proof(p, env) for p in proof.givens]
   available: list[Formula] = []
-  for c in (c for g in givens for c in _conjuncts(g)):
+  for c in (_unmixed(c, env) for g in givens for c in _conjuncts(g)):
     if c not in available:  # as `h` and `with h`
       available.append(c)
   relations = [r for c in available if (r := _relation(c)) is not None]

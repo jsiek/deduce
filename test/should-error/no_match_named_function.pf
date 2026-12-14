@@ -1,0 +1,8 @@
+// The second argument of a function fits no overload, given the first
+// (#1487).
+import UInt
+import Int
+import Rat
+
+define b : bool = true
+define y = max(1/2, b)

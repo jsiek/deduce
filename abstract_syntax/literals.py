@@ -175,9 +175,49 @@ _LIBRARY_DECLS = {
 }
 library_names: dict[tuple[str, str], str] = {}
 
-def register_library_name(module: str, name: str) -> None:
+# The number tower (#1487): UInt inside Int inside Rat inside Real. Each
+# type is declared by the module of the same name, with the function
+# that converts a narrower number into it. The conversion from a type S
+# into T is recorded in ``library_names`` under (T, S).
+NUMBER_TOWER = (('UInt', ''), ('Int', 'pos'), ('Rat', 'rat'), ('Real', 'real'))
+_CONVERSIONS = {(t, c) for (t, c) in NUMBER_TOWER if c}
+
+def register_library_name(module: str, name: str, typ: AST | None = None) -> None:
   if base_name(name) in _LIBRARY_DECLS.get(module, ()):
     library_names[(module, base_name(name))] = name
+  if (module, base_name(name)) in _CONVERSIONS and isinstance(typ, FunctionType) \
+     and len(typ.param_types) == 1 and (source := _tower_name(typ.param_types[0])):
+    library_names[(module, source)] = name
+
+def _tower_name(typ: AST | None) -> str | None:
+  """The name of a type of the tower; `UInt` is the view of `Binary`."""
+  if not isinstance(typ, VarRef):
+    return None
+  if typ.get_name() == library_names.get(('UInt', 'Binary')):
+    return 'UInt'
+  name = base_name(typ.get_name())
+  return name if any(name == t for (t, _) in NUMBER_TOWER[1:]) else None
+
+def tower_rank(typ: AST | None) -> int | None:
+  """The place of a number type in the tower, narrowest first."""
+  name = _tower_name(typ)
+  return None if name is None else [t for (t, _) in NUMBER_TOWER].index(name)
+
+def tower_conversion(narrow: AST | None, wide: AST | None, env: Env) -> str | None:
+  """The unique name of the library function that converts a number of
+  type ``narrow`` into ``wide``, if both are in the tower and it is in
+  scope: `rat` from UInt to Rat."""
+  i, j = tower_rank(narrow), tower_rank(wide)
+  if i is None or j is None or i >= j:
+    return None
+  name = library_names.get((NUMBER_TOWER[j][0], NUMBER_TOWER[i][0]))
+  if name is None or name not in env:
+    return None
+  funty = env.get_type_of_term_var(ResolvedVar(cast(VarRef, narrow).location, None, name))
+  if isinstance(funty, FunctionType) and funty.param_types == [narrow] \
+     and funty.return_type == wide:
+    return name
+  return None
 
 def _is_library_name(module: str, name: str) -> bool:
   return library_names.get((module, base_name(name))) == name
@@ -870,20 +910,57 @@ def ratFraction(t: Term) -> tuple[int, int] | None:
       return (frac[0] if name == 'rpos' else -frac[0], frac[1])
   return None
 
+def _whole_rat_value(t: Term) -> int | None:
+  """The value of a `Rat` value that is an integer."""
+  name = _con_name(t)
+  if name == 'rzero' and not isinstance(t, Call):
+    return 0
+  if name not in ('rpos', 'rneg') or not isinstance(t, Call) or len(t.args) != 1:
+    return None
+  whole = _pos_to_fraction(t.args[0])
+  if whole is None or whole[1] != 1:
+    return None
+  return whole[0] if name == 'rpos' else -whole[0]
+
 def ratToStr(t: Term) -> str | None:
   # Render a concrete `Rat` (lib/RatDefs.pf) as source that builds it:
   # `rat(+n)` for an integer, `n/d` for a fraction.
   if (frac := ratFraction(t)) is not None:
     return str(frac[0]) + '/' + str(frac[1])
-  name = _con_name(t)
-  if name == 'rzero' and not isinstance(t, Call):
-    return 'rat(+0)'
-  if name not in ('rpos', 'rneg') or not isinstance(t, Call) or len(t.args) != 1:
-    return None
-  whole = _pos_to_fraction(t.args[0])
-  if whole is None:
-    return None
-  return 'rat(' + ('+' if name == 'rpos' else '-') + str(whole[0]) + ')'
+  whole = _whole_rat_value(t)
+  return None if whole is None else 'rat(' + ('-' if whole < 0 else '+') + str(abs(whole)) + ')'
+
+def _is_conversion(rator: Term, wide: str) -> bool:
+  """Whether ``rator`` is the library's conversion of a narrower number
+  into the type ``wide`` of the tower, such as `rat` on a UInt."""
+  name = callable_name(rator)
+  return name is not None and any(library_names.get((wide, t)) == name
+                                  for (t, _) in NUMBER_TOWER)
+
+def isNumberConstant(t: Term) -> bool:
+  """Whether ``t`` is a number literal of any type of the tower."""
+  return isUInt(t) or _int_literal_value(t) is not None \
+    or ratToStr(t) is not None or towerConstant(t) is not None
+
+def towerConstant(t: Term) -> str | None:
+  """A constant of type `Rat` or `Real` written with a narrower number, as
+  that number would be written (#1487): `2` for `rat(+2)`, `rat(2)`, a
+  whole `Rat` value, and `real(+2)`; `-2` for `rat(-2)`; `1/2` for
+  `real(1/2)`. A mixing operator converts it back."""
+  if (whole := _whole_rat_value(t)) is not None:
+    return str(whole)
+  match t:
+    case Call(_, _, rator, [arg]) if _is_conversion(rator, 'Rat') \
+        or _is_conversion(rator, 'Real'):
+      if isUInt(arg):
+        return str(uintToInt(arg))
+      if (v := _int_literal_value(arg)) is not None:
+        return str(v)
+      if _is_conversion(rator, 'Real'):
+        if (frac := ratFraction(arg)) is not None:
+          return str(frac[0]) + '/' + str(frac[1])
+        return towerConstant(arg)
+  return None
 
 def is_constructor(constr_name: str, env: Env) -> bool:
   return constr_name in env.constructors()

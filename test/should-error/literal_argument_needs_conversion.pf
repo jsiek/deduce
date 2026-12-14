@@ -1,0 +1,8 @@
+// A literal keeps its one type: an argument of type Rat needs rat(2)
+// (#1487).
+import UInt
+import Int
+import Rat
+
+fun g(x : Rat) { x }
+define y = g(2)

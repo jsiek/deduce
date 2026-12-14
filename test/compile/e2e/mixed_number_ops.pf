@@ -1,0 +1,29 @@
+// Numbers of two kinds mix, and a compiled program computes and prints
+// the same answers as the interpreter: a Rat with a UInt or an Int, and
+// a UInt with an Int (#1487).
+
+import UInt
+import Int
+import Rat
+
+define x : Rat = 3/4
+define n : UInt = 2
+define i : Int = -3
+
+print x / 2
+print x + 1
+print 2 * x
+print x - i
+print x / n
+print i * x
+print x < 1
+print 1 ≤ x
+print max(x, 1)
+print min(i, x)
+print x = 0
+print 4/2 = 2
+print n + i
+print i < n
+print max(i, n)
+print n ÷ -2
+print -7 % 2

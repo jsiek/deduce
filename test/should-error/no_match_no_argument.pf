@@ -1,0 +1,7 @@
+// No argument fits any overload (#1487).
+import UInt
+import Int
+import Rat
+
+define b : bool = true
+define y = b + b
