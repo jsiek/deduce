@@ -15,6 +15,8 @@ module Linear
   space over the rationals with a positive `unit`, which gives meaning
   to constants (the constant `q` is `scale(q, unit)`).
 
+  UInt and Int are not such spaces. They model `DiscreteOrderedSemiring`,
+  whose certificates are at the end of this file.
 */
 
 // The tactic builds certificates from lists, UInt indices, and Int and
@@ -26,6 +28,7 @@ public import List
 public import Rat
 public import Real
 public import Algebra
+public import Ring
 
 concept LinearArith<T> {
   refines OrderedQVectorSpace<T>
@@ -1002,4 +1005,444 @@ proof
       }
     }
   }
+end
+
+/********************** Linear arithmetic over the integers **********************/
+
+/*
+  The certificates of `algebra` at UInt and Int (#1458), which are not
+  vector spaces over the rationals.
+
+  A DiscreteOrderedSemiring is an ordered commutative semiring in which
+  nothing lies strictly between `x` and `x + one`. The facts are
+  inequalities between semiring expressions (`RExpr` of lib/Ring.pf); a
+  strict `a < b` says `a + one ≤ b`. The certificate is a UInt
+  coefficient for each fact: multiply each fact `lo ≤ hi` by its
+  coefficient and add them up. If the sum of the `lo`s is the sum of
+  the `hi`s plus one, as normal forms (`ring_norm`), the facts are
+  contradictory.
+*/
+
+concept DiscreteOrderedSemiring<T> {
+  refines CommSemiring<T>
+  fun operator≤ : fn (T, T) -> bool
+  fun operator< : fn (T, T) -> bool
+  theorem less_equal_trans: all x:T, y:T, z:T. if x ≤ y and y ≤ z then x ≤ z
+  theorem less_equal_antisymmetric: all x:T, y:T. if x ≤ y and y ≤ x then x = y
+  theorem less_equal_total: all x:T, y:T. x ≤ y or y ≤ x
+  theorem add_le_right_mono: all x:T, y:T, z:T. if x ≤ y then x + z ≤ y + z
+  theorem add_le_right_cancel: all x:T, y:T, z:T. if x + z ≤ y + z then x ≤ y
+  theorem less_def: all x:T, y:T. (x < y) = (x ≤ y and not (x = y))
+  theorem less_add_one: all x:T, y:T. if x < y then x + one ≤ y
+  theorem zero_less_one: zero < one
+}
+
+model DiscreteOrderedSemiring<UInt> {
+  theorem less_equal_trans = uint_less_equal_trans
+  theorem less_equal_antisymmetric = uint_less_equal_antisymmetric
+  theorem less_equal_total = {
+    arbitrary x:UInt, y:UInt
+    cases uint_dichotomy[x, y]
+    case le { le }
+    case lt { apply uint_less_implies_less_equal to lt }
+  }
+  theorem add_le_right_mono = {
+    arbitrary x:UInt, y:UInt, z:UInt
+    assume xy
+    replace uint_add_commute[x, z] | uint_add_commute[y, z]
+    apply uint_add_both_sides_of_less_equal[z, x, y] to xy
+  }
+  theorem add_le_right_cancel = {
+    arbitrary x:UInt, y:UInt, z:UInt
+    assume xy
+    apply uint_add_both_sides_of_less_equal[z, x, y]
+    to (replace uint_add_commute[x, z] | uint_add_commute[y, z] in xy)
+  }
+  theorem less_def = {
+    arbitrary x:UInt, y:UInt
+    suffices x < y ⇔ (x ≤ y and not (x = y)) by iff_equal
+    have fwd: if x < y then x ≤ y and not (x = y) by {
+      assume xy
+      (apply uint_less_implies_less_equal to xy),
+      (apply uint_less_implies_not_equal to xy)
+    }
+    have bwd: if x ≤ y and not (x = y) then x < y by {
+      assume prem
+      cases uint_dichotomy[y, x]
+      case yx {
+        conclude false by apply conjunct 1 of prem
+          to (apply uint_less_equal_antisymmetric to conjunct 0 of prem, yx)
+      }
+      case xy { xy }
+    }
+    fwd, bwd
+  }
+  theorem less_add_one = {
+    arbitrary x:UInt, y:UInt
+    assume xy
+    replace uint_add_commute[x, 1]
+    replace uint_less_is_less_equal[x, y] in xy
+  }
+  theorem zero_less_one = evaluate
+}
+
+lemma int_pos_one_le: all d:Int. if +0 < d then +1 ≤ d
+proof
+  arbitrary d:Int
+  switch d {
+    case pos(n) {
+      assume h
+      replace uint_less_is_less_equal[0, n] in h
+    }
+    case negsuc(n) { . }
+  }
+end
+
+model DiscreteOrderedSemiring<Int> {
+  theorem less_equal_trans = int_less_equal_trans
+  theorem less_equal_antisymmetric = int_less_equal_antisymmetric
+  theorem less_equal_total = {
+    arbitrary x:Int, y:Int
+    cases int_dichotomy[x, y]
+    case le { le }
+    case lt { apply int_less_implies_less_equal to lt }
+  }
+  theorem add_le_right_mono = {
+    arbitrary x:Int, y:Int, z:Int
+    int_add_le_right_mono[z, x, y]
+  }
+  theorem add_le_right_cancel = {
+    arbitrary x:Int, y:Int, z:Int
+    assume xy
+    apply int_add_both_sides_of_less_equal_right[z, x, y] to xy
+  }
+  theorem less_def = {
+    arbitrary x:Int, y:Int
+    suffices x < y ⇔ (x ≤ y and not (x = y)) by iff_equal
+    have fwd: if x < y then x ≤ y and not (x = y) by {
+      assume xy
+      (apply int_less_implies_less_equal to xy),
+      (apply int_less_implies_not_equal to xy)
+    }
+    have bwd: if x ≤ y and not (x = y) then x < y by {
+      assume prem
+      cases apply int_less_equal_implies_less_or_equal to conjunct 0 of prem
+      case lt { lt }
+      case eq { conclude false by apply conjunct 1 of prem to eq }
+    }
+    fwd, bwd
+  }
+  theorem less_add_one = {
+    arbitrary x:Int, y:Int
+    assume xy
+    have d: +1 ≤ y - x
+      by apply int_pos_one_le to (apply int_less_iff_diff_pos[x, y] to xy)
+    have e: y - x + x = y by algebra
+    replace int_add_commute[x, +1]
+    replace e in apply int_add_le_right_mono[x, +1, y - x] to d
+  }
+  theorem zero_less_one = evaluate
+}
+
+// Facts between semiring expressions. `dlin_eq_rev(a, b)` is the
+// equation `a = b`, which the certificate uses as `b ≤ a`.
+union DLinFact {
+  dlin_le(RExpr, RExpr)
+  dlin_lt(RExpr, RExpr)
+  dlin_eq(RExpr, RExpr)
+  dlin_eq_rev(RExpr, RExpr)
+}
+
+fun dlin_holds<T> where { DiscreteOrderedSemiring<T> } (f : DLinFact, env : List<T>) {
+  switch f {
+    case dlin_le(a, b) { ring_sdenote(a, env) ≤ ring_sdenote(b, env) }
+    case dlin_lt(a, b) { ring_sdenote(a, env) < ring_sdenote(b, env) }
+    case dlin_eq(a, b) { ring_sdenote(a, env) = ring_sdenote(b, env) }
+    case dlin_eq_rev(a, b) { ring_sdenote(a, env) = ring_sdenote(b, env) }
+  }
+}
+
+recursive dlin_all_hold<T> where { DiscreteOrderedSemiring<T> } (List<DLinFact>, List<T>) -> bool {
+  dlin_all_hold(empty, env) = true
+  dlin_all_hold(node(f, fs), env) = dlin_holds(f, env) and dlin_all_hold(fs, env)
+}
+
+// A fact says `dlin_lo(f) ≤ dlin_hi(f)`.
+fun dlin_lo(f : DLinFact) {
+  switch f {
+    case dlin_le(a, b) { a }
+    case dlin_lt(a, b) { radd(a, rone) }
+    case dlin_eq(a, b) { a }
+    case dlin_eq_rev(a, b) { b }
+  }
+}
+
+fun dlin_hi(f : DLinFact) {
+  switch f {
+    case dlin_le(a, b) { b }
+    case dlin_lt(a, b) { b }
+    case dlin_eq(a, b) { b }
+    case dlin_eq_rev(a, b) { a }
+  }
+}
+
+// The sum of one side of the facts, each times its coefficient.
+recursive dlin_sum(List<DLinFact>, List<UInt>, fn DLinFact -> RExpr) -> RExpr {
+  dlin_sum(empty, cs, side) = rzero
+  dlin_sum(node(f, fs), cs, side) =
+    switch cs {
+      case empty { rzero }
+      case node(c, cs2) { radd(rmul(side(f), rconst(c)), dlin_sum(fs, cs2, side)) }
+    }
+}
+
+// `0 ≤ 1`, which every certificate may use, to bring the difference of
+// the two sums down to one.
+define dlin_unit_fact : DLinFact = dlin_le(rzero, rone)
+
+fun dlin_check(facts : List<DLinFact>, cs : List<UInt>) {
+  ring_norm(dlin_sum(node(dlin_unit_fact, facts), cs, dlin_lo))
+  = ring_norm(radd(dlin_sum(node(dlin_unit_fact, facts), cs, dlin_hi), rone))
+}
+
+lemma dlin_le_refl: all T:type where { DiscreteOrderedSemiring<T> }. all x:T. x ≤ x
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary x:T
+  cases less_equal_total[x, x]
+  case h { h }
+  case h { h }
+end
+
+lemma dlin_add_one_not_le: all T:type where { DiscreteOrderedSemiring<T> }.
+  all x:T. not (x + one ≤ x)
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary x:T
+  assume h
+  have h2: one + x ≤ zero + x by {
+    replace add_commute[one, x] | add_commute[zero, x] | add_zero[x]
+    h
+  }
+  have oz: one ≤ zero by apply add_le_right_cancel[one, zero, x] to h2
+  have zo: zero ≤ one and not (zero = one) by replace less_def[zero, one] in zero_less_one
+  apply conjunct 1 of zo
+  to (apply less_equal_antisymmetric[zero, one] to (conjunct 0 of zo), oz)
+end
+
+lemma dlin_add_le_mono: all T:type where { DiscreteOrderedSemiring<T> }.
+  all a:T, b:T, c:T, d:T. if a ≤ b and c ≤ d then a + c ≤ b + d
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary a:T, b:T, c:T, d:T
+  assume h
+  have ac: a + c ≤ b + c by apply add_le_right_mono[a, b, c] to conjunct 0 of h
+  have cb: c + b ≤ d + b by apply add_le_right_mono[c, d, b] to conjunct 1 of h
+  have bc: b + c ≤ b + d by replace add_commute[c, b] | add_commute[d, b] in cb
+  apply less_equal_trans[a + c, b + c, b + d] to ac, bc
+end
+
+lemma dlin_scale_le: all T:type where { DiscreteOrderedSemiring<T> }.
+  all c:UInt. all x:T, y:T. if x ≤ y then x * from_uint(c) ≤ y * from_uint(c)
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  induction UInt
+  case zero {
+    arbitrary x:T, y:T
+    assume _
+    replace from_uint_zero | mult_zero
+    dlin_le_refl<T>[zero]
+  }
+  case suc(c) assume IH {
+    arbitrary x:T, y:T
+    assume xy
+    replace from_uint_add[1, c] | from_uint_one | dist_mult_add | mult_one
+    apply dlin_add_le_mono<T>[x, y, x * from_uint(c), y * from_uint(c)]
+    to xy, (apply IH[x, y] to xy)
+  }
+end
+
+lemma dlin_fact_le: all T:type where { DiscreteOrderedSemiring<T> }.
+  all f:DLinFact, env:List<T>.
+  if dlin_holds(f, env)
+  then ring_sdenote(dlin_lo(f), env) ≤ ring_sdenote(dlin_hi(f), env)
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary f:DLinFact, env:List<T>
+  switch f {
+    case dlin_le(a, b) {
+      assume h
+      expand dlin_lo | dlin_hi
+      expand dlin_holds in h
+    }
+    case dlin_lt(a, b) {
+      assume h
+      expand dlin_lo | dlin_hi | 2 * ring_sdenote
+      apply less_add_one to (expand dlin_holds in h)
+    }
+    case dlin_eq(a, b) {
+      assume h
+      expand dlin_lo | dlin_hi
+      replace (expand dlin_holds in h)
+      dlin_le_refl<T>
+    }
+    case dlin_eq_rev(a, b) {
+      assume h
+      expand dlin_lo | dlin_hi
+      replace (expand dlin_holds in h)
+      dlin_le_refl<T>
+    }
+  }
+end
+
+lemma dlin_sum_le: all T:type where { DiscreteOrderedSemiring<T> }.
+  all facts:List<DLinFact>. all cs:List<UInt>, env:List<T>.
+  if dlin_all_hold(facts, env)
+  then ring_sdenote(dlin_sum(facts, cs, dlin_lo), env)
+       ≤ ring_sdenote(dlin_sum(facts, cs, dlin_hi), env)
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  induction List<DLinFact>
+  case empty {
+    arbitrary cs:List<UInt>, env:List<T>
+    assume _
+    expand dlin_sum | ring_sdenote
+    dlin_le_refl<T>[zero]
+  }
+  case node(f, fs) assume IH {
+    arbitrary cs:List<UInt>, env:List<T>
+    switch cs {
+      case empty {
+        assume _
+        expand dlin_sum | ring_sdenote
+        dlin_le_refl<T>[zero]
+      }
+      case node(c, cs2) {
+        assume h
+        have hs: dlin_holds(f, env) and dlin_all_hold(fs, env)
+          by expand dlin_all_hold in h
+        have scaled: ring_sdenote(dlin_lo(f), env) * from_uint(c)
+                    ≤ ring_sdenote(dlin_hi(f), env) * from_uint(c)
+          by apply dlin_scale_le<T>[c, ring_sdenote(dlin_lo(f), env),
+                                    ring_sdenote(dlin_hi(f), env)]
+             to (apply dlin_fact_le<T>[f, env] to conjunct 0 of hs)
+        have rest: ring_sdenote(dlin_sum(fs, cs2, dlin_lo), env)
+                   ≤ ring_sdenote(dlin_sum(fs, cs2, dlin_hi), env)
+          by apply IH[cs2, env] to conjunct 1 of hs
+        expand dlin_sum | 3 * ring_sdenote
+        apply dlin_add_le_mono<T> to scaled, rest
+      }
+    }
+  }
+end
+
+theorem dlin_refute: all T:type where { DiscreteOrderedSemiring<T> }.
+  all env:List<T>, facts:List<DLinFact>, cs:List<UInt>.
+  if dlin_check(facts, cs)
+     and dlin_all_hold(facts, env)
+  then false
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary env:List<T>, facts:List<DLinFact>, cs:List<UInt>
+  assume prem
+  have eq: ring_sdenote(dlin_sum(node(dlin_unit_fact, facts), cs, dlin_lo), env)
+         = ring_sdenote(radd(dlin_sum(node(dlin_unit_fact, facts), cs, dlin_hi), rone), env)
+    by apply semiring_prove<T>[env, dlin_sum(node(dlin_unit_fact, facts), cs, dlin_lo),
+                               radd(dlin_sum(node(dlin_unit_fact, facts), cs, dlin_hi), rone)]
+       to (expand dlin_check in conjunct 0 of prem)
+  have zo: zero ≤ one and not (zero = one) by replace less_def[zero, one] in zero_less_one
+  have hold: dlin_all_hold(node(dlin_unit_fact, facts), env) by {
+    expand dlin_all_hold | dlin_unit_fact | dlin_holds | ring_sdenote
+    (conjunct 0 of zo), (conjunct 1 of prem)
+  }
+  have le: ring_sdenote(dlin_sum(node(dlin_unit_fact, facts), cs, dlin_lo), env)
+           ≤ ring_sdenote(dlin_sum(node(dlin_unit_fact, facts), cs, dlin_hi), env)
+    by apply dlin_sum_le<T>[node(dlin_unit_fact, facts), cs, env] to hold
+  apply dlin_add_one_not_le<T>[ring_sdenote(dlin_sum(node(dlin_unit_fact, facts), cs, dlin_hi), env)]
+  to (expand 2 * ring_sdenote in (replace eq in le))
+end
+
+theorem dlin_disprove: all T:type where { DiscreteOrderedSemiring<T> }.
+  all env:List<T>, g:DLinFact, facts:List<DLinFact>, cs:List<UInt>.
+  if dlin_check(node(g, facts), cs)
+     and dlin_all_hold(facts, env)
+  then not dlin_holds(g, env)
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary env:List<T>, g:DLinFact, facts:List<DLinFact>, cs:List<UInt>
+  assume prem
+  assume hg
+  have hold_all: dlin_all_hold(node(g, facts), env)
+    by { expand dlin_all_hold  hg, (conjunct 1 of prem) }
+  apply dlin_refute<T>[env, node(g, facts), cs] to (conjunct 0 of prem), hold_all
+end
+
+// To prove `a ≤ b`, refute `b < a`.
+theorem dlin_prove_le: all T:type where { DiscreteOrderedSemiring<T> }.
+  all env:List<T>, a:RExpr, b:RExpr, facts:List<DLinFact>, cs:List<UInt>.
+  if dlin_check(node(dlin_lt(b, a), facts), cs)
+     and dlin_all_hold(facts, env)
+  then ring_sdenote(a, env) ≤ ring_sdenote(b, env)
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary env:List<T>, a:RExpr, b:RExpr, facts:List<DLinFact>, cs:List<UInt>
+  assume prem
+  have nlt: not (ring_sdenote(b, env) < ring_sdenote(a, env))
+    by expand dlin_holds in (apply dlin_disprove<T>[env, dlin_lt(b, a), facts, cs] to prem)
+  cases less_equal_total[ring_sdenote(a, env), ring_sdenote(b, env)]
+  case le { le }
+  case ge {
+    cases ex_mid[ring_sdenote(b, env) = ring_sdenote(a, env)]
+    case eq {
+      replace eq
+      dlin_le_refl<T>
+    }
+    case neq {
+      have lt: ring_sdenote(b, env) < ring_sdenote(a, env)
+        by { replace less_def[ring_sdenote(b, env), ring_sdenote(a, env)]  ge, neq }
+      apply nlt to lt
+    }
+  }
+end
+
+// To prove `a < b`, refute `b ≤ a`.
+theorem dlin_prove_lt: all T:type where { DiscreteOrderedSemiring<T> }.
+  all env:List<T>, a:RExpr, b:RExpr, facts:List<DLinFact>, cs:List<UInt>.
+  if dlin_check(node(dlin_le(b, a), facts), cs)
+     and dlin_all_hold(facts, env)
+  then ring_sdenote(a, env) < ring_sdenote(b, env)
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary env:List<T>, a:RExpr, b:RExpr, facts:List<DLinFact>, cs:List<UInt>
+  assume prem
+  have nle: not (ring_sdenote(b, env) ≤ ring_sdenote(a, env))
+    by expand dlin_holds in (apply dlin_disprove<T>[env, dlin_le(b, a), facts, cs] to prem)
+  cases less_equal_total[ring_sdenote(a, env), ring_sdenote(b, env)]
+  case le {
+    have neq: not (ring_sdenote(a, env) = ring_sdenote(b, env)) by {
+      assume eq
+      apply nle to (replace eq  dlin_le_refl<T>[ring_sdenote(b, env)])
+    }
+    replace less_def[ring_sdenote(a, env), ring_sdenote(b, env)]
+    le, neq
+  }
+  case ge { apply nle to ge }
+end
+
+// To prove `a = b`, prove `b ≤ a` and `a ≤ b`.
+theorem dlin_prove_eq: all T:type where { DiscreteOrderedSemiring<T> }.
+  all env:List<T>, a:RExpr, b:RExpr, facts:List<DLinFact>, cs1:List<UInt>, cs2:List<UInt>.
+  if dlin_check(node(dlin_lt(a, b), facts), cs1)
+     and dlin_check(node(dlin_lt(b, a), facts), cs2)
+     and dlin_all_hold(facts, env)
+  then ring_sdenote(a, env) = ring_sdenote(b, env)
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary env:List<T>, a:RExpr, b:RExpr, facts:List<DLinFact>, cs1:List<UInt>, cs2:List<UInt>
+  assume prem
+  have ba: ring_sdenote(b, env) ≤ ring_sdenote(a, env)
+    by apply dlin_prove_le<T>[env, b, a, facts, cs1] to (conjunct 0 of prem), (conjunct 2 of prem)
+  have ab: ring_sdenote(a, env) ≤ ring_sdenote(b, env)
+    by apply dlin_prove_le<T>[env, a, b, facts, cs2] to (conjunct 1 of prem), (conjunct 2 of prem)
+  apply less_equal_antisymmetric to ab, ba
 end
