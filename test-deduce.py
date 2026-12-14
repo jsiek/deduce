@@ -387,6 +387,8 @@ PARSER_ROUND_TRIP_FILES = (
     # Mutually recursive functions `recursive f ... and g ...` and joint
     # induction `induction T and U` (#1475).
     "./test/should-validate/mutual_recursion.pf",
+    # Unions that mention each other `union A ... and B ...` (#1489).
+    "./test/should-validate/mutual_unions.pf",
     # Broaden coverage to additional small files that already
     # round-trip cleanly under today's pretty-printer. Each one
     # exercises a distinct surface construct so a regression in

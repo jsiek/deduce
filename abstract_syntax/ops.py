@@ -341,11 +341,16 @@ def uniquify_deduce(ast: Sequence[Statement], ctx: UniquifyContext) -> list[Stat
   result: list[Statement] = []
   seen: dict[str, int] = {}
   module = get_current_module()
+  unions = [s.name for s in ast if isinstance(s, Union)]
   with hidden_names() as hidden:
     for stmt in ast:
       ctx.scope = outer_scope + _statement_scope(stmt, seen)
       ctx.name_id = 0
+      if isinstance(stmt, Union):
+        unions.pop(0)
+        env[LATER_UNIONS_KEY] = {u: stmt.name for u in unions}
       result.append(stmt.uniquify(env, ctx))
+      env.pop(LATER_UNIONS_KEY, None)
   declared = next((s.name for s in result if isinstance(s, Module)), module)
   check_interfaces(result, declared, hidden)
   # Restore the caller's scope/counter -- the per-statement reset is

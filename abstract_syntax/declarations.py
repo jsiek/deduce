@@ -924,15 +924,38 @@ class Union(Declaration):
   type_params: List[str]
   alternatives: List[Constructor]
   param_polarities: Optional[List[str]] = None
+  # The names of the unions of a group that mention each other
+  # (`union A ... and B ...`), the first one first; empty for a union on
+  # its own. Each member is a statement of its own.
+  mutual: List[str] = field(default_factory=list, kw_only=True)
 
   def uniquify(self, env: object, ctx: object) -> Union:
     env_map = cast(UniquifyEnv, env)
     uniq_ctx = cast(UniquifyContext, ctx)
-    if self.name in env_map.keys():
-      user_error(self.location, "union names may not be overloaded")
-    new_name = generate_name(self.name, uniq_ctx)
-    env_map[self.name] = [new_name]
-    env_map['no overload'][self.name] = 'union'
+    if self.mutual and self.mutual[0] != self.name:
+      # The first member of the group declared this one's name.
+      pending = env_map[_MUTUAL]
+      new_name, mutual = pending.pop(self.name)
+      if not pending:
+        del env_map[_MUTUAL]
+    else:
+      if len(set(self.mutual)) != len(self.mutual):
+        user_error(self.location, 'the unions of a group need different'
+                   ' names, not ' + ', '.join(self.mutual))
+      # Each member may mention every member of the group.
+      mutual = [generate_name(u, uniq_ctx) for u in self.mutual] \
+        or [generate_name(self.name, uniq_ctx)]
+      for (u, new_u) in zip(self.mutual or [self.name], mutual):
+        if u in env_map.keys():
+          user_error(self.location, "union names may not be overloaded")
+        env_map[u] = [new_u]
+        env_map['no overload'][u] = 'union'
+      new_name = mutual[0]
+      if self.mutual:
+        env_map[_MUTUAL] = {u: (new_u, mutual)
+                            for (u, new_u) in zip(self.mutual[1:], mutual[1:])}
+      else:
+        mutual = []
 
     body_env, new_type_params = uniquify_type_params(
         env_map, self.type_params, uniq_ctx, self.location, extend)
@@ -940,7 +963,7 @@ class Union(Declaration):
     new_alts = [con.uniquify(env_map, body_env, uniq_ctx)
                 for con in self.alternatives]
     return Union(self.location, new_name, new_type_params, new_alts,
-                 visibility=self.visibility)
+                 visibility=self.visibility, mutual=mutual)
 
   def collect_exports(self, export_env: UniquifyEnv, importing_module: str) -> None:
     super().collect_exports(export_env, importing_module)
@@ -960,12 +983,19 @@ class Union(Declaration):
 
   def pretty_print(self, indent: int, afterNewline: bool = False) -> str:
       header = self._header()
+      if self.mutual and self.mutual[0] != self.name:
+        header = 'and ' + header[len(self.visibility_prefix() + 'union '):]
       ret = header + ' {\n' \
                    + '\n'.join([c.pretty_print(indent+2) for c in self.alternatives]) + '\n'\
                    + indent*' ' + '}\n'
 
       return indent*' ' + ret
-  
+
+  def print_theorems_statement(self, f: TextIO) -> None:
+    # A `.thm` file is sorted by name, so each member of a group of
+    # unions is shown on its own.
+    Declaration.print_theorems_statement(replace(self, mutual=[]), f)
+
   def __str__(self) -> str:
     if get_verbose():
       return 'union ' + self.name + '<' + ','.join(self.type_params) + '> {' \

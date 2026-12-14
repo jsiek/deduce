@@ -1,0 +1,9 @@
+./test/parse/union_and_not_member.pf:2.1-2.4: while parsing
+	statement ::= "union" identifier type_params_opt "{" constructor* "}" ("and" identifier type_params_opt "{" constructor* "}")*
+
+
+and theorem t: true
+    ^^^^^^^
+
+./test/parse/union_and_not_member.pf:2.5-2.12: expected an identifier, not
+	"theorem"

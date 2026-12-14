@@ -1,0 +1,1 @@
+./test/should-error/mutual_unions_same_name.pf:2.1-2.17: the unions of a group need different names, not A, A

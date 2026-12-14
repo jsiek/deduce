@@ -1,0 +1,5 @@
+union A { a(B) }
+and theorem t: true
+proof
+  .
+end

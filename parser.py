@@ -137,6 +137,14 @@ def _recursive_fun(meta: Meta, e: Tree[Token], visibility: str) -> RecFun:
     set_visibility(statement, visibility)
     return statement
 
+def _union_member(meta: Meta, e: Tree[Token], visibility: str) -> Union:
+    """A `union_member` tree: one union of a `union` statement."""
+    statement = Union(meta, _token_text(e, 0),
+                      parse_tree_to_list(e.children[1], e),
+                      parse_tree_to_list(e.children[2], e))
+    set_visibility(statement, visibility)
+    return statement
+
 def parse_tree_to_str_list(e: ParseNode) -> list[str]:
     e = _expect_tree(e)
     if e.data == 'empty':
@@ -1155,13 +1163,22 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         return Constructor(e.meta, _token_text(e, 0), param_types)
     
     # union definitions
+    # A group `union A ... and B ...` is one statement per union.
     elif e.data == 'union':
         visibility = parse_tree_to_ast(e.children[0], e)
-        statement = Union(e.meta, _token_text(e, 1),
-                          parse_tree_to_list(e.children[2], e),
-                          parse_tree_to_list(e.children[3], e))
-        set_visibility(statement, visibility)
-        return statement
+        first = _expect_tree(e.children[1])
+        unions = [_union_member(_span(e.meta, first.meta), first, visibility)]
+        mates = _expect_tree(e.children[2])
+        while mates.data == 'push':
+            mate = _expect_tree(mates.children[0])
+            unions.append(_union_member(mate.meta, _expect_tree(mate.children[0]),
+                                        visibility))
+            mates = _expect_tree(mates.children[1])
+        if len(unions) == 1:
+            return unions[0]
+        for u in unions:
+            u.mutual = [v.name for v in unions]
+        return unions
 
     elif e.data == 'type_alias':
         visibility = parse_tree_to_ast(e.children[0], e)

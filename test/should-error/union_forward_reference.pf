@@ -1,0 +1,12 @@
+// A union may mention only itself and the types declared above it; the
+// error says to join two unions that mention each other with `and`
+// (#1489).
+union Expr {
+  num
+  block(Stmt)
+}
+
+union Stmt {
+  skip
+  eval(Expr)
+}
