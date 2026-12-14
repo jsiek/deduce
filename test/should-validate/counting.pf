@@ -23,3 +23,27 @@ proof
   arbitrary n:UInt
   apply uint_pos_not_zero to factorial_pos[n]
 end
+
+// Permutations: perm(n, r) = n! / (n - r)! (#1459 B).
+assert perm(10, 3) = 720
+assert perm(52, 5) = 311875200
+assert perm(4, 0) = 1
+assert perm(2, 3) = 0
+
+// The number of ways to put two of `n` people in first and second place.
+theorem perm_two: all n:UInt. perm(2 + n, 2) = (2 + n) * (1 + n)
+proof
+  arbitrary n:UInt
+  replace perm_suc[1 + n, 1] | perm_suc[n, 0] | perm_zero.
+end
+
+theorem perm_three_five: perm(3, 5) = 0
+proof
+  apply perm_less[3, 5] to .
+end
+
+theorem perm_four_four: perm(4, 4) = 24
+proof
+  replace perm_self
+  evaluate
+end

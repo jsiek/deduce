@@ -168,6 +168,11 @@ Every public name in these files is also listed, with its documentation, in the 
   The factorial `factorial(n)`, e.g. `factorial(5) = 120`, with
   `factorial_zero`, `factorial_suc` (`factorial(1 + n) = (1 + n) * factorial(n)`)
   and `factorial_pos` (`0 < factorial(n)`).
+  The number of arrangements `perm(n, r)` of `r` out of `n` things,
+  n!/(n − r)! and `0` if `r > n`, e.g. `perm(5, 2) = 20`, with
+  `perm_zero`, `perm_suc` (`perm(1 + n, 1 + r) = (1 + n) * perm(n, r)`),
+  `perm_suc_right`, `perm_self` (`perm(n, n) = factorial(n)`), `perm_less`
+  and `perm_factorial` (if `r ≤ n` then `perm(n, r) * factorial(n ∸ r) = factorial(n)`).
   The binomial coefficient `binomial(n, k)`, "n choose k", e.g.
   `binomial(5, 2) = 10`.
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):

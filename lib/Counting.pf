@@ -41,6 +41,106 @@ proof
   }
 end
 
+// `perm(n, r)` is the number of ways to arrange `r` of `n` things in a
+// row: n * (n - 1) * ... * (n - r + 1), which is n! / (n - r)!, and 0
+// if `r > n`. Laws: `perm_zero`, `perm_suc`, `perm_suc_right`,
+// `perm_self`, `perm_less`, `perm_factorial`.
+recursive perm(UInt, UInt) -> UInt {
+  perm(zero, r) = if r = 0 then 1 else 0
+  perm(suc(n), r) = if r = 0 then 1 else (1 + n) * perm(n, r ∸ 1)
+}
+
+assert perm(5, 2) = 20
+assert perm(5, 5) = 120
+assert perm(3, 4) = 0
+
+// There is one way to arrange nothing.
+theorem perm_zero: all n:UInt. perm(n, 0) = 1
+proof
+  induction UInt
+  case zero { expand perm. }
+  case suc(n') { expand perm. }
+end
+
+// Pick the first of `1 + r` things (`1 + n` ways), then arrange `r` of
+// the remaining `n`.
+theorem perm_suc: all n:UInt, r:UInt. perm(1 + n, 1 + r) = (1 + n) * perm(n, r)
+proof
+  arbitrary n:UInt, r:UInt
+  expand perm.
+end
+
+lemma uint_zero_monus: all r:UInt. 0 ∸ r = 0
+proof
+  arbitrary r:UInt
+  apply uint_monus_zero_iff_less_eq[0, r] to .
+end
+
+// Arranging one more thing: there are `n ∸ r` choices for the last one.
+theorem perm_suc_right: all n:UInt. all r:UInt. perm(n, 1 + r) = perm(n, r) * (n ∸ r)
+proof
+  induction UInt
+  case zero {
+    arbitrary r:UInt
+    expand perm
+    replace uint_zero_monus.
+  }
+  case suc(n') assume IH {
+    induction UInt
+    case zero {
+      replace perm_suc[n', 0] | perm_zero.
+    }
+    case suc(r') {
+      replace perm_suc[n', 1 + r'] | IH[r'] | perm_suc[n', r'] | uint_add_both_monus[1, n', r'].
+    }
+  }
+end
+
+// Arranging all `n` things.
+theorem perm_self: all n:UInt. perm(n, n) = factorial(n)
+proof
+  induction UInt
+  case zero { replace perm_zero | factorial_zero. }
+  case suc(n') assume IH {
+    replace perm_suc | IH | factorial_suc.
+  }
+end
+
+// There is no way to arrange more than `n` of `n` things.
+theorem perm_less: all n:UInt, r:UInt. if n < r then perm(n, r) = 0
+proof
+  arbitrary n:UInt, r:UInt
+  assume nr
+  have le: 1 + n ≤ r by replace uint_less_is_less_equal in nr
+  obtain j where rj: r = (1 + n) + j from apply uint_le_exists_monus to le
+  have nj: n ≤ n + j by uint_less_equal_add
+  replace rj | perm_suc_right[n, n + j]
+        | apply uint_monus_zero_iff_less_eq[n, n + j] to nj.
+end
+
+// `perm(n, r) = n! / (n - r)!`, stated without division.
+theorem perm_factorial: all n:UInt. all r:UInt.
+  if r ≤ n then perm(n, r) * factorial(n ∸ r) = factorial(n)
+proof
+  induction UInt
+  case zero {
+    arbitrary r:UInt
+    assume r0
+    have rz: r = 0 by apply uint_less_equal_zero to r0
+    replace rz | perm_zero.
+  }
+  case suc(n') assume IH {
+    induction UInt
+    case zero { assume _  replace perm_zero. }
+    case suc(r') {
+      assume rn
+      have rn': r' ≤ n' by rn
+      replace perm_suc | uint_add_both_monus[1, n', r'] | factorial_suc
+      replace symmetric (apply IH[r'] to rn').
+    }
+  }
+end
+
 // "n choose k", by Pascal's rule:
 // `binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)`.
 recursive binomial(UInt, UInt) -> UInt {
