@@ -4,7 +4,7 @@
 
 import UInt
 
-private recfun fib(n : UInt) -> UInt
+private recfun slow_fib(n : UInt) -> UInt
   measure n of UInt
 {
   switch n {
@@ -13,7 +13,7 @@ private recfun fib(n : UInt) -> UInt
       switch n1 {
         case zero { 1 }
         case suc(n2) {
-          fib(n1) + fib(n2)
+          slow_fib(n1) + slow_fib(n2)
         }
       }
     }
@@ -37,4 +37,4 @@ terminates  {
   A, B
 }
 
-assert fib(10) = 55
+assert slow_fib(10) = 55

@@ -182,6 +182,11 @@ Every public name in these files is also listed, with its documentation, in the 
   `binomial_factorial_perm` (`binomial(n, k) * factorial(k) = perm(n, k)`)
   and `binomial_factorial` (if `k ≤ n` then
   `binomial(n, k) * factorial(k) * factorial(n ∸ k) = factorial(n)`).
+  The Fibonacci numbers `fib(n)` (0, 1, 1, 2, 3, 5, ...) and the Lucas
+  numbers `lucas(n)` (2, 1, 3, 4, 7, ...), computed in `n` additions, with
+  `fib_zero`, `fib_one` and `fib_add_two` (`fib(2 + k) = fib(1 + k) + fib(k)`),
+  and likewise `lucas_zero`, `lucas_one` and `lucas_add_two`; prove
+  facts about them with these theorems, by (strong) induction.
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):
   The concept `WellFounded` of well-founded orders, whose `<` admits
   strong induction. A [`recfun`](./Reference.md#recfun)'s

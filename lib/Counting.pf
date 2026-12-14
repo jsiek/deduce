@@ -281,3 +281,95 @@ proof
   replace perm_self
   apply uint_div_cancel[factorial(n)] to factorial_pos[n]
 end
+
+// The sequence that starts with `a`, `b` and continues by adding the
+// last two terms: `fib_from(n, a, b)` is its term number `n`, counting
+// from 0. It walks the sequence, so it takes `n` additions.
+private recursive fib_from(UInt, UInt, UInt) -> UInt {
+  fib_from(zero, a, b) = a
+  fib_from(suc(n), a, b) = fib_from(n, b, a + b)
+}
+
+lemma fib_from_suc: all n:UInt, a:UInt, b:UInt.
+  fib_from(1 + n, a, b) = fib_from(n, b, a + b)
+proof
+  arbitrary n:UInt, a:UInt, b:UInt
+  expand fib_from.
+end
+
+lemma fib_from_add_two: all k:UInt. all a:UInt, b:UInt.
+  fib_from(2 + k, a, b) = fib_from(1 + k, a, b) + fib_from(k, a, b)
+proof
+  induction UInt
+  case zero {
+    arbitrary a:UInt, b:UInt
+    simplify
+    expand fib_from | fib_from | fib_from
+    replace uint_add_commute[b, a].
+  }
+  case suc(k') assume IH {
+    arbitrary a:UInt, b:UInt
+    simplify
+    replace fib_from_suc[2 + k', a, b] | fib_from_suc[1 + k', a, b] | fib_from_suc[k', a, b]
+    IH[b, a + b]
+  }
+end
+
+// The Fibonacci numbers 0, 1, 1, 2, 3, 5, 8, ...: `fib(0) = 0`,
+// `fib(1) = 1`, and `fib(2 + k) = fib(1 + k) + fib(k)` (`fib_zero`,
+// `fib_one`, `fib_add_two`). Use these three theorems in proofs; for
+// strong induction, see `induction UInt by uint_strong_induction`.
+fun fib(n:UInt) {
+  fib_from(n, 0, 1)
+}
+
+// The Lucas numbers 2, 1, 3, 4, 7, 11, ...: `lucas(0) = 2`,
+// `lucas(1) = 1`, and `lucas(2 + k) = lucas(1 + k) + lucas(k)`
+// (`lucas_zero`, `lucas_one`, `lucas_add_two`).
+fun lucas(n:UInt) {
+  fib_from(n, 2, 1)
+}
+
+assert fib(0) = 0
+assert fib(1) = 1
+assert fib(10) = 55
+assert lucas(0) = 2
+assert lucas(5) = 11
+
+theorem fib_zero: fib(0) = 0
+proof
+  expand fib | fib_from.
+end
+
+theorem fib_one: fib(1) = 1
+proof
+  expand fib
+  replace fib_from_suc[0, 0, 1]
+  expand fib_from.
+end
+
+theorem fib_add_two: all k:UInt. fib(2 + k) = fib(1 + k) + fib(k)
+proof
+  arbitrary k:UInt
+  expand fib
+  fib_from_add_two[k, 0, 1]
+end
+
+theorem lucas_zero: lucas(0) = 2
+proof
+  expand lucas | fib_from.
+end
+
+theorem lucas_one: lucas(1) = 1
+proof
+  expand lucas
+  replace fib_from_suc[0, 2, 1]
+  expand fib_from.
+end
+
+theorem lucas_add_two: all k:UInt. lucas(2 + k) = lucas(1 + k) + lucas(k)
+proof
+  arbitrary k:UInt
+  expand lucas
+  fib_from_add_two[k, 2, 1]
+end
