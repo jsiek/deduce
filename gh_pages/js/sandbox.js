@@ -112,7 +112,7 @@ require(['vs/editor/editor.main'], function () {
                 // delimiters and operators
                 [/[{}()\[\],]/, 'brackets'],
                 // [/[<>](?!@symbols)/, '@brackets'],
-                [/[.@*=><!~?:&|+^%≤≥⇔∘∪∩⊆⊊∈∉⨄∅≅∼∥⊥∠△°_-]+/, {
+                [/[.@*=><!~?:&|+^%÷≤≥⇔∘∪∩⊆⊊∈∉⨄∅≅∼∥⊥∠△°_-]+/, {
                     cases: {
                         '@operators': 'operator',
                         '@default': 'operator'

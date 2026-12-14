@@ -1,0 +1,6 @@
+
+
+define x = 7 ./ 2
+             ^
+./test/parse/int_div_ascii_typo.pf:3.14-3.15: expected a statement, not
+	.

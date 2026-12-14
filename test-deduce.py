@@ -1287,6 +1287,14 @@ OPERATOR_GROUPING_EQUIV_CASES = (
     "define t = L ∥ M ⊥ N",
     "define t = a ~= b ~ c || d _|_ e",
     "define t = m∠ABC + m∠CBD = 90°",
+    # Whole-number division `÷`, typed `./.`, groups like `/` and `*`
+    # (#1478); `./.` next to a decimal, `.o.`, `.-.` or `.0.`.
+    "define t = a ÷ b * c / d % e",
+    "define t = a ./. b ÷ c + d",
+    "define t = 7./.2 + 0.2./.x",
+    "define t = f .o. g ./. h .-. k",
+    "define t = .0. ./. a",
+    "theorem t: 7 ÷ 2 = 3 proof\n  1. 3 =\n7./.2 by .\n  2. 7 ./. 2 = 3 by 1\nend",
     # A chain of `and` or `or` is one node; parentheses around a nested
     # one stay (#1458).
     "define t = a or b or c",

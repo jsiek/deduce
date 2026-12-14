@@ -208,7 +208,7 @@ def parse_tree_to_optional_identifier(e: ParseNode) -> str | None:
         return cast(str, parse_tree_to_ast(e.children[0], e))
     raise Exception('parse_tree_to_optional_identifier, unexpected ' + str(e))
     
-infix_ops = {'add', 'sub', 'nat_sub', 'o_sub', 'mul', 'div', 'mod', 'circ', 'pow',
+infix_ops = {'add', 'sub', 'nat_sub', 'o_sub', 'mul', 'div', 'int_div', 'mod', 'circ', 'pow',
              'and', 'or','equal', 'not_equal',
              'less', 'greater', 'less_equal', 'greater_equal',
              'subset_equal', 'proper_subset', 'union_op', 'intersect', 'membership',
@@ -219,7 +219,7 @@ infix_ops = {'add', 'sub', 'nat_sub', 'o_sub', 'mul', 'div', 'mod', 'circ', 'pow
 
 prefix_ops = {'neg', 'not'}
 
-operator_symbol = {'add': '+', 'sub': '-', 'mul': '*', 'div': '/', 'circ': '∘',
+operator_symbol = {'add': '+', 'sub': '-', 'mul': '*', 'div': '/', 'int_div': '÷', 'circ': '∘',
                    'nat_sub': '∸',
                    'o_sub': '⊝',
                    'mod': '%', 'neg':'-', 
@@ -727,6 +727,8 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         return _token_text(e, 0)
     elif e.data == 'identifier_div':
         return '/'
+    elif e.data == 'identifier_int_div':
+        return '÷'
     elif e.data == 'identifier_append':
         return '++'
     elif e.data == 'identifier_union':

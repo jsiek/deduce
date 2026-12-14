@@ -123,6 +123,8 @@ known_tokens = {
     'OBTAIN': 'keyword',
     'OF': 'keyword',
     '_OMINUS': 'operator', # ~- (ASCII synonym for ⊝)
+    '_INTDIV': 'operator',       # ÷ (whole-number division)
+    '_INTDIV_ASCII': 'operator', # ./. (ASCII synonym for ÷)
     'OPAQUE': 'keyword',
     'OPERATOR': 'keyword',
     'OR': 'keyword',
