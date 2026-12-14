@@ -130,7 +130,84 @@ CASES = [
             end=Position(line=8, column=4),
         ),
     ),
+    InductionCase(
+        name="joint_goal_over_union_group",
+        # A goal `(all x:A. P) and (all y:B. Q)` over unions that
+        # mention each other (#1489): `induction A and B`, and a part of
+        # type A or B gets P or Q.
+        source=(
+            "union A { a0  a(B) }\n"
+            "and B { b(A, A) }\n"
+            "\n"
+            "theorem t: (all x:A. x = x) and (all y:B. y = y)\n"
+            "proof\n"
+            "  ?\n"
+            "end\n"
+        ),
+        cursor=Position(line=6, column=3),
+        expected_text=(
+            "induction A and B\n"
+            "    case a0 { ? }\n"
+            "    case a(b1) assume IH1: b1 = b1 { ? }\n"
+            "    case b(a1, a2) assume IH1: a1 = a1, IH2: a2 = a2 { ? }"
+        ),
+        expected_range=Range(
+            start=Position(line=6, column=3),
+            end=Position(line=6, column=4),
+        ),
+    ),
 ]
+
+
+def test_plain_induction_rejected_gives_joint_skeleton() -> None:
+    """For ``all x:A. P`` where A is declared together with B, plain
+    induction is an error (#1489): the skeleton proves P together with a
+    formula for B, ``?`` for now, by ``induction A and B``, and takes the
+    first conjunct."""
+    source = (
+        "union A { a0  mk_a(B) }\n"
+        "and B { mk_b(A) }\n"
+        "\n"
+        "theorem t: all x:A. x = x\n"
+        "proof\n"
+        "  ?\n"
+        "end\n"
+    )
+    edit = induction_skeleton_at("test.pf", source, Position(line=6, column=3))
+    assert edit is not None
+    assert edit.new_text == (
+        "have joint: (all x:A. x = x) and (all b:B. ?) by {\n"
+        "    induction A and B\n"
+        "      case a0 { ? }\n"
+        "      case mk_a(b1) assume IH1 { ? }\n"
+        "      case mk_b(a1) assume IH1: a1 = a1 { ? }\n"
+        "  }\n"
+        "  conjunct 0 of joint"
+    )
+    # Once the `?` of the formula for B is filled in, the skeleton checks
+    # up to the holes of its cases.
+    post = source.replace("  ?\n", "  " + edit.new_text.replace("?) by", "b = b) by") + "\n")
+    diags = check("test.pf", post, prelude=())
+    assert diags and all("incomplete proof" in d.message for d in diags)
+
+
+def test_nested_union_gives_joint_skeleton() -> None:
+    """A union held inside another type, as ``List<RTree>`` holds trees,
+    gets the joint skeleton even with one constructor (#1489)."""
+    source = (
+        "union L<T> { e  cons(T, L<T>) }\n"
+        "union RTree { rnode(L<RTree>) }\n"
+        "\n"
+        "theorem t: all r:RTree. r = r\n"
+        "proof\n"
+        "  ?\n"
+        "end\n"
+    )
+    edit = induction_skeleton_at("test.pf", source, Position(line=6, column=3))
+    assert edit is not None
+    assert "induction RTree and L<RTree>" in edit.new_text
+    assert "(all l:L<RTree>. ?)" in edit.new_text
+    assert "case cons(t1, l2) assume IH1: t1 = t1, IH2 { ? }" in edit.new_text
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c.name)

@@ -171,6 +171,26 @@ def test_list_symbols_hides_where_operations() -> None:
     )
 
 
+def test_list_symbols_union_group() -> None:
+    # Each union of a `union ... and ...` group is a symbol of its own
+    # (#1489), and a mention goes to the right one.
+    src = (
+        "union Expr {\n"      # line 1
+        "  num\n"
+        "  block(Stmt)\n"     # line 3
+        "}\n"
+        "and Stmt {\n"        # line 5
+        "  skip\n"
+        "  eval(Expr)\n"
+        "}\n"
+    )
+    by_name = {s.name: s for s in list_symbols("test.pf", src)}
+    assert by_name["Expr"].location.range.start.line == 1
+    assert by_name["Stmt"].location.range.start.line == 5
+    loc = definition_of("test.pf", src, Position(3, 10))
+    assert loc is not None and loc.range.start.line == 5
+
+
 def test_list_symbols_mutual_recursion() -> None:
     # Each function of a `recursive ... and ...` group is a symbol of
     # its own (#1475), and a call goes to the right member.
