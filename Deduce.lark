@@ -347,6 +347,7 @@ row: ROW_NUMBER term reason
     | "conjunct" INT "of" conclusion                     -> conjunct
     | "cases" proof case_list                            -> cases
     | "induction" type induction_case_list                     -> induction
+    | "induction" type "by" atomic_proof induction_case_list   -> induction_by
     | "rule" "induction" IDENT rule_induction_case_list        -> rule_induction
     | "rule" "inversion" IDENT rule_induction_case_list        -> rule_inversion
     | "expand" identifier_list_bar "in" proof                 -> apply_defs_fact
@@ -471,6 +472,7 @@ row: ROW_NUMBER term reason
 
 ?pattern: identifier                                  -> pattern_id
     | "0"                                        -> pattern_zero
+    | INT                                        -> pattern_int
     | "true"                                     -> pattern_true
     | "false"                                    -> pattern_false
     | "[" "]"                                    -> pattern_empty_list

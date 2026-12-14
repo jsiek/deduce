@@ -1373,16 +1373,20 @@ def parse_finishing_proof() -> Proof:
 
 def parse_induction() -> Proof:
   while_parsing = 'while parsing\n' \
-      + '\tconclusion ::= "induction" type ind_case*\n'
+      + '\tconclusion ::= "induction" type ("by" proof)? ind_case*\n'
   with parse_region(while_parsing) as start_token:
     token = start_token
     advance()
     typ = parse_type()
+    thm = None
+    if current_token().type == 'BY':
+      advance()
+      thm = parse_proof_med()
     cases = []
     while current_token().type == 'CASE':
       c = parse_induction_case()
       cases.append(c)
-    return Induction(meta_from_tokens(token, previous_token()), typ, cases)
+    return Induction(meta_from_tokens(token, previous_token()), typ, cases, thm)
 
 def parse_induction_case() -> IndCase:
   while_parsing = 'while parsing\n' \
@@ -2686,6 +2690,11 @@ def parse_pattern() -> Pattern:
     advance()
     meta = meta_from_tokens(current_token(), current_token())
     return PatternCons(meta, Var(meta, None, 'zero'), [])
+  if current_token().type == 'INT':
+    token = current_token()
+    advance()
+    meta = meta_from_tokens(token, token)
+    return PatternTerm(meta, mkNumeral(meta, int(token.value)), [])
   if current_token().type == 'LSQB' and next_token().type == 'RSQB':
     advance()
     advance()
