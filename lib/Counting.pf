@@ -1,6 +1,7 @@
 /*
-  Counting: binomial coefficients.
+  Counting: factorials and binomial coefficients.
 
+  `factorial(n)` is n!, the number of ways to arrange `n` things in a row.
   `binomial(n, k)` is "n choose k", the number of ways to choose `k`
   things out of `n`. It is named `binomial` because `choose` is a proof
   keyword.
@@ -8,6 +9,37 @@
 
 import Base
 import UInt
+
+// `factorial(n)` is n! = 1 * 2 * ... * n, with `factorial(0) = 1`.
+// Laws: `factorial_zero`, `factorial_suc`, `factorial_pos`.
+recursive factorial(UInt) -> UInt {
+  factorial(zero) = 1
+  factorial(suc(n)) = (1 + n) * factorial(n)
+}
+
+assert factorial(0) = 1
+assert factorial(5) = 120
+
+theorem factorial_zero: factorial(0) = 1
+proof
+  expand factorial.
+end
+
+theorem factorial_suc: all n:UInt. factorial(1 + n) = (1 + n) * factorial(n)
+proof
+  arbitrary n:UInt
+  expand factorial.
+end
+
+theorem factorial_pos: all n:UInt. 0 < factorial(n)
+proof
+  induction UInt
+  case zero { expand factorial. }
+  case suc(n') assume IH: 0 < factorial(n') {
+    replace factorial_suc[n']
+    apply uint_pos_mult_both_sides_of_less[1 + n', 0, factorial(n')] to ., IH
+  }
+end
 
 // "n choose k", by Pascal's rule:
 // `binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)`.

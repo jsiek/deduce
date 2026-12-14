@@ -1,0 +1,25 @@
+import UInt
+import Counting
+
+// Factorials (#1459 B).
+assert factorial(0) = 1
+assert factorial(4) = 24
+assert factorial(10) = 3628800
+
+theorem factorial_three: factorial(3) = 6
+proof
+  replace factorial_suc[2] | factorial_suc[1] | factorial_suc[0] | factorial_zero.
+end
+
+theorem factorial_two_add: all n:UInt.
+  factorial(2 + n) = (2 + n) * (1 + n) * factorial(n)
+proof
+  arbitrary n:UInt
+  replace factorial_suc[1 + n] | factorial_suc[n].
+end
+
+theorem factorial_not_zero: all n:UInt. not (factorial(n) = 0)
+proof
+  arbitrary n:UInt
+  apply uint_pos_not_zero to factorial_pos[n]
+end

@@ -165,6 +165,9 @@ Every public name in these files is also listed, with its documentation, in the 
   `O_n_sqrt_n`, `O_n2`, `O_n3`, and `O_2pow_n`, and the change of base for
   logarithms (`bigo_log_base_change`).
 - ([`Counting.thm`](../lib/Counting.thm), [`Counting.pf`](../lib/Counting.pf)):
+  The factorial `factorial(n)`, e.g. `factorial(5) = 120`, with
+  `factorial_zero`, `factorial_suc` (`factorial(1 + n) = (1 + n) * factorial(n)`)
+  and `factorial_pos` (`0 < factorial(n)`).
   The binomial coefficient `binomial(n, k)`, "n choose k", e.g.
   `binomial(5, 2) = 10`.
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):
