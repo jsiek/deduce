@@ -379,6 +379,8 @@ PARSER_ROUND_TRIP_FILES = (
     "./test/should-validate/two_column.pf",
     "./test/should-validate/two_column_nested_rows.pf",
     "./test/should-validate/decimal_literal.pf",
+    "./test/should-validate/set_complement_power.pf",
+    "./test/should-validate/parse_c241_papercuts.pf",
     # Character and string literals (#1458): `'a'`, `"abc"`, `""`, the
     # escapes, and `'` inside identifiers next to literals.
     "./test/should-validate/string_literals.pf",

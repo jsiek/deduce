@@ -14,6 +14,10 @@ from lark.tree import Meta
 
 from error import ParseError
 
+# Names written in a term that stand for a library function: `𝒫(A)` is
+# `power_set(A)` (#1459).
+term_name_alias = {'𝒫': 'power_set'}
+
 # The numbers of the rows of two-column proofs whose reasons are being
 # parsed, innermost last (#1459).
 enclosing_rows: tuple[str, ...] = ()

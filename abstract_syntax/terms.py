@@ -1121,7 +1121,7 @@ def is_prefix_operator(trm: Term | RecFun | GenRecFun) -> bool:
 _IFF, _LOGIC, _SEP, _POINTS_TO, _EQUAL, _COMPARE, _ADD, _MULT, _EXPT, ATOM \
   = range(1, 11)
 _INFIX_LEVEL = {'=': _EQUAL, '^': _EXPT}
-_INFIX_LEVEL.update({op: _COMPARE for op in ('<', '>', '≤', '≥', '⊆', '∈', '≲', '≈',
+_INFIX_LEVEL.update({op: _COMPARE for op in ('<', '>', '≤', '≥', '⊆', '⊊', '∈', '≲', '≈',
                                              '≅', '∼', '∥', '⊥')})
 _INFIX_LEVEL.update({op: _ADD for op in ('+', '-', '∪', '∩', '⨄', '++', '∸', '⊝')})
 _INFIX_LEVEL.update({op: _MULT for op in ('*', '/', '%', '∘')})

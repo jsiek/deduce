@@ -1,0 +1,18 @@
+import UInt
+
+// Parser papercuts from the C241 survey (#1459 C5).
+
+// A function type whose first parameter type is in parentheses.
+fun compose_eq(f : fn (fn UInt -> UInt), (fn UInt -> UInt) -> bool) { true }
+
+// `injective node (conjunct 0 of h)`: the parenthesized proof is not an
+// argument of `node`.
+union Tree { leaf  node(Tree, Tree) }
+
+theorem node_injective: all a:Tree, b:Tree, c:Tree, d:Tree.
+  if node(a, b) = node(c, d) and true then a = c
+proof
+  arbitrary a:Tree, b:Tree, c:Tree, d:Tree
+  assume h
+  injective node (conjunct 0 of h)
+end

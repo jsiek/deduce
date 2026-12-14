@@ -64,7 +64,7 @@ if TYPE_CHECKING:
 infix_precedence = {'+': 6, '-': 6, '∸': 6, '⊝': 6, '*': 7, '/': 7, '%': 7,
                     '=': 1, '<': 1, '≤': 1, '≥': 1, '>': 1, 'and': 2, 'or': 3,
                     '≲': 1, '≈': 1, '≅': 1, '∼': 1, '∥': 1, '⊥': 1,
-                    '++': 6, '⨄': 6, '∈':1, '∪':6, '∩':6, '⊆': 1, '⇔': 2,
+                    '++': 6, '⨄': 6, '∈':1, '∪':6, '∩':6, '⊆': 1, '⊊': 1, '⇔': 2,
                     '∘': 7, '^' : 8}
 prefix_precedence = {'-': 9, 'not': 4}
 # Operator symbols addressable as a term via the `operator` keyword but with

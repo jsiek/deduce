@@ -27,6 +27,8 @@ known_tokens = {
     '_PARALLEL_ASCII': 'operator', # || (ASCII synonym for ∥)
     '_PERPENDICULAR': 'operator', # ⊥
     '_PERPENDICULAR_ASCII': 'operator', # _|_ (ASCII synonym for ⊥)
+    '_PROPER_SUBSET': 'operator', # ⊊
+    '_NOT_MEMBER': 'operator',    # ∉ (ASCII notin)
     '_SIMILAR': 'operator',     # ∼
     '_SIMILAR_ASCII': 'operator', # ~ (ASCII synonym for ∼)
     'TRIANGLE_FIGURE': 'prim',  # △ABC
@@ -114,6 +116,7 @@ known_tokens = {
     'NAMED_HOLE': 'operator',
     'NEW': 'keyword',
     'NOT': 'keyword',
+    'NOTIN': 'keyword',     # x notin A is x ∉ A
     'NAT': 'keyword',
     'OBJECT': 'keyword',
     'OBSERVER': 'keyword',

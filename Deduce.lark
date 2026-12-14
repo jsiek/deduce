@@ -6,7 +6,7 @@ DECIMAL.2: /[0-9]+(\.[0-9]+)+/
 // Higher priority than IDENT so that "ℕ0" stays a Nat literal even
 // though "ℕ" is now allowed as an identifier letter.
 NAT.2: /[ℕ]/DIGIT+
-OPERATOR: /[\-\+∸*%=≠<>≤≥&∘∪∩⊆∈⨄⊝\^≲≈≅∼∥⊥]/
+OPERATOR: /[\-\+∸*%=≠<>≤≥&∘∪∩⊆⊊∈⨄⊝\^≲≈≅∼∥⊥]/
 // Identifier characters: any Unicode letter (or `_`) to start; the same
 // set plus digits, the existing subscript digits, and `!?'` to continue.
 // Operators and punctuation are naturally excluded because they fall
@@ -65,6 +65,8 @@ _PARALLEL: "∥"
 _PARALLEL_ASCII: "||"
 _PERPENDICULAR: "⊥"
 _PERPENDICULAR_ASCII.2: "_|_"
+_PROPER_SUBSET: "⊊"
+_NOT_MEMBER: "∉"
 // `∠ABC`, `m∠ABC` and `△ABC` are one token each: the sigil followed by
 // point names, each one letter followed by any primes and subscript
 // digits. They stand for `angle(A, B, C)`, `m_angle(A, B, C)` and
@@ -123,6 +125,7 @@ STRING: /"([^"\\\n]|\\[\\'"nt])*"/
     | comparison_term ">=" additive_term                       -> greater_equal
     | comparison_term "⊆" additive_term                       -> subset_equal
     | comparison_term "(=" additive_term                       -> subset_equal
+    | comparison_term _PROPER_SUBSET additive_term              -> proper_subset
     | comparison_term "∈" additive_term                       -> membership
     | comparison_term "≲" additive_term                       -> approx_less_equal
     | comparison_term _APPROXLE additive_term                   -> approx_less_equal
@@ -137,6 +140,8 @@ STRING: /"([^"\\\n]|\\[\\'"nt])*"/
     | comparison_term _PERPENDICULAR additive_term              -> perpendicular
     | comparison_term _PERPENDICULAR_ASCII additive_term        -> perpendicular
     | comparison_term "in" additive_term                       -> membership
+    | comparison_term _NOT_MEMBER additive_term                 -> not_membership
+    | comparison_term "notin" additive_term                    -> not_membership
     | additive_term
 
 ?additive_term: additive_term "+" multiplicative_term                   -> add
@@ -410,7 +415,7 @@ row: ROW_NUMBER term reason
     | "extensionality"                              -> extensionality_proof
     | "have" IDENT ":" term reason              -> let
     | "have" ":" term reason                    -> let_anon
-    | "injective" term                              -> injective_proof
+    | "injective" identifier                        -> injective_proof
     | "obtain" identifier_list "where" IDENT "from" proof          -> some_elim
     | "obtain" identifier_list "where" IDENT ":" term "from" proof -> some_elim_explicit
     | "suffices" term reason                    -> suffices

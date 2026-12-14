@@ -2142,7 +2142,7 @@ the expected case shape in the error message.
 ## Injective (Proof) {#injective}
 
 ```deduce-grammar
-proof_stmt ::= "injective" term
+proof_stmt ::= "injective" identifier
 ```
 
 The `injective` proof rule allows you to conclude that the inputs to a
@@ -2607,7 +2607,7 @@ tighter rule listed above it.
 |     1 | `exponent_term`        | `^`                                                                                | exponent                                                           |
 |     2 | `multiplicative_term`  | `*`  `/`  `%`  `∘` (also `.o.`)                                                    | multiply, divide, modulo, function composition                     |
 |     3 | `additive_term`        | `+`  `-`  `∸` (also `.-.`)  `⊝` (also `~-`)  `++`  `∪`  `∩` (also `&`)  `⨄` (also `.+.`)  | add, subtract, monus, list append, set/multiset union/intersection |
-|     4 | `comparison_term`      | `<`  `>`  `≤` (also `<=`)  `≥` (also `>=`)  `⊆` (also `(=`)  `∈` (also `in`)  `≲` (also `<~`)  `≈` (also `~~`)  `≅` (also `~=`)  `∼` (also `~`)  `∥`  `⊥` | comparisons, subset, membership, geometry relations |
+|     4 | `comparison_term`      | `<`  `>`  `≤` (also `<=`)  `≥` (also `>=`)  `⊆` (also `(=`)  `⊊`  `∈` (also `in`)  `∉` (also `notin`)  `≲` (also `<~`)  `≈` (also `~~`)  `≅` (also `~=`)  `∼` (also `~`)  `∥`  `⊥` | comparisons, subset, membership, geometry relations |
 |     5 | `equality_term`        | `=`  `≠` (also `/=`)                                                               | equality, inequality                                               |
 |     6 | `logical_term`         | `and`  `or`  `:`                                                                   | logical conjunction, disjunction, type annotation                  |
 |     7 | `iff_term`             | `iff` (also `<=>`, `⇔`)                                                            | biconditional                                                      |
@@ -2654,13 +2654,19 @@ comparison_term ::= comparison_term "≥" additive_term
 comparison_term ::= comparison_term ">=" additive_term
 comparison_term ::= comparison_term "⊆" additive_term
 comparison_term ::= comparison_term "(=" additive_term
+comparison_term ::= comparison_term _PROPER_SUBSET additive_term   // ⊊
 comparison_term ::= comparison_term "∈" additive_term
 comparison_term ::= comparison_term "in" additive_term
+comparison_term ::= comparison_term _NOT_MEMBER additive_term      // ∉
+comparison_term ::= comparison_term "notin" additive_term
 atomic_term ::= "∅"
 atomic_term ::= ".0."
 ```
 
 and the empty set `∅` (ASCII `.0.`) stands for `empty_set()` from `Set.pf`.
+`x ∉ A` (ASCII `x notin A`) stands for `not (x ∈ A)`, as `x ≠ y` stands
+for `not (x = y)`. `A ⊊ B` is the proper subset of `Set.pf`, and `𝒫(A)`
+stands for `power_set(A)`, the power set.
 
 The most common surprise is that **(in)equality binds tighter than the
 logical connectives**, so
