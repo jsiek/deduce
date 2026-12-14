@@ -21,7 +21,7 @@ from abstract_syntax import (
     SwitchCase, SwitchProof, SwitchProofCase, TAnnote, TLet, TermInst,
     Theorem, Trace, TypeAlias, TypeInst, TypeType, Union, Var,
     ViewDecl, build_equations_proof, list_of_and, list_of_or,
-    extract_tuple, listToNodeList, mkDegrees, mkGeometryFigure, mkIntLit,
+    extract_tuple, listToNodeList, mkSetLiteral, mkDegrees, mkGeometryFigure, mkIntLit,
     mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 import copy
@@ -695,6 +695,8 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         return Mark(e.meta, None, parse_tree_to_ast(e.children[0], e))
     elif e.data == 'list_literal':
         return listToNodeList(e.meta, parse_tree_to_list(e.children[0], e))
+    elif e.data == 'set_literal':
+        return mkSetLiteral(e.meta, parse_tree_to_list(e.children[0], e))
     elif e.data == 'term_var':
         return Var(e.meta, None, parse_tree_to_ast(e.children[0], e))
     elif e.data == 'conditional':

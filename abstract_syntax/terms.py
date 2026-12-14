@@ -59,6 +59,7 @@ if TYPE_CHECKING:
         nodeListToList,
         nodeListToString,
         ratToStr,
+        setLiteralElements,
         try_fast_lit_nat_arith,
         fold_uint_value,
         try_uint_lit_arith,
@@ -1408,6 +1409,8 @@ class Call(Term):
       node_list = nodeListToString(self)
       assert node_list is not None
       return '[' + node_list[:-2] + ']'
+    elif (elements := setLiteralElements(self)) is not None:
+      return '{' + ', '.join(str(e) for e in elements) + '}'
     else:
       rator_str = applied_head_str(self.rator) or str(self.rator)
       # The parser parses a Call's rator at the `parse_array_get` level,

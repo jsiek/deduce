@@ -30,7 +30,7 @@ from abstract_syntax import (
     TAnnote, TLet, Term, TermInst,
     Theorem, Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, ViewDecl, AssocType, ConceptDecl, ConceptMember, ConceptMemberProof, ConceptRef, ModelDecl, PModel, WhereClause,
     build_equations_proof, list_of_and, list_of_or, extract_tuple,
-    listToNodeList, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
+    listToNodeList, mkSetLiteral, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
@@ -494,6 +494,16 @@ def parse_term_hi() -> Term:
       token = current_token()
     consume_token('RSQB', 'closing bracket "]"', context='at end of list literal')
     return listToNodeList(meta_from_tokens(token,token), lst_terms)
+
+  elif token.type == 'LBRACE':
+    advance()
+    elements: list[Term] = []
+    while current_token().type != 'RBRACE':
+      if elements:
+        consume_token('COMMA', '"," or closing brace "}"', context='in set literal')
+      elements.append(parse_term())
+    advance()
+    return mkSetLiteral(meta_from_tokens(token, previous_token()), elements)
 
   elif token.type == 'DEFINE':
     return parse_define_term()

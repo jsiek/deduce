@@ -3188,12 +3188,43 @@ proof
 end
 ```
 
+## Set (Term) {#set-term}
+
+```deduce-grammar
+atomic_term ::= "{" term_list "}"
+```
+
+A set written by listing its elements. Deduce treats `{t1,t2,...,tn}`
+as syntactic sugar for `adjoin(t1, adjoin(t2, ... adjoin(tn, ∅)))`,
+where `adjoin(x, A)` from `Set.pf` is the set `A` with the element `x`
+added. `{}` is the empty set `∅`.
+
+Auto rules compute membership `∈`, union `∪`, intersection `∩`,
+difference `-`, subset `⊆`, and equality on listed sets. Neither the
+order of the elements nor repetition matters.
+
+```{.deduce^#set_term_example}
+define Evens : Set<UInt> = {0, 2, 4, 6, 8}
+
+theorem set_term_example: {1, 2, 3, 4, 5} - Evens = {5, 3, 1}
+proof
+  expand Evens.
+end
+
+theorem set_term_subset: {2, 4} ⊆ {1, 2, 3, 4, 5} ∩ Evens
+proof
+  expand Evens.
+end
+```
+
 ## Set (Type) {#set}
 
 The `Set<T>` type defined in `Set.pf` represents the standard
 mathematical notion of a set. The empty set is written `∅` and the
-usual set operations such as union `∪`, intersection `∩`, membership
-`∈`, and subset-or-equal `⊆` are all defined in `Set.pf`.  The
+usual set operations such as union `∪`, intersection `∩`, difference
+`-`, membership `∈`, and subset-or-equal `⊆` are all defined in
+`Set.pf`. A set can be written by listing its elements, as in
+[`{1, 2, 3}`](#set-term). The
 `Set.thm` file provides a summary of the many theorems about sets that
 are proved in `Set.pf`.
 
@@ -4176,6 +4207,7 @@ import Triangle
 <<print_example>>
 <<replace_example>>
 <<replace_in_example>>
+<<set_term_example>>
 <<simplify_arith_if>>
 <<simplify_with_if>>
 <<simplify_auto>>

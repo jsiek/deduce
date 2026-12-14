@@ -223,6 +223,7 @@ operator_name: OPERATOR -> identifier
     | "__"                                         -> omitted_term
     | "(" term ")"                                 -> paren
     | "[" term_list "]"                            -> list_literal
+    | "{" term_list "}"                            -> set_literal
     | "#" term "#"                                 -> mark
     | "if" term "then" term "else" term            -> conditional
     | "if" term "then" term                        -> if_then_formula

@@ -1,0 +1,83 @@
+// Sets written by listing their elements compute with auto rules.
+
+define A : Set<UInt> = {1, 2, 3, 4, 5}
+define B : Set<UInt> = {0, 2, 4, 6, 8}
+define C : Set<UInt> = {1, 3, 5}
+
+theorem member_inter: 2 ∈ A ∩ B
+proof
+  expand A | B.
+end
+
+theorem not_member_inter: not (3 ∈ A ∩ B)
+proof
+  expand A | B.
+end
+
+theorem diff_listed: A - B = {1, 3, 5}
+proof
+  expand A | B.
+end
+
+// Order and repetition don't matter.
+theorem diff_reordered: A - B = {5, 1, 3, 1}
+proof
+  expand A | B.
+end
+
+theorem diff_not_equal: not (A - B = {1, 3})
+proof
+  expand A | B.
+end
+
+theorem diff_empty: C - A = ∅
+proof
+  expand A | C.
+end
+
+// `{}` is the empty set.
+theorem diff_empty_braces: C - A = {}
+proof
+  expand A | C.
+end
+
+theorem inter_listed: A ∩ B = {2, 4}
+proof
+  expand A | B.
+end
+
+theorem union_listed: C ∪ B = {0, 1, 2, 3, 4, 5, 6, 8}
+proof
+  expand B | C.
+end
+
+theorem inter_subset: A ∩ B ⊆ B
+proof
+  expand A | B.
+end
+
+theorem not_subset: not (A ⊆ B)
+proof
+  expand A | B.
+end
+
+// A listed set that is a subset of an unknown set gives its members.
+theorem subset_unknown: all S:Set<UInt>. if {1, 2} ⊆ S then 2 ∈ S
+proof
+  arbitrary S:Set<UInt>
+  assume h
+  h
+end
+
+// A set of sets.
+theorem set_of_sets: {{1, 2}, {3}} = {{3}, {2, 1}}
+proof
+  .
+end
+
+// `set_of` of a list literal is a listed set.
+theorem set_of_listed: set_of([1, 2, 3]) = {3, 2, 1}
+proof
+  replace set_of_adjoin<UInt> | set_of_adjoin<UInt> | set_of_adjoin<UInt>
+  expand set_of.
+end
