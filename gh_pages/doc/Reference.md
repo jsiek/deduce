@@ -2759,10 +2759,10 @@ the nonnegative square root when `x` is nonnegative (`real_sqrt`).
 
 Arithmetic and comparisons on embedded rationals are computed by `auto`
 rules, so a proof of a concrete fact such as
-`real(frac(+1, 2)) + real(frac(+1, 2)) = real(+1)` is just `.`. Unlike
-for `Rat`, `assert` and `print` cannot compute with `Real`: the
-embeddings unfold into the module's internal primitives, which have no
-values, so prove concrete facts with `.` instead. The theorems about `Real` are in
+`real(frac(+1, 2)) + real(frac(+1, 2)) = real(+1)` is just `.`, and
+`assert` checks such a fact with the same rules. Unlike for `Rat`,
+`print` cannot compute with `Real`: the embeddings unfold into the
+module's internal primitives, which have no values. The theorems about `Real` are in
 `Real.thm` and are named like those for `Rat` (`real_add_commute`,
 `real_mult_inv`, `real_sqrt_unique`, ...).
 
@@ -2777,6 +2777,8 @@ theorem sqrt_four: sqrt(real(+4)) = real(+2)
 proof
   apply real_sqrt_unique[real(+4), real(+2)] to ., .
 end
+
+assert real(frac(+1, 2)) + real(frac(+1, 2)) = real(+1)
 ```
 
 ## Reason {#reason}
