@@ -378,6 +378,7 @@ PARSER_ROUND_TRIP_FILES = (
     # row references `N`, nested in `have` and `cases`.
     "./test/should-validate/two_column.pf",
     "./test/should-validate/two_column_nested_rows.pf",
+    "./test/should-validate/decimal_literal.pf",
     # Character and string literals (#1458): `'a'`, `"abc"`, `""`, the
     # escapes, and `'` inside identifiers next to literals.
     "./test/should-validate/string_literals.pf",

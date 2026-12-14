@@ -196,6 +196,7 @@ operator_name: OPERATOR -> identifier
 ?atomic_term: INT                                      -> int
     | NAT                                          -> nat
     | DEGREES                                      -> degrees
+    | DECIMAL                                      -> decimal
     | CHAR                                         -> char_literal
     | STRING                                       -> string_literal
     | ANGLE_FIGURE                                 -> geometry_figure

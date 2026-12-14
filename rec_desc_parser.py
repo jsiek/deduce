@@ -30,7 +30,7 @@ from abstract_syntax import (
     TAnnote, TLet, Term, TermInst,
     Theorem, Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, ViewDecl, AssocType, ConceptDecl, ConceptMember, ConceptMemberProof, ConceptRef, ModelDecl, PModel, WhereClause,
     build_equations_proof, extract_tuple,
-    listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
+    listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDecimal, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
@@ -306,6 +306,16 @@ def parse_term_hi() -> Term:
   elif token.type == 'DEGREES':
     advance()
     return mkDegrees(meta_from_tokens(token, token), token.value)
+
+  elif token.type == 'DECIMAL':
+    advance()
+    return mkDecimal(meta_from_tokens(token, token), token.value)
+
+  elif token.type == 'DOT' and current_position + 1 < len(token_list) \
+       and next_token().type == 'INT' and next_token().start_pos == token.end_pos:
+    raise ParseError(meta_from_tokens(token, next_token()),
+                     'a decimal starts with a digit: write 0.' + next_token().value
+                     + ', not .' + next_token().value)
 
   elif token.type == 'CHAR':
     advance()
@@ -2737,7 +2747,10 @@ def parse_pattern() -> Pattern:
       return parse_constructor_pattern()
     except ParseError:
       raise ParseError(meta_from_tokens(start_token, current_token()),
-            'expected a pattern, not\n\t' + quote(current_token().value))
+            'expected a pattern, not\n\t' + quote(current_token().value)
+            + ('\nA decimal is not a pattern: test it with `if x = '
+               + current_token().value + ' then ...`'
+               if current_token().type == 'DECIMAL' else ''))
     except Exception as e:
       raise ParseError(meta_from_tokens(start_token, previous_token()), "Unexpected error while parsing:\n\t" \
         + str(e))

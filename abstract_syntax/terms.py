@@ -686,6 +686,8 @@ class Var(VarRef):
         import_advice = "\n\tAdd `import UInt` to use unsigned integers."
       elif self.name == "empty" or self.name == "node":
         import_advice = "\n\tAdd `import List` to use lists."
+      elif self.name == "frac":
+        import_advice = "\n\tAdd `import Rat` to use fractions and decimals such as 0.5."
       if import_advice != '':
           static_error(self.location, import_advice)
 

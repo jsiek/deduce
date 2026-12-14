@@ -1,0 +1,2 @@
+./test/should-error/decimal_needs_rat.pf:5.12-5.15: 
+	Add `import Rat` to use fractions and decimals such as 0.5.

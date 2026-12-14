@@ -22,7 +22,7 @@ known_tokens = {
     '_CONGRUENT_ASCII': 'operator', # ~= (ASCII synonym for ≅)
     'DEGREES': 'prim',          # 90°
     'ROW_NUMBER': 'prim',       # 4. numbers a row of a two-column proof (#1194)
-    'DECIMAL': 'prim',          # 2.1 cites row 2.1 of a two-column proof
+    'DECIMAL': 'prim',          # 0.2 is frac(+1, 5); in a proof, 2.1 cites row 2.1
     '_PARALLEL': 'operator',    # ∥
     '_PARALLEL_ASCII': 'operator', # || (ASCII synonym for ∥)
     '_PERPENDICULAR': 'operator', # ⊥

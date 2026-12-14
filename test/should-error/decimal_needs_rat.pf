@@ -1,0 +1,5 @@
+// A decimal is a Rat, so it needs `import Rat` under --no-stdlib
+// (#1459 B, decimal literals).
+import UInt
+
+define p = 0.2

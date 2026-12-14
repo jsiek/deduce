@@ -125,7 +125,7 @@ require(['vs/editor/editor.main'], function () {
                 { include: '@whitespace' },
 
                 // numbers
-                [/\d*\.\d+([eE][\-+]?\d+)?/, 'number.float'],
+                [/\d+\.\d+/, 'number.float'],   // 0.25, a Rat
                 [/0[xX][0-9a-fA-F]+/, 'number.hex'],
                 [/\d+/, 'number'],
             ],
