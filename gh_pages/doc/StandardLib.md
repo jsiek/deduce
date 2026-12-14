@@ -60,6 +60,13 @@ Every public name in these files is also listed, with its documentation, in the 
     (`any_of(xs, p) = (some x:T. contains(xs, x) and p(x))`), and
     `not_all_of`
     (`(not all_of(xs, p)) = any_of(xs, fun x:T { not p(x) })`).
+  - `count(xs, x)` is the number of occurrences of `x` in `xs`:
+    `count([1, 2, 1], 1) = 2`. Theorems: `count_append`,
+    `count_less_equal_length`, `contains_count`
+    (`contains(xs, x) = (0 < count(xs, x))`), and `count_length_filter`
+    (`count(xs, x) = length(filter(xs, fun y:T { y = x }))`). To count
+    the elements that satisfy a predicate `p`, write
+    `length(filter(xs, p))`.
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and

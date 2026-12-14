@@ -310,6 +310,16 @@ assert any_of([1, 4, 5], fun x:UInt { x % 2 = 0 })
 assert not any_of([1, 3, 5], fun x:UInt { x % 2 = 0 })
 assert not any_of(@[]<UInt>, fun x:UInt { true })
 
+// The number of times `x` occurs in the list.
+//   count([1, 2, 1, 3, 1], 1) = 3
+recursive count<T>(List<T>, T) -> UInt {
+  count(empty, x) = 0
+  count(node(y, ys), x) = (if y = x then 1 + count(ys, x) else count(ys, x))
+}
+
+assert count([1, 2, 1, 3, 1], 1) = 3
+assert count([1, 2, 3], 4) = 0
+
 /********************** Theorems *********************************/
 
 // Length distributes over append: |xs ++ ys| = |xs| + |ys|.
@@ -1786,5 +1796,99 @@ proof
     arbitrary p:fn T -> bool
     expand all_of | any_of
     replace not_and | IH[p].
+  }
+end
+
+/********************** count ************************************/
+
+// The occurrences in `xs ++ ys` are those in `xs` plus those in `ys`.
+theorem count_append: all T:type, xs:List<T>, ys:List<T>, x:T.
+  count(xs ++ ys, x) = count(xs, x) + count(ys, x)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>, x:T
+    expand operator++ | count.
+  }
+  case node(y, xs') assume IH {
+    arbitrary ys:List<T>, x:T
+    expand operator++ | count
+    replace IH[ys, x]
+    switch y = x {
+      case true { . }
+      case false { . }
+    }
+  }
+end
+
+// An element cannot occur more often than the length of the list.
+theorem count_less_equal_length: all T:type, xs:List<T>, x:T.
+  count(xs, x) ≤ length(xs)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T
+    expand count.
+  }
+  case node(y, xs') assume IH {
+    arbitrary x:T
+    expand count | length
+    switch y = x {
+      case true {
+        IH[x]
+      }
+      case false {
+        apply uint_less_equal_trans[count(xs', x), length(xs'), 1 + length(xs')]
+          to IH[x], uint_less_equal_add_left[1, length(xs')]
+      }
+    }
+  }
+end
+
+// `x` is in the list exactly when it occurs at least once.
+theorem contains_count: all T:type, xs:List<T>, x:T.
+  contains(xs, x) = (0 < count(xs, x))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T
+    expand contains | count.
+  }
+  case node(y, xs') assume IH {
+    arbitrary x:T
+    expand contains | count
+    replace IH[x]
+    switch y = x {
+      case true { . }
+      case false { . }
+    }
+  }
+end
+
+// `count(xs, x)` is the length of the list of the elements equal to `x`.
+theorem count_length_filter: all T:type, xs:List<T>, x:T.
+  count(xs, x) = length(filter(xs, fun y:T { y = x }))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T
+    expand count | filter | length.
+  }
+  case node(y, xs') assume IH {
+    arbitrary x:T
+    expand count | filter
+    switch y = x {
+      case true {
+        expand length
+        replace IH[x].
+      }
+      case false {
+        IH[x]
+      }
+    }
   }
 end
