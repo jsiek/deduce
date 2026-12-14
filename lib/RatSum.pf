@@ -1,0 +1,38 @@
+module Rat
+
+import UInt
+import Int
+import Base
+import RatDefs
+import RatAddSub
+
+/*
+  Finite sums of rationals: `rat_summation(k, s, f)` is
+  `f(s) + f(s + 1) + ... + f(s + k - 1)`, with the same arguments as
+  `uint_summation`.
+*/
+
+// The sum `f(s) + ... + f(s + k - 1)` of `k` rationals:
+// `rat_summation(3, 1, fun i { rat(i) }) = rat(+6)`. Laws:
+// `rat_summation_zero` (the empty sum is `rat(+0)`, an auto rule) and
+// `rat_summation_next`
+// (`rat_summation(1 + n, s, f) = rat_summation(n, s, f) + f(s + n)`).
+recursive rat_summation(UInt, UInt, fn UInt->Rat) -> Rat {
+  rat_summation(zero, s, f) = rat(+0)
+  rat_summation(suc(k), s, f) = rat_summation(k, s, f) + f(s + k)
+}
+
+theorem rat_summation_zero: all s:UInt, f:fn UInt->Rat. rat_summation(0, s, f) = rat(+0)
+proof
+  arbitrary s:UInt, f:fn UInt->Rat
+  expand rat_summation.
+end
+
+auto rat_summation_zero
+
+theorem rat_summation_next: all n:UInt, s:UInt, f:fn UInt->Rat.
+  rat_summation(1 + n, s, f) = rat_summation(n, s, f) + f(s + n)
+proof
+  arbitrary n:UInt, s:UInt, f:fn UInt->Rat
+  expand rat_summation.
+end

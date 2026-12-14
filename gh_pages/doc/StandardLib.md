@@ -46,6 +46,9 @@ Every public name in these files is also listed, with its documentation, in the 
   A `UInt` embeds as `rat(n) = rat(pos(n))` (`rat_uint_int`, an auto rule
   on literals, so `rat(0) = rat(+0)` by `.`), with
   `rat_uint_add` (`rat(m + n) = rat(m) + rat(n)`) and `rat_uint_mult`.
+  `rat_summation(k, s, f)` is the sum `f(s) + ... + f(s + k - 1)` of
+  rationals, with `rat_summation_zero` and `rat_summation_next`
+  (`rat_summation(1 + n, s, f) = rat_summation(n, s, f) + f(s + n)`).
 - ([`Real.thm`](../lib/Real.thm), [`Real.pf`](../lib/Real.pf)): Real numbers,
   axiomatized as a real closed field. All assumptions are in
   [`RealAxioms.pf`](../lib/RealAxioms.pf). Write

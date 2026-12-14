@@ -17,8 +17,8 @@ import Base
   (positive) denominator in lowest terms.  Division by zero is defined
   to be zero: `inv(rat(+0)) = rat(+0)` and `x / rat(+0) = rat(+0)`.
 
-  This module gathers the definitions, the field laws, and the order
-  laws for Rat.
+  This module gathers the definitions, the field laws, the order laws,
+  powers, and finite sums (`rat_summation`) for Rat.
 */
 
 public import RatDefs
@@ -29,3 +29,4 @@ public import RatLess
 public import RatInt
 public import RatLit
 public import RatPow
+public import RatSum
