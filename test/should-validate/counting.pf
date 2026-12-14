@@ -47,3 +47,26 @@ proof
   replace perm_self
   evaluate
 end
+
+// Binomial coefficients compute quickly (#1459 C12).
+assert binomial(52, 5) = 2598960
+assert binomial(30, 15) = 155117520
+assert binomial(100, 50) = 100891344545564193334812497256
+assert binomial(7, 0) = 1
+assert binomial(7, 8) = 0
+
+theorem binomial_two: all n:UInt. binomial(1 + n, 2) = n + binomial(n, 2)
+proof
+  arbitrary n:UInt
+  replace binomial_pascal[n, 1] | binomial_one.
+end
+
+theorem binomial_perm_factorial: binomial(5, 2) * factorial(2) = perm(5, 2)
+proof
+  binomial_factorial_perm[5, 2]
+end
+
+theorem binomial_four_two: binomial(4, 2) * factorial(2) * factorial(2) = factorial(4)
+proof
+  apply binomial_factorial[4, 2] to .
+end

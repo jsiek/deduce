@@ -174,7 +174,14 @@ Every public name in these files is also listed, with its documentation, in the 
   `perm_suc_right`, `perm_self` (`perm(n, n) = factorial(n)`), `perm_less`
   and `perm_factorial` (if `r ≤ n` then `perm(n, r) * factorial(n ∸ r) = factorial(n)`).
   The binomial coefficient `binomial(n, k)`, "n choose k", e.g.
-  `binomial(5, 2) = 10`.
+  `binomial(5, 2) = 10`, computed as `perm(n, k) / factorial(k)`, so
+  `assert binomial(52, 5) = 2598960` is fast. Theorems: `binomial_zero`,
+  `binomial_pascal` (Pascal's rule
+  `binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)`),
+  `binomial_one`, `binomial_less`, `binomial_self`,
+  `binomial_factorial_perm` (`binomial(n, k) * factorial(k) = perm(n, k)`)
+  and `binomial_factorial` (if `k ≤ n` then
+  `binomial(n, k) * factorial(k) * factorial(n ∸ k) = factorial(n)`).
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):
   The concept `WellFounded` of well-founded orders, whose `<` admits
   strong induction. A [`recfun`](./Reference.md#recfun)'s
