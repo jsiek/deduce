@@ -1,0 +1,117 @@
+// `/` is exact division: on two whole numbers it gives a `Rat`, and a
+// concrete rational prints as `1/2`, which pastes back as the same value.
+// Whole-number division is `÷`, typed `./.` (#1478).
+import UInt
+import Int
+import Rat
+import Real
+import Linear
+
+define half : Rat = 1/2
+assert 1/2 + 1/3 = 5/6
+assert 7 ÷ 2 = 3
+assert 7 ./. 2 = 3
+assert 7 % 2 = 1
+assert -7 ÷ 2 = -3
+assert 7 / 2 = frac(+7, 2)
+assert 2/4 = half
+assert 4/2 = rat(+2)
+assert +3 / -6 = -1/2
+assert -1/2 = frac(-1, 2)
+assert 1/0 = rat(+0)
+
+// What `print` shows pastes back as the same value.
+assert 5/6 = frac(+5, 6)
+assert rat(+2) = frac(+6, 3)
+assert rat(-3) = frac(-3, 1)
+
+theorem sum_lit: 1/2 + 1/3 = 5/6
+proof
+  .
+end
+
+theorem sum_eval: 1/2 + 1/3 = 5/6
+proof
+  evaluate
+end
+
+theorem sum_algebra: 1/2 + 1/3 = 5/6
+proof
+  algebra
+end
+
+// Each shape a fraction prints in, pasted back: the goal of `shapes_as_written`
+// prints as its right-hand side, and the goal as simplified as that of
+// `shapes_simplified`.
+theorem shapes_as_written: all x:Rat, n:UInt.
+  x * frac(+1, 2) + frac(+1, 2) * x + frac(+1, 2) ^ n + - frac(+1, 2)
+  + x / frac(+1, 2) + frac(-1, 2) + x * frac(+3, 1) + frac(-7, 1)
+  = x * (1/2) + (1/2) * x + (1/2) ^ n + - (1/2) + x / (1/2) + -1/2 + x * (3/1) + -7/1
+proof
+  arbitrary x:Rat, n:UInt
+  .
+end
+
+theorem shapes_simplified: all x:Rat, n:UInt.
+  x * frac(+1, 2) + frac(+1, 2) * x + frac(+1, 2) ^ n + - frac(+1, 2)
+  + x / frac(+1, 2) + frac(-1, 2) + x * frac(+3, 1) + frac(-7, 1)
+  = x * (1/2) + (1/2) * x + (1/2) ^ n + -1/2 + x / (1/2) + -1/2 + x * rat(+3) + rat(-7)
+proof
+  arbitrary x:Rat, n:UInt
+  .
+end
+
+theorem shape_real: all r:Real. real(frac(+1, 2)) * r = real(1/2) * r
+proof
+  arbitrary r:Real
+  .
+end
+
+theorem paste_conclude: all x:Rat. x * frac(+1, 2) + frac(-1, 2) = x * frac(+1, 2) + frac(-1, 2)
+proof
+  arbitrary x:Rat
+  conclude x * (1/2) + -1/2 = x * (1/2) + -1/2 by .
+end
+
+theorem paste_have: all x:Rat. if x = frac(+1, 2) then x + frac(-1, 2) = rat(+0)
+proof
+  arbitrary x:Rat
+  assume h
+  have h2: x = 1/2 by h
+  suffices 1/2 + -1/2 = rat(+0) by replace h2.
+  .
+end
+
+// `algebra` reads `1/2` and `n / 2` as the fractions they are.
+theorem halves: all x:Rat. x * (1/2) + x * (1/2) = x
+proof
+  arbitrary x:Rat
+  algebra
+end
+
+theorem uint_halves: all n:UInt. n / 2 + n / 2 = rat(n)
+proof
+  arbitrary n:UInt
+  algebra
+end
+
+theorem real_halves: all r:Real. real(1/2) * r + real(1/2) * r = r
+proof
+  arbitrary r:Real
+  algebra
+end
+
+theorem div_cancel: all x:UInt, y:UInt.
+  if not (rat(y) = rat(+0)) then (x / y) * rat(y) = rat(x)
+proof
+  arbitrary x:UInt, y:UInt
+  assume ynz
+  algebra
+end
+
+// `x / y` is `rat(x) / rat(y)`, by the auto rule `rat_div_uint`.
+theorem div_embed: all x:UInt, y:UInt. x / y = rat(x) / rat(y)
+proof
+  arbitrary x:UInt, y:UInt
+  .
+end
