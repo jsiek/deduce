@@ -66,6 +66,25 @@ def trim_row_number(token: Token) -> Token:
                  end_pos=token.end_pos)
 
 
+# Proof keywords that are also the usual names of mathematical
+# definitions, mapped to the name the standard library uses instead.
+library_name_for_keyword = {
+    'reflexive': 'is_reflexive',
+    'symmetric': 'is_symmetric',
+    'transitive': 'is_transitive',
+    'injective': 'is_injective',
+    'choose': 'binomial',
+}
+
+def keyword_hint(word: str) -> str:
+    """The extra line of a parse error for `word` used as an identifier."""
+    name = library_name_for_keyword.get(word)
+    if name is None:
+        return ''
+    return ('\n"' + word + '" is a proof keyword, so it cannot be used as a'
+            ' name. The library function is "' + name + '".')
+
+
 experimental_imperative_enabled = False
 
 def set_experimental_imperative(enabled: bool) -> None:

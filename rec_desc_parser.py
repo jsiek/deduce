@@ -39,7 +39,7 @@ from flags import VerboseLevel, get_experimental_imperative
 from edit_distance import closest_keyword, edit_distance
 from parser_common import (
     experimental_imperative_keywords, get_experimental_imperative_enabled,
-    make_lark_parser, require_experimental_imperative,
+    keyword_hint, make_lark_parser, require_experimental_imperative,
     set_experimental_imperative, trim_row_number,
 )
 # Re-exported so ``rec_desc_parser.<name>`` stays a valid module attribute
@@ -199,7 +199,8 @@ def parse_identifier() -> str:
     return parse_operator_name()
   else:
     raise ParseError(meta_from_tokens(token, token),
-          'expected an identifier, not\n\t' + quote(token.value))
+          'expected an identifier, not\n\t' + quote(token.value)
+          + keyword_hint(token.value))
 
 def parse_operator_name() -> str:
   """The operator after `operator`, as in `operator+`."""
@@ -516,7 +517,8 @@ def parse_term_hi() -> Term:
       return var
     except ParseError:
       raise ParseError(meta_from_tokens(token, current_token()),
-            'expected a term, not\n\t' + quote(current_token().value))
+            'expected a term, not\n\t' + quote(current_token().value)
+            + keyword_hint(current_token().value))
     except Exception as e:
       raise ParseError(meta_from_tokens(token, previous_token()), "Unexpected error while parsing:\n\t" \
         + str(e))

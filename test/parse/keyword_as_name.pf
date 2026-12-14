@@ -1,0 +1,3 @@
+// A proof keyword used as the name of a definition: the error names
+// the library function to use instead.
+fun reflexive<T>(R : fn T, T -> bool) { all x:T. R(x, x) }
