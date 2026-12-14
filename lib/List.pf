@@ -359,6 +359,26 @@ recursive dedup<T>(List<T>) -> List<T> {
 assert dedup([1, 2, 1, 3, 2]) = [1, 2, 3]
 assert dedup(@[]<UInt>) = []
 
+// All the ways to insert `x` into `ys`, from the front to the back.
+//   insertions([1, 2], 0) = [[0, 1, 2], [1, 0, 2], [1, 2, 0]]
+recursive insertions<T>(List<T>, T) -> List< List<T> > {
+  insertions(empty, x) = [[x]]
+  insertions(node(y, ys), x) =
+    node(node(x, node(y, ys)), map(insertions(ys, x), fun zs:List<T> { node(y, zs) }))
+}
+
+assert insertions([1, 2], 0) = [[0, 1, 2], [1, 0, 2], [1, 2, 0]]
+
+// All the permutations (orderings) of the list.
+//   perms([1, 2, 3]) = [[1, 2, 3], [2, 1, 3], [2, 3, 1], [1, 3, 2], [3, 1, 2], [3, 2, 1]]
+recursive perms<T>(List<T>) -> List< List<T> > {
+  perms(empty) = [[]]
+  perms(node(x, xs)) = concat_map(perms(xs), fun ys:List<T> { insertions(ys, x) })
+}
+
+assert perms([1, 2, 3]) = [[1, 2, 3], [2, 1, 3], [2, 3, 1], [1, 3, 2], [3, 1, 2], [3, 2, 1]]
+assert length(perms([1, 2, 3, 4])) = 24
+
 /********************** Theorems *********************************/
 
 // Length distributes over append: |xs ++ ys| = |xs| + |ys|.
@@ -2754,4 +2774,156 @@ proof
       = length(xs) + (length(filter(ys, p)) + length(filter(ys, q)))
           by replace uint_add_commute[length(filter(ys, q)), length(filter(ys, p))].
   ... = length(xs) + length(ys)   by replace split.
+end
+
+/********************** insertions and perms *********************/
+
+// There are `1 + length(ys)` places to insert an element into `ys`.
+theorem length_insertions: all T:type, ys:List<T>, x:T.
+  length(insertions(ys, x)) = 1 + length(ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T
+    expand insertions | length | length.
+  }
+  case node(y, ys') assume IH {
+    arbitrary x:T
+    expand insertions
+    expand length
+    replace length_map<List<T>, List<T>> | IH[x].
+  }
+end
+
+// Each list in `insertions(ys, x)` is `ys` with one more `x`, as a
+// multiset.
+theorem mset_of_insertions: all T:type, ys:List<T>, x:T, zs:List<T>.
+  if contains(insertions(ys, x), zs) then mset_of(zs) = m_one(x) ⨄ mset_of(ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T, zs:List<T>
+    assume c
+    have e: node(x, @empty<T>) = zs by expand insertions | contains | contains in c
+    replace symmetric e
+    expand mset_of | mset_of.
+  }
+  case node(y, ys') assume IH {
+    arbitrary x:T, zs:List<T>
+    assume c
+    cases expand insertions | contains in c
+    case e {
+      replace symmetric e
+      expand mset_of | mset_of.
+    }
+    case m {
+      obtain ws where h from replace contains_map<List<T>, List<T>> in m
+      have ew: node(y, ws) = zs by conjunct 1 of h
+      have mw: mset_of(ws) = m_one(x) ⨄ mset_of(ys') by apply IH[x, ws] to conjunct 0 of h
+      replace symmetric ew
+      expand mset_of
+      replace mw
+      replace symmetric m_sum_assoc<T>[m_one(y), m_one(x), mset_of(ys')]
+            | m_sum_commutes<T>[m_one(y), m_one(x)].
+    }
+  }
+end
+
+// Every list in `perms(xs)` is a permutation of `xs`: it has the same
+// elements, the same number of times each.
+theorem mset_of_perms: all T:type, xs:List<T>, ys:List<T>.
+  if contains(perms(xs), ys) then mset_of(ys) = mset_of(xs)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    assume c
+    have e: @empty<T> = ys by expand perms | contains | contains in c
+    replace symmetric e.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<T>
+    assume c
+    obtain ws where h from replace contains_concat_map<List<T>, List<T>> in expand perms in c
+    have mw: mset_of(ws) = mset_of(xs') by apply IH[ws] to conjunct 0 of h
+    have my: mset_of(ys) = m_one(x) ⨄ mset_of(ws)
+      by apply mset_of_insertions<T>[ws, x, ys] to conjunct 1 of h
+    replace my | mw
+    expand mset_of.
+  }
+end
+
+// Each list in `insertions(ys, x)` is one longer than `ys`.
+theorem length_insertions_member: all T:type, ys:List<T>, x:T, zs:List<T>.
+  if contains(insertions(ys, x), zs) then length(zs) = 1 + length(ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T, zs:List<T>
+    assume c
+    have e: node(x, @empty<T>) = zs by expand insertions | contains | contains in c
+    replace symmetric e
+    expand length | length.
+  }
+  case node(y, ys') assume IH {
+    arbitrary x:T, zs:List<T>
+    assume c
+    cases expand insertions | contains in c
+    case e {
+      replace symmetric e
+      expand length | length.
+    }
+    case m {
+      obtain ws where h from replace contains_map<List<T>, List<T>> in m
+      have ew: node(y, ws) = zs by conjunct 1 of h
+      have lw: length(ws) = 1 + length(ys') by apply IH[x, ws] to conjunct 0 of h
+      replace symmetric ew
+      expand length
+      replace lw.
+    }
+  }
+end
+
+// Every list in `perms(xs)` has the length of `xs`.
+theorem length_perms_member: all T:type, xs:List<T>, ys:List<T>.
+  if contains(perms(xs), ys) then length(ys) = length(xs)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    assume c
+    have e: @empty<T> = ys by expand perms | contains | contains in c
+    replace symmetric e.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<T>
+    assume c
+    obtain ws where h from replace contains_concat_map<List<T>, List<T>> in expand perms in c
+    have lw: length(ws) = length(xs') by apply IH[ws] to conjunct 0 of h
+    have ly: length(ys) = 1 + length(ws)
+      by apply length_insertions_member<T>[ws, x, ys] to conjunct 1 of h
+    replace ly | lw
+    expand length.
+  }
+end
+
+// Counting permutations: a list `node(x, xs)` has `1 + length(xs)`
+// times as many permutations as `xs`, because `x` can go in any of the
+// `1 + length(xs)` places of each permutation of `xs`.
+theorem length_perms_node: all T:type, x:T, xs:List<T>.
+  length(perms(node(x, xs))) = (1 + length(xs)) * length(perms(xs))
+proof
+  arbitrary T:type, x:T, xs:List<T>
+  expand perms
+  replace apply length_concat_map<List<T>, List<T>>[fun ys:List<T> { insertions(ys, x) }, perms(xs), 1 + length(xs)] to {
+    arbitrary ys:List<T>
+    assume c
+    replace length_insertions | apply length_perms_member<T>[xs, ys] to c.
+  }
+  uint_mult_commute
 end

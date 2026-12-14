@@ -79,6 +79,16 @@ Every public name in these files is also listed, with its documentation, in the 
     (`length(replicate(n, x)) = n`), `replicate_add`, `contains_replicate`
     (`contains(replicate(n, x), y) = (0 < n and x = y)`), and
     `count_replicate` (`count(replicate(n, x), x) = n`).
+  - `perms(xs)` is the list of all permutations of `xs`, and
+    `insertions(ys, x)` the list of all ways to insert `x` into `ys`:
+    `perms([1, 2]) = [[1, 2], [2, 1]]`,
+    `insertions([1, 2], 0) = [[0, 1, 2], [1, 0, 2], [1, 2, 0]]`.
+    Theorems: `length_perms_node`
+    (`length(perms(node(x, xs))) = (1 + length(xs)) * length(perms(xs))`),
+    `length_perms_member` and `mset_of_perms` (each list in `perms(xs)`
+    has the length and the multiset of elements of `xs`),
+    `length_insertions` (`length(insertions(ys, x)) = 1 + length(ys)`),
+    `length_insertions_member`, and `mset_of_insertions`.
   - `range(a, b)` is the list of numbers from `a` up to, but not
     including, `b`: `range(2, 5) = [2, 3, 4]`, and `range(5, 2) = []`.
     Theorems: `length_range` (`length(range(a, b)) = b ∸ a`) and

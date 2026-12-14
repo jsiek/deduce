@@ -1,0 +1,52 @@
+// perms and insertions from the standard library (#1459, part B).
+import UInt
+import List
+import MultiSet
+
+assert perms([1, 2]) = [[1, 2], [2, 1]]
+assert length(perms([1, 2, 3, 4, 5])) = 120
+assert insertions([5], 0) = [[0, 5], [5, 0]]
+assert contains(perms([7, 8, 9]), [9, 7, 8])
+
+// Three people can stand in a line in 3 * 2 * 1 ways.
+theorem three_in_a_line: all a:UInt, b:UInt, c:UInt.
+  length(perms([a, b, c])) = 6
+proof
+  arbitrary a:UInt, b:UInt, c:UInt
+  replace length_perms_node<UInt>[a, [b, c]]
+        | length_perms_node<UInt>[b, [c]]
+        | length_perms_node<UInt>[c, []]
+  evaluate
+end
+
+theorem insert_places: all ys:List<UInt>. length(insertions(ys, 0)) = 1 + length(ys)
+proof
+  arbitrary ys:List<UInt>
+  length_insertions
+end
+
+theorem perm_same_length: all xs:List<UInt>, ys:List<UInt>.
+  if contains(perms(xs), ys) then length(ys) = length(xs)
+proof
+  length_perms_member<UInt>
+end
+
+theorem perm_same_multiset: all xs:List<UInt>, ys:List<UInt>.
+  if contains(perms(xs), ys) then mset_of(ys) = mset_of(xs)
+proof
+  mset_of_perms<UInt>
+end
+
+theorem inserted_multiset: all ys:List<UInt>, zs:List<UInt>.
+  if contains(insertions(ys, 7), zs) then mset_of(zs) = m_one(7) ⨄ mset_of(ys)
+proof
+  arbitrary ys:List<UInt>, zs:List<UInt>
+  mset_of_insertions<UInt>[ys, 7, zs]
+end
+
+theorem inserted_length: all ys:List<UInt>, zs:List<UInt>.
+  if contains(insertions(ys, 7), zs) then length(zs) = 1 + length(ys)
+proof
+  arbitrary ys:List<UInt>, zs:List<UInt>
+  length_insertions_member<UInt>[ys, 7, zs]
+end
