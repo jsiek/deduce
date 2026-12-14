@@ -63,10 +63,10 @@ opaque fun operator - <T>(P : Set<T>, Q : Set<T>) {
 }
 
 // The set `A` with the element `x` added. A set written by listing
-// its elements is a chain of `adjoin`: the set of 1, 2 and 3 is
-// `adjoin(1, adjoin(2, adjoin(3, ∅)))`. The auto rules at the end of
+// its elements is a chain of `insert`: the set of 1, 2 and 3 is
+// `insert(1, insert(2, insert(3, ∅)))`. The auto rules at the end of
 // this file compute `∈`, `∪`, `∩`, `-`, `⊆` and `=` on such sets.
-opaque fun adjoin<T>(x : T, A : Set<T>) {
+opaque fun insert<T>(x : T, A : Set<T>) {
   single(x) ∪ A
 }
 
@@ -494,36 +494,36 @@ auto member_diff_equal
 // Sets written by listing their elements
 // ============================================================
 
-// Membership in `adjoin(y, A)`. Registered `auto`.
-theorem member_adjoin_equal: all T:type. all x:T, y:T, A:Set<T>.
-  x ∈ adjoin(y, A) = (y = x or x ∈ A)
+// Membership in `insert(y, A)`. Registered `auto`.
+theorem member_insert_equal: all T:type. all x:T, y:T, A:Set<T>.
+  x ∈ insert(y, A) = (y = x or x ∈ A)
 proof
   arbitrary T:type
   arbitrary x:T, y:T, A:Set<T>
-  expand adjoin.
+  expand insert.
 end
 
-auto member_adjoin_equal
+auto member_insert_equal
 
-// `adjoin(x, A)` is the union of `single(x)` and `A`.
-theorem adjoin_single_union: all T:type. all x:T, A:Set<T>.
-  adjoin(x, A) = single(x) ∪ A
+// `insert(x, A)` is the union of `single(x)` and `A`.
+theorem insert_single_union: all T:type. all x:T, A:Set<T>.
+  insert(x, A) = single(x) ∪ A
 proof
   arbitrary T:type
   arbitrary x:T, A:Set<T>
-  expand adjoin.
+  expand insert.
 end
 
 // Adding an element to a union. Registered `auto`.
-theorem adjoin_union: all T:type. all x:T, A:Set<T>, B:Set<T>.
-  adjoin(x, A) ∪ B = adjoin(x, A ∪ B)
+theorem insert_union: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  insert(x, A) ∪ B = insert(x, A ∪ B)
 proof
   arbitrary T:type
   arbitrary x:T, A:Set<T>, B:Set<T>
-  expand adjoin.
+  expand insert.
 end
 
-auto adjoin_union
+auto insert_union
 
 // The empty set intersected with any set is empty. Registered `auto`.
 theorem empty_intersect: all T:type. all B:Set<T>.
@@ -540,15 +540,15 @@ auto empty_intersect
 
 // Intersection keeps a listed element if it is in the other set.
 // Registered `auto`.
-theorem adjoin_intersect: all T:type. all x:T, A:Set<T>, B:Set<T>.
-  adjoin(x, A) ∩ B = (if x ∈ B then adjoin(x, A ∩ B) else A ∩ B)
+theorem insert_intersect: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  insert(x, A) ∩ B = (if x ∈ B then insert(x, A ∩ B) else A ∩ B)
 proof
   arbitrary T:type
   arbitrary x:T, A:Set<T>, B:Set<T>
   switch x ∈ B {
     case true assume xB {
-      suffices all y:T. y ∈ adjoin(x, A) ∩ B ⇔ y ∈ adjoin(x, A ∩ B)
-        by member_equal<T>[adjoin(x, A) ∩ B, adjoin(x, A ∩ B)]
+      suffices all y:T. y ∈ insert(x, A) ∩ B ⇔ y ∈ insert(x, A ∩ B)
+        by member_equal<T>[insert(x, A) ∩ B, insert(x, A ∩ B)]
       arbitrary y:T
       have fwd: if (x = y or y ∈ A) and y ∈ B then x = y or (y ∈ A and y ∈ B) by {
         assume prem
@@ -572,8 +572,8 @@ proof
       fwd, bkwd
     }
     case false assume xnB {
-      suffices all y:T. y ∈ adjoin(x, A) ∩ B ⇔ y ∈ A ∩ B
-        by member_equal<T>[adjoin(x, A) ∩ B, A ∩ B]
+      suffices all y:T. y ∈ insert(x, A) ∩ B ⇔ y ∈ A ∩ B
+        by member_equal<T>[insert(x, A) ∩ B, A ∩ B]
       arbitrary y:T
       have fwd: if (x = y or y ∈ A) and y ∈ B then y ∈ A and y ∈ B by {
         assume prem
@@ -594,7 +594,7 @@ proof
   }
 end
 
-auto adjoin_intersect
+auto insert_intersect
 
 // The empty set minus any set is empty. Registered `auto`.
 theorem empty_diff: all T:type. all B:Set<T>.
@@ -611,15 +611,15 @@ auto empty_diff
 
 // Difference drops a listed element if it is in the other set.
 // Registered `auto`.
-theorem adjoin_diff: all T:type. all x:T, A:Set<T>, B:Set<T>.
-  adjoin(x, A) - B = (if x ∈ B then A - B else adjoin(x, A - B))
+theorem insert_diff: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  insert(x, A) - B = (if x ∈ B then A - B else insert(x, A - B))
 proof
   arbitrary T:type
   arbitrary x:T, A:Set<T>, B:Set<T>
   switch x ∈ B {
     case true assume xB {
-      suffices all y:T. y ∈ adjoin(x, A) - B ⇔ y ∈ A - B
-        by member_equal<T>[adjoin(x, A) - B, A - B]
+      suffices all y:T. y ∈ insert(x, A) - B ⇔ y ∈ A - B
+        by member_equal<T>[insert(x, A) - B, A - B]
       arbitrary y:T
       have fwd: if (x = y or y ∈ A) and not (y ∈ B) then y ∈ A and not (y ∈ B) by {
         assume prem
@@ -638,8 +638,8 @@ proof
       fwd, bkwd
     }
     case false assume xnB {
-      suffices all y:T. y ∈ adjoin(x, A) - B ⇔ y ∈ adjoin(x, A - B)
-        by member_equal<T>[adjoin(x, A) - B, adjoin(x, A - B)]
+      suffices all y:T. y ∈ insert(x, A) - B ⇔ y ∈ insert(x, A - B)
+        by member_equal<T>[insert(x, A) - B, insert(x, A - B)]
       arbitrary y:T
       have fwd: if (x = y or y ∈ A) and not (y ∈ B)
                 then x = y or (y ∈ A and not (y ∈ B)) by {
@@ -667,7 +667,7 @@ proof
   }
 end
 
-auto adjoin_diff
+auto insert_diff
 
 // The empty set is a subset of every set. Registered `auto`.
 theorem empty_subset: all T:type. all B:Set<T>.
@@ -682,14 +682,14 @@ auto empty_subset
 
 // A listed set is a subset of `B` when each of its elements is in `B`.
 // Registered `auto`.
-theorem adjoin_subset: all T:type. all x:T, A:Set<T>, B:Set<T>.
-  (adjoin(x, A) ⊆ B) = (x ∈ B and A ⊆ B)
+theorem insert_subset: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  (insert(x, A) ⊆ B) = (x ∈ B and A ⊆ B)
 proof
   arbitrary T:type
   arbitrary x:T, A:Set<T>, B:Set<T>
-  suffices (adjoin(x, A) ⊆ B) ⇔ (x ∈ B and A ⊆ B)
-    by iff_equal[adjoin(x, A) ⊆ B, x ∈ B and A ⊆ B]
-  have fwd: if adjoin(x, A) ⊆ B then x ∈ B and A ⊆ B by {
+  suffices (insert(x, A) ⊆ B) ⇔ (x ∈ B and A ⊆ B)
+    by iff_equal[insert(x, A) ⊆ B, x ∈ B and A ⊆ B]
+  have fwd: if insert(x, A) ⊆ B then x ∈ B and A ⊆ B by {
     expand operator ⊆
     assume prem
     have xB: x ∈ B by prem[x]
@@ -701,7 +701,7 @@ proof
     }
     xB, AB
   }
-  have bkwd: if x ∈ B and A ⊆ B then adjoin(x, A) ⊆ B by {
+  have bkwd: if x ∈ B and A ⊆ B then insert(x, A) ⊆ B by {
     expand operator ⊆
     assume prem
     arbitrary y:T
@@ -713,7 +713,7 @@ proof
   fwd, bkwd
 end
 
-auto adjoin_subset
+auto insert_subset
 
 // Two sets are equal exactly when each is a subset of the other.
 theorem equal_subset: all T:type. all A:Set<T>, B:Set<T>.
@@ -734,39 +734,39 @@ end
 // Two listed sets are equal when each is a subset of the other, so
 // neither the order of the elements nor repetition matters.
 // Registered `auto`.
-theorem adjoin_equal: all T:type. all x:T, y:T, A:Set<T>, B:Set<T>.
-  (adjoin(x, A) = adjoin(y, B))
-  = (adjoin(x, A) ⊆ adjoin(y, B) and adjoin(y, B) ⊆ adjoin(x, A))
+theorem insert_equal: all T:type. all x:T, y:T, A:Set<T>, B:Set<T>.
+  (insert(x, A) = insert(y, B))
+  = (insert(x, A) ⊆ insert(y, B) and insert(y, B) ⊆ insert(x, A))
 proof
   arbitrary T:type
   arbitrary x:T, y:T, A:Set<T>, B:Set<T>
-  equal_subset<T>[adjoin(x, A), adjoin(y, B)]
+  equal_subset<T>[insert(x, A), insert(y, B)]
 end
 
-auto adjoin_equal
+auto insert_equal
 
 // A set with a listed element is not empty. Registered `auto`.
-theorem adjoin_empty_false: all T:type. all x:T, A:Set<T>.
-  (adjoin(x, A) = ∅) = false
+theorem insert_empty_false: all T:type. all x:T, A:Set<T>.
+  (insert(x, A) = ∅) = false
 proof
   arbitrary T:type
   arbitrary x:T, A:Set<T>
-  expand adjoin.
+  expand insert.
 end
 
-auto adjoin_empty_false
+auto insert_empty_false
 
-// Mirror of `adjoin_empty_false`. Registered `auto`.
-theorem empty_adjoin_false: all T:type. all x:T, A:Set<T>.
-  (@empty_set<T>() = adjoin(x, A)) = false
+// Mirror of `insert_empty_false`. Registered `auto`.
+theorem empty_insert_false: all T:type. all x:T, A:Set<T>.
+  (@empty_set<T>() = insert(x, A)) = false
 proof
   arbitrary T:type
   arbitrary x:T, A:Set<T>
-  suffices not (@empty_set<T>() = adjoin(x, A))
-    by eq_false[@empty_set<T>() = adjoin(x, A)]
+  suffices not (@empty_set<T>() = insert(x, A))
+    by eq_false[@empty_set<T>() = insert(x, A)]
   assume eq
-  have flip: adjoin(x, A) = ∅ by symmetric eq
+  have flip: insert(x, A) = ∅ by symmetric eq
   flip
 end
 
-auto empty_adjoin_false
+auto empty_insert_false

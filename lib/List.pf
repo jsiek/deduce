@@ -645,14 +645,14 @@ proof
 end
 
 // `set_of` of a list is the set that lists the same elements, so
-// `set_of([1, 2])` is `adjoin(1, adjoin(2, ∅))`.
-theorem set_of_adjoin: all T:type. all x:T, xs:List<T>.
-  set_of(node(x, xs)) = adjoin(x, set_of(xs))
+// `set_of([1, 2])` is `insert(1, insert(2, ∅))`.
+theorem set_of_insert: all T:type. all x:T, xs:List<T>.
+  set_of(node(x, xs)) = insert(x, set_of(xs))
 proof
   arbitrary T:type
   arbitrary x:T, xs:List<T>
   expand set_of
-  replace adjoin_single_union.
+  replace insert_single_union.
 end
 
 // A list whose `mset_of` is the empty multiset must itself be empty.

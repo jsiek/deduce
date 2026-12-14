@@ -100,6 +100,6 @@ assert 2 ∈ A ∩ B
 // `set_of` of a list literal is a listed set.
 theorem set_of_listed: set_of([1, 2, 3]) = {3, 2, 1}
 proof
-  replace set_of_adjoin<UInt> | set_of_adjoin<UInt> | set_of_adjoin<UInt>
+  replace set_of_insert<UInt> | set_of_insert<UInt> | set_of_insert<UInt>
   expand set_of.
 end

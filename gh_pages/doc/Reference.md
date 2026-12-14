@@ -3206,8 +3206,8 @@ atomic_term ::= "{" term_list "}"
 ```
 
 A set written by listing its elements. Deduce treats `{t1,t2,...,tn}`
-as syntactic sugar for `adjoin(t1, adjoin(t2, ... adjoin(tn, ∅)))`,
-where `adjoin(x, A)` from `Set.pf` is the set `A` with the element `x`
+as syntactic sugar for `insert(t1, insert(t2, ... insert(tn, ∅)))`,
+where `insert(x, A)` from `Set.pf` is the set `A` with the element `x`
 added. `{}` is the empty set `∅`.
 
 Auto rules compute membership `∈`, union `∪`, intersection `∩`,
