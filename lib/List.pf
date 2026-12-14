@@ -258,6 +258,25 @@ recursive intersperse<T>(List<T>, T) -> List<T> {
     }
 }
 
+// Flatten a list of lists into one list, keeping the order.
+//   concat([[1, 2], [3], [4, 5]]) = [1, 2, 3, 4, 5]
+recursive concat<T>(List< List<T> >) -> List<T> {
+  concat(empty) = empty
+  concat(node(xs, xss)) = xs ++ concat(xss)
+}
+
+assert concat([[1, 2], [3], [4, 5]]) = [1, 2, 3, 4, 5]
+assert concat(@[]< List<UInt> >) = []
+
+// Apply `f` to every element and concatenate the resulting lists.
+//   concat_map([1, 2, 3], fun x { [x, 10 * x] }) = [1, 10, 2, 20, 3, 30]
+recursive concat_map<T,U>(List<T>, fn T -> List<U>) -> List<U> {
+  concat_map(empty, f) = empty
+  concat_map(node(x, xs), f) = f(x) ++ concat_map(xs, f)
+}
+
+assert concat_map([1, 2, 3], fun x:UInt { [x, 10 * x] }) = [1, 10, 2, 20, 3, 30]
+
 /********************** Theorems *********************************/
 
 // Length distributes over append: |xs ++ ys| = |xs| + |ys|.
@@ -1228,5 +1247,230 @@ proof
   arbitrary T:type
   arbitrary x:T, sep:T
   expand intersperse.
+end
+
+/********************** concat and concat_map *********************/
+
+// `concat` turns `++` of lists of lists into `++` of lists.
+theorem concat_append: all T:type, xss:List< List<T> >, yss:List< List<T> >.
+  concat(xss ++ yss) = concat(xss) ++ concat(yss)
+proof
+  arbitrary T:type
+  induction List< List<T> >
+  case empty {
+    arbitrary yss:List< List<T> >
+    expand operator++ | concat | operator++.
+  }
+  case node(xs, xss') assume IH {
+    arbitrary yss:List< List<T> >
+    expand operator++ | concat
+    replace IH[yss].
+  }
+end
+
+// `x` is in the flattened list exactly when it is in one of the
+// inner lists.
+theorem contains_concat: all T:type, xss:List< List<T> >, x:T.
+  contains(concat(xss), x) = (some xs:List<T>. contains(xss, xs) and contains(xs, x))
+proof
+  arbitrary T:type
+  induction List< List<T> >
+  case empty {
+    arbitrary x:T
+    expand concat | contains.
+  }
+  case node(ys, xss') assume IH {
+    arbitrary x:T
+    have fwd: if contains(concat(node(ys, xss')), x)
+              then (some xs:List<T>. contains(node(ys, xss'), xs) and contains(xs, x)) by {
+      assume h
+      have h2: contains(ys, x) or contains(concat(xss'), x)
+        by replace contains_append in expand concat in h
+      cases h2
+      case h3 {
+        choose ys
+        expand contains
+        h3
+      }
+      case h3 {
+        obtain xs where h4 from replace IH[x] in h3
+        choose xs
+        expand contains
+        h4
+      }
+    }
+    have bwd: if (some xs:List<T>. contains(node(ys, xss'), xs) and contains(xs, x))
+              then contains(concat(node(ys, xss')), x) by {
+      assume h
+      obtain xs where h2 from h
+      expand concat
+      replace contains_append
+      have h3: ys = xs or contains(xss', xs) by expand contains in conjunct 0 of h2
+      cases h3
+      case e {
+        conclude contains(ys, x) or contains(concat(xss'), x)
+          by replace e  conjunct 1 of h2
+      }
+      case c {
+        have h5: contains(concat(xss'), x) by {
+          replace IH[x]
+          choose xs
+          c, conjunct 1 of h2
+        }
+        conclude contains(ys, x) or contains(concat(xss'), x) by h5
+      }
+    }
+    apply iff_equal to fwd, bwd
+  }
+end
+
+// Product rule: if every inner list has length `k`, the flattened
+// list has length `length(xss) * k`.
+theorem length_concat: all T:type, xss:List< List<T> >, k:UInt.
+  if (all xs:List<T>. if contains(xss, xs) then length(xs) = k)
+  then length(concat(xss)) = length(xss) * k
+proof
+  arbitrary T:type
+  induction List< List<T> >
+  case empty {
+    arbitrary k:UInt
+    assume _
+    expand concat | length.
+  }
+  case node(ys, xss') assume IH {
+    arbitrary k:UInt
+    assume all_k
+    have ys_k: length(ys) = k by apply all_k[ys] to expand contains.
+    have rest: length(concat(xss')) = length(xss') * k by {
+      apply IH[k] to (arbitrary xs:List<T>
+                      assume c
+                      apply all_k[xs] to (expand contains  c))
+    }
+    equations
+      length(concat(node(ys, xss')))
+          = length(ys) + length(concat(xss'))  by expand concat  length_append
+      ... = k + length(xss') * k               by replace ys_k | rest.
+      ... = #(1 + length(xss')) * k#           by replace uint_dist_mult_add_right.
+      ... = #length(node(ys, xss')) * k#       by expand length.
+  }
+end
+
+// `concat_map` turns `++` into `++`.
+theorem concat_map_append: all T:type, U:type, f:fn T -> List<U>, xs:List<T>, ys:List<T>.
+  concat_map(xs ++ ys, f) = concat_map(xs, f) ++ concat_map(ys, f)
+proof
+  arbitrary T:type, U:type, f:fn T -> List<U>
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    expand operator++ | concat_map | operator++.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<T>
+    expand operator++ | concat_map
+    replace IH[ys].
+  }
+end
+
+// `concat_map` is `map` followed by `concat`.
+theorem concat_map_concat: all T:type, U:type, f:fn T -> List<U>, xs:List<T>.
+  concat_map(xs, f) = concat(map(xs, f))
+proof
+  arbitrary T:type, U:type, f:fn T -> List<U>
+  induction List<T>
+  case empty {
+    expand concat_map | map | concat.
+  }
+  case node(x, xs') assume IH {
+    expand concat_map | map | concat
+    replace IH.
+  }
+end
+
+// `y` is in `concat_map(xs, f)` exactly when it is in `f(x)` for some
+// element `x` of `xs`.
+theorem contains_concat_map: all T:type, U:type, f:fn T -> List<U>, xs:List<T>, y:U.
+  contains(concat_map(xs, f), y) = (some x:T. contains(xs, x) and contains(f(x), y))
+proof
+  arbitrary T:type, U:type, f:fn T -> List<U>
+  induction List<T>
+  case empty {
+    arbitrary y:U
+    expand concat_map | contains.
+  }
+  case node(z, xs') assume IH {
+    arbitrary y:U
+    have fwd: if contains(concat_map(node(z, xs'), f), y)
+              then (some x:T. contains(node(z, xs'), x) and contains(f(x), y)) by {
+      assume h
+      have h2: contains(f(z), y) or contains(concat_map(xs', f), y)
+        by replace contains_append in expand concat_map in h
+      cases h2
+      case h3 {
+        choose z
+        expand contains
+        h3
+      }
+      case h3 {
+        obtain x where h4 from replace IH[y] in h3
+        choose x
+        expand contains
+        h4
+      }
+    }
+    have bwd: if (some x:T. contains(node(z, xs'), x) and contains(f(x), y))
+              then contains(concat_map(node(z, xs'), f), y) by {
+      assume h
+      obtain x where h2 from h
+      expand concat_map
+      replace contains_append
+      have h3: z = x or contains(xs', x) by expand contains in conjunct 0 of h2
+      cases h3
+      case e {
+        conclude contains(f(z), y) or contains(concat_map(xs', f), y)
+          by replace e  conjunct 1 of h2
+      }
+      case c {
+        have h5: contains(concat_map(xs', f), y) by {
+          replace IH[y]
+          choose x
+          c, conjunct 1 of h2
+        }
+        conclude contains(f(z), y) or contains(concat_map(xs', f), y) by h5
+      }
+    }
+    apply iff_equal to fwd, bwd
+  }
+end
+
+// Product rule: if `f(x)` has length `k` for every element `x` of
+// `xs`, then `concat_map(xs, f)` has length `length(xs) * k`.
+theorem length_concat_map: all T:type, U:type, f:fn T -> List<U>, xs:List<T>, k:UInt.
+  if (all x:T. if contains(xs, x) then length(f(x)) = k)
+  then length(concat_map(xs, f)) = length(xs) * k
+proof
+  arbitrary T:type, U:type, f:fn T -> List<U>
+  induction List<T>
+  case empty {
+    arbitrary k:UInt
+    assume _
+    expand concat_map | length.
+  }
+  case node(z, xs') assume IH {
+    arbitrary k:UInt
+    assume all_k
+    have z_k: length(f(z)) = k by apply all_k[z] to expand contains.
+    have rest: length(concat_map(xs', f)) = length(xs') * k by {
+      apply IH[k] to (arbitrary x:T
+                      assume c
+                      apply all_k[x] to (expand contains  c))
+    }
+    equations
+      length(concat_map(node(z, xs'), f))
+          = length(f(z)) + length(concat_map(xs', f))  by expand concat_map  length_append
+      ... = k + length(xs') * k                        by replace z_k | rest.
+      ... = #(1 + length(xs')) * k#                    by replace uint_dist_mult_add_right.
+      ... = #length(node(z, xs')) * k#                 by expand length.
+  }
 end
 

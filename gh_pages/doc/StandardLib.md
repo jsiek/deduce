@@ -34,6 +34,15 @@ Every public name in these files is also listed, with its documentation, in the 
   Higher-order list functions use collection-first order:
   `map(xs, f)`, `filter(xs, P)`, `foldr(xs, u, c)`, and
   `foldl(xs, u, c)`.
+  - `concat(xss)` flattens a list of lists and `concat_map(xs, f)`
+    concatenates `f(x)` for each `x`:
+    `concat([[1, 2], [3]]) = [1, 2, 3]`. Theorems: `concat_append`,
+    `contains_concat`, `concat_map_append`, `concat_map_concat`,
+    `contains_concat_map`
+    (`contains(concat_map(xs, f), y) = (some x:T. contains(xs, x) and contains(f(x), y))`),
+    and the product rule `length_concat_map`: if `length(f(x)) = k` for
+    every `x` in `xs`, then `length(concat_map(xs, f)) = length(xs) * k`
+    (likewise `length_concat`).
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and
