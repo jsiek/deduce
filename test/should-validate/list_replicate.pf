@@ -1,0 +1,33 @@
+// replicate from the standard library (#1459, part B).
+import UInt
+import List
+
+assert replicate(3, 7) = [7, 7, 7]
+assert replicate(0, false) = []
+assert length(replicate(5, true)) = 5
+
+theorem five_copies: all x:UInt. length(replicate(2 + 3, x)) = 5
+proof
+  arbitrary x:UInt
+  length_replicate
+end
+
+theorem split_copies: all x:UInt. replicate(5, x) = replicate(2, x) ++ replicate(3, x)
+proof
+  arbitrary x:UInt
+  replicate_add<UInt>[2, 3, x]
+end
+
+theorem only_x: all n:UInt, x:UInt, y:UInt.
+  if contains(replicate(n, x), y) then y = x
+proof
+  arbitrary n:UInt, x:UInt, y:UInt
+  assume c
+  have h: 0 < n and x = y by replace contains_replicate in c
+  symmetric conjunct 1 of h
+end
+
+theorem count_copies: count(replicate(4, 9), 9) = 4
+proof
+  count_replicate
+end

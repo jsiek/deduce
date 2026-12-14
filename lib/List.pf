@@ -331,6 +331,16 @@ recursive maximum(List<UInt>) -> UInt {
 assert maximum([3, 1, 4, 1, 5, 9, 2, 6]) = 9
 assert maximum(@[]<UInt>) = 0
 
+// A list of `n` copies of `x`.
+//   replicate(3, 7) = [7, 7, 7]
+recursive replicate<T>(UInt, T) -> List<T> {
+  replicate(zero, x) = []
+  replicate(suc(n), x) = node(x, replicate(n, x))
+}
+
+assert replicate(3, 7) = [7, 7, 7]
+assert replicate(0, true) = []
+
 /********************** Theorems *********************************/
 
 // Length distributes over append: |xs ++ ys| = |xs| + |ys|.
@@ -2007,5 +2017,84 @@ proof
         }
       }
     }
+  }
+end
+
+/********************** replicate ********************************/
+
+// `replicate(n, x)` has length `n`.
+theorem length_replicate: all T:type, n:UInt, x:T.
+  length(replicate(n, x)) = n
+proof
+  arbitrary T:type
+  induction UInt
+  case zero {
+    arbitrary x:T
+    expand replicate | length.
+  }
+  case suc(n') assume IH {
+    arbitrary x:T
+    expand replicate | length
+    replace IH[x].
+  }
+end
+
+// `m + n` copies are `m` copies followed by `n` copies.
+theorem replicate_add: all T:type, m:UInt, n:UInt, x:T.
+  replicate(m + n, x) = replicate(m, x) ++ replicate(n, x)
+proof
+  arbitrary T:type
+  induction UInt
+  case zero {
+    arbitrary n:UInt, x:T
+    expand replicate | operator++.
+  }
+  case suc(m') assume IH {
+    arbitrary n:UInt, x:T
+    equations
+      replicate((1 + m') + n, x)
+          = replicate(1 + (m' + n), x)                      by .
+      ... = node(x, replicate(m' + n, x))                   by expand replicate.
+      ... = node(x, replicate(m', x) ++ replicate(n, x))    by replace IH[n, x].
+      ... = #replicate(1 + m', x) ++ replicate(n, x)#       by expand replicate | operator++.
+  }
+end
+
+// The only element of `replicate(n, x)` is `x`, and only if `n` is
+// not zero.
+theorem contains_replicate: all T:type, n:UInt, x:T, y:T.
+  contains(replicate(n, x), y) = (0 < n and x = y)
+proof
+  arbitrary T:type
+  induction UInt
+  case zero {
+    arbitrary x:T, y:T
+    expand replicate | contains.
+  }
+  case suc(n') assume IH {
+    arbitrary x:T, y:T
+    expand replicate | contains
+    replace IH[x, y]
+    switch x = y {
+      case true { . }
+      case false { . }
+    }
+  }
+end
+
+// `x` occurs `n` times in `replicate(n, x)`.
+theorem count_replicate: all T:type, n:UInt, x:T.
+  count(replicate(n, x), x) = n
+proof
+  arbitrary T:type
+  induction UInt
+  case zero {
+    arbitrary x:T
+    expand replicate | count.
+  }
+  case suc(n') assume IH {
+    arbitrary x:T
+    expand replicate | count
+    replace IH[x].
   }
 end

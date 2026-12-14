@@ -74,6 +74,11 @@ Every public name in these files is also listed, with its documentation, in the 
     (if every element of `xs` is at most `m`, then `maximum(xs) ≤ m`),
     and `contains_maximum`
     (if `not (xs = [])` then `contains(xs, maximum(xs))`).
+  - `replicate(n, x)` is the list of `n` copies of `x`:
+    `replicate(3, 7) = [7, 7, 7]`. Theorems: `length_replicate`
+    (`length(replicate(n, x)) = n`), `replicate_add`, `contains_replicate`
+    (`contains(replicate(n, x), y) = (0 < n and x = y)`), and
+    `count_replicate` (`count(replicate(n, x), x) = n`).
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and

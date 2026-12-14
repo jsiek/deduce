@@ -3212,23 +3212,24 @@ Instead, the definition gives a *measure*, a term over the parameters,
 and a proof, after `terminates`, that the measure gets smaller at every
 recursive call. So every call terminates.
 
-For example, `replicate(n, x)` makes a list of `n` copies of `x`. It
+For example, `copies(n, x)` makes a list of `n` copies of `x` (the standard
+library's `replicate` does the same by recursion on the `UInt` view). It
 recurses on `n ∸ 1`, which isn't part of a constructor of `UInt`, so it
 is a `recfun` with measure `n`:
 
 ```{.deduce^#recfun_replicate_example}
-recfun replicate<T>(n : UInt, x : T) -> List<T>
+recfun copies<T>(n : UInt, x : T) -> List<T>
   measure n of UInt
 {
   if n = 0 then []
-  else node(x, replicate(n ∸ 1, x))
+  else node(x, copies(n ∸ 1, x))
 }
 terminates {
   arbitrary n:UInt
   uint_monus_one_less[n]
 }
 
-assert replicate(3, 7) = [7, 7, 7]
+assert copies(3, 7) = [7, 7, 7]
 ```
 
 * The parameters are written with their types, as for `fun`, followed
@@ -3266,7 +3267,7 @@ assert replicate(3, 7) = [7, 7, 7]
   case, that the subject equals the case's pattern, for all the
   variables the pattern binds. The calls' facts are combined with `and`, and the
   whole formula is quantified over the parameters that occur in it. For
-  `replicate`, the call is in the `else` branch of `if n = 0`, and `x`
+  `copies`, the call is in the `else` branch of `if n = 0`, and `x`
   doesn't occur, so the proof proves
 
   ```
