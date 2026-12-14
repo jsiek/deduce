@@ -1,0 +1,449 @@
+/*
+  Properties of binary relations.
+
+  A relation on `T` is a function `R : fn T, T -> bool`; `R(x, y)` says
+  that `x` is related to `y`. The properties are named `is_reflexive`,
+  `is_symmetric` and `is_transitive` because `reflexive`, `symmetric`
+  and `transitive` are proof keywords. To use a property, unfold it
+  with `expand`: `expand is_symmetric in h` turns `h : is_symmetric(R)`
+  into `all x:T, y:T. if R(x, y) then R(y, x)`.
+
+  A name with several definitions, such as `divides` or `operator ≤`,
+  needs the type written out: `@is_reflexive<UInt>(divides)`.
+*/
+
+import Base
+import Set
+import UInt
+
+// ============================================================
+// Properties of a relation
+// ============================================================
+
+// Every element is related to itself.
+fun is_reflexive<T>(R : fn T, T -> bool) {
+  all x:T. R(x, x)
+}
+
+// No element is related to itself.
+fun is_irreflexive<T>(R : fn T, T -> bool) {
+  all x:T. not R(x, x)
+}
+
+// If `x` is related to `y` then `y` is related to `x`.
+fun is_symmetric<T>(R : fn T, T -> bool) {
+  all x:T, y:T. if R(x, y) then R(y, x)
+}
+
+// Two elements related in both directions are equal.
+fun is_antisymmetric<T>(R : fn T, T -> bool) {
+  all x:T, y:T. if R(x, y) and R(y, x) then x = y
+}
+
+// If `x` is related to `y` and `y` to `z` then `x` is related to `z`.
+fun is_transitive<T>(R : fn T, T -> bool) {
+  all x:T, y:T, z:T. if R(x, y) and R(y, z) then R(x, z)
+}
+
+// Any two elements are related in one direction or the other.
+fun is_total<T>(R : fn T, T -> bool) {
+  all x:T, y:T. R(x, y) or R(y, x)
+}
+
+// An equivalence relation is reflexive, symmetric and transitive.
+fun is_equivalence<T>(R : fn T, T -> bool) {
+  is_reflexive(R) and is_symmetric(R) and is_transitive(R)
+}
+
+// A partial order is reflexive, antisymmetric and transitive.
+fun is_partial_order<T>(R : fn T, T -> bool) {
+  is_reflexive(R) and is_antisymmetric(R) and is_transitive(R)
+}
+
+// ============================================================
+// Properties on a carrier set
+// ============================================================
+
+// Every element of the set `A` is related to itself.
+fun is_reflexive_on<T>(A : Set<T>, R : fn T, T -> bool) {
+  all x:T. if x ∈ A then R(x, x)
+}
+
+// `R` is an equivalence relation on the set `A`.
+fun is_equivalence_on<T>(A : Set<T>, R : fn T, T -> bool) {
+  is_reflexive_on(A, R) and is_symmetric(R) and is_transitive(R)
+}
+
+// ============================================================
+// Relations and operations on them
+// ============================================================
+
+// The identity relation: `x` is related to `y` when they are equal.
+fun equal_rel<T>(x : T, y : T) { x = y }
+
+// The empty relation, which relates nothing.
+fun empty_rel<T>(x : T, y : T) { false }
+
+// The total relation, which relates everything.
+fun total_rel<T>(x : T, y : T) { true }
+
+// The converse of `R` relates `y` to `x` when `R` relates `x` to `y`.
+fun converse<T, U>(R : fn T, U -> bool) {
+  fun y:U, x:T { R(x, y) }
+}
+
+// Composition: `x` is related to `z` when `R` relates `x` to some `y`
+// that `S` relates to `z`.
+fun rel_compose<T, U, V>(R : fn T, U -> bool, S : fn U, V -> bool) {
+  fun x:T, z:V { some y:U. R(x, y) and S(y, z) }
+}
+
+// Intersection: `x` is related to `y` when both `R` and `S` relate them.
+fun rel_intersect<T, U>(R : fn T, U -> bool, S : fn T, U -> bool) {
+  fun x:T, y:U { R(x, y) and S(x, y) }
+}
+
+// The kernel of `f` relates `x` to `y` when `f(x) = f(y)`. For example,
+// `kernel(fun x:UInt { x % 3 })` is congruence modulo 3.
+fun kernel<T, U>(f : fn T -> U) {
+  fun x:T, y:T { f(x) = f(y) }
+}
+
+// ============================================================
+// Equality, the empty relation and the total relation
+// ============================================================
+
+// Equality is an equivalence relation.
+theorem equal_rel_equivalence: all T:type. is_equivalence(@equal_rel<T>)
+proof
+  arbitrary T:type
+  expand is_equivalence | is_reflexive | is_symmetric | is_transitive | equal_rel
+  have refl: all x:T. x = x by { arbitrary x:T . }
+  have symm: all x:T, y:T. if x = y then y = x by {
+    arbitrary x:T, y:T
+    assume xy
+    symmetric xy
+  }
+  have trans: all x:T, y:T, z:T. if x = y and y = z then x = z by {
+    arbitrary x:T, y:T, z:T
+    assume prem
+    transitive (conjunct 0 of prem) (conjunct 1 of prem)
+  }
+  refl, symm, trans
+end
+
+// Equality is a partial order.
+theorem equal_rel_partial_order: all T:type. is_partial_order(@equal_rel<T>)
+proof
+  arbitrary T:type
+  have eqv: is_reflexive(@equal_rel<T>) and is_symmetric(@equal_rel<T>)
+      and is_transitive(@equal_rel<T>)
+    by expand is_equivalence in equal_rel_equivalence<T>
+  have anti: is_antisymmetric(@equal_rel<T>) by {
+    expand is_antisymmetric | equal_rel
+    arbitrary x:T, y:T
+    assume prem
+    conjunct 0 of prem
+  }
+  expand is_partial_order
+  conjunct 0 of eqv, anti, conjunct 2 of eqv
+end
+
+// The total relation is an equivalence relation.
+theorem total_rel_equivalence: all T:type. is_equivalence(@total_rel<T>)
+proof
+  arbitrary T:type
+  expand is_equivalence | is_reflexive | is_symmetric | is_transitive | total_rel.
+end
+
+// The empty relation is irreflexive.
+theorem empty_rel_irreflexive: all T:type. is_irreflexive(@empty_rel<T>)
+proof
+  arbitrary T:type
+  expand is_irreflexive | empty_rel.
+end
+
+// The empty relation is symmetric.
+theorem empty_rel_symmetric: all T:type. is_symmetric(@empty_rel<T>)
+proof
+  arbitrary T:type
+  expand is_symmetric | empty_rel.
+end
+
+// The empty relation is transitive.
+theorem empty_rel_transitive: all T:type. is_transitive(@empty_rel<T>)
+proof
+  arbitrary T:type
+  expand is_transitive | empty_rel.
+end
+
+// An equivalence relation is an equivalence relation on every set.
+theorem equivalence_on_of_equivalence: all T:type. all A:Set<T>, R:fn T, T -> bool.
+  if is_equivalence(R) then is_equivalence_on(A, R)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, R:fn T, T -> bool
+  assume eqv
+  have parts: is_reflexive(R) and is_symmetric(R) and is_transitive(R)
+    by expand is_equivalence in eqv
+  have refl: is_reflexive_on(A, R) by {
+    expand is_reflexive_on
+    arbitrary x:T
+    assume xA
+    (expand is_reflexive in conjunct 0 of parts)[x]
+  }
+  expand is_equivalence_on
+  refl, conjunct 1 of parts, conjunct 2 of parts
+end
+
+// ============================================================
+// Converse
+// ============================================================
+
+// Taking the converse twice gives back the relation.
+theorem converse_converse: all T:type, U:type. all R:fn T, U -> bool.
+  converse(converse(R)) = R
+proof
+  arbitrary T:type, U:type
+  arbitrary R:fn T, U -> bool
+  extensionality
+  arbitrary x:T, y:U
+  expand converse.
+end
+
+// A symmetric relation is its own converse.
+theorem converse_symmetric_equal: all T:type. all R:fn T, T -> bool.
+  if is_symmetric(R) then converse(R) = R
+proof
+  arbitrary T:type
+  arbitrary R:fn T, T -> bool
+  assume symm
+  have s: all x:T, y:T. if R(x, y) then R(y, x) by expand is_symmetric in symm
+  extensionality
+  arbitrary x:T, y:T
+  expand converse
+  apply iff_equal[R(y, x), R(x, y)] to s[y, x], s[x, y]
+end
+
+// The converse of a reflexive relation is reflexive.
+theorem converse_reflexive: all T:type. all R:fn T, T -> bool.
+  if is_reflexive(R) then is_reflexive(converse(R))
+proof
+  arbitrary T:type
+  arbitrary R:fn T, T -> bool
+  expand is_reflexive | converse.
+end
+
+// The converse of a symmetric relation is symmetric.
+theorem converse_symmetric: all T:type. all R:fn T, T -> bool.
+  if is_symmetric(R) then is_symmetric(converse(R))
+proof
+  arbitrary T:type
+  arbitrary R:fn T, T -> bool
+  expand is_symmetric | converse
+  assume symm
+  arbitrary x:T, y:T
+  symm[y, x]
+end
+
+// The converse of an antisymmetric relation is antisymmetric.
+theorem converse_antisymmetric: all T:type. all R:fn T, T -> bool.
+  if is_antisymmetric(R) then is_antisymmetric(converse(R))
+proof
+  arbitrary T:type
+  arbitrary R:fn T, T -> bool
+  expand is_antisymmetric | converse
+  assume anti
+  arbitrary x:T, y:T
+  assume prem
+  apply anti[x, y] to conjunct 1 of prem, conjunct 0 of prem
+end
+
+// The converse of a transitive relation is transitive.
+theorem converse_transitive: all T:type. all R:fn T, T -> bool.
+  if is_transitive(R) then is_transitive(converse(R))
+proof
+  arbitrary T:type
+  arbitrary R:fn T, T -> bool
+  expand is_transitive | converse
+  assume trans
+  arbitrary x:T, y:T, z:T
+  assume prem
+  apply trans[z, y, x] to conjunct 1 of prem, conjunct 0 of prem
+end
+
+// The converse of an equivalence relation is an equivalence relation.
+theorem converse_equivalence: all T:type. all R:fn T, T -> bool.
+  if is_equivalence(R) then is_equivalence(converse(R))
+proof
+  arbitrary T:type
+  arbitrary R:fn T, T -> bool
+  expand is_equivalence
+  assume eqv
+  (apply converse_reflexive<T>[R] to conjunct 0 of eqv),
+  (apply converse_symmetric<T>[R] to conjunct 1 of eqv),
+  (apply converse_transitive<T>[R] to conjunct 2 of eqv)
+end
+
+// The converse of a partial order is a partial order.
+theorem converse_partial_order: all T:type. all R:fn T, T -> bool.
+  if is_partial_order(R) then is_partial_order(converse(R))
+proof
+  arbitrary T:type
+  arbitrary R:fn T, T -> bool
+  expand is_partial_order
+  assume po
+  (apply converse_reflexive<T>[R] to conjunct 0 of po),
+  (apply converse_antisymmetric<T>[R] to conjunct 1 of po),
+  (apply converse_transitive<T>[R] to conjunct 2 of po)
+end
+
+// ============================================================
+// Intersection, composition and kernels
+// ============================================================
+
+// The intersection of two equivalence relations is an equivalence relation.
+theorem rel_intersect_equivalence: all T:type. all R:fn T, T -> bool, S:fn T, T -> bool.
+  if is_equivalence(R) and is_equivalence(S) then is_equivalence(rel_intersect(R, S))
+proof
+  arbitrary T:type
+  arbitrary R:fn T, T -> bool, S:fn T, T -> bool
+  assume prem
+  have r: is_reflexive(R) and is_symmetric(R) and is_transitive(R)
+    by expand is_equivalence in conjunct 0 of prem
+  have s: is_reflexive(S) and is_symmetric(S) and is_transitive(S)
+    by expand is_equivalence in conjunct 1 of prem
+  have refl: is_reflexive(rel_intersect(R, S)) by {
+    expand is_reflexive | rel_intersect
+    arbitrary x:T
+    (expand is_reflexive in conjunct 0 of r)[x],
+    (expand is_reflexive in conjunct 0 of s)[x]
+  }
+  have symm: is_symmetric(rel_intersect(R, S)) by {
+    expand is_symmetric | rel_intersect
+    arbitrary x:T, y:T
+    assume xy
+    (apply (expand is_symmetric in conjunct 1 of r)[x, y] to conjunct 0 of xy),
+    (apply (expand is_symmetric in conjunct 1 of s)[x, y] to conjunct 1 of xy)
+  }
+  have trans: is_transitive(rel_intersect(R, S)) by {
+    expand is_transitive | rel_intersect
+    arbitrary x:T, y:T, z:T
+    assume xyz
+    (apply (expand is_transitive in conjunct 2 of r)[x, y, z]
+     to conjunct 0 of xyz, conjunct 2 of xyz),
+    (apply (expand is_transitive in conjunct 2 of s)[x, y, z]
+     to conjunct 1 of xyz, conjunct 3 of xyz)
+  }
+  expand is_equivalence
+  refl, symm, trans
+end
+
+// Composing with equality on the left gives back the relation.
+theorem rel_compose_equal_left: all T:type, U:type. all R:fn T, U -> bool.
+  rel_compose(@equal_rel<T>, R) = R
+proof
+  arbitrary T:type, U:type
+  arbitrary R:fn T, U -> bool
+  extensionality
+  arbitrary x:T, z:U
+  expand rel_compose | equal_rel
+  have fwd: if (some y:T. x = y and R(y, z)) then R(x, z) by {
+    assume prem
+    obtain y where xy: x = y and R(y, z) from prem
+    replace conjunct 0 of xy
+    conjunct 1 of xy
+  }
+  have bkwd: if R(x, z) then (some y:T. x = y and R(y, z)) by {
+    assume xz
+    choose x
+    xz
+  }
+  apply iff_equal[some y:T. x = y and R(y, z), R(x, z)] to fwd, bkwd
+end
+
+// Composing with equality on the right gives back the relation.
+theorem rel_compose_equal_right: all T:type, U:type. all R:fn T, U -> bool.
+  rel_compose(R, @equal_rel<U>) = R
+proof
+  arbitrary T:type, U:type
+  arbitrary R:fn T, U -> bool
+  extensionality
+  arbitrary x:T, z:U
+  expand rel_compose | equal_rel
+  have fwd: if (some y:U. R(x, y) and y = z) then R(x, z) by {
+    assume prem
+    obtain y where yz: R(x, y) and y = z from prem
+    replace symmetric (conjunct 1 of yz)
+    conjunct 0 of yz
+  }
+  have bkwd: if R(x, z) then (some y:U. R(x, y) and y = z) by {
+    assume xz
+    choose z
+    xz
+  }
+  apply iff_equal[some y:U. R(x, y) and y = z, R(x, z)] to fwd, bkwd
+end
+
+// The kernel of a function is an equivalence relation.
+theorem kernel_equivalence: all T:type, U:type. all f:fn T -> U.
+  is_equivalence(kernel(f))
+proof
+  arbitrary T:type, U:type
+  arbitrary f:fn T -> U
+  expand is_equivalence | is_reflexive | is_symmetric | is_transitive | kernel
+  have refl: all x:T. f(x) = f(x) by { arbitrary x:T . }
+  have symm: all x:T, y:T. if f(x) = f(y) then f(y) = f(x) by {
+    arbitrary x:T, y:T
+    assume xy
+    symmetric xy
+  }
+  have trans: all x:T, y:T, z:T. if f(x) = f(y) and f(y) = f(z) then f(x) = f(z) by {
+    arbitrary x:T, y:T, z:T
+    assume prem
+    transitive (conjunct 0 of prem) (conjunct 1 of prem)
+  }
+  refl, symm, trans
+end
+
+// ============================================================
+// Relations on UInt
+// ============================================================
+
+// `≤` on `UInt` is a partial order.
+theorem uint_less_equal_is_partial_order: @is_partial_order<UInt>(operator ≤)
+proof
+  expand is_partial_order | is_reflexive | is_antisymmetric | is_transitive
+  uint_less_equal_refl, uint_less_equal_antisymmetric, uint_less_equal_trans
+end
+
+// `≤` on `UInt` is total.
+theorem uint_less_equal_is_total: @is_total<UInt>(operator ≤)
+proof
+  expand is_total
+  arbitrary x:UInt, y:UInt
+  cases uint_dichotomy[x, y]
+  case xy: x ≤ y { xy }
+  case yx: y < x { apply uint_less_implies_less_equal to yx }
+end
+
+// `<` on `UInt` is irreflexive.
+theorem uint_less_is_irreflexive: @is_irreflexive<UInt>(operator <)
+proof
+  expand is_irreflexive
+  uint_less_irreflexive
+end
+
+// `<` on `UInt` is transitive.
+theorem uint_less_is_transitive: @is_transitive<UInt>(operator <)
+proof
+  expand is_transitive
+  uint_less_trans
+end
+
+// `divides` on `UInt` is a partial order.
+theorem uint_divides_is_partial_order: @is_partial_order<UInt>(divides)
+proof
+  expand is_partial_order | is_reflexive | is_antisymmetric | is_transitive
+  uint_divides_refl, uint_divides_antisymmetric,uint_divides_trans
+end
