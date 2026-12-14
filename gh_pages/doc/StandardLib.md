@@ -32,8 +32,9 @@ Every public name in these files is also listed, with its documentation, in the 
   `map(xs, f)`, `filter(xs, P)`, `foldr(xs, u, c)`, and
   `foldl(xs, u, c)`.
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
-  A `Char` wraps its code point, `char(97)`, and a `String` is a
-  `List<Char>`, so the list functions and theorems apply to strings.
+  A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
+  a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and
+  theorems apply to strings.
   Characters are ordered by code point and strings alphabetically
   (`<`, `≤`). Also `is_digit` and `digit_value` on characters, and
   `is_prefix`, `is_suffix`, and `is_substring` on lists of any type.

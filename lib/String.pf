@@ -1,9 +1,10 @@
 /*
   Characters and strings.
 
-  A character wraps its Unicode code point: `char(97)` is the letter a.
-  A string is a list of characters, so every function and theorem
-  about lists (`length`, `++`, `reverse`, ...) applies to strings.
+  A character wraps its Unicode code point: the literal `'a'` is
+  `char(97)`. A string is a list of characters, and the literal `"ab"`
+  is the list `['a', 'b']`, so every function and theorem about lists
+  (`length`, `++`, `reverse`, ...) applies to strings.
 
   This file also defines the alphabetical (lexicographic) order on
   strings, digit characters, and the prefix, suffix and substring
@@ -30,7 +31,8 @@ fun char_code(c : Char) {
 }
 
 // Characters are ordered by code point, so the lowercase letters are
-// in alphabetical order, and so are the uppercase letters and the digits.
+// in alphabetical order (`'a' < 'k'`), and so are the uppercase letters
+// and the digits.
 fun operator < (c : Char, d : Char) {
   char_code(c) < char_code(d)
 }
@@ -50,19 +52,20 @@ fun operator ≥ (c : Char, d : Char) {
   d ≤ c
 }
 
-// Is the character one of the digits 0 through 9?
+// Is the character one of the digits `'0'` through `'9'`?
 fun is_digit(c : Char) {
-  48 ≤ char_code(c) and char_code(c) ≤ 57
+  '0' ≤ c and c ≤ '9'
 }
 
-// The number that a digit character stands for: the character 7
-// has the value 7. (On other characters the value is meaningless.)
+// The number that a digit character stands for: `digit_value('7') = 7`.
+// (On other characters the value is meaningless.)
 fun digit_value(c : Char) {
-  char_code(c) ∸ 48
+  char_code(c) ∸ char_code('0')
 }
 
 // Alphabetical (lexicographic) order on strings: compare the first
 // characters at which the strings differ; a proper prefix comes first.
+// So `"ab" < "b"` and `"ab" < "abc"`.
 recursive operator < (List<Char>, List<Char>) -> bool {
   operator < (empty, t) =
     switch t {
@@ -86,7 +89,7 @@ recursive operator ≤ (List<Char>, List<Char>) -> bool {
     }
 }
 
-// Does the second list start with the first?
+// Does the second list start with the first? `is_prefix("ab", "abc")`.
 recursive is_prefix<T>(List<T>, List<T>) -> bool {
   is_prefix(empty, ys) = true
   is_prefix(node(x, xs), ys) =
@@ -96,7 +99,7 @@ recursive is_prefix<T>(List<T>, List<T>) -> bool {
     }
 }
 
-// Does the second list end with the first?
+// Does the second list end with the first? `is_suffix("bc", "abc")`.
 fun is_suffix<T>(xs : List<T>, ys : List<T>) {
   is_prefix(reverse(xs), reverse(ys))
 }
@@ -110,6 +113,7 @@ recursive has_substring<T>(List<T>, List<T>) -> bool {
 }
 
 // Does the first list occur as a contiguous block of the second?
+// `is_substring("an", "banf")`.
 fun is_substring<T>(xs : List<T>, ys : List<T>) {
   has_substring(ys, xs)
 }

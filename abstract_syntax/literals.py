@@ -1042,11 +1042,13 @@ def mkSetLiteral(loc: Meta, elements: Sequence[Term]) -> Term:
     result = Call(loc, None, Var(loc, None, 'insert'), [element, result])
   return result
 
+def _names(node: object, name: str) -> bool:
+  return _is_named(node, name) or (isinstance(node, Var) and node.name == name)
+
 def _calls(t: Term, name: str, arity: int) -> bool:
   if not (isinstance(t, Call) and len(t.args) == arity):
     return False
-  rator = t.rator.subject if isinstance(t.rator, TermInst) else t.rator
-  return _is_named(rator, name) or (isinstance(rator, Var) and rator.name == name)
+  return _names(t.rator.subject if isinstance(t.rator, TermInst) else t.rator, name)
 
 def setLiteralElements(t: Term) -> list[Term] | None:
   """The elements of the set literal `t`, or None if `t` isn't one. The
@@ -1057,4 +1059,66 @@ def setLiteralElements(t: Term) -> list[Term] | None:
     elements.append(t.args[0])
     t = t.args[1]
   return elements if elements and _calls(t, 'empty_set', 0) else None
+
+# The escapes of character and string literals: `\n` is a newline.
+_UNESCAPE = {'\\': '\\', "'": "'", '"': '"', 'n': '\n', 't': '\t'}
+
+def _unescape(text: str) -> list[str]:
+  """The characters of the body of a character or string literal."""
+  chars = []
+  i = 0
+  while i < len(text):
+    if text[i] == '\\':
+      i += 1
+      chars.append(_UNESCAPE[text[i]])
+    else:
+      chars.append(text[i])
+    i += 1
+  return chars
+
+def _mkChar(loc: Meta, c: str) -> Term:
+  return Call(loc, None, Var(loc, None, 'char'), [mkNumeral(loc, ord(c))])
+
+def mkCharLiteral(loc: Meta, text: str) -> Term:
+  """The character literal `'a'`: `char(97)`."""
+  return _mkChar(loc, _unescape(text[1:-1])[0])
+
+def mkStringLiteral(loc: Meta, text: str) -> Term:
+  """The string literal `"ab"`: the list `['a', 'b']`. The empty string
+  `""` is `@[]<Char>`, so its type is known where `[]` needs one."""
+  chars = _unescape(text[1:-1])
+  if not chars:
+    return TermInst(loc, None, mkEmpty(loc), [cast(Type, Var(loc, None, 'Char'))], False)
+  return listToNodeList(loc, [_mkChar(loc, c) for c in chars])
+
+def isEmptyString(t: TermInst) -> bool:
+  """Is `t` the empty string `""`, that is, `@[]<Char>`?"""
+  return _names(t.subject, 'empty') and len(t.type_args) == 1 \
+    and _names(t.type_args[0], 'Char')
+
+def charLiteralBody(t: Term, quote: str) -> str | None:
+  """How the character `t` is written inside the quotes `quote`, or None
+  if `t` isn't `char(n)` for the code point `n` of a printable character."""
+  if not (_calls(t, 'char', 1) and isinstance(t, Call) and isUInt(t.args[0])):
+    return None
+  n = uintToInt(t.args[0])
+  c = chr(n) if n < 0x110000 else ''
+  if c in ('\\', quote):
+    return '\\' + c
+  elif c == '\n':
+    return '\\n'
+  elif c == '\t':
+    return '\\t'
+  return c if c.isprintable() and c else None
+
+def stringLiteralBody(elements: Sequence[Term]) -> str | None:
+  """The text between the quotes of the string literal for a non-empty
+  list of characters, or None if `elements` isn't one."""
+  body = ''
+  for element in elements:
+    c = charLiteralBody(element, '"')
+    if c is None:
+      return None
+    body += c
+  return body or None
 
