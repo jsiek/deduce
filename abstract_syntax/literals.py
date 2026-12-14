@@ -167,10 +167,11 @@ def isUInt(t: Term) -> bool:
 #   UInt: the private ``Binary`` representation, its constructors and
 #         the helper ``dub`` (lib/UIntDefs.pf);
 #   Rat:  the constructors of ``Rat`` and of the private ``Pos``
-#         (lib/RatDefs.pf, lib/RatPos.pf), which ``ratToStr`` renders.
+#         (lib/RatDefs.pf, lib/RatPos.pf), and ``frac``, which
+#         ``ratToStr`` renders.
 _LIBRARY_DECLS = {
   'UInt': ('Binary', 'bzero', 'dub_inc', 'inc_dub', 'dub'),
-  'Rat': ('rzero', 'rpos', 'rneg', 'pint', 'pfrac'),
+  'Rat': ('rzero', 'rpos', 'rneg', 'pint', 'pfrac', 'frac'),
 }
 library_names: dict[tuple[str, str], str] = {}
 
@@ -841,19 +842,48 @@ def _pos_to_fraction(t: Term) -> tuple[int, int] | None:
     case _:
       return None
 
+def _int_literal_value(t: Term) -> int | None:
+  """The value of the Int literal `+3` or `-3`, or of `- 3`, the negation
+  of a UInt literal, as `-3` is parsed."""
+  if isDeduceInt(t):
+    return int(deduceIntToInt(t))
+  match t:
+    case Call(_, _, (OverloadedVar(_, _, [name, *_]) | ResolvedVar(_, _, name)), [arg]) \
+        if base_name(name) == '-' and isUInt(arg):
+      return -uintToInt(arg)
+  return None
+
+def ratFraction(t: Term) -> tuple[int, int] | None:
+  """The numerator and denominator of a concrete fraction, which prints as
+  `1/2` or `-1/2` (#1478): a `Rat` value whose denominator is not 1, or a
+  call of the library's `frac` on literals, as in `frac(-1, 2)`. Pasted
+  back, `-1/2` is `(-1) / 2`, the whole-number division that gives the
+  same `Rat`."""
+  match t:
+    case Call(_, _, _, [n, d]) if _con_name(t) == 'frac' and isUInt(d) \
+        and (v := _int_literal_value(n)) is not None:
+      return (v, uintToInt(d))
+  name = _con_name(t)
+  if name in ('rpos', 'rneg') and isinstance(t, Call) and len(t.args) == 1:
+    frac = _pos_to_fraction(t.args[0])
+    if frac is not None and frac[1] != 1:
+      return (frac[0] if name == 'rpos' else -frac[0], frac[1])
+  return None
+
 def ratToStr(t: Term) -> str | None:
-  # Render a concrete `Rat` value (lib/RatDefs.pf) as the source that
-  # builds it: `rat(+n)` for integers, `frac(+n, d)` otherwise.
+  # Render a concrete `Rat` (lib/RatDefs.pf) as source that builds it:
+  # `rat(+n)` for an integer, `n/d` for a fraction.
+  if (frac := ratFraction(t)) is not None:
+    return str(frac[0]) + '/' + str(frac[1])
   name = _con_name(t)
   if name == 'rzero' and not isinstance(t, Call):
     return 'rat(+0)'
   if name not in ('rpos', 'rneg') or not isinstance(t, Call) or len(t.args) != 1:
     return None
-  frac = _pos_to_fraction(t.args[0])
-  if frac is None:
+  whole = _pos_to_fraction(t.args[0])
+  if whole is None:
     return None
-  n = ('+' if name == 'rpos' else '-') + str(frac[0])
-  return 'rat(' + n + ')' if frac[1] == 1 else 'frac(' + n + ', ' + str(frac[1]) + ')'
+  return 'rat(' + ('+' if name == 'rpos' else '-') + str(whole[0]) + ')'
 
 def is_constructor(constr_name: str, env: Env) -> bool:
   return constr_name in env.constructors()

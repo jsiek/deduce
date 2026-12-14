@@ -60,6 +60,7 @@ if TYPE_CHECKING:
         natToInt,
         nodeListToList,
         nodeListToString,
+        ratFraction,
         ratToStr,
         setLiteralElements,
         stringLiteralBody,
@@ -1160,6 +1161,9 @@ def _level(trm: Term) -> int:
   match trm:
     case Call() if (level := _infix_level(trm)) is not None:
       return level
+    case Call() if not get_verbose() and ratFraction(trm) is not None:
+      # A fraction prints as `1/2`, a division (#1478).
+      return _MULT
     case IfThen() if _not_equal_sides(trm) is not None:
       return _EQUAL
     case IfThen() if _is_negation(trm):

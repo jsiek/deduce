@@ -21,7 +21,7 @@ opaque fun operator -(x : Real, y : Real) { x + - y }
 opaque fun operator /(x : Real, y : Real) { x * inv(y) }
 
 // `x < y` is `x ≤ y and not (x = y)` (`real_less_def`):
-// `real(frac(+1, 2)) < real(+1)`. `real_trichotomy` says
+// `real(1/2) < real(+1)`. `real_trichotomy` says
 // `x < y or x = y or y < x`.
 opaque fun operator <(x : Real, y : Real) { x ≤ y and not (x = y) }
 
