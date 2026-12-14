@@ -1,0 +1,14 @@
+./test/should-error/string_goal.pf:11.3-11.4: incomplete proof
+Goal:
+	is_prefix("say \"hi\"", s) or head(s) = just('\'') or s = "" or 'b' < 'a'
+Advice:
+	This goal simplifies to
+		is_prefix("say \"hi\"", s) or head(s) = just('\'') or s = ""
+	Consider using
+		simplify
+
+	Prove this logical-or formula by proving one of its parts:
+		is_prefix("say \"hi\"", s)
+		head(s) = just('\'')
+		s = ""
+		'b' < 'a'

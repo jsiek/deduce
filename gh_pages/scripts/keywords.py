@@ -45,6 +45,7 @@ known_tokens = {
     'CALL': 'keyword',
     'CASE': 'keyword',
     'CASES': 'keyword',
+    'CHAR': 'prim',             # 'a'
     'CHOOSE': 'keyword',
     'CIRCUMFLEX': 'operator',
     'COLON': 'operator',
@@ -164,6 +165,7 @@ known_tokens = {
     'SOME': 'keyword',
     'SORRY': 'keyword',
     'STAR': 'operator',
+    'STRING': 'prim',           # "abc"
     'SUFFICES': 'keyword',
     'SUPPOSE': 'keyword',
     'SWITCH': 'keyword',

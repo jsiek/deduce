@@ -33,9 +33,29 @@ Every public name in these files is also listed, with its documentation, in the 
   Higher-order list functions use collection-first order:
   `map(xs, f)`, `filter(xs, P)`, `foldr(xs, u, c)`, and
   `foldl(xs, u, c)`.
+- ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
+  A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
+  a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and
+  theorems apply to strings.
+  Characters are ordered by code point and strings alphabetically
+  (`<`, `≤`). Also `is_digit` and `digit_value` on characters, and
+  `is_prefix`, `is_suffix`, and `is_substring` on lists of any type.
 - ([`Set.thm`](../lib/Set.thm), [`Set.pf`](../lib/Set.pf)): Sets
 - ([`MultiSet.thm`](../lib/MultiSet.thm), [`MultiSet.pf`](../lib/MultiSet.pf)): Multisets
 - ([`Maps.thm`](../lib/Maps.thm), [`Maps.pf`](../lib/Maps.pf)): Functional maps
+- ([`Relation.thm`](../lib/Relation.thm), [`Relation.pf`](../lib/Relation.pf)):
+  Properties of a relation `R : fn T, T -> bool`: `is_reflexive(R)`,
+  `is_symmetric(R)`, `is_transitive(R)`, `is_antisymmetric(R)`,
+  `is_equivalence(R)`, `is_partial_order(R)`, and
+  `is_reflexive_on(A, R)` for a set `A`; with `converse(R)`,
+  `rel_compose(R, S)` and the relations `equal_rel`, `empty_rel` and
+  `total_rel`. Unfold a property with `expand is_symmetric`. For a name
+  with several definitions, write the type:
+  `@is_reflexive<UInt>(divides)`.
+- ([`Function.thm`](../lib/Function.thm), [`Function.pf`](../lib/Function.pf)):
+  Properties of a function `f : fn T -> U`: `is_injective(f)`,
+  `is_onto(f)`, `is_bijective(f)`, and `is_onto_on(f, A, B)` for sets
+  `A` and `B`; with the laws of composition `g ∘ f`.
 - ([`Option.pf`](../lib/Option.pf)): Optional values
 - ([`Pair.pf`](../lib/Pair.pf)): Pairs
 
@@ -46,6 +66,9 @@ Every public name in these files is also listed, with its documentation, in the 
   with the classes `O_1`, `O_log`, `O_sqrt`, `O_n`, `O_n_log_n`,
   `O_n_sqrt_n`, `O_n2`, `O_n3`, and `O_2pow_n`, and the change of base for
   logarithms (`bigo_log_base_change`).
+- ([`Counting.thm`](../lib/Counting.thm), [`Counting.pf`](../lib/Counting.pf)):
+  The binomial coefficient `binomial(n, k)`, "n choose k", e.g.
+  `binomial(5, 2) = 10`.
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):
   The concept `WellFounded` of well-founded orders, whose `<` admits
   strong induction. A [`recfun`](./Reference.md#recfun)'s
@@ -72,7 +95,9 @@ Every public name in these files is also listed, with its documentation, in the 
   certificates of the [`algebra`](./Reference.md#algebra) tactic,
   and the concept `LinearArith` (an `OrderedQVectorSpace` with a
   positive `unit`) of the types it works at, with models for `Rat` and
-  `Real`.
+  `Real`. For linear arithmetic over the integers, the concept
+  `DiscreteOrderedSemiring` (a `CommSemiring` with a total order in
+  which `x < y` gives `x + one ≤ y`), with models for `UInt` and `Int`.
 
 ## Geometry
 

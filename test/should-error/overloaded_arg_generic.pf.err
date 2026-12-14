@@ -1,0 +1,10 @@
+./test/should-error/overloaded_arg_generic.pf:8.28-8.50: divides is overloaded and more than one of its types matches the parameter type (fn (T, T) -> bool):
+	(fn (UInt, UInt) -> bool)
+	(fn (Int, Int) -> bool)
+Choose one with a type annotation:
+	(divides : (fn (UInt, UInt) -> bool))
+or by giving the type arguments:
+	@reflexive_rel<UInt>(divides)
+
+	in context of call reflexive_rel(divides)
+	function type: (fn <T> (fn (T, T) -> bool) -> bool)

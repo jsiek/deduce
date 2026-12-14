@@ -1,0 +1,11 @@
+// At UInt, `x ∸ y` is an unknown unless `y ≤ x` follows from the givens.
+
+import Ring
+import Linear
+
+theorem wrong: all x:UInt, y:UInt. if x ≤ y + 1 then (x ∸ y) + y = x
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end

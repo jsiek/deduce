@@ -1,0 +1,5 @@
+./test/should-error/algebra_int_not_complete.pf:12.3-12.10: algebra could not prove
+	false
+by a linear combination of the givens:
+	2·x = 1
+see ref/algebra.html

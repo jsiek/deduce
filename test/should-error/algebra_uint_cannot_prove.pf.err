@@ -1,0 +1,6 @@
+./test/should-error/algebra_uint_cannot_prove.pf:11.3-11.10: algebra could not prove
+	x < z
+by a linear combination of the givens:
+	x < y
+	y ≤ 2·z
+see ref/algebra.html

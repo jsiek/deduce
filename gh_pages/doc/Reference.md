@@ -131,13 +131,58 @@ own. Two such subterms that are equal as polynomials, such as
 `CommRing`, such as `Rat` and `Real`), so `algebra` proves `y * x ≤ z` from
 `x * y ≤ z`. It does not use facts about `≠`, `or`, or `all`.
 
-`algebra` works at the types that model the concept `LinearArith`
+This works at the types that model the concept `LinearArith`
 (lib/Linear.pf): `Rat`, `Real`, the angle measures `Angle`
-(lib/Angle.pf), and any other ordered vector space over the rationals. Its proof is checked: the tactic finds the
+(lib/Angle.pf), and any other ordered vector space over the rationals
+(for `UInt` and `Int`, see below). Its proof is checked: the tactic finds the
 coefficients, and Deduce checks them by instantiating the theorems
 `lin_prove`, `lin_disprove`, and `lin_refute` of lib/Linear.pf at the
 goal's type. When there are no such coefficients, `algebra` lists the
 givens it used.
+
+**Linear arithmetic over `UInt` and `Int`.** The same goals are proved
+at `UInt` and `Int`, from the same kinds of givens.
+
+```
+theorem lower_bound: all k:UInt, x:UInt. if k = 9 + x then 3 < k
+proof
+  arbitrary k:UInt, x:UInt
+  assume e
+  algebra
+end
+```
+
+Here `algebra` also uses two facts about whole numbers: `a < b` means
+`a + 1 ≤ b`, and every `UInt` is at least `0`. So it proves
+`x + 1 ≤ y` from `x < y`, and `x = y` from `x + 1 = y + 1`.
+
+The sides are read as polynomials, as for polynomial identities above,
+and each product of unknowns, such as `k * k`, is an unknown of its
+own: `algebra` proves `2 * k + 1 < k * k` from `5 * k ≤ k * k` and
+`5 ≤ k`. It does not multiply two givens together, so a nonlinear fact
+such as `5 * k ≤ k * k` must be given, with `with` if it is not among
+the givens.
+
+At `Int`, the sides may use `-` (subtraction and negation) and negative
+constants. At `UInt`, `x ∸ y` is an unknown. If `y ≤ x` follows from
+the givens (by `algebra` itself, without the facts about other `∸`
+terms), then `algebra` also uses `y + (x ∸ y) = x`, so it proves
+`(x ∸ y) + y = x` from `y ≤ x`.
+
+`algebra` is not a complete procedure for the integers: it adds up
+multiples of the givens, and does not split into cases or reason about
+divisibility. It does not prove `false` from `+2 * x = +1`.
+
+This works at the types that model the concept
+`DiscreteOrderedSemiring` (lib/Linear.pf): a `CommSemiring` with a
+total order in which `x < y` gives `x + one ≤ y`. `UInt` and `Int`
+model it, and inside a proof under
+`where { DiscreteOrderedSemiring<T> }`, so does the type `T`. The
+proof is checked by the theorems `dlin_prove_le`, `dlin_prove_lt`,
+`dlin_prove_eq`, `dlin_disprove`, and `dlin_refute` of lib/Linear.pf:
+`algebra` gives each fact `lo ≤ hi` a `UInt` coefficient, and Deduce
+checks that the sum of the `lo`s is the sum of the `hi`s plus one, as
+polynomials.
 
 ## All (Universal Quantifier) {#all}
 
@@ -627,6 +672,60 @@ case y_l_x: y < x {
 ```
 
 
+## Character (Term) {#character-term}
+
+```deduce-grammar
+atomic_term ::= CHAR
+```
+
+A character literal is one character between single quotes, as in
+`'a'`. Deduce treats it as syntactic sugar for `char(n)`, where `n` is
+the character's Unicode code point, so `'a'` is `char(97)`. The escapes
+are `'\\'` (backslash), `'\''` (single quote), `'\"'` (double quote),
+`'\n'` (newline), and `'\t'` (tab).
+
+Deduce prints `char(97)` back as `'a'`. A `char(n)` whose `n` is not
+the code point of a printable character prints as `char(n)`.
+
+```{.deduce^#character_term_example}
+assert 'a' = char(97)
+assert 'a' < 'k'
+
+theorem character_term_example: 'a' < 'k' and not ('k' ≤ 'a')
+proof
+  .
+end
+```
+
+An [identifier](#identifier) may contain `'` but not start with it, so
+`x'` is an identifier and `f(x', 'a')` applies `f` to the variable `x'`
+and the character `'a'`.
+
+## Character (Type) {#character-type}
+
+The `Char` type represents a character by its Unicode code point and
+is defined in `String.pf` as follows.
+
+```
+union Char {
+  char(UInt)
+}
+```
+
+`char_code(c)` is the code point of `c`. Characters are ordered by code
+point with `<`, `≤`, `>`, and `≥`, which puts the lowercase letters in
+alphabetical order, and likewise the uppercase letters and the digits.
+Auto rules compute these comparisons on [character
+literals](#character-term). `is_digit(c)` says whether `c` is one of
+`'0'` through `'9'`, and `digit_value(c)` is the number that a digit
+stands for.
+
+```{.deduce^#character_type_example}
+assert char_code('A') = 65
+assert is_digit('7') and digit_value('7') = 7
+assert not is_digit('x')
+```
+
 
 ## Choose (Proof) {#choose}
 
@@ -653,6 +752,9 @@ proof
   conclude 6 = 2 * 3   by .
 end
 ```
+
+Because `choose` is a keyword, it cannot be the name of a function. The
+binomial coefficient "n choose k" is `binomial(n, k)` in `Counting.pf`.
 
 ## Comma (Logical And Introduction) {#comma}
 
@@ -1812,6 +1914,10 @@ proof
  conclude x = z by transitive (recall x = y) (recall y = z)
 end
 ```
+
+Because `injective` is a keyword, it cannot be the name of a function.
+The property that a function `f` is injective is `is_injective(f)` in
+`Function.pf`, next to `is_onto(f)` and `is_bijective(f)`.
 
 
 ## Instantiation (Proof) {#instantiation-proof}
@@ -2983,6 +3089,12 @@ conclusion ::= "reflexive"
 
 The proof `reflexive` proves that `a = a` for any term `a`.
 
+Because `reflexive`, [`symmetric`](#symmetric) and
+[`transitive`](#transitive) are keywords, they cannot be the names of
+functions. The properties of a relation `R : fn T, T -> bool` are
+`is_reflexive(R)`, `is_symmetric(R)` and `is_transitive(R)` in
+`Relation.pf`.
+
 ## Replace (Proof) {#replace}
 
 ```deduce-grammar
@@ -3284,6 +3396,68 @@ atomic_proof ::= "sorry"
 `sorry` is the get-out-of-jail free card. It can prove anything.
 However, it prints a warning message with the location of the `sorry`.
 
+## String (Term) {#string-term}
+
+```deduce-grammar
+atomic_term ::= STRING
+```
+
+A string literal is a sequence of characters between double quotes, on
+one line. Deduce treats `"abc"` as syntactic sugar for the
+[list](#list-term) of [characters](#character-term) `['a', 'b', 'c']`,
+that is, `node(char(97), node(char(98), node(char(99), empty)))`. The
+empty string `""` is the empty list of characters, `@[]<Char>`. The
+escapes are the same as in a character literal: `\\`, `\'`, `\"`,
+`\n`, and `\t`.
+
+Deduce prints a list of printable characters back as a string literal.
+
+```{.deduce^#string_term_example}
+assert "abc" = ['a', 'b', 'c']
+assert length("banf") = 4
+assert "ab" ++ "c" = "abc"
+assert not ("ab" = "aaaa")
+
+define Q : Set<String> = {"ab", "aaaa", "xyz", "banf"}
+
+theorem string_term_example: {"aaaa", "banf"} ⊆ Q
+proof
+  expand Q.
+end
+```
+
+## String (Type) {#string-type}
+
+The `String` type is a list of characters, defined in `String.pf` as
+follows.
+
+```
+type String = List<Char>
+```
+
+So the functions and theorems about [lists](#list-type) apply to
+strings: `length`, `++`, `reverse`, `map`, and so on. `String.pf` adds
+the alphabetical (lexicographic) order on strings, `<` and `≤`, and
+three functions on lists of any type: `is_prefix(xs, ys)`,
+`is_suffix(xs, ys)`, and `is_substring(xs, ys)` say whether `xs` is at
+the start of `ys`, at the end of `ys`, or anywhere in `ys` as a
+contiguous block.
+
+```{.deduce^#string_type_example}
+assert "apple" < "k"
+assert "ab" < "abc"
+assert reverse("abc") = "cba"
+assert is_prefix("ba", "banf")
+assert is_suffix("nf", "banf")
+assert is_substring("an", "banf")
+
+theorem string_type_example: all s:String. is_prefix("ab", "ab" ++ s)
+proof
+  arbitrary s:String
+  is_prefix_append<Char>["ab", s]
+end
+```
+
 ## Suffices (Proof Statement) {#suffices}
 
 ```deduce-grammar
@@ -3479,6 +3653,9 @@ for any terms `a` and `b`. If `X` proves an equation under `all`, such
 as `all x. a = b`, then `symmetric X` proves `all x. b = a`, so
 `replace symmetric X` rewrites any instance of `b` to `a`.
 
+The property that a relation `R` is symmetric is `is_symmetric(R)` in
+`Relation.pf` (see [Reflexive](#reflexive)).
+
 
 ## Theorem (Statement) {#theorem}
 
@@ -3568,6 +3745,9 @@ terms `a`, `b`, and `c`. If both are quantified over the same
 variables, as in `all x. a = b` and `all y. b = c`, then
 `transitive X Y` proves `all x. a = c`. To chain instances of them
 instead, instantiate them, as in `transitive X[t] Y[t]`.
+
+The property that a relation `R` is transitive is `is_transitive(R)` in
+`Relation.pf` (see [Reflexive](#reflexive)).
 
 ## True (Formula) {#true}
 
@@ -4204,6 +4384,7 @@ import UInt
 import Int
 import List
 import Set
+import String
 import MultiSet
 import Maps
 import Pair
@@ -4227,6 +4408,8 @@ import Triangle
 <<assume_example>>
 <<list_example>>
 <<call_example>>
+<<character_term_example>>
+<<character_type_example>>
 <<choose_example>>
 <<conclude_example>>
 <<conjunct_example>>
@@ -4256,6 +4439,8 @@ import Triangle
 <<simplify_arith_if>>
 <<simplify_with_if>>
 <<simplify_auto>>
+<<string_term_example>>
+<<string_type_example>>
 <<switch_example>>
 <<switch_proof_list_example>>
 <<switch_proof_example>>
