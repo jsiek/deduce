@@ -2,6 +2,8 @@
 // induction (`induction T and U`), issue #1475.
 import UInt
 import List
+import Ring
+import Linear
 
 // A rose tree: each node has a list of children.
 union RTree { rnode(List<RTree>) }
