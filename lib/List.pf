@@ -405,14 +405,14 @@ proof
 end
 
 // `map` preserves length: the output has one entry per input.
-theorem length_map: all T:type, f:fn T->T, xs:List<T>.
+theorem length_map: all T:type, U:type, f:fn T->U, xs:List<T>.
   length(map(xs, f)) = length(xs)
 proof
-  arbitrary T:type
-  arbitrary f:fn T->T
+  arbitrary T:type, U:type
+  arbitrary f:fn T->U
   induction List<T>
   case empty {
-    expand map.
+    expand map | length.
   }
   case node(x, ls') suppose IH {
     equations
@@ -1136,7 +1136,7 @@ proof
       ... = 1 + length(map(inits(xs'), λys:List<T>{node(x, ys)}))
               by expand length.
       ... = 1 + length(inits(xs'))
-              by replace length_map<List<T>>[λys:List<T>{node(x, ys)}, inits(xs')].
+              by replace length_map<List<T>, List<T>>[λys:List<T>{node(x, ys)}, inits(xs')].
       ... = 1 + (1 + length(xs'))
               by replace IH.
       ... = # 1 + length(node(x, xs')) #
