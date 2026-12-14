@@ -377,6 +377,9 @@ PARSER_ROUND_TRIP_FILES = (
     # Two-column proofs (#1194): `Given:`, `Prove:`, rows `N. P by r`,
     # row references `N`, nested in `have` and `cases`.
     "./test/should-validate/two_column.pf",
+    # Character and string literals (#1458): `'a'`, `"abc"`, `""`, the
+    # escapes, and `'` inside identifiers next to literals.
+    "./test/should-validate/string_literals.pf",
     # Broaden coverage to additional small files that already
     # round-trip cleanly under today's pretty-printer. Each one
     # exercises a distinct surface construct so a regression in
@@ -490,6 +493,7 @@ PARSER_ROUND_TRIP_FILES = (
     "./test/should-validate/extensionality-tlet.pf",  # term-let equality args
     # Remaining issue #931 AST-drift fixes:
     "./test/should-validate/custom_induction.pf",     # `with xs. term` pattern
+    "./test/should-validate/induction_by_theorem.pf", # `induction T by thm[args]`, `case 2`
     "./test/should-validate/theorem_false2.pf",       # `replace p | q in ...`
     # `Associative.__str__` must preserve the grammar's `in` keyword and
     # operator identifier spelling.

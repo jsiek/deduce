@@ -1,0 +1,215 @@
+/*
+  Properties of functions: injective (one-to-one), onto (surjective)
+  and bijective.
+
+  The property is named `is_injective` because `injective` is a proof
+  keyword. To use a property, unfold it with `expand`:
+  `expand is_injective in h` turns `h : is_injective(f)` into
+  `all x:T, y:T. if f(x) = f(y) then x = y`.
+
+  Composition is the operator `∘` of `Maps`: `(g ∘ f)(x) = g(f(x))`.
+*/
+
+import Base
+import Set
+import Maps
+
+// ============================================================
+// Properties of a function
+// ============================================================
+
+// `f` is injective (one-to-one): different inputs give different outputs.
+fun is_injective<T, U>(f : fn T -> U) {
+  all x:T, y:T. if f(x) = f(y) then x = y
+}
+
+// `f` is onto (surjective): every `y` is the output of some input.
+fun is_onto<T, U>(f : fn T -> U) {
+  all y:U. some x:T. f(x) = y
+}
+
+// `f` is bijective: injective and onto.
+fun is_bijective<T, U>(f : fn T -> U) {
+  is_injective(f) and is_onto(f)
+}
+
+// ============================================================
+// Properties on a domain and codomain given as sets
+// ============================================================
+
+// `f` is injective on the set `A`.
+fun is_injective_on<T, U>(f : fn T -> U, A : Set<T>) {
+  all x:T, y:T. if x ∈ A and y ∈ A and f(x) = f(y) then x = y
+}
+
+// `f` maps the set `A` onto the set `B`: every element of `B` is the
+// output of some element of `A`.
+fun is_onto_on<T, U>(f : fn T -> U, A : Set<T>, B : Set<U>) {
+  all y:U. if y ∈ B then some x:T. x ∈ A and f(x) = y
+}
+
+// ============================================================
+// Composition
+// ============================================================
+
+// The composition of two injective functions is injective.
+theorem injective_compose: all T:type, U:type, V:type. all f:fn T -> U, g:fn U -> V.
+  if is_injective(f) and is_injective(g) then is_injective(g ∘ f)
+proof
+  arbitrary T:type, U:type, V:type
+  arbitrary f:fn T -> U, g:fn U -> V
+  assume prem
+  have inj_f: all x:T, y:T. if f(x) = f(y) then x = y
+    by expand is_injective in conjunct 0 of prem
+  have inj_g: all x:U, y:U. if g(x) = g(y) then x = y
+    by expand is_injective in conjunct 1 of prem
+  expand is_injective | operator ∘
+  arbitrary x:T, y:T
+  assume gf: g(f(x)) = g(f(y))
+  apply inj_f[x, y] to apply inj_g[f(x), f(y)] to gf
+end
+
+// The composition of two onto functions is onto.
+theorem onto_compose: all T:type, U:type, V:type. all f:fn T -> U, g:fn U -> V.
+  if is_onto(f) and is_onto(g) then is_onto(g ∘ f)
+proof
+  arbitrary T:type, U:type, V:type
+  arbitrary f:fn T -> U, g:fn U -> V
+  assume prem
+  have onto_f: all y:U. some x:T. f(x) = y
+    by expand is_onto in conjunct 0 of prem
+  have onto_g: all z:V. some y:U. g(y) = z
+    by expand is_onto in conjunct 1 of prem
+  expand is_onto | operator ∘
+  arbitrary z:V
+  obtain y where gy: g(y) = z from onto_g[z]
+  obtain x where fx: f(x) = y from onto_f[y]
+  choose x
+  replace fx
+  gy
+end
+
+// The composition of two bijective functions is bijective.
+theorem bijective_compose: all T:type, U:type, V:type. all f:fn T -> U, g:fn U -> V.
+  if is_bijective(f) and is_bijective(g) then is_bijective(g ∘ f)
+proof
+  arbitrary T:type, U:type, V:type
+  arbitrary f:fn T -> U, g:fn U -> V
+  expand is_bijective
+  assume prem
+  (apply injective_compose<T, U, V>[f, g]
+   to conjunct 0 of prem, conjunct 2 of prem),
+  (apply onto_compose<T, U, V>[f, g]
+   to conjunct 1 of prem, conjunct 3 of prem)
+end
+
+// If `g ∘ f` is injective then `f` is injective.
+theorem injective_compose_first: all T:type, U:type, V:type. all f:fn T -> U, g:fn U -> V.
+  if is_injective(g ∘ f) then is_injective(f)
+proof
+  arbitrary T:type, U:type, V:type
+  arbitrary f:fn T -> U, g:fn U -> V
+  assume inj
+  have inj_gf: all x:T, y:T. if g(f(x)) = g(f(y)) then x = y
+    by expand is_injective | operator ∘ in inj
+  expand is_injective
+  arbitrary x:T, y:T
+  assume fxy: f(x) = f(y)
+  have gf: g(f(x)) = g(f(y)) by replace fxy.
+  apply inj_gf[x, y] to gf
+end
+
+// If `g ∘ f` is onto then `g` is onto.
+theorem onto_compose_second: all T:type, U:type, V:type. all f:fn T -> U, g:fn U -> V.
+  if is_onto(g ∘ f) then is_onto(g)
+proof
+  arbitrary T:type, U:type, V:type
+  arbitrary f:fn T -> U, g:fn U -> V
+  assume ont
+  have onto_gf: all z:V. some x:T. g(f(x)) = z
+    by expand is_onto | operator ∘ in ont
+  expand is_onto
+  arbitrary z:V
+  obtain x where gfx: g(f(x)) = z from onto_gf[z]
+  choose f(x)
+  gfx
+end
+
+// ============================================================
+// Identity and inverses
+// ============================================================
+
+// The identity function is bijective.
+theorem bijective_identity: all T:type. is_bijective(fun x:T { x })
+proof
+  arbitrary T:type
+  expand is_bijective | is_injective | is_onto
+  have inj: all x:T, y:T. if x = y then x = y by {
+    arbitrary x:T, y:T
+    assume xy
+    xy
+  }
+  have ont: all y:T. some x:T. x = y by {
+    arbitrary y:T
+    choose y.
+  }
+  inj, ont
+end
+
+// A function with a left inverse is injective.
+theorem injective_left_inverse: all T:type, U:type. all f:fn T -> U, g:fn U -> T.
+  if (all x:T. g(f(x)) = x) then is_injective(f)
+proof
+  arbitrary T:type, U:type
+  arbitrary f:fn T -> U, g:fn U -> T
+  assume gf
+  expand is_injective
+  arbitrary x:T, y:T
+  assume fxy: f(x) = f(y)
+  equations
+        x = g(f(x))   by symmetric gf[x]
+      ... = g(f(y))   by replace fxy.
+      ... = y         by gf[y]
+end
+
+// A function with a right inverse is onto.
+theorem onto_right_inverse: all T:type, U:type. all f:fn T -> U, g:fn U -> T.
+  if (all y:U. f(g(y)) = y) then is_onto(f)
+proof
+  arbitrary T:type, U:type
+  arbitrary f:fn T -> U, g:fn U -> T
+  assume fg
+  expand is_onto
+  arbitrary y:U
+  choose g(y)
+  fg[y]
+end
+
+// A function with a two-sided inverse is bijective.
+theorem bijective_inverse: all T:type, U:type. all f:fn T -> U, g:fn U -> T.
+  if (all x:T. g(f(x)) = x) and (all y:U. f(g(y)) = y) then is_bijective(f)
+proof
+  arbitrary T:type, U:type
+  arbitrary f:fn T -> U, g:fn U -> T
+  assume prem
+  expand is_bijective
+  (apply injective_left_inverse<T, U>[f, g] to conjunct 0 of prem),
+  (apply onto_right_inverse<T, U>[f, g] to conjunct 1 of prem)
+end
+
+// ============================================================
+// Domains and codomains given as sets
+// ============================================================
+
+// An injective function is injective on every set.
+theorem injective_on_of_injective: all T:type, U:type. all f:fn T -> U, A:Set<T>.
+  if is_injective(f) then is_injective_on(f, A)
+proof
+  arbitrary T:type, U:type
+  arbitrary f:fn T -> U, A:Set<T>
+  assume inj
+  expand is_injective_on
+  arbitrary x:T, y:T
+  assume prem
+  apply (expand is_injective in inj)[x, y] to conjunct 2 of prem
+end

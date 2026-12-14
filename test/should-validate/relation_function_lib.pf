@@ -1,0 +1,197 @@
+// Using the Relation, Function and Counting libraries the way a
+// student of discrete mathematics would (#1458, question 6).
+
+import UInt
+import Int
+import List
+import Set
+import Maps
+import Relation
+import Function
+import Counting
+
+// ------------------------------------------------------------------
+// A concrete equivalence relation: having the same remainder mod 3.
+// ------------------------------------------------------------------
+
+fun same_mod3(x : UInt, y : UInt) { x % 3 = y % 3 }
+
+theorem same_mod3_reflexive: is_reflexive(same_mod3)
+proof
+  expand is_reflexive | same_mod3.
+end
+
+theorem same_mod3_symmetric: is_symmetric(same_mod3)
+proof
+  expand is_symmetric | same_mod3
+  arbitrary x:UInt, y:UInt
+  assume xy: x % 3 = y % 3
+  symmetric xy
+end
+
+theorem same_mod3_transitive: is_transitive(same_mod3)
+proof
+  expand is_transitive | same_mod3
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume prem: x % 3 = y % 3 and y % 3 = z % 3
+  transitive (conjunct 0 of prem) (conjunct 1 of prem)
+end
+
+theorem same_mod3_equivalence: is_equivalence(same_mod3)
+proof
+  expand is_equivalence
+  same_mod3_reflexive, same_mod3_symmetric, same_mod3_transitive
+end
+
+// The same relation as the kernel of a function, from the library.
+fun mod3(x : UInt) { x % 3 }
+
+theorem mod3_kernel_equivalence: is_equivalence(kernel(mod3))
+proof
+  kernel_equivalence<UInt, UInt>[mod3]
+end
+
+// Using a property: unfold it with `expand ... in`.
+theorem same_mod3_flip: if same_mod3(4, 7) then same_mod3(7, 4)
+proof
+  (expand is_symmetric in same_mod3_symmetric)[4, 7]
+end
+
+// ------------------------------------------------------------------
+// A relation that is not symmetric.
+// ------------------------------------------------------------------
+
+theorem less_equal_not_symmetric: not @is_symmetric<UInt>(operator ≤)
+proof
+  expand is_symmetric
+  assume symm
+  conclude false by apply symm[0, 1] to .
+end
+
+// ------------------------------------------------------------------
+// An overloaded relation: `divides` is defined on UInt and on Int.
+// ------------------------------------------------------------------
+
+theorem int_divides_reflexive: @is_reflexive<Int>(divides)
+proof
+  expand is_reflexive
+  int_divides_refl
+end
+
+theorem int_divides_transitive: is_transitive(divides : fn Int, Int -> bool)
+proof
+  expand is_transitive
+  int_divides_trans
+end
+
+// ------------------------------------------------------------------
+// Reflexive on a carrier set.
+// ------------------------------------------------------------------
+
+// R = {(1, 1), (2, 2), (3, 3), (1, 2)} on A = {1, 2, 3}
+fun R(x : UInt, y : UInt) {
+  (x = y and x ∈ {1, 2, 3}) or (x = 1 and y = 2)
+}
+
+theorem R_reflexive_on: is_reflexive_on({1, 2, 3}, R)
+proof
+  expand is_reflexive_on | R
+  arbitrary x:UInt
+  assume xA: 1 = x or 2 = x or 3 = x
+  xA
+end
+
+theorem R_not_reflexive: not is_reflexive(R)
+proof
+  expand is_reflexive | R
+  assume refl
+  conclude false by refl[4]
+end
+
+// ------------------------------------------------------------------
+// Injective and onto functions.
+// ------------------------------------------------------------------
+
+fun add_one(n : UInt) { 1 + n }
+
+theorem add_one_injective: is_injective(add_one)
+proof
+  expand is_injective | add_one
+  arbitrary x:UInt, y:UInt
+  assume eq: 1 + x = 1 + y
+  apply uint_add_both_sides_of_equal[1, x, y] to eq
+end
+
+theorem tail_not_injective: not is_injective(fun s:List<UInt> { tail(s) })
+proof
+  assume inj
+  have eq: tail([1, 2]) = tail([7, 2]) by evaluate
+  have bad: [1, 2] = [7, 2]
+    by apply (expand is_injective in inj)[[1, 2], [7, 2]] to eq
+  conclude false by evaluate in bad
+end
+
+theorem add_one_not_onto: not is_onto(add_one)
+proof
+  expand is_onto | add_one
+  assume ont
+  obtain x where eq: 1 + x = 0 from ont[0]
+  conclude false by eq
+end
+
+fun add_two(n : UInt) { 2 + n }
+
+// Laws from the library: a composition of injections is injective.
+theorem add_three_injective: is_injective(add_two ∘ add_one)
+proof
+  have inj2: is_injective(add_two) by {
+    expand is_injective | add_two
+    arbitrary x:UInt, y:UInt
+    assume eq: 2 + x = 2 + y
+    apply uint_add_both_sides_of_equal[2, x, y] to eq
+  }
+  apply injective_compose<UInt, UInt, UInt>[add_one, add_two]
+  to add_one_injective, inj2
+end
+
+// Negation on Int is its own inverse, so it is bijective.
+fun negate(x : Int) { - x }
+
+theorem negate_bijective: is_bijective(negate)
+proof
+  have inv: all x:Int. negate(negate(x)) = x by {
+    arbitrary x:Int
+    expand negate
+    neg_involutive[x]
+  }
+  apply bijective_inverse<Int, Int>[negate, negate] to inv, inv
+end
+
+// Onto with a domain and a codomain: adding one maps {0, 1, 2} onto {1, 2, 3}.
+theorem add_one_onto_on: is_onto_on(add_one, {0, 1, 2}, {1, 2, 3})
+proof
+  expand is_onto_on | add_one
+  arbitrary y:UInt
+  assume yB: 1 = y or 2 = y or 3 = y
+  cases yB
+  case y1: 1 = y { choose 0  y1 }
+  case y2: 2 = y { choose 1  y2 }
+  case y3: 3 = y { choose 2  y3 }
+end
+
+// ------------------------------------------------------------------
+// Binomial coefficients.
+// ------------------------------------------------------------------
+
+assert binomial(5, 2) = 10
+assert binomial(5, 0) = 1
+assert binomial(5, 5) = 1
+assert binomial(5, 6) = 0
+assert binomial(10, 3) = 120
+
+theorem choose_two_of_n_plus_one: all n:UInt.
+  binomial(1 + n, 2) = n + binomial(n, 2)
+proof
+  arbitrary n:UInt
+  replace binomial_pascal[n, 1] | binomial_one.
+end

@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from .literals import (
         _array_index_predecessor,
         _is_named,
+        charLiteralBody,
         constructor_conflict,
         deduceIntToInt,
         geometryToStr,
@@ -49,6 +50,7 @@ if TYPE_CHECKING:
         intToNat,
         isBZero,
         isDeduceInt,
+        isEmptyString,
         isLitNat,
         isNat,
         isNodeList,
@@ -60,6 +62,7 @@ if TYPE_CHECKING:
         nodeListToString,
         ratToStr,
         setLiteralElements,
+        stringLiteralBody,
         try_fast_lit_nat_arith,
         fold_uint_value,
         try_uint_lit_arith,
@@ -1424,7 +1427,11 @@ class Call(Term):
     #   return '`' + str(natToInt(self))
     elif isUInt(self) and not get_verbose():
       return str(uintToInt(self))
+    elif (char := charLiteralBody(self, "'")) is not None:
+      return "'" + char + "'"
     elif isNodeList(self):
+      if (string := stringLiteralBody(nodeListToList(self))) is not None:
+        return '"' + string + '"'
       node_list = nodeListToString(self)
       assert node_list is not None
       return '[' + node_list[:-2] + ']'
@@ -1900,6 +1907,8 @@ class TermInst(Term):
     if self.dicts and _inst_key(self) in shown_operations:
       return '@' + str(self.subject) + '<' + ','.join(str(ty) for ty in self.type_args) \
         + '>{' + ', '.join(str(d) for d in self.dicts) + '}'
+    if isEmptyString(self):
+      return '""'
     if self.inferred and not get_verbose():
       return str(self.subject)
     else:

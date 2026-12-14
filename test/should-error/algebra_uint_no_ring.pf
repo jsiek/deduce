@@ -1,0 +1,11 @@
+// Linear arithmetic at UInt builds its certificates from the
+// expressions of lib/Ring.pf, which `import Linear` does not bring.
+
+import Linear
+
+theorem lower_bound: all k:UInt, x:UInt. if k = 9 + x then 3 < k
+proof
+  arbitrary k:UInt, x:UInt
+  assume e
+  algebra
+end

@@ -1,0 +1,10 @@
+./test/should-error/algebra_uint_monus_unknown.pf:10.3-10.10: algebra could not prove
+	(x ∸ y) + y = x
+by a linear combination of the givens:
+	x ≤ y + 1
+as polynomials, the two sides are
+	x ∸ y + y
+and
+	x
+(UInt is a semiring, so subtraction is not normalized)
+see ref/algebra.html

@@ -30,7 +30,7 @@ from abstract_syntax import (
     TAnnote, TLet, Term, TermInst,
     Theorem, Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, ViewDecl, AssocType, ConceptDecl, ConceptMember, ConceptMemberProof, ConceptRef, ModelDecl, PModel, WhereClause,
     build_equations_proof, list_of_and, list_of_or, extract_tuple,
-    listToNodeList, mkSetLiteral, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
+    listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
@@ -39,7 +39,7 @@ from flags import VerboseLevel, get_experimental_imperative
 from edit_distance import closest_keyword, edit_distance
 from parser_common import (
     experimental_imperative_keywords, get_experimental_imperative_enabled,
-    make_lark_parser, require_experimental_imperative,
+    keyword_hint, make_lark_parser, require_experimental_imperative,
     set_experimental_imperative, trim_row_number,
 )
 # Re-exported so ``rec_desc_parser.<name>`` stays a valid module attribute
@@ -199,7 +199,8 @@ def parse_identifier() -> str:
     return parse_operator_name()
   else:
     raise ParseError(meta_from_tokens(token, token),
-          'expected an identifier, not\n\t' + quote(token.value))
+          'expected an identifier, not\n\t' + quote(token.value)
+          + keyword_hint(token.value))
 
 def parse_operator_name() -> str:
   """The operator after `operator`, as in `operator+`."""
@@ -305,6 +306,14 @@ def parse_term_hi() -> Term:
   elif token.type == 'DEGREES':
     advance()
     return mkDegrees(meta_from_tokens(token, token), token.value)
+
+  elif token.type == 'CHAR':
+    advance()
+    return mkCharLiteral(meta_from_tokens(token, token), token.value)
+
+  elif token.type == 'STRING':
+    advance()
+    return mkStringLiteral(meta_from_tokens(token, token), token.value)
 
   elif token.type in ('ANGLE_FIGURE', 'ANGLE_MEASURE', 'TRIANGLE_FIGURE'):
     advance()
@@ -516,7 +525,8 @@ def parse_term_hi() -> Term:
       return var
     except ParseError:
       raise ParseError(meta_from_tokens(token, current_token()),
-            'expected a term, not\n\t' + quote(current_token().value))
+            'expected a term, not\n\t' + quote(current_token().value)
+            + keyword_hint(current_token().value))
     except Exception as e:
       raise ParseError(meta_from_tokens(token, previous_token()), "Unexpected error while parsing:\n\t" \
         + str(e))
@@ -1373,16 +1383,20 @@ def parse_finishing_proof() -> Proof:
 
 def parse_induction() -> Proof:
   while_parsing = 'while parsing\n' \
-      + '\tconclusion ::= "induction" type ind_case*\n'
+      + '\tconclusion ::= "induction" type ("by" proof)? ind_case*\n'
   with parse_region(while_parsing) as start_token:
     token = start_token
     advance()
     typ = parse_type()
+    thm = None
+    if current_token().type == 'BY':
+      advance()
+      thm = parse_proof_med()
     cases = []
     while current_token().type == 'CASE':
       c = parse_induction_case()
       cases.append(c)
-    return Induction(meta_from_tokens(token, previous_token()), typ, cases)
+    return Induction(meta_from_tokens(token, previous_token()), typ, cases, thm)
 
 def parse_induction_case() -> IndCase:
   while_parsing = 'while parsing\n' \
@@ -2686,6 +2700,11 @@ def parse_pattern() -> Pattern:
     advance()
     meta = meta_from_tokens(current_token(), current_token())
     return PatternCons(meta, Var(meta, None, 'zero'), [])
+  if current_token().type == 'INT':
+    token = current_token()
+    advance()
+    meta = meta_from_tokens(token, token)
+    return PatternTerm(meta, mkNumeral(meta, int(token.value)), [])
   if current_token().type == 'LSQB' and next_token().type == 'RSQB':
     advance()
     advance()

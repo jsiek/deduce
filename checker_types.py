@@ -227,6 +227,44 @@ def _ambiguous_overload_error(loc: Meta, term: Term, ty: TypeExpr | None) -> Non
              + '\nAdd a type annotation to disambiguate, e.g. ('
              + name + ' : ' + str(over.types[0][1]) + ')')
 
+def _select_overload(
+    loc: Meta,
+    call: Call,
+    arg: Term,
+    over: OverloadType,
+    typarams: list[str],
+    type_params: list[ResolvedVar],
+    param_type: Type,
+    matching: TypeMatching,
+) -> Type:
+  """The type of the overloaded ``arg`` to use for a generic function's
+  parameter of type ``param_type``: the one member of ``over`` that matches
+  it, e.g. for ``divides`` passed to a parameter of type ``fn T, T -> bool``.
+  Several members matching is an error, because the choice decides the
+  type arguments."""
+  candidates: list[tuple[Type, TypeMatching]] = []
+  for (_, ty) in over.types:
+    trial = dict(matching)
+    try:
+      type_match(loc, type_params, param_type, ty, trial)
+      candidates.append((ty, trial))
+    except MatchFailed:
+      pass
+  if len(candidates) == 1:
+    return candidates[0][0]
+  if not candidates:
+    raise MatchFailed(loc, lambda: str(over) + " does not match " + str(param_type))
+  (ty, trial) = candidates[0]
+  choices = '\nChoose one with a type annotation:\n\t(' \
+      + str(arg) + ' : ' + str(ty) + ')'
+  if all(x in trial for x in typarams):
+    choices += '\nor by giving the type arguments:\n\t@' + str(call.rator) \
+        + '<' + ', '.join(str(trial[x]) for x in typarams) + '>(' \
+        + ', '.join(str(a) for a in call.args) + ')'
+  user_error(loc, str(arg) + ' is overloaded and more than one of its types'
+             + ' matches the parameter type ' + str(param_type) + ':\n\t'
+             + '\n\t'.join(str(t) for (t, _) in candidates) + choices)
+
 def _is_generic_unknown_argument(arg: Term, env: Env) -> bool:
   match arg:
     case Mark(_, _, subject):
@@ -334,6 +372,12 @@ def type_check_call_funty(
             new_arg = type_check_term(arg, param_type, env, recfun, subterms)
           else:
             new_arg = type_synth_term(arg, env, recfun, subterms)
+            if isinstance(new_arg.typeof, OverloadType) \
+               and not isinstance(param_type, VarRef):
+              new_arg = type_check_term(
+                  arg, _select_overload(loc, call, arg, new_arg.typeof, typarams,
+                                        type_params, param_type, matching),
+                  env, recfun, subterms)
             type_match(loc, type_params, param_type, new_arg.typeof, matching)
           checked_args[index] = new_arg
     except (UserError, MatchFailed) as e:

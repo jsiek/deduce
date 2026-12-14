@@ -1,0 +1,12 @@
+import UInt
+import List
+import Option
+import String
+
+// The goal prints characters and strings as literals, with escapes.
+theorem string_goal: all s:String.
+  is_prefix("say \"hi\"", s) or head(s) = just('\'') or s = "" or 'b' < 'a'
+proof
+  arbitrary s:String
+  ?
+end

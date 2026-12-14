@@ -316,11 +316,20 @@ class Statement(AST):
     internal_error(self.location, 'collect_exports not implemented')
 
 class InductiveInfo(TypedDict):
+  """An induction theorem, taken apart by `match_induction`:
+
+      all tys. all fun: fun_ty, params. if conjuncts then conclusion
+
+  where the conclusion is `all var:T. P(var)`, `all var:T. if guard then
+  P(var)`, or either without its `all` when `var` is one of `params`."""
   tys: list[str]
   conjuncts: list[Formula]
   fun: str
   ind_ty: Type
   fun_ty: Type
+  params: list[tuple[str, Type]]
+  var: str
+  guard: Formula | None
   thm: NotRequired[Proof | Term]
 
 class TheoremFilePrinting(Protocol):

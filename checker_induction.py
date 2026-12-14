@@ -17,14 +17,14 @@ from abstract_syntax import (
     All,
     AllIntro,
     And,
+    ApplyDefsGoal,
     BoolType,
     Call,
     Env,
     Formula,
     FunctionType,
-    GenRecFun,
     IfThen,
-    ImpIntro,
+    ImpIntroAnd,
     IndCase,
     InductiveInfo,
     OverloadedVar,
@@ -32,7 +32,6 @@ from abstract_syntax import (
     PatternCons,
     PatternTerm,
     Proof,
-    RecFun,
     ResolvedVar,
     Term,
     Type,
@@ -46,91 +45,107 @@ from abstract_syntax import (
 )
 from checker_common import *
 from checker_proofs import generate_proof_name
-from checker_types import type_check_term, type_synth_term
+from checker_types import check_formula, type_check_term, type_synth_term
 from error import UserError, internal_error, user_error
 from flags import get_verbose
 
 
-def validate_conjunct(loc: Meta, conj: Formula, fun: str) -> Formula:
-  match conj:
-    case All(loc1, _, (_, ty), _, body):
-      # Make sure that body is valid.  Am I checking that all parameters are used? No.
-      validate_conjunct(loc, body, fun)
-      return conj
-    case Call(loc1, _, rator, args):
-      # Make sure rator is correct
-      if rator.name != fun:
-        user_error(loc1, "Expected call to be " + fun)
-      return conj
-    case IfThen(loc1, ty, prem, conc):
-      # Make sure that prem and conclusion are both calls?
-      return IfThen(loc1, ty, validate_conjunct(loc, prem, fun), validate_conjunct(loc, conc, fun))
-    case And(loc1, ty, args):
-      return And(loc1, ty, [validate_conjunct(loc, a, fun) for a in args])
-    case _:
-      user_error(loc, "invalid conjunct form")
+INDUCTION_SHAPE = """
+An induction theorem for a type T has one of the forms
+\tall P: fn T -> bool, ys. if premises then all x:T. P(x)
+\tall P: fn T -> bool, ys. if premises then all x:T. if guard then P(x)
+\tall P: fn T -> bool, ys, x:T. if premises then P(x)
+\tall P: fn T -> bool, ys, x:T. if premises then (if guard then P(x))
+where each premise has the form
+\t[all xs.] [if hypotheses then] P(t)"""
 
-def extract_conjuncts(prem: Formula, fun: str) -> list[Formula]:
-  match prem:
-    case And(loc, _, args):
-      return [validate_conjunct(loc, c, fun) for c in args]
+def is_var(term: object, name: str) -> bool:
+  return isinstance(term, VarRef) and term.get_name() == name
+
+def validate_conjunct(loc: Meta, conj: Formula, fun: str) -> None:
+  """A premise of an induction theorem is
+  `[all xs.] [if hypotheses then] P(t)`; the hypotheses are any formulas."""
+  match conj:
+    case All(_, _, _, _, body):
+      validate_conjunct(loc, body, fun)
+    case IfThen(_, _, _, conc):
+      validate_conjunct(loc, conc, fun)
+    case Call(_, _, rator, [_]) if is_var(rator, fun):
+      pass
     case _:
-      return [validate_conjunct(prem.location, prem, fun)]
+      user_error(loc, "invalid premise in induction theorem:\n\t"
+                 + str(conj) + INDUCTION_SHAPE)
 
 def generate_conjunct_body(
     loc: Meta,
     conjunct: Formula,
     case: IndCase,
-    fun_var: Term,
-    subst: dict[str, Term | Type | RecFun | GenRecFun],
+    pred: dict[str, Term],
     env: Env,
     param_i: int = 0,
+    hyp_i: int = 0,
     case_hint: str | None = None,
 ) -> Proof:
+  """The proof of one premise of an induction theorem, built from the
+  user's `case`. `pred` maps the theorem's predicate variable to the
+  predicate being proved, so the case's assumptions are stated in terms
+  of the goal."""
   if get_verbose():
     print("generate_conjunct_body", conjunct)
   if case_hint is None:
     case_hint = custom_induction_case_hint(conjunct)
+  hyps = case.induction_hypotheses
+  definitions: list[Term] = [ResolvedVar(loc, None, x) for x in pred]
   match conjunct:
     case All(_, _, (name, ty), _, body):
       if len(case.pattern.parameters) <= param_i:
         user_error(case.pattern.location, "custom induction case pattern is missing a bound variable"
               + "\nExpected a case shaped like:\n" + case_hint)
       inst_name = case.pattern.parameters[param_i]
-      subst[inst_name]= ResolvedVar(loc, ty, name)
       env = env.declare_term_var(loc, inst_name, ty)
+      body = body.substitute({name: ResolvedVar(loc, ty, inst_name)})
       return AllIntro(loc, (inst_name, ty), (0, 1),
-                      generate_conjunct_body(loc, body, case, fun_var, subst, env, param_i + 1, case_hint))
-    case IfThen(loc, ty, _, conc):
-      ind_hyp = generate_proof_name("_")
-      if len(case.induction_hypotheses) > 0:
-        ind_hyp = case.induction_hypotheses[0][0]
-        case.induction_hypotheses = case.induction_hypotheses[1:]
-      return ImpIntro(loc, ind_hyp, None, generate_conjunct_body(loc, conc, case, fun_var, subst, env, param_i, case_hint))
-    case Call(loc, ty, rator, [arg]):
+                      generate_conjunct_body(loc, body, case, pred, env, param_i + 1, hyp_i, case_hint))
+    case IfThen(_, _, prem, conc):
+      assumptions: list[tuple[str, Formula]] = []
+      for part in (prem.args if isinstance(prem, And) else [prem]):
+        expected = part.substitute(pred).reduce(env)
+        label, stated = hyps[hyp_i] if hyp_i < len(hyps) \
+            else (generate_proof_name('_'), None)
+        hyp_i += 1
+        if stated is not None:
+          stated = check_formula(stated, env)
+          if stated.reduce(env) != expected:
+            user_error(stated.location, "incorrect assumption in induction case, expected\n\t"
+                  + str(expected) + "\nbut got\n\t" + str(stated)
+                  + "\nExpected a case shaped like:\n" + case_hint)
+        assumptions.append((label, expected if stated is None else stated))
+      return ImpIntroAnd(loc, assumptions, definitions,
+                         generate_conjunct_body(loc, conc, case, pred, env, param_i, hyp_i, case_hint))
+    case Call(_, _, _, [arg]):
+      if hyp_i < len(hyps):
+        user_error(case.location, "custom induction case has " + str(len(hyps))
+              + " assumptions, but expected " + str(hyp_i)
+              + "\nExpected a case shaped like:\n" + case_hint)
       match case.pattern:
-        case PatternTerm(loc, _, _):
+        case PatternTerm(_, term, _):
           try:
-            case.pattern.term = type_check_term(case.pattern.term, arg.typeof.substitute(subst), env, None, [])
+            term = type_check_term(term, arg.typeof, env, None, [])
           except UserError as e:
             user_error(case.pattern.location, "problem type checking custom induction pattern"
                   + "\nExpected a case shaped like:\n" + case_hint
                   + "\n" + str(e))
-          new_case = case.pattern.term.copy()
-          new_case = new_case.substitute(subst)
-          new_case = new_case.reduce(env)
-          arg = arg.reduce(env)
-          if new_case != arg:
+          if term.reduce(env) != arg.reduce(env):
             user_error(case.pattern.location, "custom induction pattern did not match"
                   + "\nExpected a case shaped like:\n" + case_hint
-                  + "\nThe pattern\n\t" + str(case.pattern.term)
+                  + "\nThe pattern\n\t" + str(term)
                   + "\ndid not match\n\t" + str(arg))
 
         case PatternBool():
           user_error(case.pattern.location, "boolean patterns are not allowed in custom induction"
                 + "\nExpected a case shaped like:\n" + case_hint)
         # TODO: Do I really need to handle constructors without parameters differently?
-        case PatternCons(loc, constructor, []):
+        case PatternCons(_, constructor, []):
           if isUInt(arg):
             i = uintToInt(arg)
             if i == 0 and base_name(constructor.name) == 'zero':
@@ -142,19 +157,14 @@ def generate_conjunct_body(
             arg = type_synth_term(arg, env, None, [])
             constructor = type_check_term(constructor,  arg.typeof, env, None, [])
             if constructor != arg:
-              print(type(constructor), constructor, type(arg), arg)
-              print(case.pattern.parameters)
-              internal_error(loc, "Pattern mismatch !!!")
-        case PatternCons(loc, constructor, args):
+              user_error(case.pattern.location, "custom induction pattern did not match"
+                    + "\nExpected a case shaped like:\n" + case_hint)
+        case PatternCons(_, constructor, args):
           match arg: # This is in the actual theorem conjunct
-            case Call(loc, ty, rator, call_args):
+            case Call(_, _, rator, call_args):
               constructor = type_check_term(constructor, rator.typeof, env, None, [])
-              rator_eq = rator == constructor
-              # Need to use subst into args, which are strings
-              new_args = [subst[a] for a in args]
-              args_eq = len(new_args) == len(call_args) and all([arg1 == arg2 for arg1,arg2 in zip(new_args, call_args)])
-
-              if not (args_eq and rator_eq):
+              new_args = [ResolvedVar(loc, None, a) for a in args]
+              if not (rator == constructor and new_args == call_args):
                 user_error(case.pattern.location, "custom induction pattern did not match"
                       + "\nExpected a case shaped like:\n" + case_hint)
             case _:
@@ -162,9 +172,9 @@ def generate_conjunct_body(
                     + "\nExpected a case shaped like:\n" + case_hint)
         case _:
           internal_error(loc, "Unsupported pattern type: " + str(type(case.pattern)))
-      return case.body
+      return ApplyDefsGoal(loc, definitions, case.body)
     case _:
-      return case.body
+      internal_error(loc, "not a premise of an induction theorem: " + str(conjunct))
 
 def match_induction_generics(frm: Formula) -> tuple[Formula, list[str]]:
   match frm:
@@ -174,9 +184,9 @@ def match_induction_generics(frm: Formula) -> tuple[Formula, list[str]]:
     case _:
       return frm, []
 
-def match_induction_fun(frm: Formula, ty_tys: list[str], ind_ty: Type) -> tuple[Formula, str, Type]:
+def match_induction_fun(loc: Meta, frm: Formula, ty_tys: list[str], ind_ty: Type) -> tuple[Formula, str, Type]:
   match frm:
-    case All(loc, _, (_, FunctionType(_, _, [param_ty], BoolType())), _, body):
+    case All(_, _, (_, FunctionType(_, _, [param_ty], BoolType())), _, body):
       type_mismatch = False
       match param_ty:
         case TypeInst(_, typ, ps):
@@ -184,46 +194,57 @@ def match_induction_fun(frm: Formula, ty_tys: list[str], ind_ty: Type) -> tuple[
             user_error(loc, "Theorem and predicate should have the same number of type parameters")
           # TODO: Name should be defined for the parameters all the time?
           if not all([isinstance(x, VarRef) and x.name == y for x, y in zip(ps, ty_tys)]):
-            print(ps, ty_tys)
             user_error(loc, "Theorem type params don't match function type params for inductive declaration")
           type_mismatch = ind_ty != typ
         case Var() | OverloadedVar() | ResolvedVar():
           type_mismatch = ind_ty != param_ty
         case _:
-          print(type(param_ty), param_ty)
-          internal_error(loc, "Should be unreachable but want to handle well?")
+          internal_error(loc, "unexpected predicate parameter type " + str(param_ty))
 
       if type_mismatch:
-        user_error(loc, "Type mismatch in inductive declaration")
+        user_error(loc, "the induction theorem is for the type " + str(param_ty)
+                   + ", not " + str(ind_ty) + ":\n\t" + str(frm))
 
       return body, *frm.var
     case _:
-      user_error(frm.location, "Expected to see a function from the inductive type to bool")
+      user_error(loc, "expected an induction theorem for " + str(ind_ty)
+                 + ", which starts with a predicate\n\tall P: fn "
+                 + str(ind_ty) + " -> bool\nnot\n\t" + str(frm)
+                 + INDUCTION_SHAPE)
 
-def match_induction_conjuncts(frm: Formula, fun: str, fun_ty: Type, ind_ty: Type) -> list[Formula]:
-  match frm:
-    case IfThen(loc, _, prem, conc):
-      conjuncts = extract_conjuncts(prem, fun)
-
-      expected_conc = All(loc, None, ('x', ind_ty), (0, 1),
-                       Call(loc, fun_ty, ResolvedVar(loc, None, fun), [ResolvedVar(loc, None, 'x')]))
-
-      match conc:
-        case All(_, _, (name, _), _, Call(loc, _, rator, [arg])) \
-          if rator.name == fun and arg.name == name:
-            pass
-        case _:
-          user_error(conc.location, "Invalid form for inductive conclusion. Expected:\n\t" + str(expected_conc))
-
-      return conjuncts
-    case _:
-      user_error(frm.location, "Invalid form for inductive declaration theorem. \
-            Inductive theorems should be of the form: \n\t \
-            all P : fn T -> bool. if prem then all x : T. P(x)")
-
-def match_induction(frm: Formula, ind_ty: Type) -> InductiveInfo:
+def match_induction(loc: Meta, frm: Formula, ind_ty: Type) -> InductiveInfo:
+  """Take apart the induction theorem `frm` for the type `ind_ty`; see
+  `InductiveInfo` for the accepted shapes. Errors are reported at `loc`,
+  where the theorem is used."""
   new_frm, ty_tys = match_induction_generics(frm)
-  new_frm, fun, fun_ty = match_induction_fun(new_frm, ty_tys, ind_ty)
-  conjuncts = match_induction_conjuncts(new_frm, fun, fun_ty, ind_ty)
-
-  return {"tys": ty_tys, "conjuncts": conjuncts, "fun": fun, "ind_ty": ind_ty, "fun_ty": fun_ty}
+  new_frm, fun, fun_ty = match_induction_fun(loc, new_frm, ty_tys, ind_ty)
+  params: list[tuple[str, Type]] = []
+  while isinstance(new_frm, All):
+    params.append(new_frm.var)
+    new_frm = new_frm.body
+  shape = "invalid form for induction theorem:\n\t" + str(frm) + INDUCTION_SHAPE
+  match new_frm:
+    case IfThen(_, _, prem, conc):
+      pass
+    case _:
+      user_error(loc, shape)
+  var = None
+  if isinstance(conc, All):
+    var = conc.var[0]
+    conc = conc.body
+  guard = None
+  if isinstance(conc, IfThen):
+    guard = conc.premise
+    conc = conc.conclusion
+  match conc:
+    case Call(_, _, rator, [VarRef() as arg]) if is_var(rator, fun) \
+         and (arg.get_name() == var if var is not None
+              else arg.get_name() in [x for (x, _) in params]):
+      var = arg.get_name()
+    case _:
+      user_error(loc, shape)
+  conjuncts = prem.args if isinstance(prem, And) else [prem]
+  for conjunct in conjuncts:
+    validate_conjunct(loc, conjunct, fun)
+  return {"tys": ty_tys, "conjuncts": conjuncts, "fun": fun, "ind_ty": ind_ty,
+          "fun_ty": fun_ty, "params": params, "var": var, "guard": guard}

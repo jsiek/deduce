@@ -1,0 +1,308 @@
+module UInt
+
+import Base
+import UIntDefs
+import UIntLess
+import UIntAdd
+import UIntMult
+
+/*
+  Integer square root on UInt.
+
+  `sqrt(n)` is the floor of the square root of `n`: the largest `m`
+  with `m * m ≤ n` (`uint_sqrt_square_le`, `uint_sqrt_less_square`,
+  `uint_sqrt_unique`). It is computed two bits at a time, from the
+  square root of `n` divided by four.
+*/
+
+// `div2` halves, rounding down.
+lemma div2_double: all n:UInt. n = 2 * div2(n) or n = 1 + 2 * div2(n)
+proof
+  arbitrary n:UInt
+  expand div2
+  switch n {
+    case bzero { evaluate }
+    case dub_inc(x) {
+      replace inc_add_one
+      conclude dub_inc(x) = 2 * (1 + x) by dub_inc_mult2_add
+    }
+    case inc_dub(x) {
+      conclude inc_dub(x) = 1 + 2 * x by inc_dub_add_mult2
+    }
+  }
+end
+
+// A half `h` of `n`, rounded down, satisfies `2 * h ≤ n ≤ 1 + 2 * h`.
+lemma half_bounds: all n:UInt, h:UInt.
+  if n = 2 * h or n = 1 + 2 * h then 2 * h ≤ n and n ≤ 1 + 2 * h
+proof
+  arbitrary n:UInt, h:UInt
+  assume prem
+  cases prem
+  case even { replace even  uint_less_equal_add_left[1, 2 * h] }
+  case odd { replace odd  uint_less_equal_add_left[1, 2 * h] }
+end
+
+// A quarter of `n`, rounded down: `4 * q ≤ n < 4 * q + 4`.
+lemma div2_div2: all n:UInt.
+  4 * div2(div2(n)) ≤ n and 1 + n ≤ 4 + 4 * div2(div2(n))
+proof
+  arbitrary n:UInt
+  have n_h: 2 * div2(n) ≤ n and n ≤ 1 + 2 * div2(n)
+    by apply half_bounds[n, div2(n)] to div2_double[n]
+  have h_q: 2 * div2(div2(n)) ≤ div2(n) and div2(n) ≤ 1 + 2 * div2(div2(n))
+    by apply half_bounds[div2(n), div2(div2(n))] to div2_double[div2(n)]
+  have lower: 4 * div2(div2(n)) ≤ n by {
+    have a: 2 * (2 * div2(div2(n))) ≤ 2 * div2(n)
+      by apply uint_mult_mono_le[2] to conjunct 0 of h_q
+    apply uint_less_equal_trans to a, conjunct 0 of n_h
+  }
+  have upper: 1 + n ≤ 4 + 4 * div2(div2(n)) by {
+    have a: 2 * div2(n) ≤ 2 * (1 + 2 * div2(div2(n)))
+      by apply uint_mult_mono_le[2] to conjunct 1 of h_q
+    have one: (1:UInt) ≤ 1 by .
+    have a1: 1 + 2 * div2(n) ≤ 1 + 2 * (1 + 2 * div2(div2(n)))
+      by apply uint_add_mono_less_equal to one, a
+    have b: n ≤ 1 + 2 * (1 + 2 * div2(div2(n)))
+      by apply uint_less_equal_trans to conjunct 1 of n_h, a1
+    have c: 1 + n ≤ 1 + (1 + 2 * (1 + 2 * div2(div2(n))))
+      by apply uint_add_mono_less_equal to one, b
+    replace uint_dist_mult_add in c
+  }
+  lower, upper
+end
+
+// A quarter of a positive number is smaller: the recursion in `sqrt` terminates.
+lemma div2_div2_less: all n:UInt. if not (n = 0) then div2(div2(n)) < n
+proof
+  arbitrary n:UInt
+  assume nz: not (n = 0)
+  cases uint_zero_or_positive[div2(div2(n))]
+  case qz {
+    replace qz
+    apply uint_not_zero_pos to nz
+  }
+  case q_pos {
+    have a: 1 + div2(div2(n)) ≤ 2 * div2(div2(n))
+      by replace uint_two_mult apply uint_add_one_le_double to q_pos
+    have two_four: (2:UInt) ≤ 4 by .
+    have b: 2 * div2(div2(n)) ≤ 4 * div2(div2(n))
+      by apply uint_mult_mono_le2 to two_four, uint_less_equal_refl[div2(div2(n))]
+    have c: 1 + div2(div2(n)) ≤ 4 * div2(div2(n))
+      by apply uint_less_equal_trans to a, b
+    replace uint_less_is_less_equal
+    apply uint_less_equal_trans to c, conjunct 0 of div2_div2[n]
+  }
+end
+
+// One step of the square root: `r` is `sqrt(n)` or one less.
+private fun sqrt_step(n : UInt, r : UInt) {
+  if (1 + r) * (1 + r) ≤ n then 1 + r else r
+}
+
+// The floor of the square root: `sqrt(17) = 4` and `sqrt(0) = 0`.
+// The main theorems are `uint_sqrt_square_le` (`sqrt(n) * sqrt(n) ≤ n`),
+// `uint_sqrt_less_square` (`n < (1 + sqrt(n)) * (1 + sqrt(n))`), and
+// `uint_sqrt_unique`. See also `uint_sqrt_square`, `uint_sqrt_mono`,
+// `uint_sqrt_greatest`, and `uint_sqrt_less_equal`.
+recfun sqrt(n : UInt) -> UInt
+  measure n of UInt
+{
+  if n = 0 then 0
+  else sqrt_step(n, 2 * sqrt(div2(div2(n))))
+}
+terminates {
+  div2_div2_less
+}
+
+// One unfolding of `sqrt` at a nonzero argument.
+lemma sqrt_unfold: all n:UInt.
+  if not (n = 0) then sqrt(n) = sqrt_step(n, 2 * sqrt(div2(div2(n))))
+proof
+  arbitrary n:UInt
+  assume nz
+  equations
+    sqrt(n) = sqrt_step(n, 2 * sqrt(div2(div2(n))))
+      by expand sqrt replace (apply eq_false to nz).
+end
+
+// If `r * r ≤ n < (2 + r) * (2 + r)` then `sqrt_step(n, r)` is the square root.
+lemma sqrt_step_spec: all n:UInt, r:UInt.
+  if r * r ≤ n and n < (2 + r) * (2 + r)
+  then sqrt_step(n, r) * sqrt_step(n, r) ≤ n
+       and n < (1 + sqrt_step(n, r)) * (1 + sqrt_step(n, r))
+proof
+  arbitrary n:UInt, r:UInt
+  assume prem
+  expand sqrt_step
+  switch (1 + r) * (1 + r) ≤ n {
+    case true assume le {
+      le, conjunct 1 of prem
+    }
+    case false assume nle {
+      conjunct 0 of prem, (apply uint_not_less_equal_iff_greater to nle)
+    }
+  }
+end
+
+// `(2x)² = 4x²`.
+lemma double_square: all x:UInt. (2 * x) * (2 * x) = 4 * (x * x)
+proof
+  arbitrary x:UInt
+  replace uint_mult_commute[x, 2].
+end
+
+// The specification of `sqrt`, by strong induction: the square root of
+// a quarter of `n`, doubled, is `sqrt(n)` or one less.
+lemma sqrt_spec: all n:UInt.
+  sqrt(n) * sqrt(n) ≤ n and n < (1 + sqrt(n)) * (1 + sqrt(n))
+proof
+  arbitrary n:UInt
+  define P = fun m:UInt { sqrt(m) * sqrt(m) ≤ m and m < (1 + sqrt(m)) * (1 + sqrt(m)) }
+  have step: all j:UInt. if (all i:UInt. if i < j then P(i)) then P(j) by {
+    arbitrary j:UInt
+    assume IH
+    expand P
+    cases uint_zero_or_positive[j]
+    case jz {
+      replace jz
+      evaluate
+    }
+    case j_pos {
+      have jnz: not (j = 0) by apply uint_pos_not_zero to j_pos
+      have q_lt: div2(div2(j)) < j by apply div2_div2_less to jnz
+      have IHq: sqrt(div2(div2(j))) * sqrt(div2(div2(j))) ≤ div2(div2(j))
+          and div2(div2(j)) < (1 + sqrt(div2(div2(j)))) * (1 + sqrt(div2(div2(j))))
+        by expand P in apply IH[div2(div2(j))] to q_lt
+      have lower: (2 * sqrt(div2(div2(j)))) * (2 * sqrt(div2(div2(j)))) ≤ j by {
+        have a: 4 * (sqrt(div2(div2(j))) * sqrt(div2(div2(j)))) ≤ 4 * div2(div2(j))
+          by apply uint_mult_mono_le[4] to conjunct 0 of IHq
+        replace double_square
+        apply uint_less_equal_trans to a, conjunct 0 of div2_div2[j]
+      }
+      have upper: j < (2 + 2 * sqrt(div2(div2(j)))) * (2 + 2 * sqrt(div2(div2(j)))) by {
+        have a: 1 + div2(div2(j)) ≤ (1 + sqrt(div2(div2(j)))) * (1 + sqrt(div2(div2(j))))
+          by replace uint_less_is_less_equal in conjunct 1 of IHq
+        have b: 4 * (1 + div2(div2(j)))
+              ≤ 4 * ((1 + sqrt(div2(div2(j)))) * (1 + sqrt(div2(div2(j)))))
+          by apply uint_mult_mono_le[4] to a
+        have c: 4 + 4 * div2(div2(j))
+              ≤ (2 * (1 + sqrt(div2(div2(j))))) * (2 * (1 + sqrt(div2(div2(j)))))
+          by replace double_square replace uint_dist_mult_add[4, 1, div2(div2(j))] in b
+        have d: 2 + 2 * sqrt(div2(div2(j))) = 2 * (1 + sqrt(div2(div2(j))))
+          by replace uint_dist_mult_add.
+        replace d | uint_less_is_less_equal
+        apply uint_less_equal_trans to conjunct 1 of div2_div2[j], c
+      }
+      replace (apply sqrt_unfold to jnz)
+      apply sqrt_step_spec[j, 2 * sqrt(div2(div2(j)))] to lower, upper
+    }
+  }
+  expand P in apply uint_strong_induction[P, n] to step
+end
+
+// `sqrt(n)` squared does not exceed `n`.
+theorem uint_sqrt_square_le: all n:UInt. sqrt(n) * sqrt(n) ≤ n
+proof
+  arbitrary n:UInt
+  conjunct 0 of sqrt_spec[n]
+end
+
+// The next number after `sqrt(n)` has a square above `n`.
+theorem uint_sqrt_less_square: all n:UInt. n < (1 + sqrt(n)) * (1 + sqrt(n))
+proof
+  arbitrary n:UInt
+  conjunct 1 of sqrt_spec[n]
+end
+
+// Squaring reflects `<`.
+lemma square_less_implies_less: all a:UInt, b:UInt. if a * a < b * b then a < b
+proof
+  arbitrary a:UInt, b:UInt
+  assume aa_bb
+  cases uint_dichotomy[b, a]
+  case b_le_a {
+    have bb_aa: b * b ≤ a * a by apply uint_mult_mono_le2 to b_le_a, b_le_a
+    have aa_aa: a * a < a * a
+      by apply uint_less_trans_less_equal_right to aa_bb, bb_aa
+    conclude false by apply uint_less_irreflexive to aa_aa
+  }
+  case a_lt_b { a_lt_b }
+end
+
+// `sqrt(n)` is the only `m` with `m * m ≤ n < (1 + m) * (1 + m)`.
+theorem uint_sqrt_unique: all n:UInt, m:UInt.
+  if m * m ≤ n and n < (1 + m) * (1 + m) then sqrt(n) = m
+proof
+  arbitrary n:UInt, m:UInt
+  assume prem
+  have s_lt: sqrt(n) < 1 + m by {
+    apply square_less_implies_less to
+      (apply uint_less_trans_less_equal_left to uint_sqrt_square_le[n], conjunct 1 of prem)
+  }
+  have m_lt: m < 1 + sqrt(n) by {
+    apply square_less_implies_less to
+      (apply uint_less_trans_less_equal_left to conjunct 0 of prem, uint_sqrt_less_square[n])
+  }
+  apply uint_less_equal_antisymmetric to
+    (apply uint_less_add_one_implies_less_equal to s_lt),
+    (apply uint_less_add_one_implies_less_equal to m_lt)
+end
+
+// The square root of a square.
+theorem uint_sqrt_square: all n:UInt. sqrt(n * n) = n
+proof
+  arbitrary n:UInt
+  have upper: n * n < (1 + n) * (1 + n) by {
+    replace uint_less_is_less_equal | uint_dist_mult_add_right | uint_dist_mult_add
+    uint_less_equal_add_left[n + n, n * n]
+  }
+  apply uint_sqrt_unique[n * n, n] to uint_less_equal_refl[n * n], upper
+end
+
+// `sqrt(n)` is the greatest number whose square is at most `n`.
+theorem uint_sqrt_greatest: all n:UInt, m:UInt. if m * m ≤ n then m ≤ sqrt(n)
+proof
+  arbitrary n:UInt, m:UInt
+  assume mm_n
+  have m_lt: m < 1 + sqrt(n) by {
+    apply square_less_implies_less to
+      (apply uint_less_trans_less_equal_left to mm_n, uint_sqrt_less_square[n])
+  }
+  apply uint_less_add_one_implies_less_equal to m_lt
+end
+
+// `sqrt` is monotone.
+theorem uint_sqrt_mono: all x:UInt, y:UInt. if x ≤ y then sqrt(x) ≤ sqrt(y)
+proof
+  arbitrary x:UInt, y:UInt
+  assume x_y
+  apply uint_sqrt_greatest[y, sqrt(x)] to
+    (apply uint_less_equal_trans to uint_sqrt_square_le[x], x_y)
+end
+
+// The square root is at most the number itself.
+theorem uint_sqrt_less_equal: all n:UInt. sqrt(n) ≤ n
+proof
+  arbitrary n:UInt
+  cases uint_zero_or_positive[sqrt(n)]
+  case sz { replace sz  uint_zero_le }
+  case s_pos {
+    have one_s: 1 ≤ sqrt(n) by apply uint_pos_implies_one_le to s_pos
+    have s_ss: 1 * sqrt(n) ≤ sqrt(n) * sqrt(n)
+      by apply uint_mult_mono_le2 to one_s, uint_less_equal_refl[sqrt(n)]
+    apply uint_less_equal_trans to s_ss, uint_sqrt_square_le[n]
+  }
+end
+
+// A positive number has a positive square root.
+theorem uint_sqrt_pos: all n:UInt. if 0 < n then 0 < sqrt(n)
+proof
+  arbitrary n:UInt
+  assume n_pos
+  have one_n: (1:UInt) * 1 ≤ n by apply uint_pos_implies_one_le to n_pos
+  have one_s: 1 ≤ sqrt(n) by apply uint_sqrt_greatest[n, 1] to one_n
+  replace uint_less_is_less_equal
+  one_s
+end
+

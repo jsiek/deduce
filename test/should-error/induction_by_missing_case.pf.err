@@ -1,0 +1,9 @@
+./test/should-error/induction_by_missing_case.pf:6.3-7.22: expected 2 cases for custom induction on UInt, but have 1
+Expected cases:
+	case 2  {
+		?
+	}
+	case with m. 1 + m assume H0, IH1  {
+		?
+	}
+see ref/induction.html

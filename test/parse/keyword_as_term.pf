@@ -1,0 +1,2 @@
+// A proof keyword used as a function in a term.
+assert choose(5, 2) = 10

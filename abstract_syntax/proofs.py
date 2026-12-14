@@ -383,6 +383,21 @@ class ImpIntro(Proof):
     return ImpIntro(self.location, new_label, new_premise, new_body)
 
 @dataclass
+class ImpIntroAnd(Proof):
+  """`assume l1: F1, ..., ln: Fn` for a goal `if F1 and ... and Fn then C`,
+  where the goal's premise may still fold `definitions`. Generated for
+  the cases of an induction theorem; it has no syntax."""
+  doc_entry = 'assume'
+  assumptions: List[Tuple[str, Formula]]
+  definitions: List[Term]
+  body: Proof
+
+  def __str__(self) -> str:
+    return 'assume ' + ', '.join(name2str(x) + ': ' + str(f)
+                                 for (x, f) in self.assumptions) \
+        + ' ' + str(self.body)
+
+@dataclass
 class AllIntro(Proof):
   doc_entry = 'arbitrary'
   var: Tuple[str,Type]
@@ -730,14 +745,21 @@ class Induction(Proof):
   doc_entry = 'induction'
   typ: Type
   cases: List[IndCase]
+  # `induction T by thm`: the induction theorem, perhaps applied to
+  # arguments. None means the one that `inductive T by ...` declares, or
+  # structural induction on a union.
+  thm: Optional[Proof] = None
+
+  def _head(self) -> str:
+    return 'induction ' + str(self.typ) \
+      + (' by ' + str(self.thm) if self.thm else '') + '\n'
 
   def pretty_print(self, indent: int) -> str:
-    return indent*' ' + 'induction ' + str(self.typ) + '\n' \
+    return indent*' ' + self._head() \
       + '\n'.join([c.pretty_print(indent) for c in self.cases])
 
   def __str__(self) -> str:
-    return 'induction ' + str(self.typ) + '\n' \
-      + '\n'.join([str(c) for c in self.cases])
+    return self._head() + '\n'.join([str(c) for c in self.cases])
 
 def resolve_uniquify_name(loc: Meta, name: str, env_map: UniquifyEnv,
                           not_found_msg: str) -> str:
@@ -994,6 +1016,10 @@ LINEAR_DEFS = (
 # premise is evaluated).
 RING_DEFS = ('ring_get', 'ring_tail', 'ring_sdenote', 'ring_denote',
              'field_denote', 'field_nonzero')
+# The definitions of lib/Linear.pf that, with those of lib/Ring.pf,
+# reducing the facts and conclusion of a certificate over the integers
+# unfolds.
+DISCRETE_DEFS = ('dlin_holds', 'dlin_all_hold')
 # The names the `algebra` tactic builds its certificates from (lib/Linear.pf,
 # lib/Ring.pf, and the literals of Int, Rat, and Real), and `*`, for a
 # quotient by a constant as a multiple (#1389).
@@ -1001,11 +1027,14 @@ ALGEBRA_NAMES = (
   'LinearArith', 'lin_prove', 'lin_disprove', 'lin_refute',
   'lvar', 'lconst', 'lzero', 'ladd', 'lsub', 'lneg', 'lscale',
   'lin_fact', 'rle', 'rlt', 'req', 'node', 'empty',
+  'DiscreteOrderedSemiring', 'dlin_refute', 'dlin_disprove', 'dlin_prove_le',
+  'dlin_prove_lt', 'dlin_prove_eq', 'dlin_le', 'dlin_lt', 'dlin_eq',
+  'dlin_eq_rev', 'uint_monus_add_identity',
   'pos', 'negsuc', 'rat', 'frac', 'real', '*',
   'CommRing', 'CommSemiring', 'Field', 'ring_prove', 'semiring_prove',
   'field_prove', 'rvar', 'rzero', 'rone', 'rconst', 'radd', 'rsub', 'rneg',
   'rmul', 'rpow', 'rinv', 'rdiv', 'rfrac',
-) + LINEAR_DEFS + RING_DEFS
+) + LINEAR_DEFS + RING_DEFS + DISCRETE_DEFS
 
 @dataclass
 class AlgebraGoal(Proof):
