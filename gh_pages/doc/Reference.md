@@ -24,8 +24,9 @@ conclusion ::= "algebra" optional_proof_list
 ```
 
 The proof `algebra` proves an equation whose two sides are equal as
-polynomials, or a linear equation or inequality that follows from the
-givens. It also proves a goal that Deduce's automatic rewriting has
+polynomials, a linear equation or inequality that follows from the
+givens, or an equation that follows from the given equations
+multiplied by polynomials. It also proves a goal that Deduce's automatic rewriting has
 already reduced to `true`, such as `x - x = real(+0)` after `replace`.
 
 **Polynomial identities.** If the goal is an equation `a = b` and the
@@ -183,6 +184,44 @@ proof is checked by the theorems `dlin_prove_le`, `dlin_prove_lt`,
 `algebra` gives each fact `lo ≤ hi` a `UInt` coefficient, and Deduce
 checks that the sum of the `lo`s is the sum of the `hi`s plus one, as
 polynomials.
+
+**Multiplying given equations by polynomials.** If the goal is an
+equation and the linear arithmetic above does not prove it, `algebra`
+also multiplies each given equation `l = r` by a polynomial `c` in the
+unknowns, of degree up to 2, and adds them up: it proves `a = b` if
+`a - b` is the sum of the `c * (l - r)` as polynomials (as fractions,
+at `Rat` and `Real`). For example, with `s` for `sqrt(real(+5))`, the
+two sides of `golden_sq` below differ by `(s * s - 5) / 4`, a quarter
+of the given, and those of `golden_cube` by `(s + 3) / 8` times it.
+
+```{.deduce^#algebra_nonlinear_example}
+define golden : Real = (real(+1) + sqrt(real(+5))) / real(+2)
+postulate sqrt5_sq: sqrt(real(+5)) * sqrt(real(+5)) = real(+5)
+
+theorem golden_sq: golden * golden = golden + real(+1)
+proof
+  expand golden
+  algebra with sqrt5_sq
+end
+
+theorem golden_cube: golden * golden * golden = real(+2) * golden + real(+1)
+proof
+  expand golden
+  algebra with sqrt5_sq
+end
+```
+
+This works at `UInt`, `Int`, `Rat`, and `Real`. At `UInt` and `Int`
+the multipliers must have integer coefficients. It does not use
+inequalities here, and it does not multiply givens together. When no multipliers work, `algebra` lists the given
+equations and shows the two sides of the goal multiplied out.
+
+The proof is checked: for each given it uses, `algebra` instantiates
+the theorem `ring_eq_combine` (or `dlin_eq_combine` at `UInt`) of
+lib/Linear.pf, which says that if `l = r` and
+`(a + p * r) + n * l = (b + p * l) + n * r` then `a = b`, where `p - n`
+is the multiplier. The last premise is an identity, proved by ring
+normalization as above.
 
 ## All (Universal Quantifier) {#all}
 
@@ -4687,6 +4726,7 @@ import Ring
 import Linear
 
 <<function_length_example>>
+<<algebra_nonlinear_example>>
 <<all_example_bool>>
 <<all_example_intro>>
 <<all_example_elim>>
