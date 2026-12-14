@@ -12,6 +12,11 @@ Every public name in these files is also listed, with its documentation, in the 
 - ([`UInt.thm`](../lib/UInt.thm), [`UInt.pf`](../lib/UInt.pf)): Unsigned integers (natural numbers).
   Square roots and logarithms round down: `sqrt(17) = 4`, `log(1000) = 9`
   (base 2), and `log(7, 50) = 2` (base 7).
+  `uint_summation(k, s, f)` is the sum `f(s) + ... + f(s + k - 1)` and
+  `uint_product(k, s, f)` the product of the same terms, with
+  `uint_summation_zero`, `uint_summation_next`
+  (`uint_summation(1 + n, s, f) = uint_summation(n, s, f) + f(s + n)`),
+  `uint_product_zero` and `uint_product_next`.
 - ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
   Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)

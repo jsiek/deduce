@@ -18,3 +18,25 @@ proof
   arbitrary f:fn UInt -> UInt
   replace uint_summation_next[0, 0, f].
 end
+
+// Products (#1459 B).
+assert uint_product(5, 1, fun i { i }) = 120
+assert uint_product(0, 7, fun i { i }) = 1
+assert uint_product(3, 0, fun i { 2 }) = 8
+
+theorem product_empty: all s:UInt, f:fn UInt -> UInt. uint_product(0, s, f) = 1
+proof
+  arbitrary s:UInt, f:fn UInt -> UInt
+  .
+end
+
+// 2 * 2 * ... * 2 (n times) is 2 ^ n.
+theorem product_two_pow: all n:UInt. uint_product(n, 0, fun i { 2 }) = 2 ^ n
+proof
+  induction UInt
+  case zero { . }
+  case suc(n') assume IH {
+    replace uint_product_next[n', 0, fun i { 2 }] | IH
+    replace uint_expt_suc[2, n'] | uint_mult_commute[2 ^ n', 2].
+  }
+end
