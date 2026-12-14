@@ -1,0 +1,12 @@
+import UInt
+import Int
+
+// `divides` is defined on UInt and on Int, and both are relations, so
+// the type argument of `reflexive_rel` cannot be inferred from it.
+fun reflexive_rel<T>(R : fn T, T -> bool) { all x:T. R(x, x) }
+
+theorem divides_reflexive: reflexive_rel(divides)
+proof
+  expand reflexive_rel
+  uint_divides_refl
+end

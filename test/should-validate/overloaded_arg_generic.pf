@@ -1,0 +1,45 @@
+import UInt
+import Int
+
+// An overloaded name passed to a generic function: if exactly one of
+// its types matches the parameter type, that one is used.
+
+fun twice<T>(f : fn T -> T, x : T) { f(f(x)) }
+fun step(x : UInt) { 1 + x }
+fun step(x : UInt, y : UInt) { x + y }
+
+assert twice(step, 3) = 5
+
+fun every<T>(P : fn T -> bool) { all x:T. P(x) }
+fun nonneg(x : UInt) { 0 ≤ x }
+fun nonneg(x : UInt, y : UInt) { 0 ≤ x + y }
+
+theorem every_nonneg: every(nonneg)
+proof
+  expand every | nonneg.
+end
+
+// `divides` is a relation on UInt and on Int: both types match
+// `fn T, T -> bool`, so the type is chosen by hand, in either way.
+fun reflexive_rel<T>(R : fn T, T -> bool) { all x:T. R(x, x) }
+
+theorem int_divides_reflexive: @reflexive_rel<Int>(divides)
+proof
+  expand reflexive_rel
+  int_divides_refl
+end
+
+theorem uint_divides_reflexive: reflexive_rel(divides : fn UInt, UInt -> bool)
+proof
+  expand reflexive_rel
+  uint_divides_refl
+end
+
+// The other argument decides.
+fun related_to_self<T>(R : fn T, T -> bool, x : T) { R(x, x) }
+
+theorem three_divides_three: related_to_self(divides, 3)
+proof
+  expand related_to_self
+  uint_divides_refl
+end
