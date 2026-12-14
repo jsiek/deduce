@@ -1,0 +1,441 @@
+/*
+  Characters and strings.
+
+  A character wraps its Unicode code point: `char(97)` is the letter a.
+  A string is a list of characters, so every function and theorem
+  about lists (`length`, `++`, `reverse`, ...) applies to strings.
+
+  This file also defines the alphabetical (lexicographic) order on
+  strings, digit characters, and the prefix, suffix and substring
+  tests, which are generic over lists.
+*/
+
+import Base
+import UInt
+import List
+
+// A character, given by its Unicode code point.
+union Char {
+  char(UInt)
+}
+
+// A string is a list of characters.
+type String = List<Char>
+
+// The code point of a character.
+fun char_code(c : Char) {
+  switch c {
+    case char(n) { n }
+  }
+}
+
+// Characters are ordered by code point, so the lowercase letters are
+// in alphabetical order, and so are the uppercase letters and the digits.
+fun operator < (c : Char, d : Char) {
+  char_code(c) < char_code(d)
+}
+
+// Less-than-or-equal on characters.
+fun operator ≤ (c : Char, d : Char) {
+  char_code(c) ≤ char_code(d)
+}
+
+// Greater-than on characters.
+fun operator > (c : Char, d : Char) {
+  d < c
+}
+
+// Greater-than-or-equal on characters.
+fun operator ≥ (c : Char, d : Char) {
+  d ≤ c
+}
+
+// Is the character one of the digits 0 through 9?
+fun is_digit(c : Char) {
+  48 ≤ char_code(c) and char_code(c) ≤ 57
+}
+
+// The number that a digit character stands for: the character 7
+// has the value 7. (On other characters the value is meaningless.)
+fun digit_value(c : Char) {
+  char_code(c) ∸ 48
+}
+
+// Alphabetical (lexicographic) order on strings: compare the first
+// characters at which the strings differ; a proper prefix comes first.
+recursive operator < (List<Char>, List<Char>) -> bool {
+  operator < (empty, t) =
+    switch t {
+      case empty { false }
+      case node(d, t') { true }
+    }
+  operator < (node(c, s), t) =
+    switch t {
+      case empty { false }
+      case node(d, t') { c < d or (c = d and s < t') }
+    }
+}
+
+// Alphabetical order on strings, allowing equality.
+recursive operator ≤ (List<Char>, List<Char>) -> bool {
+  operator ≤ (empty, t) = true
+  operator ≤ (node(c, s), t) =
+    switch t {
+      case empty { false }
+      case node(d, t') { c < d or (c = d and s ≤ t') }
+    }
+}
+
+// Does the second list start with the first?
+recursive is_prefix<T>(List<T>, List<T>) -> bool {
+  is_prefix(empty, ys) = true
+  is_prefix(node(x, xs), ys) =
+    switch ys {
+      case empty { false }
+      case node(y, ys') { x = y and is_prefix(xs, ys') }
+    }
+}
+
+// Does the second list end with the first?
+fun is_suffix<T>(xs : List<T>, ys : List<T>) {
+  is_prefix(reverse(xs), reverse(ys))
+}
+
+// Does the first list have the second as a contiguous block?
+// (`is_substring` with the arguments swapped, to recur on the first.)
+recursive has_substring<T>(List<T>, List<T>) -> bool {
+  has_substring(empty, xs) = is_prefix(xs, @empty<T>)
+  has_substring(node(y, ys), xs) =
+    is_prefix(xs, node(y, ys)) or has_substring(ys, xs)
+}
+
+// Does the first list occur as a contiguous block of the second?
+fun is_substring<T>(xs : List<T>, ys : List<T>) {
+  has_substring(ys, xs)
+}
+
+/********************** Characters *********************************/
+
+// The code point of `char(n)` is `n`.
+theorem char_code_char: all n:UInt. char_code(char(n)) = n
+proof
+  arbitrary n:UInt
+  expand char_code.
+end
+
+auto char_code_char
+
+// Two characters with the same code point are the same character.
+theorem char_code_injective: all c:Char, d:Char.
+  if char_code(c) = char_code(d) then c = d
+proof
+  arbitrary c:Char, d:Char
+  switch c {
+    case char(m) {
+      switch d {
+        case char(n) {
+          assume eq
+          replace eq.
+        }
+      }
+    }
+  }
+end
+
+// Comparing two characters compares their code points.
+theorem char_less: all m:UInt, n:UInt. (char(m) < char(n)) = (m < n)
+proof
+  arbitrary m:UInt, n:UInt
+  expand operator <.
+end
+
+auto char_less
+
+// Comparing two characters compares their code points.
+theorem char_less_equal: all m:UInt, n:UInt. (char(m) ≤ char(n)) = (m ≤ n)
+proof
+  arbitrary m:UInt, n:UInt
+  equations
+    (char(m) ≤ char(n)) = (m ≤ n)   by expand operator ≤.
+end
+
+auto char_less_equal
+
+// Comparing two characters compares their code points.
+theorem char_greater: all m:UInt, n:UInt. (char(m) > char(n)) = (n < m)
+proof
+  arbitrary m:UInt, n:UInt
+  expand operator >.
+end
+
+auto char_greater
+
+// Comparing two characters compares their code points.
+theorem char_greater_equal: all m:UInt, n:UInt. (char(m) ≥ char(n)) = (n ≤ m)
+proof
+  arbitrary m:UInt, n:UInt
+  equations
+    (char(m) ≥ char(n)) = (n ≤ m)   by expand operator ≥.
+end
+
+auto char_greater_equal
+
+// No character comes before itself.
+theorem char_less_irreflexive: all c:Char. not (c < c)
+proof
+  arbitrary c:Char
+  switch c {
+    case char(n) { . }
+  }
+end
+
+// The order on characters is transitive.
+theorem char_less_trans: all c:Char, d:Char, e:Char.
+  if c < d and d < e then c < e
+proof
+  arbitrary c:Char, d:Char, e:Char
+  switch c {
+    case char(l) {
+      switch d {
+        case char(m) {
+          switch e {
+            case char(n) { uint_less_trans[l, m, n] }
+          }
+        }
+      }
+    }
+  }
+end
+
+// Of two characters, one comes first or they are the same.
+theorem char_trichotomy: all c:Char, d:Char.
+  c < d  or  c = d  or  d < c
+proof
+  arbitrary c:Char, d:Char
+  switch c {
+    case char(m) {
+      switch d {
+        case char(n) {
+          cases uint_trichotomy[m, n]
+          case less { less }
+          case eq { replace eq. }
+          case greater { greater }
+        }
+      }
+    }
+  }
+end
+
+// The value of a digit character is less than ten.
+theorem char_digit_value_less: all c:Char.
+  if is_digit(c) then digit_value(c) < 10
+proof
+  arbitrary c:Char
+  switch c {
+    case char(n) {
+      expand is_digit | digit_value
+      assume prem
+      obtain x where eq: n = 48 + x
+        from apply uint_le_exists_monus[48, n] to conjunct 0 of prem
+      have le: 48 + x ≤ 57 by replace eq in conjunct 1 of prem
+      have le9: x ≤ 9 by apply uint_add_both_sides_of_less_equal[48][x, 9] to le
+      replace eq | uint_less_is_less_equal
+      apply uint_add_both_sides_of_less_equal[1][x, 9] to le9
+    }
+  }
+end
+
+/********************** Order on strings ***************************/
+
+// No string comes before itself.
+theorem string_less_irreflexive: all s:List<Char>. not (s < s)
+proof
+  induction List<Char>
+  case empty {
+    expand operator <.
+  }
+  case node(c, s) assume IH {
+    expand operator <
+    assume prem
+    cases prem
+    case cc { apply char_less_irreflexive to cc }
+    case ss { apply IH to ss }
+  }
+end
+
+// Every string is less than or equal to itself.
+theorem string_less_equal_refl: all s:List<Char>. s ≤ s
+proof
+  induction List<Char>
+  case empty {
+    expand operator ≤.
+  }
+  case node(c, s) assume IH {
+    expand operator ≤
+    IH
+  }
+end
+
+/********************** Prefix, suffix, substring ******************/
+
+// Every list is a prefix of itself.
+theorem is_prefix_refl: all T:type, xs:List<T>. is_prefix(xs, xs)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    expand is_prefix.
+  }
+  case node(x, xs) assume IH {
+    expand is_prefix
+    IH
+  }
+end
+
+// A list is a prefix of itself with more elements appended.
+theorem is_prefix_append: all T:type, xs:List<T>, ys:List<T>.
+  is_prefix(xs, xs ++ ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    expand is_prefix.
+  }
+  case node(x, xs) assume IH {
+    arbitrary ys:List<T>
+    expand operator ++ | is_prefix
+    IH[ys]
+  }
+end
+
+// If one list is a prefix of another, then the other is the first
+// with more elements appended.
+theorem is_prefix_exists_append: all T:type, xs:List<T>, ys:List<T>.
+  if is_prefix(xs, ys) then some zs:List<T>. ys = xs ++ zs
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    assume _
+    choose ys
+    expand operator ++.
+  }
+  case node(x, xs) assume IH {
+    arbitrary ys:List<T>
+    switch ys {
+      case empty {
+        expand is_prefix.
+      }
+      case node(y, ys') {
+        expand is_prefix
+        assume prem
+        obtain zs where eq: ys' = xs ++ zs from apply IH[ys'] to prem
+        choose zs
+        expand operator ++
+        replace (conjunct 0 of prem) | symmetric eq.
+      }
+    }
+  }
+end
+
+// A prefix is no longer than the whole list.
+theorem is_prefix_length: all T:type, xs:List<T>, ys:List<T>.
+  if is_prefix(xs, ys) then length(xs) ≤ length(ys)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>
+  assume prem
+  obtain zs where eq: ys = xs ++ zs from apply is_prefix_exists_append to prem
+  replace eq | length_append<T>[xs, zs]
+  uint_less_equal_add
+end
+
+// Only the empty list is a prefix of the empty list.
+theorem is_prefix_empty: all T:type, xs:List<T>.
+  if is_prefix(xs, @empty<T>) then xs = empty
+proof
+  arbitrary T:type, xs:List<T>
+  switch xs {
+    case empty { . }
+    case node(x, xs') { expand is_prefix. }
+  }
+end
+
+// Every list is a suffix of itself.
+theorem is_suffix_refl: all T:type, xs:List<T>. is_suffix(xs, xs)
+proof
+  arbitrary T:type, xs:List<T>
+  expand is_suffix
+  is_prefix_refl<T>[reverse(xs)]
+end
+
+// A list is a suffix of itself with more elements put in front.
+theorem is_suffix_append: all T:type, xs:List<T>, ys:List<T>.
+  is_suffix(ys, xs ++ ys)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>
+  expand is_suffix
+  replace reverse_append<T>[xs, ys]
+  is_prefix_append<T>[reverse(ys), reverse(xs)]
+end
+
+// A prefix of a list is a substring of it.
+theorem is_substring_prefix: all T:type, xs:List<T>, ys:List<T>.
+  if is_prefix(xs, ys) then is_substring(xs, ys)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>
+  expand is_substring
+  switch ys {
+    case empty {
+      expand has_substring.
+    }
+    case node(y, ys') {
+      expand has_substring
+      assume prem
+      prem
+    }
+  }
+end
+
+// Every list is a substring of itself.
+theorem is_substring_refl: all T:type, xs:List<T>. is_substring(xs, xs)
+proof
+  arbitrary T:type, xs:List<T>
+  apply is_substring_prefix<T>[xs, xs] to is_prefix_refl<T>[xs]
+end
+
+// A substring stays one when elements are put in front of the list.
+theorem is_substring_append_front: all T:type, xs:List<T>, ys:List<T>, zs:List<T>.
+  if is_substring(xs, ys) then is_substring(xs, zs ++ ys)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>
+  expand is_substring
+  induction List<T>
+  case empty {
+    expand operator ++.
+  }
+  case node(z, zs) assume IH {
+    assume prem
+    expand operator ++ | has_substring
+    apply IH to prem
+  }
+end
+
+// The middle of an append is a substring of it.
+theorem is_substring_append: all T:type, xs:List<T>, ys:List<T>, zs:List<T>.
+  is_substring(ys, xs ++ (ys ++ zs))
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>, zs:List<T>
+  have pre: is_substring(ys, ys ++ zs)
+    by apply is_substring_prefix<T>[ys, ys ++ zs] to is_prefix_append<T>[ys, zs]
+  apply is_substring_append_front<T>[ys, ys ++ zs, xs] to pre
+end
+
+// A suffix of a list is a substring of it.
+theorem is_substring_suffix_append: all T:type, xs:List<T>, ys:List<T>.
+  is_substring(ys, xs ++ ys)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>
+  apply is_substring_append_front<T>[ys, ys, xs] to is_substring_refl<T>[ys]
+end
