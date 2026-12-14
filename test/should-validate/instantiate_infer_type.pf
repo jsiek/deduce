@@ -20,3 +20,11 @@ theorem append_nil: [1, 2] ++ [] = [1, 2]
 proof
   append_empty[[1, 2]]
 end
+
+// A hypothesis that starts with a type quantifier works the same way.
+theorem map_id_one: if (<T> all xs:List<T>. map(xs, fun x:T { x }) = xs)
+  then map(node(1, empty), fun x:UInt { x }) = node(1, empty)
+proof
+  suppose prem: (<T> all xs:List<T>. map(xs, fun x:T { x }) = xs)
+  prem[node(1,empty)]
+end
