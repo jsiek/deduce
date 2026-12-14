@@ -1,5 +1,6 @@
 // A constructor used as a function and stored inside another value is
-// still a function, so assert rejects it (#1212 review).
+// still a function, so evaluation can't compare it (#1212 review).
+// The assertion holds anyway, because the two sides are the same term.
 union Box<T> { make(T) }
 union Holder { hold(fn bool -> Box<bool>) }
 

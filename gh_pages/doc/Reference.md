@@ -315,10 +315,19 @@ assert (if true then 7 else 5+6) = 7
 
 `assert` is for checking concrete computations on data built from
 constructors, such as Booleans, numbers, lists, and other unions. Both
-sides of an equation must evaluate to such data. A function, a value
-containing one (such as a `Set`), or a term that cannot be evaluated
-(for example a use of a `postulate fun`) is reported as an error rather
-than compared. To establish facts about those, prove a theorem.
+sides of an equation must evaluate to such data. Otherwise (for a
+function, a value containing one such as a `Set`, or a use of a
+`postulate fun`) `assert` tries the auto rules, as the
+[`evaluate`](#evaluate) proof does, and reports an error if they don't
+reduce the term to `true` or `false`. The auto rules of `Set.pf` decide
+facts about [sets that list their elements](#set-term):
+
+```{.deduce^#assert_set_example}
+assert {1, 2, 3, 4, 5} - {0, 2, 4} = {5, 3, 1}
+assert {2, 4} ⊆ {0, 2, 4}
+```
+
+To establish other facts, prove a theorem.
 
 
 ## Associative (Statement) {#associative}
@@ -2750,10 +2759,10 @@ the nonnegative square root when `x` is nonnegative (`real_sqrt`).
 
 Arithmetic and comparisons on embedded rationals are computed by `auto`
 rules, so a proof of a concrete fact such as
-`real(frac(+1, 2)) + real(frac(+1, 2)) = real(+1)` is just `.`. Unlike
-for `Rat`, `assert` and `print` cannot compute with `Real`: the
-embeddings unfold into the module's internal primitives, which have no
-values, so prove concrete facts with `.` instead. The theorems about `Real` are in
+`real(frac(+1, 2)) + real(frac(+1, 2)) = real(+1)` is just `.`, and
+`assert` checks such a fact with the same rules. Unlike for `Rat`,
+`print` cannot compute with `Real`: the embeddings unfold into the
+module's internal primitives, which have no values. The theorems about `Real` are in
 `Real.thm` and are named like those for `Rat` (`real_add_commute`,
 `real_mult_inv`, `real_sqrt_unique`, ...).
 
@@ -2768,6 +2777,8 @@ theorem sqrt_four: sqrt(real(+4)) = real(+2)
 proof
   apply real_sqrt_unique[real(+4), real(+2)] to ., .
 end
+
+assert real(frac(+1, 2)) + real(frac(+1, 2)) = real(+1)
 ```
 
 ## Reason {#reason}
@@ -3188,12 +3199,43 @@ proof
 end
 ```
 
+## Set (Term) {#set-term}
+
+```deduce-grammar
+atomic_term ::= "{" term_list "}"
+```
+
+A set written by listing its elements. Deduce treats `{t1,t2,...,tn}`
+as syntactic sugar for `insert(t1, insert(t2, ... insert(tn, ∅)))`,
+where `insert(x, A)` from `Set.pf` is the set `A` with the element `x`
+added. `{}` is the empty set `∅`.
+
+Auto rules compute membership `∈`, union `∪`, intersection `∩`,
+difference `-`, subset `⊆`, and equality on listed sets. Neither the
+order of the elements nor repetition matters.
+
+```{.deduce^#set_term_example}
+define Evens : Set<UInt> = {0, 2, 4, 6, 8}
+
+theorem set_term_example: {1, 2, 3, 4, 5} - Evens = {5, 3, 1}
+proof
+  expand Evens.
+end
+
+theorem set_term_subset: {2, 4} ⊆ {1, 2, 3, 4, 5} ∩ Evens
+proof
+  expand Evens.
+end
+```
+
 ## Set (Type) {#set}
 
 The `Set<T>` type defined in `Set.pf` represents the standard
 mathematical notion of a set. The empty set is written `∅` and the
-usual set operations such as union `∪`, intersection `∩`, membership
-`∈`, and subset-or-equal `⊆` are all defined in `Set.pf`.  The
+usual set operations such as union `∪`, intersection `∩`, difference
+`-`, membership `∈`, and subset-or-equal `⊆` are all defined in
+`Set.pf`. A set can be written by listing its elements, as in
+[`{1, 2, 3}`](#set-term). The
 `Set.thm` file provides a summary of the many theorems about sets that
 are proved in `Set.pf`.
 
@@ -4148,6 +4190,7 @@ import Triangle
 <<apply_to_example>>
 <<arbitrary_example>>
 <<assert_example>>
+<<assert_set_example>>
 <<assume_example>>
 <<list_example>>
 <<call_example>>
@@ -4176,6 +4219,7 @@ import Triangle
 <<print_example>>
 <<replace_example>>
 <<replace_in_example>>
+<<set_term_example>>
 <<simplify_arith_if>>
 <<simplify_with_if>>
 <<simplify_auto>>

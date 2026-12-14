@@ -1,0 +1,1 @@
+./test/should-error/assert_set_listed.pf:8.1-8.22: assertion failed: A - B = {1, 3}

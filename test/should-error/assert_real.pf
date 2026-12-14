@@ -1,5 +1,5 @@
-// Reals are axiomatized, so assert can't evaluate them; prove concrete
-// facts with `.` instead (#1210).
+// Reals are axiomatized, so assert can't evaluate them (#1210), but the
+// auto rules decide concrete facts: this assertion is false.
 import Real
 
 assert not (real(+1) + real(+1) = real(+2))

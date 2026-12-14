@@ -59,6 +59,7 @@ if TYPE_CHECKING:
         nodeListToList,
         nodeListToString,
         ratToStr,
+        setLiteralElements,
         try_fast_lit_nat_arith,
         fold_uint_value,
         try_uint_lit_arith,
@@ -75,7 +76,7 @@ if TYPE_CHECKING:
         flatten_assoc_list,
         is_associative,
     )
-    from .rewrite import auto_rewrites
+    from .rewrite import auto_rewrites, get_num_rewrites
 
 ################ Types ######################################
 
@@ -1408,6 +1409,8 @@ class Call(Term):
       node_list = nodeListToString(self)
       assert node_list is not None
       return '[' + node_list[:-2] + ']'
+    elif (elements := setLiteralElements(self)) is not None:
+      return '{' + ', '.join(str(e) for e in elements) + '}'
     else:
       rator_str = applied_head_str(self.rator) or str(self.rator)
       # The parser parses a Call's rator at the `parse_array_get` level,
@@ -1465,6 +1468,13 @@ class Call(Term):
       args = uint
     elif uint is not None:
       return uint if get_eval_all() else auto_rewrites(uint, env)
+    if get_reduce_all() and not get_eval_all():
+      # An auto rule about this function applies before its definition
+      # is unfolded, as it does when the definition stays folded.
+      num_rewrites = get_num_rewrites()
+      rewritten = auto_rewrites(Call(self.location, self.typeof, self.rator, args), env)
+      if num_rewrites < get_num_rewrites():
+        return rewritten.reduce(env)
     ret: Term | None = None
     match fun:
       case Var(loc, _, '=') | OverloadedVar(loc, _, ['=']) | ResolvedVar(loc, _, '='):

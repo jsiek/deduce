@@ -644,6 +644,17 @@ proof
   }
 end
 
+// `set_of` of a list is the set that lists the same elements, so
+// `set_of([1, 2])` is `insert(1, insert(2, ∅))`.
+theorem set_of_insert: all T:type. all x:T, xs:List<T>.
+  set_of(node(x, xs)) = insert(x, set_of(xs))
+proof
+  arbitrary T:type
+  arbitrary x:T, xs:List<T>
+  expand set_of
+  replace insert_single_union.
+end
+
 // A list whose `mset_of` is the empty multiset must itself be empty.
 theorem mset_of_empty: all T:type, xs:List<T>.
   if mset_of(xs) = @m_empty<T>()

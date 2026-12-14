@@ -1035,3 +1035,26 @@ def listToNodeList(loc: Meta, lst: Sequence[Term]) -> Term:
   else:
     return mkNode(loc, lst[0], listToNodeList(loc, lst[1:]))
 
+def mkSetLiteral(loc: Meta, elements: Sequence[Term]) -> Term:
+  """The set literal `{x1, ..., xn}`: `insert(x1, ... insert(xn, ∅))`."""
+  result: Term = Call(loc, None, Var(loc, None, 'empty_set'), [])
+  for element in reversed(elements):
+    result = Call(loc, None, Var(loc, None, 'insert'), [element, result])
+  return result
+
+def _calls(t: Term, name: str, arity: int) -> bool:
+  if not (isinstance(t, Call) and len(t.args) == arity):
+    return False
+  rator = t.rator.subject if isinstance(t.rator, TermInst) else t.rator
+  return _is_named(rator, name) or (isinstance(rator, Var) and rator.name == name)
+
+def setLiteralElements(t: Term) -> list[Term] | None:
+  """The elements of the set literal `t`, or None if `t` isn't one. The
+  empty set isn't: it prints as itself."""
+  elements = []
+  while _calls(t, 'insert', 2):
+    assert isinstance(t, Call)
+    elements.append(t.args[0])
+    t = t.args[1]
+  return elements if elements and _calls(t, 'empty_set', 0) else None
+
