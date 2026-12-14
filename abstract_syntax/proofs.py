@@ -383,6 +383,21 @@ class ImpIntro(Proof):
     return ImpIntro(self.location, new_label, new_premise, new_body)
 
 @dataclass
+class ImpIntroAnd(Proof):
+  """`assume l1: F1, ..., ln: Fn` for a goal `if F1 and ... and Fn then C`,
+  where the goal's premise may still fold `definitions`. Generated for
+  the cases of an induction theorem; it has no syntax."""
+  doc_entry = 'assume'
+  assumptions: List[Tuple[str, Formula]]
+  definitions: List[Term]
+  body: Proof
+
+  def __str__(self) -> str:
+    return 'assume ' + ', '.join(name2str(x) + ': ' + str(f)
+                                 for (x, f) in self.assumptions) \
+        + ' ' + str(self.body)
+
+@dataclass
 class AllIntro(Proof):
   doc_entry = 'arbitrary'
   var: Tuple[str,Type]
@@ -730,14 +745,21 @@ class Induction(Proof):
   doc_entry = 'induction'
   typ: Type
   cases: List[IndCase]
+  # `induction T by thm`: the induction theorem, perhaps applied to
+  # arguments. None means the one that `inductive T by ...` declares, or
+  # structural induction on a union.
+  thm: Optional[Proof] = None
+
+  def _head(self) -> str:
+    return 'induction ' + str(self.typ) \
+      + (' by ' + str(self.thm) if self.thm else '') + '\n'
 
   def pretty_print(self, indent: int) -> str:
-    return indent*' ' + 'induction ' + str(self.typ) + '\n' \
+    return indent*' ' + self._head() \
       + '\n'.join([c.pretty_print(indent) for c in self.cases])
 
   def __str__(self) -> str:
-    return 'induction ' + str(self.typ) + '\n' \
-      + '\n'.join([str(c) for c in self.cases])
+    return self._head() + '\n'.join([str(c) for c in self.cases])
 
 def resolve_uniquify_name(loc: Meta, name: str, env_map: UniquifyEnv,
                           not_found_msg: str) -> str:
