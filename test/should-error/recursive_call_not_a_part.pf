@@ -1,0 +1,9 @@
+import UInt
+import List
+
+// A recursive call on something that is not a part of the pattern
+// (#1459 C3).
+recursive len<T>(List<T>) -> UInt {
+  len(empty) = 0
+  len(node(x, xs)) = 1 + len(node(x, xs))
+}
