@@ -88,6 +88,7 @@ proof
     replace a_def | c_def
     have hx: real(frac(+1, 2)) * (a + b) = (a + b) / real(+2) by algebra
     have hy: real(frac(+1, 2)) * c = c / real(+2) by algebra
+    simplify
     replace hx | hy.
   }
   have step3: midpoint(B, D) = point((a + b) / real(+2), c / real(+2)) by {
@@ -96,6 +97,7 @@ proof
     replace b_def | d_def
     have hx: real(frac(+1, 2)) * (a + b) = (a + b) / real(+2) by algebra
     have hy: real(frac(+1, 2)) * c = c / real(+2) by algebra
+    simplify
     replace hx | hy.
   }
   replace step2 | step3.

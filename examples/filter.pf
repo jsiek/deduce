@@ -29,7 +29,7 @@ proof
   induction List<T>
   case empty {
     arbitrary ys:List<T>
-    expand operator++ | filter.
+    expand filter | operator++.
   }
   case node(x, xs') assume IH: all ys:List<T>.
       filter(xs' ++ ys, p) = filter(xs', p) ++ filter(ys, p) {

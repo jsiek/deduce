@@ -41,6 +41,7 @@ proof
       obtain n' where n_sn from n1
       replace n_sn
       expand take | drop | operator++
+      simplify
       replace IH[n'].
     }
   }
