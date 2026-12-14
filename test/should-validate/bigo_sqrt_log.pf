@@ -1,0 +1,111 @@
+// #1458 (question 8): growth rates with square roots and logarithms to
+// other bases. `sqrt(n)` is the floor of the square root on UInt and
+// `log(b, n)` is the floor of the base-`b` logarithm.
+
+import UInt
+import BigO
+import Real
+
+assert sqrt(0) = 0
+assert sqrt(1) = 1
+assert sqrt(17) = 4
+assert sqrt(24) = 4
+assert sqrt(25) = 5
+assert sqrt(1000000) = 1000
+assert sqrt(123456789012345678901234567890) = 351364182882014
+
+assert log(7, 50) = 2
+assert log(7, 49) = 2
+assert log(7, 48) = 1
+assert log(2, 1024) = 10
+assert log(2, 1023) = 9
+assert log(10, 1000000) = 6
+assert log(7, 0) = 0
+assert log(1, 50) = 0
+assert log(8) = 3
+
+// `sqrt` is overloaded: this one is the real square root.
+theorem real_sqrt_nine: sqrt(real(+9)) = real(+3)
+proof
+  apply real_sqrt_unique[real(+9), real(+3)] to ., .
+end
+
+theorem sqrt_ten: sqrt(10) = 3
+proof
+  apply uint_sqrt_unique[10, 3] to ., .
+end
+
+theorem log_seven_fifty: log(7, 50) = 2
+proof
+  apply uint_log_base_unique[7, 50, 2] to ., ., .
+end
+
+theorem sqrt_le_linear: O_sqrt ≲ O_n
+proof
+  bigo_sqrt_le_linear
+end
+
+theorem log_two_equiv_log_seven:
+  (fun n:UInt { log(2, n) }) ≈ (fun n:UInt { log(7, n) })
+proof
+  apply bigo_log_base_change[2, 7] to ., .
+end
+
+lemma three_sqrt_plus_five_le: all n:UInt. if 5 ≤ n then 3 * sqrt(n) + 5 ≤ 4 * n
+proof
+  arbitrary n:UInt
+  assume five_n: 5 ≤ n
+  have three_sqrt: 3 * sqrt(n) ≤ 3 * n
+    by apply uint_mult_mono_le[3] to uint_sqrt_less_equal[n]
+  have sum: 3 * sqrt(n) + 5 ≤ 3 * n + n
+    by apply uint_add_mono_less_equal to three_sqrt, five_n
+  have four: 3 * n + n = 4 * n by symmetric uint_dist_mult_add_right[3, 1, n]
+  replace four in sum
+end
+
+// A student's proof with the library's definition, `n0 ≤ n`.
+theorem three_sqrt_plus_five: (fun n:UInt { 3 * sqrt(n) + 5 }) ≲ O_n
+proof
+  expand operator≲ | O_n
+  choose 5, 4
+  arbitrary n:UInt
+  assume five_n: 5 ≤ n
+  apply three_sqrt_plus_five_le to five_n
+end
+
+// The same in the course's form of the definition, `n > N`.
+fun cost(n:UInt) { 3 * sqrt(n) + 5 }
+
+theorem cost_strict:
+  some N:UInt, c:UInt. all n:UInt. if N < n then cost(n) ≤ c * O_n(n)
+proof
+  choose 4, 4
+  arbitrary n:UInt
+  assume four_n: 4 < n
+  expand cost | O_n
+  have five_n: 5 ≤ n by replace uint_less_is_less_equal in four_n
+  apply three_sqrt_plus_five_le to five_n
+end
+
+// The two forms are interchangeable.
+theorem cost_le_linear: cost ≲ O_n
+proof
+  apply bigo_iff_strict_threshold[cost, O_n] to cost_strict
+end
+
+theorem cost_strict_again:
+  some N:UInt, c:UInt. all n:UInt. if N < n then cost(n) ≤ c * O_n(n)
+proof
+  apply bigo_iff_strict_threshold[cost, O_n] to cost_le_linear
+end
+
+// The hierarchy: 1 ≲ log n ≲ √n ≲ n ≲ n√n ≲ n².
+theorem sqrt_hierarchy:
+  O_1 ≲ O_log and O_log ≲ O_sqrt and O_sqrt ≲ O_n
+  and O_n ≲ O_n_sqrt_n and O_n_sqrt_n ≲ O_n2
+  and not (O_n ≲ O_sqrt)
+proof
+  constant_le_log, bigo_log_le_sqrt, bigo_sqrt_le_linear,
+  bigo_linear_le_n_sqrt_n, bigo_n_sqrt_n_le_quadratic,
+  bigo_linear_not_le_sqrt
+end

@@ -536,9 +536,18 @@ functions of type `fn UInt -> UInt`.
 | `k * g` | | `g` scaled by the constant `k:UInt` |
 | `log(f)` | | the pointwise logarithm |
 
-The common classes are named `O_1`, `O_log`, `O_n`, `O_n_log_n`, `O_n2`,
-`O_n3`, and `O_2pow_n`. To prove `f ≲ g`, expand `≲` and choose the
-threshold and the constant.
+The common classes are named `O_1`, `O_log`, `O_sqrt`, `O_n`,
+`O_n_log_n`, `O_n_sqrt_n`, `O_n2`, `O_n3`, and `O_2pow_n`. Cost
+functions take values in `UInt`, so `O_sqrt` uses the integer square
+root `sqrt(n)` and `O_log` the integer logarithm `log(n)` (see
+[Unsigned Integer](#unsigned-integer)). Logarithms to different bases
+are equivalent (`bigo_log_base_change`): if `2 ≤ a` and `2 ≤ b` then
+`(fun n:UInt { log(a, n) }) ≈ (fun n:UInt { log(b, n) })`.
+
+To prove `f ≲ g`, expand `≲` and choose the threshold and the constant.
+A textbook that writes the threshold as `n > N` states the same thing
+(`bigo_iff_strict_threshold`): `f ≲ g` if and only if
+`some N:UInt, c:UInt. all n:UInt. if N < n then f(n) ≤ c * g(n)`.
 
 ```{.deduce^#bigo_example}
 theorem double_le_n: (fun n:UInt { 2 * n }) ≲ (fun n:UInt { n })
@@ -2756,6 +2765,8 @@ The operations are `+`, `-` (unary and binary), `*`, `inv`, `/`, `≤`,
 `<`, `>`, `≥`, `max`, `min`, `abs`, and `sqrt`. As for `Rat`,
 `inv(real(+0)) = real(+0)`, so `x / real(+0) = real(+0)`. `sqrt(x)` is
 the nonnegative square root when `x` is nonnegative (`real_sqrt`).
+(`sqrt` is overloaded: at a `UInt` it is the integer square root, see
+[Unsigned Integer](#unsigned-integer).)
 
 Arithmetic and comparisons on embedded rationals are computed by `auto`
 rules, so a proof of a concrete fact such as
@@ -3767,6 +3778,28 @@ An unsigned integer literal is a sequence of one or more digits.
 operations on unsigned integers and theorems about them are in
 `UInt.thm`.
 
+Square roots and logarithms round down, so that they stay in `UInt`:
+`sqrt(n)` is the largest `m` with `m * m ≤ n`, and for a base `2 ≤ b`
+and `0 < n`, `log(b, n)` is the largest `k` with `b ^ k ≤ n`. The
+one-argument `log(n)` is the logarithm to the base 2
+(`uint_log_base_two`). If `b < 2` or `n = 0` then `log(b, n) = 0`.
+
+```{.deduce^#uint_sqrt_log_example}
+assert sqrt(17) = 4
+assert log(7, 50) = 2
+assert log(1000) = 9
+
+theorem sqrt_ten: sqrt(10) = 3
+proof
+  apply uint_sqrt_unique[10, 3] to ., .
+end
+
+theorem log_seven_fifty: log(7, 50) = 2
+proof
+  apply uint_log_base_unique[7, 50, 2] to ., ., .
+end
+```
+
 ## Variable List {#variable-list}
 
 ```deduce-grammar
@@ -4253,5 +4286,6 @@ import Triangle
 <<trace_example>>
 <<type_alias_example>>
 <<two_column_example>>
+<<uint_sqrt_log_example>>
 ```
 -->
