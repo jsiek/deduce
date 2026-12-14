@@ -1,0 +1,21 @@
+import UInt
+import List
+
+// The `algebra` certificates in lib/Linear.pf used to have constructors
+// `rle`, `rlt` and `req` in every user's namespace, so a label `req`
+// printed "WARNING: req is already defined" (#1459 C6).
+theorem a: all xs:List<UInt>. length(xs) = length(xs)
+proof
+  arbitrary xs:List<UInt>
+  switch xs {
+    case [] assume req { . }
+    case node(y, ys) assume req { . }
+  }
+end
+
+theorem b: all x:UInt. if x < 3 then x ≤ 3
+proof
+  arbitrary x:UInt
+  assume rlt
+  algebra
+end

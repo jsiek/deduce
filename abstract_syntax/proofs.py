@@ -1026,7 +1026,7 @@ DISCRETE_DEFS = ('dlin_holds', 'dlin_all_hold')
 ALGEBRA_NAMES = (
   'LinearArith', 'lin_prove', 'lin_disprove', 'lin_refute',
   'lvar', 'lconst', 'lzero', 'ladd', 'lsub', 'lneg', 'lscale',
-  'lin_fact', 'rle', 'rlt', 'req', 'node', 'empty',
+  'lin_fact', 'lin_le', 'lin_lt', 'lin_eq', 'node', 'empty',
   'DiscreteOrderedSemiring', 'dlin_refute', 'dlin_disprove', 'dlin_prove_le',
   'dlin_prove_lt', 'dlin_prove_eq', 'dlin_le', 'dlin_lt', 'dlin_eq',
   'dlin_eq_rev', 'uint_monus_add_identity',
