@@ -324,12 +324,16 @@ proof
   induction UInt
   case zero {
     arbitrary env:List<T>
-    expand ring_vunit | 2 * ring_mdenote
+    expand ring_vunit
+    simplify
+    expand 2 * ring_mdenote
     replace ring_upow_one<T> | mult_one.
   }
   case suc(j) assume IH {
     arbitrary env:List<T>
-    expand ring_vunit | ring_mdenote
+    expand ring_vunit
+    simplify
+    expand ring_mdenote
     replace pow_zero | IH[ring_tail(env)] | ring_one_mult<T>
     switch env {
       case empty { expand ring_tail | ring_get. }
@@ -460,12 +464,15 @@ proof
   induction UInt
   case zero {
     arbitrary ps:List<Mono>, env:List<T>
-    expand ring_npow | 2*ring_pdenote | ring_mdenote
+    expand ring_npow
+    simplify
+    expand 2*ring_pdenote | ring_mdenote
     replace from_uint_one | mult_one | add_zero | pow_zero.
   }
   case suc(n) assume IH {
     arbitrary ps:List<Mono>, env:List<T>
     expand ring_npow
+    simplify
     replace ring_pdenote_mul<T> | IH[ps, env] | pow_one_add.
   }
 end
@@ -693,6 +700,7 @@ proof
     arbitrary x:T, X:PN, env:List<T>
     assume h
     expand pn_npow
+    simplify
     replace pow_zero | pn_pos_pn | pn_neg_pn | ring_norm_sound<T>
     expand ring_sdenote | ring_pdenote
     add_zero

@@ -1,0 +1,111 @@
+// #1458 (question 3): `expand`, `replace`, and `suffices` leave the goal
+// as written, so the explicit steps of a proof can follow them.
+
+import UInt
+import Int
+import Set
+
+// The explicit steps after `expand`: the goal is
+// `all x:UInt. if x ∈ A then x ∈ A`, which simplifies to `true`.
+theorem subset_refl_explicit: all A:Set<UInt>. A ⊆ A
+proof
+  arbitrary A:Set<UInt>
+  expand operator ⊆
+  arbitrary x:UInt
+  assume h
+  h
+end
+
+theorem subset_refl_suffices: all A:Set<UInt>. A ⊆ A
+proof
+  arbitrary A:Set<UInt>
+  suffices all x:UInt. if x ∈ A then x ∈ A by expand operator ⊆.
+  arbitrary x:UInt
+  assume h
+  h
+end
+
+// A period still closes the goal: it normalizes.
+theorem subset_refl_period: all A:Set<UInt>. A ⊆ A
+proof
+  arbitrary A:Set<UInt>
+  expand operator ⊆.
+end
+
+// The vacuous case.
+theorem empty_subset_explicit: all S:Set<UInt>. @empty_set<UInt>() ⊆ S
+proof
+  arbitrary S:Set<UInt>
+  expand operator ⊆
+  arbitrary x:UInt
+  assume h: x ∈ @empty_set<UInt>()
+  conclude false by h
+end
+
+// The collapse of `if P(x) then P(x)` is not an auto rule.
+fun sub(P : fn UInt -> bool, Q : fn UInt -> bool) {
+  all x:UInt. if P(x) then Q(x)
+}
+
+theorem sub_refl: all P : fn UInt -> bool. sub(P, P)
+proof
+  arbitrary P : fn UInt -> bool
+  expand sub
+  arbitrary x:UInt
+  assume h
+  h
+end
+
+// `replace` finds `8 + y` in the goal as written (its normal form is
+// `11 + y = 3 + 3 * a + 5 * b`).
+theorem replace_as_written: all y:UInt, a:UInt, b:UInt.
+  if 8 + y = 3 * a + 5 * b then 3 + (8 + y) = 3 + (3 * a + 5 * b)
+proof
+  arbitrary y:UInt, a:UInt, b:UInt
+  assume ab
+  replace ab
+  .
+end
+
+// `11 + y` is not in the goal as written: `simplify` first.
+theorem replace_normal_form: all y:UInt, a:UInt.
+  if 11 + y = a then 3 + (8 + y) = a
+proof
+  arbitrary y:UInt, a:UInt
+  assume e
+  simplify
+  replace e.
+end
+
+// An equation that the auto rules handle is still a step that can be
+// written when its left-hand side is in the goal.
+theorem replace_auto_equation: all x:UInt, y:UInt.
+  if x = y then x + 0 = y
+proof
+  arbitrary x:UInt, y:UInt
+  assume xy
+  replace uint_add_zero[x]
+  show x = y
+  xy
+end
+
+// A premise that normalizes to `true` can be proved part by part.
+theorem premise_explicit: +2 ≤ +10
+proof
+  apply int_less_equal_trans[+2, +8, +10] to evaluate, evaluate
+end
+
+theorem premise_period: +2 ≤ +10
+proof
+  apply int_less_equal_trans[+2, +8, +10] to .
+end
+
+// `if P then Q` with `P` simplifying to `true` normalizes to the normal
+// form of `Q`.
+theorem if_true_normalizes: all x:UInt, y:UInt.
+  if x = y then (if 0 + x = x then x + 0 = y)
+proof
+  arbitrary x:UInt, y:UInt
+  assume h: x = y
+  h
+end

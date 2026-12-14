@@ -158,10 +158,12 @@ model CommSemiring<Int> {
   theorem from_uint_one = evaluate
   theorem from_uint_add = {
     arbitrary m:UInt, n:UInt
+    simplify
     replace add_pos_pos.
   }
   theorem from_uint_mult = {
     arbitrary m:UInt, n:UInt
+    simplify
     replace mult_pos_pos.
   }
   theorem pow_zero = int_pow_zero
@@ -216,10 +218,12 @@ model CommSemiring<Rat> {
   theorem from_uint_one = evaluate
   theorem from_uint_add = {
     arbitrary m:UInt, n:UInt
+    simplify
     replace add_pos_pos.
   }
   theorem from_uint_mult = {
     arbitrary m:UInt, n:UInt
+    simplify
     replace mult_pos_pos.
   }
   theorem pow_zero = rat_pow_zero
@@ -329,10 +333,12 @@ model CommSemiring<Real> {
   theorem from_uint_one = evaluate
   theorem from_uint_add = {
     arbitrary m:UInt, n:UInt
+    simplify
     replace add_pos_pos.
   }
   theorem from_uint_mult = {
     arbitrary m:UInt, n:UInt
+    simplify
     replace mult_pos_pos.
   }
   theorem pow_zero = real_pow_zero

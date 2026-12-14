@@ -1,0 +1,11 @@
+./test/should-error/as_written_replace_later_equation.pf:9.3-9.48: 
+could not find any matches for
+	y + z
+in
+	y * 1 + z = 0
+while trying to replace using the below equation, left to right
+	y + z = 0
+This formula simplifies to
+	y + z = 0
+where this equation does apply: write `simplify with` in place of `replace`, which simplifies after each equation, or put this equation in its own `replace` after a `simplify`.
+see ref/replace.html

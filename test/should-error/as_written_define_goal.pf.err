@@ -1,0 +1,13 @@
+./test/should-error/as_written_define_goal.pf:8.3-8.4: incomplete proof
+Goal:
+	s * 1 + 0 = s
+Advice:
+	This goal simplifies to
+		true
+	Consider using
+		simplify
+
+	To prove this equality, one of these statements might help:
+		expand
+		replace
+		equations

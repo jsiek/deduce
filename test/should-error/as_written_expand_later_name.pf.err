@@ -1,0 +1,6 @@
+./test/should-error/as_written_expand_later_name.pf:20.3-20.23: could not find a place to expand definition of length in:
+	length(same(@[]<UInt>)) = 0
+This formula simplifies to
+	length([]) = 0
+where the expand does apply: end the `expand` before this name, write `simplify`, and expand this name in a new `expand`.
+see ref/expand.html

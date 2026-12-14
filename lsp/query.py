@@ -5903,10 +5903,9 @@ def preview_replace_at(
     no incomplete proof there. Otherwise returns a :class:`RewritePreview`
     with one of four outcomes; see that class's docstring.
 
-    The preview reduces the goal first (matching what the proof checker
-    does for ``replace``) so ``before`` reflects what the equation is
-    actually applied against -- this is what catches the "an auto rule
-    already canonicalized the LHS away" case the issue calls out.
+    The preview rewrites the goal as written and leaves the result as
+    written, as the proof checker does for ``replace`` (#1458): ``before``
+    is the goal the student sees.
     """
     hole_range = _find_hole_at(content, pos)
     if hole_range is None:
@@ -5977,11 +5976,33 @@ def _preview_replace(
             )
         eq_formula = _call_untyped(mkEqual, loc, rhs, lhs)
 
-    eq_reduced = eq_formula.reduce(env)
-    before = formula.reduce(env)
+    from error import UserError
+    from proof_checker import apply_rewrites
 
-    from abstract_syntax import is_true
-    if cast(bool, _call_untyped(is_true, eq_reduced)):
+    try:
+        after = _call_untyped(apply_rewrites, loc, formula, [eq_formula], env)
+    except UserError as exc:
+        msg = getattr(exc, "message_body", None) or str(exc)
+        if "could not find any matches" in msg:
+            try:
+                (lhs, _rhs) = _call_untyped(split_equation, loc, eq_formula, env)
+                reason = (
+                    f"LHS '{lhs}' does not occur in the current goal as written"
+                )
+            except Exception:
+                reason = "no matches for the equation in the current goal as written"
+            if "write `simplify` before" in msg:
+                reason += "; it does after `simplify`"
+            elif "nothing left to replace" in msg:
+                reason += "; the goal simplifies to `true`"
+        else:
+            reason = msg
+        return RewritePreview(outcome="no_match", reason=reason)
+
+    if after is formula:
+        # ``apply_rewrites`` skipped the equation: an auto rule already
+        # collapses it to `true` and it does not occur in the goal as
+        # written.
         return RewritePreview(
             outcome="no_match",
             reason=(
@@ -5990,28 +6011,9 @@ def _preview_replace(
             ),
         )
 
-    from error import UserError
-    from proof_checker import apply_rewrites
-
-    try:
-        after = _call_untyped(apply_rewrites, loc, before, [eq_reduced], env)
-    except UserError as exc:
-        msg = getattr(exc, "message_body", None) or str(exc)
-        if "could not find any matches" in msg:
-            try:
-                (lhs, _rhs) = _call_untyped(split_equation, loc, eq_reduced, env)
-                reason = (
-                    f"LHS '{lhs}' does not occur in the current goal"
-                )
-            except Exception:
-                reason = "no matches for the equation in the current goal"
-        else:
-            reason = msg
-        return RewritePreview(outcome="no_match", reason=reason)
-
     return RewritePreview(
         outcome="ok",
-        before=str(before),
+        before=str(formula),
         after=str(after),
     )
 

@@ -1,10 +1,11 @@
-// A multi-target `expand a | b` must be order-independent even when an
-// earlier target collapses the goal to `true` via an auto rewrite rule.
-// Here `expand filter` reduces the goal to `length(@[]) <= length(@[])`,
-// which the `uint_less_equal_refl_true` auto rule collapses to `true`; the
-// remaining `| length` then has nothing to unfold. That clause is allowed
-// (the proof still validates) but Deduce emits an "unused clause" warning.
-// Regression test for https://github.com/jsiek/deduce/issues/862
+// `expand a | b` unfolds the names in order, in the goal as written
+// (#1458): no auto rule collapses the goal between them. Here
+// `expand filter` leaves `length(@[]) <= length(@[])`, and `length`
+// then unfolds on both sides. In the other order, `length` first unfolds
+// only `length(@[])` on the right, so it is named again after `filter`.
+// (This file was the regression test for
+// https://github.com/jsiek/deduce/issues/862, where `uint_less_equal_refl_true`
+// collapsed the goal to `true` before the second name.)
 
 import UInt
 import List
@@ -20,5 +21,5 @@ theorem expand_collapse_length_first: all T:type, p:fn (T)->bool.
   length(filter(@[]<T>, p)) <= length(@[]<T>)
 proof
   arbitrary T:type, p:fn (T)->bool
-  expand length | filter.
+  expand length | filter | length.
 end

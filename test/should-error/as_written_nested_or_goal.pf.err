@@ -1,0 +1,14 @@
+./test/should-error/as_written_nested_or_goal.pf:7.3-7.4: incomplete proof
+Goal:
+	(P or Q) or (R and (Q and P))
+Advice:
+	This goal simplifies to
+		P or Q or (R and Q and P)
+	Consider using
+		simplify
+
+	Prove this logical-or formula by proving one of its parts:
+		P or Q
+		R and (Q and P)
+Givens:
+	p: P

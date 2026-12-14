@@ -69,7 +69,7 @@ proof
   obtain a, d where hx: 0 < d and x = frac(a, d) from rat_frac_rep[x]
   have d_pos: 0 < d by hx
   have z: rat(+0) = frac(+0, 1) by expand rat.
-  replace conjunct 1 of hx | z
+  simplify with conjunct 1 of hx | z
         | apply rat_mult_frac[+0, 1, a, d] to uint_zero_less_one_add[0], d_pos
         | rat_frac_zero.
 end

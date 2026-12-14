@@ -1,6 +1,12 @@
-./test/should-error/givens_cases_alt_mismatch.pf:5.3-7.19: case R
-does not match alternative in goal: 
-P
+./test/should-error/givens_cases_alt_mismatch.pf:5.3-7.19: the cases do not cover the alternatives of
+	P or Q
+which are
+	P
+	Q
+case h1: R
+does not match the alternative
+	P
+or the `or` of it and the alternatives after it
 Givens:
 	porq: P or Q
 see ref/cases.html

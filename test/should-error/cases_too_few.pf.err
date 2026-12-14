@@ -1,0 +1,13 @@
+./test/should-error/cases_too_few.pf:6.3-8.15: the cases do not cover the alternatives of
+	P or Q or R
+which are
+	P
+	Q
+	R
+there is no case for
+	R
+A case covers one alternative, unless its formula is the `or` of several in a row, as in
+	case label: P or Q { ... }
+Givens:
+	h: P or Q or R
+see ref/cases.html

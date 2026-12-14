@@ -384,13 +384,20 @@ def rewrite_aux(loc: Meta, formula: Term | SwitchCase, equation: Formula | AutoR
       if is_assoc:
           assert assoc_name is not None
           args = flatten_assoc_list(assoc_name, args)
+      before = get_num_rewrites()
       new_rator = rewrite_aux(loc, rator, equation, env, depth - 1)
       new_args = [rewrite_aux(loc, arg, equation, env, depth - 1) for arg in args]
       if rewrite_debug and get_verbose():
           print('while trying to rewrite ' + str(formula) + '\n\twith equation ' + str(equation))
           print('new_args: ' + ', '.join([str(arg) for arg in new_args]))
       lhs = _as_rule(loc, equation, env).lhs
-      arity = call_arity(lhs)
+      # Matching is up to associativity, so the window is as wide as the
+      # left-hand side with its parentheses dropped.
+      if is_assoc and isinstance(lhs, Call) and callable_name(lhs.rator) == assoc_name:
+          assert assoc_name is not None
+          arity = len(flatten_assoc_list(assoc_name, lhs.args))
+      else:
+          arity = call_arity(lhs)
       if get_verbose():
           print('lhs = ' + str(lhs) + '\n\tarity: ' + str(arity)) 
       if is_assoc and len(new_args) > arity and arity > 1:
@@ -422,11 +429,15 @@ def rewrite_aux(loc: Meta, formula: Term | SwitchCase, equation: Formula | AutoR
                 i = i + arity
         if i < len(new_args):
             output_terms += new_args[i:]
+        if get_as_written() and get_num_rewrites() == before:
+            return formula   # nothing replaced: keep the parentheses
         if len(output_terms) > 1:
             return Call(loc2, tyof, new_rator, output_terms)
         else:
             return output_terms[0]
-      else: # not an associative rator
+      elif get_as_written() and get_num_rewrites() == before:
+        return formula
+      else:
         return Call(loc2, tyof, new_rator, new_args)
   
     case Switch(loc2, tyof, subject, cases):
@@ -537,7 +548,8 @@ def try_rewrite(
           _report_loop(outer[i:])
   rewriting = outer + ((formula, rule),)
   try:
-      return cast(Term, rule.rhs.substitute(matching).reduce(env))
+      rhs = cast(Term, rule.rhs.substitute(matching))
+      return rhs if get_as_written() else rhs.reduce(env)
   finally:
       rewriting = outer
 
@@ -568,9 +580,30 @@ def _report_loop(cycle: tuple[tuple[Term | SwitchCase, AutoRewriteRule], ...]) -
                + ' and use `replace` where you need the equation.')
 
 def premise_holds(premise: Formula, env: Env) -> bool:
-    normalized = full_reduce(premise, env)
-    rewritten = auto_rewrites(normalized, env, include_conditionals=False)
+    with reducing_as_written(False):
+        normalized = full_reduce(premise, env)
+        rewritten = auto_rewrites(normalized, env, include_conditionals=False)
     return is_true(cast(Formula, rewritten))
+
+def head_step(term: Term, env: Env) -> Term | None:
+    """One step of normalization at the top of ``term``, with its parts
+    left as written (#1458): a `define ...;` unfolded, the call of a
+    `fun` performed, or an `auto` rule applied. None if no step applies."""
+    match term:
+      case TLet():
+        return term.reduceLets(env)
+      case Call(_, _, Lambda(_, _, vars, body), args) if len(vars) == len(args):
+        return cast(Term, body.substitute({x: arg for ((x, _), arg) in zip(vars, args)}))
+    for eq in env.get_auto_rewrites(call_head_name(term)):
+        try:
+            with reducing_as_written():
+                rhs = try_rewrite(term.location, term, eq, env)
+        except MatchFailed:
+            continue
+        if eq.name is not None:
+            record_implicit_use(eq.name)
+        return rhs
+    return None
 
 def formula_match(
     loc: Meta,
@@ -733,7 +766,7 @@ def call_head_name(term: Term) -> str | None:
     
 def auto_rewrites(term: Term, env: Env, include_conditionals: bool = True) -> Term:
     # Iterate until we can't rewrite anymore (to a fixed point)
-    while True:
+    while not get_as_written():
         current = get_num_rewrites()
         # Grab all the equations that are applicable to the head constructor
         equations = env.get_auto_rewrites(call_head_name(term))

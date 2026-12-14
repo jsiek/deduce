@@ -1,0 +1,11 @@
+./test/should-error/as_written_replace_nothing_left.pf:9.3-9.12: 
+could not find any matches for
+	y
+in
+	x + 0 = x
+while trying to replace using the below equation, left to right
+	y = 0
+This formula simplifies to
+	true
+so there is nothing left to replace: end the step with a period instead.
+see ref/replace.html

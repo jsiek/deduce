@@ -63,6 +63,7 @@ proof
     expand fib.
   }
   case suc(n') assume IH: 0 < fib(1 + n') {
+    simplify
     replace fib_2_n[n'] | uint_less_is_less_equal
     have B: 1 ≤ fib(1 + n') by replace uint_less_is_less_equal in IH
     apply uint_less_equal_trans to B, uint_less_equal_add[fib(1 + n'), fib(n')]

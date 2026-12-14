@@ -157,6 +157,7 @@ proof
   arbitrary k:UInt
   assume k_pos
   show pos(0) ^ k = +0
+  simplify
   replace apply uint_zero_pow to k_pos.
 end
 

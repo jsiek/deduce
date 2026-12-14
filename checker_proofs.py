@@ -15,7 +15,7 @@ File charter:
 import dataclasses
 from contextlib import nullcontext
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Callable, Optional, TypeAlias, cast
+from typing import TYPE_CHECKING, Callable, Iterable, Optional, TypeAlias, cast
 
 from lark.tree import Meta
 
@@ -37,8 +37,9 @@ from abstract_syntax import (
     TypeInst, TypeType,
     Union, Var, VarRef, ViewDecl, base_name, bijective_view_for_source_type,
     callable_name, formula_match,
-    get_predicate_decl, get_type_name, is_constructor, is_equation, is_true,
-    mkEqual, reduce_lets, remove_mark, set_dont_reduce_opaque, set_reduce_all,
+    get_predicate_decl, get_type_name, head_step, is_constructor, is_equation,
+    is_true, mkEqual, reduce_lets, reducing_as_written, remove_mark,
+    set_dont_reduce_opaque, set_reduce_all,
     get_reduce_only, set_reduce_only, split_equation, type_match, where_body,
 )
 from checker_common import *
@@ -304,7 +305,7 @@ def _resolve_rewrite_overloads(loc: Meta, proofs: list[Proof],
   choices = [_choices(p, env) for p in proofs]
   if all(c is None for c in choices):
     return proofs
-  current = formula.reduce(env)
+  current = formula
   resolved = []
   for p, options in zip(proofs, choices):
     for option in options or [p]:
@@ -319,6 +320,41 @@ def _resolve_rewrite_overloads(loc: Meta, proofs: list[Proof],
     else:
       resolved.append((options or [p])[0])   # replace itself reports the error
   return resolved
+
+Shape = type[Formula] | tuple[type[Formula], ...] | Callable[[Formula], bool]
+
+def _as_shape(formula: Formula, shape: Shape, env: Env) -> Formula:
+  """``formula`` for a tactic that needs a ``shape`` (an `and`, an `or`,
+  an `all`, an equation, ...): as written if it has that shape (#1458).
+  Otherwise it is normalized at the top only, one `head_step` at a time,
+  until the shape appears, so its parts stay as written:
+  `a ∈ (A - E) ∪ D` is the `or` of `a ∈ A - E` and `a ∈ D`. Failing
+  that, its normal form if that has the shape. If nothing does, as
+  written, for the error message."""
+  def fits(f: Formula) -> bool:
+    return isinstance(f, shape) if isinstance(shape, (type, tuple)) \
+        else bool(shape(f))
+  top: Formula | None = formula
+  for _ in range(100):
+    if top is None or fits(top):
+      break
+    top = head_step(top, env)
+  if top is not None and fits(top):
+    return top
+  normal = formula.reduce(env)
+  return normal if fits(normal) else formula
+
+def _flat(formula: And | Or) -> list[Formula]:
+  """The parts of an `and` or `or` without the parentheses around its
+  nested connectives of the same kind: `P`, `Q`, `R` for `P or (Q or R)`."""
+  return [part for arg in formula.args
+          for part in (_flat(arg) if type(arg) is type(formula) else [arg])]
+
+def _is_equation(formula: Formula) -> bool:
+  """An equation, perhaps under `all`s."""
+  while isinstance(formula, All):
+    formula = formula.body
+  return bool(is_equation(formula))
 
 def _check_proof_var(proof: PVar, env: Env) -> CheckedFormula:
   loc = proof.location
@@ -341,11 +377,17 @@ def _check_proof_true(proof: PTrue, env: Env) -> CheckedFormula:
 
 def _check_proof_and_elim(proof: PAndElim, env: Env) -> CheckedFormula:
   loc = proof.location
-  formula = check_proof(proof.subject, env)
-  formula = reduce_lets(formula, env)
+  formula = _as_shape(check_proof(proof.subject, env), And, env)
 
   match formula:
     case And(_, _, args):
+      if proof.which >= len(args):
+        # Without the parentheses there are more parts: `A and (B and C)`
+        # has three. The normal form may have yet more.
+        args = _flat(formula)
+        normal = formula.reduce(env)
+        if proof.which >= len(args) and isinstance(normal, And):
+          args = normal.args
       if proof.which >= len(args):
         user_error(loc, 'out of bounds, access to conjunct ' + str(proof.which) \
                    + ' but there are only ' + str(len(args)) + ' conjuncts' \
@@ -364,51 +406,22 @@ def _check_proof_evaluate_fact(proof: EvaluateFact, env: Env) -> CheckedFormula:
 
 def _check_proof_apply_defs_fact(proof: ApplyDefsFact, env: Env) -> CheckedFormula:
   formula = check_proof(proof.subject, env)
-  return expand_definitions(proof.location, formula, proof.definitions, env)
-
-def _drop_auto_handled_equations(
-    sources: list[Proof],
-    equations: list[CheckedFormula],
-    reduced: list[CheckedFormula],
-    tactic: str,
-) -> tuple[list[CheckedFormula], list[CheckedFormula]]:
-  # Drop equations that an `auto` rule has already collapsed to `true`,
-  # warning at each dropped equation's own source location so the user
-  # can see which item in a multi-equation `replace A | B` (or
-  # `simplify A | B`) was the redundant one. Returns the kept reduced
-  # equations and a parallel list of pre-normalized forms suitable for
-  # downstream diagnostics.
-  kept_reduced: list[CheckedFormula] = []
-  kept_display: list[CheckedFormula] = []
-  for source, display_eq, reduced_eq in zip(sources, equations, reduced):
-    if is_true(reduced_eq):
-      warning(source.location,
-              "warning: `" + str(source) + "` is handled automatically by an"
-              " auto rule — drop it from the " + tactic + " list"
-              " (it states: " + str(display_eq) + ")")
-      continue
-    kept_reduced.append(reduced_eq)
-    kept_display.append(display_eq)
-  return kept_reduced, kept_display
+  return expand_definitions(proof.location, formula, proof.definitions, env,
+                            proof.subject)
 
 def _check_proof_rewrite_fact(proof: RewriteFact, env: Env) -> CheckedFormula:
   formula = check_proof(proof.subject, env)
-  eqns = [check_proof(equation_proof, env)
-          for equation_proof in _resolve_rewrite_overloads(
-              proof.location, proof.equations, formula, env)]
-  red_formula = formula.reduce(env)
-  return apply_rewrites(proof.location, red_formula, eqns, env,
-                        display_formula=formula)
+  sources = _resolve_rewrite_overloads(proof.location, proof.equations, formula, env)
+  eqns = [check_proof(equation_proof, env) for equation_proof in sources]
+  return apply_rewrites(proof.location, formula, eqns, env, sources=sources,
+                        given=proof.subject)
 
 def _check_proof_simplify_fact(proof: SimplifyFact, env: Env) -> CheckedFormula:
   formula = check_proof(proof.subject, env)
   preds = [check_proof(given, env) for given in proof.givens]
-  equations = [pred_to_equality(proof.location, p) for p in preds]
-  reduced = [equation.reduce(env) for equation in equations]
-  eqns, display_eqns = _drop_auto_handled_equations(
-      proof.givens, equations, reduced, "simplify")
-  new_formula = apply_rewrites(proof.location, formula, eqns, env,
-                               display_eqns=display_eqns)
+  equations = [pred_to_equality(proof.location, p.reduce(env)) for p in preds]
+  new_formula = apply_rewrites(proof.location, formula, equations, env,
+                               sources=proof.givens, simplify=True)
   return new_formula.reduce(env)
 
 def _check_proof_hole(proof: PHole, env: Env) -> CheckedFormula:
@@ -494,9 +507,7 @@ def _check_proof_all_intro(proof: AllIntro, env: Env) -> CheckedFormula:
 
 def _check_proof_all_elim(proof: AllElim, env: Env) -> CheckedFormula:
   loc = proof.location
-  allfrm = check_proof(proof.univ, env)
-
-  allfrm = reduce_lets(allfrm, env)
+  allfrm = _as_shape(check_proof(proof.univ, env), All, env)
 
   match allfrm:
     case All(_, _, var, _, _):
@@ -519,13 +530,20 @@ def _check_proof_all_elim(proof: AllElim, env: Env) -> CheckedFormula:
     case _:
       user_error(loc, 'expected all formula to instantiate, not ' + str(allfrm) \
                  + '\n' + style.orange('Givens:') + '\n' + env.proofs_str())
-  return instantiate(loc, allfrm, new_arg)
+  return _call_funs(instantiate(loc, allfrm, new_arg), [new_arg], env)
+
+def _call_funs(formula: Formula, args: Iterable[Term | Type], env: Env) -> Formula:
+  """``formula`` after ``args`` were substituted into it: if one of them
+  is a `fun`, its calls are performed, since nobody wrote them. `P(x)`
+  with `fun n { 0 ≤ n }` for `P` is `0 ≤ x` (#1458)."""
+  if not any(isinstance(arg, Lambda) for arg in args):
+    return formula
+  with reducing_as_written():
+    return formula.reduce(env)
 
 def _check_proof_all_elim_types(proof: AllElimTypes, env: Env) -> CheckedFormula:
   loc = proof.location
-  allfrm = check_proof(proof.univ, env)
-
-  allfrm = reduce_lets(allfrm, env)
+  allfrm = _as_shape(check_proof(proof.univ, env), All, env)
 
   match allfrm:
     case All(_, _, vars, _, _):
@@ -543,16 +561,11 @@ def _check_proof_all_elim_types(proof: AllElimTypes, env: Env) -> CheckedFormula
 
 def _check_proof_modus_ponens(proof: ModusPonens, env: Env) -> CheckedFormula:
   loc = proof.location
-  ifthen = check_proof(proof.implication, env)
-  match ifthen:
-    case IfThen() | All() | And():
-      pass
-    case _:
-      ifthen = ifthen.reduce(env)
+  ifthen = _as_shape(check_proof(proof.implication, env), (IfThen, All, And), env)
   match ifthen:
     case IfThen(loc2, tyof, prem, conc):
       _try_check_proof_of(proof.arg, prem, env)
-      return conc.reduce(env)
+      return conc
     case And(loc2, tyof, _):
       vars, imps = collect_all_if_then(loc, ifthen, env)
       arg_frm = check_proof(proof.arg, env)
@@ -602,7 +615,16 @@ def _check_proof_modus_ponens(proof: ModusPonens, env: Env) -> CheckedFormula:
         return matching
       for prem, conc in imps:
         try:
-          rets.append(conc.substitute(instantiate_prem(prem, arg_frm)).reduce(env))
+          try:
+            matching = instantiate_prem(prem, arg_frm)
+          except MatchFailed as e:
+            # The argument as written did not fit: try its normal form.
+            try:
+              matching = instantiate_prem(prem, arg_frm.reduce(env))
+            except MatchFailed:
+              raise e from None
+          rets.append(_call_funs(cast(Formula, conc.substitute(matching)),
+                                 matching.values(), env))
         except MatchFailed as e:
           reasons.append(e)
       if len(rets) == 1: return rets[0]
@@ -630,7 +652,13 @@ def _check_proof_injective(proof: PInjective, env: Env) -> CheckedFormula:
   if not is_constructor(proof.constr.name, env):
     user_error(loc, 'in injective, expected a constructor, not\n\t' + base_name(proof.constr.name)
           + givens_str(env))
-  formula = check_proof(proof.body, env)
+  def constructor_equation(frm: Formula) -> bool:
+    if not is_equation(frm):
+      return False
+    return all(isinstance(side, Call) and (name := callable_name(side.rator)) is not None
+               and is_constructor(name, env)
+               for side in split_equation(loc, frm, env))
+  formula = _as_shape(check_proof(proof.body, env), constructor_equation, env)
   (a,b) = split_equation(loc, formula, env)
   match (a,b):
     case (Call(_, _, rator1, args1),
@@ -661,7 +689,7 @@ def _check_proof_injective(proof: PInjective, env: Env) -> CheckedFormula:
 
 def _check_proof_symmetric(proof: PSymmetric, env: Env) -> CheckedFormula:
   loc = proof.location
-  return _swap_sides(loc, check_proof(proof.body, env), env)
+  return _swap_sides(loc, _as_shape(check_proof(proof.body, env), _is_equation, env), env)
 
 def _swap_sides(loc: Meta, frm: CheckedFormula, env: Env) -> CheckedFormula:
   """``all x. R = L`` from ``all x. L = R``: the quantifiers stay, so
@@ -692,8 +720,9 @@ def _unquantified(loc: Meta, eq: Formula, env: Env) -> Formula:
   return eq
 
 def _check_proof_transitive(proof: PTransitive, env: Env) -> CheckedFormula:
-  return _chain(proof.location, check_proof(proof.first, env),
-                check_proof(proof.second, env), env)
+  return _chain(proof.location,
+                _as_shape(check_proof(proof.first, env), _is_equation, env),
+                _as_shape(check_proof(proof.second, env), _is_equation, env), env)
 
 def _chain(loc: Meta, eq1: Formula, eq2: Formula, env: Env) -> CheckedFormula:
   """``all x. a = c`` from ``all x. a = b`` and ``all y. b = c`` (#1275)."""
@@ -1287,7 +1316,7 @@ def proof_advice(formula: CheckedFormula, env: Env) -> str:
     prefix = style.dark_green('Advice:') + '\n'
 
     red_formula = formula.reduce(env)
-    if formula != red_formula:
+    if str(formula) != str(red_formula):
         prefix += '\tThis goal simplifies to\n\t\t' + str(red_formula) + '\n' \
             + '\tConsider using\n\t\tsimplify\n\n'
     
@@ -1445,7 +1474,11 @@ def givens_str(env: Env) -> str:
     return cast(str, givens)
 
 def pred_to_equality(meta: Meta, pred: CheckedFormula) -> CheckedFormula:
+    # What `simplify with` rewrites by: an equation as it stands, `not P`
+    # as `P = false`, and any other `P` as `P = true`.
     match pred:
+      case _ if _is_equation(pred):
+          return pred
       case IfThen(_, _, p, Bool(_, _, False)):
           return Call(meta, None, ResolvedVar(meta, None, '='),
                       [p , Bool(meta, None, False)])
@@ -1615,11 +1648,13 @@ def _check_proof_of_reflexive(proof: PReflexive, formula: CheckedFormula, env: E
                      + givens_str(env))
 
 def _check_proof_of_symmetric(proof: PSymmetric, formula: CheckedFormula, env: Env) -> None:
-  _try_check_proof_of(proof.body, _swap_sides(proof.location, formula, env), env)
+  _try_check_proof_of(proof.body, _swap_sides(
+      proof.location, _as_shape(formula, _is_equation, env), env), env)
 
 def _check_proof_of_transitive(proof: PTransitive, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
-  eq1 = check_proof(proof.first, env)
+  formula = _as_shape(formula, _is_equation, env)
+  eq1 = _as_shape(check_proof(proof.first, env), _is_equation, env)
   # Line the goal's quantifiers up with the first equation's (#1275).
   goal, binders = formula, []
   while (bodies := _same_binder(loc, goal, eq1, env)) is not None:
@@ -1646,7 +1681,7 @@ def _check_proof_of_transitive(proof: PTransitive, formula: CheckedFormula, env:
 
 def _check_proof_of_extensionality(proof: PExtensionality, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
-  (lhs,rhs) = split_equation(loc, formula, env)
+  (lhs,rhs) = split_equation(loc, _as_shape(formula, is_equation, env), env)
   match lhs.typeof:
     case FunctionType(_, [], typs, _):
       names = [generate_proof_name('x') for ty in typs]
@@ -1708,13 +1743,7 @@ def _check_proof_of_rewrite_goal(proof: RewriteGoal, formula: CheckedFormula, en
   loc = proof.location
   equation_proofs = _resolve_rewrite_overloads(loc, proof.equations, formula, env)
   equations = [check_proof(p, env) for p in equation_proofs]
-  reduced = [equation.reduce(env) for equation in equations]
-  eqns, display_eqns = _drop_auto_handled_equations(
-      equation_proofs, equations, reduced, "replace")
-  new_formula = formula.reduce(env)
-  new_formula = apply_rewrites(loc, new_formula, eqns, env,
-                               display_formula=formula,
-                               display_eqns=display_eqns)
+  new_formula = apply_rewrites(loc, formula, equations, env, sources=equation_proofs)
   record_step(proof, env, formula=new_formula)
   if _missing_period_after_tactic(loc, proof.body, new_formula, 'replace', env):
     return
@@ -1723,12 +1752,9 @@ def _check_proof_of_rewrite_goal(proof: RewriteGoal, formula: CheckedFormula, en
 def _check_proof_of_simplify_goal(proof: SimplifyGoal, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
   preds = [check_proof(p, env) for p in proof.givens]
-  equations = [pred_to_equality(loc, p) for p in preds]
-  reduced = [equation.reduce(env) for equation in equations]
-  eqns, display_eqns = _drop_auto_handled_equations(
-      proof.givens, equations, reduced, "simplify")
-  new_formula = apply_rewrites(loc, formula, eqns, env,
-                               display_eqns=display_eqns)
+  equations = [pred_to_equality(loc, p.reduce(env)) for p in preds]
+  new_formula = apply_rewrites(loc, formula, equations, env,
+                               sources=proof.givens, simplify=True)
   new_formula = new_formula.reduce(env)
   record_step(proof, env, formula=new_formula)
   if _missing_period_after_tactic(loc, proof.body, new_formula, 'simplify', env):
@@ -1738,16 +1764,15 @@ def _check_proof_of_simplify_goal(proof: SimplifyGoal, formula: CheckedFormula, 
 def _check_proof_of_apply_defs_goal(proof: ApplyDefsGoal, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
   new_formula = expand_definitions(loc, formula, proof.definitions, env)
-  red_formula = new_formula.reduce(env)
-  record_step(proof, env, formula=red_formula)
-  if _missing_period_after_tactic(loc, proof.body, red_formula, 'expand', env):
+  record_step(proof, env, formula=new_formula)
+  if _missing_period_after_tactic(loc, proof.body, new_formula, 'expand', env):
     return
   sink = get_active_sink()
   before_len = len(sink.errors) if sink is not None else 0
   try:
-    _try_check_proof_of(proof.body, red_formula, env)
+    _try_check_proof_of(proof.body, new_formula, env)
   except UserError as e:
-    hint = expand_residual_hint(red_formula, proof.definitions, env,
+    hint = expand_residual_hint(new_formula.reduce(env), proof.definitions, env,
                                 original=formula)
     if hint:
       raise wrap_user_error(e, hint) from e
@@ -1757,7 +1782,7 @@ def _check_proof_of_apply_defs_goal(proof: ApplyDefsGoal, formula: CheckedFormul
   # any entries it added during this call and attach the same hint so
   # collect_errors mode (MCP / LSP) sees the helpful tail the CLI gets.
   if sink is not None and len(sink.errors) > before_len:
-    hint = expand_residual_hint(red_formula, proof.definitions, env,
+    hint = expand_residual_hint(new_formula.reduce(env), proof.definitions, env,
                                 original=formula)
     if hint:
       for i in range(before_len, len(sink.errors)):
@@ -1772,7 +1797,7 @@ def _check_proof_of_all_intro(proof: AllIntro, formula: CheckedFormula, env: Env
   x, ty = var
   checked_ty = check_type(ty, env)
 
-  formula = reduce_lets(formula, env)
+  formula = _as_shape(formula, All, env)
 
   match formula:
     case All(_, _, var2, (s, _), formula2):
@@ -1813,7 +1838,7 @@ def _check_proof_of_some_intro(proof: SomeIntro, formula: CheckedFormula, env: E
   # room for improvement, if var has type annotation, could type_check the witness
   witnesses = [type_synth_term(trm, env, None, []) for trm in proof.witnesses]
 
-  formula = reduce_lets(formula, env)
+  formula = _as_shape(formula, Some, env)
 
   match formula:
     case Some(_, _, vars, formula2):
@@ -1826,9 +1851,7 @@ def _check_proof_of_some_intro(proof: SomeIntro, formula: CheckedFormula, env: E
 
 def _check_proof_of_some_elim(proof: SomeElim, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
-  someFormula = check_proof(proof.some, env)
-
-  someFormula = reduce_lets(someFormula, env)
+  someFormula = _as_shape(check_proof(proof.some, env), Some, env)
 
   match someFormula:
     case Some(loc2, _, vars, formula2):
@@ -1850,10 +1873,9 @@ def _check_proof_of_some_elim(proof: SomeElim, formula: CheckedFormula, env: Env
 
 def _check_proof_of_imp_intro(proof: ImpIntro, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
+  formula = _as_shape(formula, IfThen, env)
 
   if proof.premise is None:
-    formula = reduce_lets(formula, env)
-
     match formula:
       case IfThen(_, _, prem, conc):
         body_env = env.declare_local_proof_var(loc, proof.label, prem)
@@ -1960,19 +1982,17 @@ def _check_proof_of_tlet_new(proof: PTLetNew, formula: CheckedFormula, env: Env)
   new_rhs = type_synth_term(proof.rhs, env, None, [])
   body_env = env.define_term_var(loc, proof.var, new_rhs.typeof, new_rhs,
                                  local=True)
-  equation = mkEqual(loc, new_rhs, ResolvedVar(loc, None, proof.var)).reduce(env)
-  red_formula = formula.reduce(env)
-  if get_verbose():
-      print('define ' + str(proof.var) + '\n\trewrite with ' + str(equation) + '\n\tin ' \
-            + str(red_formula))
-  frm = rewrite(loc, red_formula, equation, env)
-  # Fold the definition into the local givens only: the theorems in scope
-  # can't mention the proof's variables.
-  new_body_env = Env({k: dataclasses.replace(b, formula=rewrite(loc, b.formula,
-                                                                equation, env))
+  equation = mkEqual(loc, new_rhs, ResolvedVar(loc, None, proof.var))
+  # Fold the definition into the goal and the givens as written (#1458).
+  def fold(frm: Formula) -> Formula:
+    with reducing_as_written():
+      return rewrite(loc, frm, equation, env)
+  # Only the local givens: the theorems in scope can't mention the
+  # proof's variables.
+  new_body_env = Env({k: dataclasses.replace(b, formula=fold(b.formula))
                       if isinstance(b, ProofBinding) and b.local else b
                       for (k,b) in body_env.dict.items()})
-  _try_check_proof_of(proof.body, frm, new_body_env)
+  _try_check_proof_of(proof.body, fold(formula), new_body_env)
 
 def _check_proof_of_model(proof: PModel, formula: CheckedFormula, env: Env) -> None:
   _try_check_proof_of(proof.body, formula, _local_model_env(proof, env))
@@ -2011,15 +2031,24 @@ def _check_proof_of_annot(proof: PAnnot, formula: CheckedFormula, env: Env) -> N
            else nullcontext():
         _check_implies(env, loc, remove_mark(claim_red).reduce(env),
                        remove_mark(formula_red).reduce(env))
-      _try_check_proof_of(proof.body, claim_red, env)
+      _try_check_proof_of(proof.body, new_claim, env)
 
 def _check_proof_of_tuple(proof: PTuple, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
   try:
     with speculative_probe():
-      red_formula = formula.reduce(env)
+      # One proof per part of the goal as written, or of the goal
+      # without the parentheses around nested `and`s, or of its normal form.
+      red_formula = _as_shape(formula, And, env)
+      frms = red_formula.args if isinstance(red_formula, And) else []
+      if len(frms) != len(proof.args) and isinstance(red_formula, And):
+        frms = _flat(red_formula)
+      if len(frms) != len(proof.args):
+        red_formula = formula.reduce(env)
       match red_formula:
-        case And(_, _, frms):
+        case And(_, _, args):
+          if len(frms) != len(proof.args):
+            frms = args
           for (frm,pf) in zip(frms, proof.args):
             check_proof_of(pf, frm, env)
           if len(proof.args) < len(frms):
@@ -2044,33 +2073,85 @@ def _check_proof_of_tuple(proof: PTuple, formula: CheckedFormula, env: Env) -> N
             + str(ex2)
             + givens_str(env))
 
+def _cover(alts: list[Formula], cases: list[tuple[str, Formula | None, Proof]],
+           env: Env) -> list[Formula] | str:
+  """The formula that each case of a `cases` assumes, if the cases cover
+  the alternatives ``alts`` in order (#1458): a case without a formula
+  covers one alternative, and a case with a formula covers the run of
+  alternatives whose `or` equals its formula up to normalization. The
+  case is given its formula as the student wrote it. If the cases do not
+  cover ``alts``, the reason."""
+  assumed: list[Formula] = []
+  i = 0
+  for (label, stated, _) in cases:
+    if i == len(alts):
+      return 'there are ' + str(len(cases)) + ' cases, but only ' \
+          + str(len(alts)) + ' alternatives'
+    if stated is None:
+      assumed.append(alts[i])
+      i += 1
+      continue
+    want = stated.reduce(env)
+    for j in range(i + 1, len(alts) + 1):
+      run = alts[i] if j == i + 1 else Or(stated.location, stated.typeof, alts[i:j])
+      if run.reduce(env) == want:
+        break
+    else:
+      return 'case ' + str(base_name(label)) + ': ' + str(stated) \
+          + '\ndoes not match the alternative\n\t' + str(alts[i]) \
+          + ('\nor the `or` of it and the alternatives after it'
+             if i + 1 < len(alts) else '')
+    assumed.append(stated)
+    i = j
+  if i < len(alts):
+    return 'there is no case for\n' + '\n'.join('\t' + str(a) for a in alts[i:]) \
+        + '\nA case covers one alternative, unless its formula is the `or`' \
+        + ' of several in a row, as in\n\tcase label: P or Q { ... }'
+  return assumed
+
 def _check_proof_of_cases(proof: Cases, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
   sub_frm = check_proof(proof.subject, env)
-
-  # sub_red = sub_frm.reduce(env)
-  sub_red = reduce_lets(sub_frm, env)
-
-  match sub_red:
-    case Or(_, _, frms):
-      if len(proof.cases) < len(frms):
-          add_diagnostic(loc, "expected " + str(len(frms)) + " cases, not " + str(len(proof.cases))
-                + givens_str(env))
-      for (frm, (label,frm2,the_case)) in zip(frms, proof.cases):
-        if frm2:
-            new_frm2 = check_formula(frm2, env)
-        if frm2 and (frm != new_frm2): # was frm != red_frm2
-          add_diagnostic(loc, 'case ' + str(new_frm2) + '\ndoes not match alternative in goal: \n' + str(frm)
-                + givens_str(env))
-        body_env = env.declare_local_proof_var(loc, label, frm)
-        _try_check_proof_of(the_case, formula, body_env)
-    case _:
-      add_diagnostic(proof.location, "expected 'or', not " + str(sub_red)
-            + givens_str(env))
+  sub_red = _as_shape(sub_frm, Or, env)
+  if not isinstance(sub_red, Or):
+    add_diagnostic(proof.location, "expected 'or', not " + str(sub_red)
+          + givens_str(env))
+    return
+  cases = [(label, check_formula(frm, env) if frm else None, body)
+           for (label, frm, body) in proof.cases]
+  # The alternatives as written, then without the parentheses around
+  # nested `or`s, then of the normal form: the first that the cases cover.
+  layouts = [sub_red.args, _flat(sub_red)]
+  normal = sub_red.reduce(env)
+  if isinstance(normal, Or):
+    layouts.append(normal.args)
+  covers = [_cover(alts, cases, env) for alts in layouts]
+  assumed = next((c for c in covers if not isinstance(c, str)), None)
+  if assumed is None:
+    # Explain against the layout with as many alternatives as cases, if any.
+    k = next((k for k, alts in enumerate(layouts) if len(alts) == len(cases)),
+             0 if len(cases) <= len(layouts[0]) else 1)
+    msg = 'the cases do not cover the alternatives of\n\t' + str(sub_frm) \
+        + '\nwhich are\n' + '\n'.join('\t' + str(a) for a in layouts[k]) \
+        + '\n' + cast(str, covers[k])
+    add_diagnostic(loc, msg + givens_str(env))
+    return
+  for ((label, _, body), frm) in zip(cases, assumed):
+    body_env = env.declare_local_proof_var(loc, label, frm)
+    _try_check_proof_of(body, formula, body_env)
 
 def _check_proof_of_algebra(proof: AlgebraGoal, formula: CheckedFormula, env: Env) -> None:
   from checker_algebra import check_algebra
-  check_algebra(proof, formula, env, check_proof)
+  try:
+    with speculative_probe():
+      check_algebra(proof, formula, env, check_proof)
+  except UserError as written_error:
+    # The goal as written did not fit: try its normal form.
+    try:
+      with speculative_probe():
+        check_algebra(proof, formula.reduce(env), env, check_proof)
+    except UserError:
+      raise written_error from None
 
 def _check_proof_of_suffices(proof: Suffices, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
@@ -2131,16 +2212,16 @@ def _check_proof_of_suffices(proof: Suffices, formula: CheckedFormula, env: Env)
           add_diagnostic(loc, 'expected a proof of an "if"-"then" formula, not ' + str(proved_formula)
                 + givens_str(env))
     case _:
-      imp = IfThen(loc, BoolType(loc), claim_red, formula).reduce(env)
+      imp = IfThen(loc, BoolType(loc), new_claim, formula)
       _try_check_proof_of(reason, imp, env)
-      _try_check_proof_of(rest, claim_red, env)
+      _try_check_proof_of(rest, new_claim, env)
 
 def _check_proof_of_induction(proof: Induction, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
   typ = check_type(proof.typ, env)
   cases = proof.cases
 
-  formula = reduce_lets(formula, env)
+  formula = _as_shape(formula, All, env)
   match formula:
     case All(_, _, (_,ty), _, _):
       if typ != ty:
@@ -2313,8 +2394,10 @@ def _check_proof_of_switch(proof: SwitchProof, formula: CheckedFormula, env: Env
         if len(assumptions) > 1:
           add_diagnostic(scase.location, 'only one assumption is allowed in a switch case'
                 + givens_str(env))
-        frm = rewrite(loc, formula.reduce(env), equation.reduce(env), env)
-        new_frm = frm.reduce(env)
+        # The goal as written, with the subject replaced (#1458); an
+        # `if true then A else B` that this leaves is `A`.
+        with reducing_as_written():
+          new_frm = rewrite(loc, formula, equation, env).reduce(env)
         _try_check_proof_of(scase.body, new_frm, body_env)
     case TypeType(_):
       # As far as I know, it is not possible to switch on a type
@@ -2424,8 +2507,7 @@ def _check_proof_of_switch(proof: SwitchProof, formula: CheckedFormula, env: Env
               frm = formula.substitute({new_subject.name: new_subject_case})
             else:
               frm = formula
-            red_frm = frm.reduce(body_env)
-            _try_check_proof_of(scase.body, red_frm, body_env)
+            _try_check_proof_of(scase.body, frm, body_env)
         case _:
           add_diagnostic(loc, "switch expected union type or bool, not " + str(ty)
                 + givens_str(env))

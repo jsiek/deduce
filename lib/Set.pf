@@ -770,3 +770,16 @@ proof
 end
 
 auto empty_insert_false
+
+// Boolean form of `member_set_of_pred`: `x ∈ set_of_pred(f)` is `f(x)`.
+// Registered `auto`, so `cases`, `obtain`, `choose` and the like see the
+// predicate of a set written with `set_of_pred`.
+theorem member_set_of_pred_equal: all T:type. all x:T, f: fn T -> bool.
+  (x ∈ set_of_pred(f)) = f(x)
+proof
+  arbitrary T:type
+  arbitrary x:T, f:(fn T -> bool)
+  expand operator ∈ | set_of_pred | rep.
+end
+
+auto member_set_of_pred_equal

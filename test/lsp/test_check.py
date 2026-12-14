@@ -360,7 +360,7 @@ def test_check_includes_traceback_for_unstructured_exception(
 # Warning-severity diagnostics (issue #991)
 # --------------------------------------------------------------------------
 #
-# ``deduce.py`` prints style warnings (e.g. "this ``replace`` argument
+# ``deduce.py`` prints style warnings (e.g. "this ``simplify with`` argument
 # is handled automatically by an auto rule -- drop it") through
 # ``error.warning`` -> stdout. ``lsp.query.check`` used to swallow
 # those, so anyone using ``mcp__deduce__check_file`` never saw them.
@@ -369,7 +369,7 @@ def test_check_includes_traceback_for_unstructured_exception(
 
 
 def test_check_returns_warning_severity_for_style_warnings() -> None:
-    """A file with a redundant ``replace`` argument produces a
+    """A file with a redundant ``simplify with`` argument produces a
     WARNING-severity diagnostic, not an error, and the file is still
     valid (no ERROR diagnostics)."""
     from lsp.mcp_server import _prelude_for
@@ -389,11 +389,11 @@ def test_check_returns_warning_severity_for_style_warnings() -> None:
         "  induction List<UInt>\n"
         "  case empty {\n"
         "    conclude product(empty ++ empty) = product(empty)\n"
-        "    by expand product | operator++.\n"
+        "    by expand operator++ | product.\n"
         "  }\n"
         "  case node(x, xs') assume IH: (product(xs' ++ empty) = product(xs')) {\n"
-        "    expand product | operator++\n"
-        "    replace IH | uint_one_mult.\n"
+        "    expand operator++ | product\n"
+        "    simplify with IH | uint_one_mult.\n"
         "  }\n"
         "end\n"
     )
@@ -411,7 +411,7 @@ def test_check_returns_warning_severity_for_style_warnings() -> None:
         f"``uint_one_mult`` handled by an auto rule), got 0. All "
         f"diagnostics: {[(d.severity.value, d.message) for d in diags]}"
     )
-    # The warning identifies which ``replace`` argument was redundant.
+    # The warning identifies which argument was redundant.
     assert any("uint_one_mult" in w.message for w in warnings), (
         f"expected a warning mentioning ``uint_one_mult``, got: "
         f"{[w.message for w in warnings]}"
@@ -445,11 +445,11 @@ def test_check_captured_warnings_do_not_reach_stdout(capsys) -> None:
         "  induction List<UInt>\n"
         "  case empty {\n"
         "    conclude product(empty ++ empty) = product(empty)\n"
-        "    by expand product | operator++.\n"
+        "    by expand operator++ | product.\n"
         "  }\n"
         "  case node(x, xs') assume IH: (product(xs' ++ empty) = product(xs')) {\n"
-        "    expand product | operator++\n"
-        "    replace IH | uint_one_mult.\n"
+        "    expand operator++ | product\n"
+        "    simplify with IH | uint_one_mult.\n"
         "  }\n"
         "end\n"
     )

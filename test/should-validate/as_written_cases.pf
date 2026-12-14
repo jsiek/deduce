@@ -1,0 +1,123 @@
+// `cases` follows the `or` as the student wrote it (#1458): the
+// parentheses decide what the alternatives are, a labelled case may
+// cover several of them, and a given that is not an `or` as written is
+// simplified at the top only, so its parts stay as written.
+
+import Set
+import UInt
+import Int
+
+// Two cases for `P or (Q or R)`: `P` and `Q or R`, as written.
+theorem cases_nested_two: all P:bool, Q:bool, R:bool.
+  if P or (Q or R) then (R or Q) or P
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: P or (Q or R)
+  cases h
+  case p { p }
+  case qr {
+    cases qr
+    case q { q }
+    case r { r }
+  }
+end
+
+// Three cases for the same given: the parentheses are dropped.
+theorem cases_nested_three: all P:bool, Q:bool, R:bool.
+  if P or (Q or R) then R or Q or P
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: P or (Q or R)
+  cases h
+  case p { p }
+  case q { q }
+  case r { r }
+end
+
+theorem cases_nested_left: all P:bool, Q:bool, R:bool.
+  if (P or Q) or R then R or Q or P
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: (P or Q) or R
+  cases h
+  case pq: P or Q {
+    cases pq
+    case p { p }
+    case q { q }
+  }
+  case r: R { r }
+end
+
+// A case with a formula covers the alternatives whose `or` is its formula.
+theorem cases_group_end: all P:bool, Q:bool, R:bool.
+  if P or Q or R then R or Q or P
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: P or Q or R
+  cases h
+  case p { p }
+  case qr: Q or R {
+    cases qr
+    case q { q }
+    case r { r }
+  }
+end
+
+theorem cases_group_start: all P:bool, Q:bool, R:bool, S:bool.
+  if P or Q or R or S then S or R or Q or P
+proof
+  arbitrary P:bool, Q:bool, R:bool, S:bool
+  assume h: P or Q or R or S
+  cases h
+  case pq: P or Q {
+    cases pq
+    case p { p }
+    case q { q }
+  }
+  case r { r }
+  case s: S { s }
+end
+
+// The formula of a case is compared up to simplification, and the case
+// assumes it as the student wrote it.
+theorem cases_label_as_written: all x:UInt, y:UInt.
+  if x + 0 < y or y < x then not (x = y)
+proof
+  arbitrary x:UInt, y:UInt
+  assume h: x + 0 < y or y < x
+  cases h
+  case lt: x < y {
+    assume e: x = y
+    apply uint_less_irreflexive[y] to replace e in lt
+  }
+  case gt: y < x {
+    assume e: x = y
+    apply uint_less_irreflexive[y] to replace e in gt
+  }
+end
+
+// Not an `or` as written: simplified at the top only, so the first
+// alternative is `a ∈ A - E`, not `a ∈ A and not (a ∈ E)`.
+theorem cases_union_diff: all A:Set<UInt>, E:Set<UInt>, D:Set<UInt>, a:UInt.
+  if a ∈ (A - E) ∪ D then a ∈ A or a ∈ D
+proof
+  arbitrary A:Set<UInt>, E:Set<UInt>, D:Set<UInt>, a:UInt
+  assume a_in: a ∈ (A - E) ∪ D
+  cases a_in
+  case aAE: a ∈ A - E {
+    conclude a ∈ A or a ∈ D by conjunct 0 of aAE
+  }
+  case aD: a ∈ D { aD }
+end
+
+// `obtain` reaches the `some` under the set comprehension, and the
+// equation stays as written.
+define Prods : Set<Int> = set_of_pred(fun z:Int { some m:UInt, n:UInt. z = pos(m * n) })
+
+theorem not_in_prods: not (-6 ∈ Prods)
+proof
+  expand Prods
+  assume h
+  obtain m, n where e: -6 = pos(m * n) from h
+  e
+end

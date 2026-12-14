@@ -54,7 +54,8 @@ proof
   switch x {
     case pos(n) {
       assume n_eq_0
-      replace n_eq_0
+      have nz: n = 0 by n_eq_0
+      replace nz
       evaluate
     }
     case negsuc(n) {
@@ -150,6 +151,7 @@ proof
         case negsuc(y') {
           replace mult_pos_negsuc
           replace abs_neg
+          simplify
           replace uint_dist_mult_add.
         }
       }
@@ -160,6 +162,7 @@ proof
           replace int_mult_commute[negsuc(x'), pos(y')]
           replace mult_pos_negsuc
           replace abs_neg
+          simplify
           replace uint_dist_mult_add_right
           replace uint_mult_commute[y', x'].
         }
@@ -185,12 +188,12 @@ proof
     case pos(au) {
       switch y {
         case pos(bu) { . }
-        case negsuc(bu) { replace abs_neg. }
+        case negsuc(bu) { simplify replace abs_neg. }
       }
     }
     case negsuc(au) {
       switch y {
-        case pos(bu) { replace abs_neg. }
+        case pos(bu) { simplify replace abs_neg. }
         case negsuc(bu) { . }
       }
     }

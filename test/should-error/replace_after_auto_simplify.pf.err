@@ -1,11 +1,11 @@
-./test/should-error/replace_after_auto_simplify.pf:21.3-21.17: 
+./test/should-error/replace_after_auto_simplify.pf:20.3-20.17: 
 could not find any matches for
 	f(x * y)
 in
-	true
+	n * 0 = 0
 while trying to replace using the below equation, left to right
 	all x:UInt, y:UInt. f(x * y) = f(x) * f(y)
-The goal has been simplified to `true`, possibly by an earlier transformation
-in this chain or an `auto` rewrite rule. Drop the remaining transformation(s)
-and end the step with `.`, or replace the whole step with `evaluate`.
+This formula simplifies to
+	true
+so there is nothing left to replace: end the step with a period instead.
 see ref/replace.html

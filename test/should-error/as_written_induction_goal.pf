@@ -1,0 +1,11 @@
+import UInt
+import List
+
+// The goal of an `induction` case is the formula as written, with the
+// pattern in place of the variable.
+theorem induction_goal: all xs:List<UInt>. length(xs ++ []) + 0 = length(xs)
+proof
+  induction List<UInt>
+  case [] { ? }
+  case node(x, xs') assume IH { sorry }
+end

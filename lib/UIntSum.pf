@@ -89,6 +89,7 @@ proof
      suppose i_k
      have fg: f(s + fromNat(i)) = g(t + fromNat(i))
        by apply f_g[fromNat(i)] to apply fromNat_less_toNat to i_k
+     simplify
      replace fromNat_toNat_add[s, i] | fromNat_toNat_add[t, i]
      replace fg.
 end
@@ -105,7 +106,9 @@ proof
   replace toNat_uint_summation | toNat_add
   replace toNat_uint_summation
   expand 2*toNat
+  simplify
   replace summation_next[toNat(n), toNat(s), λ i { toNat(f(fromNat(i))) }]
+  simplify
   replace fromNat_toNat_add[s, toNat(n)] | uint_fromNat_toNat.
 end
 
@@ -277,6 +280,7 @@ proof
        assume _
        have tonat_zero: toNat(0:UInt) = ℕ0
          by evaluate
+       simplify
        replace tonat_zero | uint_toNat_fromNat.
   }
   replace body_eq

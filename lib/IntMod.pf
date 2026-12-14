@@ -104,6 +104,7 @@ proof
         case pos(au) {
           have dm: (au / bu) * bu + au % bu = au
             by apply uint_div_mod[au, bu] to bu_pos
+          simplify
           replace mult_pos_pos | add_pos_pos | dm.
         }
         case negsuc(au) {
@@ -186,8 +187,8 @@ proof
     }
     case negsuc(au) {
       switch y {
-        case pos(bu) { replace abs_neg. }
-        case negsuc(bu) { replace abs_neg. }
+        case pos(bu) { simplify replace abs_neg. }
+        case negsuc(bu) { simplify replace abs_neg. }
       }
     }
   }
@@ -217,7 +218,7 @@ proof
   arbitrary x:Int
   switch x {
     case pos(n) { replace sign_pos | mult_pos_uint. }
-    case negsuc(n) { replace sign_negsuc | mult_neg_uint | neg_pos. }
+    case negsuc(n) { simplify replace sign_negsuc | mult_neg_uint | neg_pos. }
   }
 end
 
@@ -239,8 +240,8 @@ theorem int_mod_self: all n:Int. n % n = +0
 proof
   arbitrary n:Int
   switch n {
-    case pos(au) { replace uint_mod_self_zero. }
-    case negsuc(au) { replace uint_mod_self_zero | neg_zero. }
+    case pos(au) { simplify replace uint_mod_self_zero. }
+    case negsuc(au) { simplify replace uint_mod_self_zero | neg_zero. }
   }
 end
 
@@ -249,8 +250,8 @@ theorem int_mod_one: all n:Int. n % +1 = +0
 proof
   arbitrary n:Int
   switch n {
-    case pos(au) { replace uint_mod_one. }
-    case negsuc(au) { replace uint_mod_one | neg_zero. }
+    case pos(au) { simplify replace uint_mod_one. }
+    case negsuc(au) { simplify replace uint_mod_one | neg_zero. }
   }
 end
 
@@ -259,8 +260,8 @@ theorem int_div_one: all n:Int. n / +1 = n
 proof
   arbitrary n:Int
   switch n {
-    case pos(au) { replace uint_div_one. }
-    case negsuc(au) { replace uint_div_one | neg_pos. }
+    case pos(au) { simplify replace uint_div_one. }
+    case negsuc(au) { simplify replace uint_div_one | neg_pos. }
   }
 end
 
@@ -281,11 +282,13 @@ proof
         case au_p { au_p }
       }
       show pos(au) / pos(au) = +1
+      simplify
       replace (apply uint_div_cancel[au] to au_pos).
     }
     case negsuc(au) assume eq: n = negsuc(au) {
       show negsuc(au) / negsuc(au) = +1
       have p: 0 < 1 + au by .
+      simplify
       replace (apply uint_div_cancel[1 + au] to p).
     }
   }
@@ -296,8 +299,8 @@ theorem int_div_zero: all n:Int. n / +0 = +0
 proof
   arbitrary n:Int
   switch n {
-    case pos(au) { replace uint_div_zero. }
-    case negsuc(au) { replace uint_div_zero | neg_zero. }
+    case pos(au) { simplify replace uint_div_zero. }
+    case negsuc(au) { simplify replace uint_div_zero | neg_zero. }
   }
 end
 
@@ -320,8 +323,8 @@ proof
     expand operator%.
   }
   switch n {
-    case pos(au) { replace umz. }
-    case negsuc(au) { replace umz | neg_pos. }
+    case pos(au) { simplify replace umz. }
+    case negsuc(au) { simplify replace umz | neg_pos. }
   }
 end
 
@@ -337,8 +340,8 @@ proof
     case xp { apply uint_zero_div[x] to xp }
   }
   switch m {
-    case pos(bu) { replace zd. }
-    case negsuc(bu) { replace zd | neg_zero. }
+    case pos(bu) { simplify replace zd. }
+    case negsuc(bu) { simplify replace zd | neg_zero. }
   }
 end
 
@@ -347,7 +350,7 @@ theorem int_zero_mod: all m:Int. +0 % m = +0
 proof
   arbitrary m:Int
   switch m {
-    case pos(bu) { replace uint_zero_mod. }
-    case negsuc(bu) { replace uint_zero_mod. }
+    case pos(bu) { simplify replace uint_zero_mod. }
+    case negsuc(bu) { simplify replace uint_zero_mod. }
   }
 end

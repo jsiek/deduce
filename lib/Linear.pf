@@ -602,12 +602,16 @@ proof
   induction UInt
   case zero {
     arbitrary env:List<T>
-    expand lin_vunit | 2 * lin_combo
+    expand lin_vunit
+    simplify
+    expand 2 * lin_combo
     replace scale_one | add_zero.
   }
   case suc(j) assume IH {
     arbitrary env:List<T>
-    expand lin_vunit | lin_combo
+    expand lin_vunit
+    simplify
+    expand lin_combo
     replace IH[lin_tail(env)] | lin_scale_zero<T> | lin_zero_add<T>
     switch env {
       case empty { expand lin_tail | lin_get. }
@@ -1092,7 +1096,7 @@ proof
   switch d {
     case pos(n) {
       assume h
-      replace uint_less_is_less_equal[0, n] in h
+      replace uint_less_is_less_equal[0, n] in simplify in h
     }
     case negsuc(n) { . }
   }

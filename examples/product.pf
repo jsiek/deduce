@@ -37,7 +37,7 @@ proof
   }
   case node(x, xs') assume IH: (all ys:List<UInt>. product(xs' ++ ys) = product(xs') * product(ys)) {
     arbitrary ys:List<UInt>
-    expand product | operator++
+    expand operator++ | product
     replace IH.
   }
 end

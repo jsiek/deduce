@@ -87,10 +87,12 @@ def test_length_append_induction_and_equations():
         for s in links
     )
 
-    # `replace` / `expand` record the goal they leave behind.
+    # `replace` / `expand` record the goal they leave behind, as written.
     replace = next(s for s in steps if s.kind == "RewriteGoal")
     assert text(replace.goal) == "#1 + length(xs' ++ ys)# = 1 + (length(xs') + length(ys))"
-    assert text(replace.formula) == "true"
+    assert text(replace.formula) == (
+        "1 + (length(xs') + length(ys)) = 1 + (length(xs') + length(ys))"
+    )
 
     # `detail` carries what a textbook rendering needs.
     assert text(steps[0].detail) == {"vars": [{"name": "U", "type": "type"}]}

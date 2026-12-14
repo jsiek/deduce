@@ -1,0 +1,9 @@
+// `conjunct` counts the parts as written, and past them the parts
+// without the parentheses: `P and (Q and R)` has no part 3.
+theorem conjunct_out_of_range: all P:bool, Q:bool, R:bool.
+  if P and (Q and R) then R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: P and (Q and R)
+  conjunct 3 of h
+end

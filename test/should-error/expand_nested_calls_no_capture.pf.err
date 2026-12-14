@@ -1,0 +1,6 @@
+./test/should-error/expand_nested_calls_no_capture.pf:18.29-18.30: 
+You provided a proof of:
+	true
+but that is different from what you need to prove:
+	switch switch c { case box(y) { box(bv + y) } } { case box(y) { box(x + y) } } = switch switch c { case box(y) { box(x + y) } } { case box(y) { box(x + y) } }
+see ref/period.html

@@ -1,0 +1,9 @@
+import UInt
+
+// `define` folds the term in the goal as written.
+theorem define_goal: all x:UInt, y:UInt. (x + y) * 1 + 0 = x + y
+proof
+  arbitrary x:UInt, y:UInt
+  define s = x + y
+  ?
+end

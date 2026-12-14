@@ -1,0 +1,8 @@
+// A nested `and` needs a formula on both sides.
+theorem and_nested_empty: all P:bool, Q:bool, R:bool.
+  if P and Q and R then (P and) and R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h
+  h
+end

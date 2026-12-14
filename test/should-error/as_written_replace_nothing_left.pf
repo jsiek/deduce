@@ -1,0 +1,10 @@
+import UInt
+
+// The goal simplifies to `true`: there is nothing to replace.
+theorem replace_nothing_left: all x:UInt, y:UInt.
+  if y = 0 then x + 0 = x
+proof
+  arbitrary x:UInt, y:UInt
+  assume e: y = 0
+  replace e.
+end

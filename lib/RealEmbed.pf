@@ -25,6 +25,7 @@ end
 lemma real_one_primitive: real(+1) = real_one
 proof
   expand 2*real
+  simplify
   replace real_uint_zero.
 end
 
@@ -59,7 +60,7 @@ proof
   induction UInt
   case zero {
     arbitrary n:UInt
-    replace real_uint_zero.
+    simplify with real_uint_zero.
   }
   case suc(m') assume IH {
     arbitrary n:UInt
@@ -168,7 +169,7 @@ lemma real_int_neg_pos: all k:UInt. real(- pos(k)) = - real(k)
 proof
   arbitrary k:UInt
   cases uint_zero_or_add_one[k]
-  case kz { replace kz | real_int_pos | real_uint_zero. }
+  case kz { simplify with kz | real_int_pos | real_uint_zero. }
   case k_suc {
     obtain k' where eq: k = 1 + k' from k_suc
     replace eq | neg_pos | real_int_negsuc.
@@ -194,14 +195,14 @@ proof
   cases uint_dichotomy[b, a]
   case ba {
     obtain k where eq: a = b + k from apply uint_le_exists_monus[b, a] to ba
-    replace eq | symmetric add_pos_pos[b, k] | int_add_commute[pos(b), pos(k)]
+    simplify with eq | symmetric add_pos_pos[b, k] | int_add_commute[pos(b), pos(k)]
           | int_add_inverse | real_int_pos | real_uint_add | real_sub_def
           | real_add_commute[real(b), real(k)] | real_add_inverse.
   }
   case ab {
     obtain k where eq: b = a + k
       from apply uint_le_exists_monus[a, b] to apply uint_less_implies_less_equal to ab
-    replace eq | symmetric add_pos_pos[a, k] | neg_distr_add | int_add_inverse
+    simplify with eq | symmetric add_pos_pos[a, k] | neg_distr_add | int_add_inverse
           | real_int_neg_pos | real_uint_add | real_sub_def | real_neg_distr_add
           | real_add_inverse.
   }
@@ -429,7 +430,7 @@ proof
   arbitrary q:Rat
   switch q = rat(+0) {
     case true assume qz {
-      replace qz | real_rat_int.
+      simplify with qz | real_rat_int.
     }
     case false assume qnz {
       have h: real(q) * real(inv(q)) = real(+1) by
@@ -456,7 +457,7 @@ proof
   have k_pos: real(+0) < real(d) * real(e)
     by apply real_mult_pos[real(d), real(e)]
        to (apply real_uint_pos[d] to d_pos), (apply real_uint_pos[e] to e_pos)
-  replace conjunct 1 of hq | conjunct 1 of hr
+  simplify with conjunct 1 of hq | conjunct 1 of hr
         | apply rat_le_frac[a, d, b, e] to d_pos, e_pos
         | apply real_frac[a, d] to d_pos | apply real_frac[b, e] to e_pos
         | symmetric apply real_pos_mult_le_iff[real(d) * real(e), real(a) * inv(real(d)),

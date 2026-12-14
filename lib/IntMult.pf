@@ -100,7 +100,7 @@ proof
           case xz {
             replace xz | neg_zero
             expand sign | abs
-            replace mult_pos_any | mult_pos_uint.
+            simplify with mult_pos_any | mult_pos_uint | neg_zero.
           }
           case xp_pos {
             have xnz: not (x' = 0) by apply uint_pos_not_zero to xp_pos
@@ -285,6 +285,7 @@ proof
                 replace sign_pos | sign_negsuc | abs_pos | abs_negsuc | mult_pos_neg | mult_neg_uint
                 replace mult_neg_pos | mult_neg_uint | abs_neg | abs_pos | mult_any_pos | mult_pos_any
                 replace uint_dist_mult_add | uint_dist_mult_add_right
+                simplify
                 replace xp_eq | sign_neg_pos
                 
                 cases uint_zero_or_positive[z']
@@ -304,6 +305,7 @@ proof
                 replace sign_pos | sign_negsuc | abs_pos | abs_negsuc
                 replace mult_pos_neg | mult_neg_uint | mult_pos_any | mult_neg_neg | mult_pos_uint | abs_pos | sign_pos
                 replace mult_pos_uint | uint_dist_mult_add | uint_dist_mult_add
+                simplify
                 replace xp_eq | sign_neg_pos | mult_neg_neg | abs_neg | abs_pos | mult_pos_uint.
               }
             }
@@ -328,6 +330,7 @@ proof
               case yp_pos: 0 < y' {
                 obtain y'' where yp_eq: y' = 1 + y'' from apply uint_positive_add_one to yp_pos
                 replace yp_eq
+                simplify
                 replace sign_neg_pos | mult_neg_pos | abs_neg | abs_pos | mult_neg_uint | uint_dist_mult_add_right
                 | uint_dist_mult_add | uint_dist_mult_add_right | uint_dist_mult_add_right.
               }
@@ -346,8 +349,10 @@ proof
               case yp_pos: 0 < y' {
                 obtain y'' where yp_eq: y' = 1 + y'' from apply uint_positive_add_one to yp_pos
                 replace yp_eq
+                simplify
                 replace sign_neg_pos | abs_neg | abs_pos | mult_neg_neg | uint_dist_mult_add
                 replace uint_dist_mult_add_right | mult_pos_uint
+                simplify
                 replace uint_add_commute[x'+x'*y'',z']
                 replace uint_add_commute[x'+x'*y'',y''*z'].
               }
@@ -367,7 +372,7 @@ proof
                     obtain z'' where zp_eq: z' = 1 + z'' from apply uint_positive_add_one to zp_pos
                     replace zp_eq
                     expand operator*
-                    replace sign_negsuc | abs_negsuc | mult_neg_neg | sign_pos | mult_pos_uint | mult_neg_pos | abs_pos
+                    simplify with sign_negsuc | abs_negsuc | mult_neg_neg | sign_pos | mult_pos_uint | mult_neg_pos | abs_pos
                     | mult_neg_uint | sign_pos | mult_pos_any | uint_dist_mult_add
                     | uint_dist_mult_add_right
                     | uint_dist_mult_add_right
@@ -401,7 +406,7 @@ proof
   arbitrary a:UInt, m:UInt, n:UInt
   cases uint_zero_or_positive[a]
   case a_zero: a = 0 {
-    replace a_zero | int_monuso_cancel
+    simplify with a_zero | int_monuso_cancel
     int_zero_mult[m ⊝ n]
   }
   case a_pos: 0 < a {

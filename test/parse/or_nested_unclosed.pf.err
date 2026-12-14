@@ -1,0 +1,11 @@
+./test/parse/or_nested_unclosed.pf:3.1-4.25: while parsing
+	proof_stmt ::= "theorem" identifier ":" formula "proof" proof "end"
+./test/parse/or_nested_unclosed.pf:4.18-5.6: while parsing parenthesized term
+	term ::= "(" term ")"
+
+
+proof
+^^^^^
+
+./test/parse/or_nested_unclosed.pf:5.1-5.6: expected closing parenthesis ")" , not
+	proof

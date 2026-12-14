@@ -74,7 +74,7 @@ proof
     show suc(div2_helper(suc(n' + n'), true)) = suc(n')
     suffices suc(div2_helper(n' + n', false)) = suc(n')
       by expand div2_helper.
-    replace (expand div2 | div2_helper in IH).
+    simplify with (expand div2 | div2_helper in IH).
   }
 end
 
@@ -408,7 +408,7 @@ proof
   have p1: zero * m ≤ n by evaluate
   have p2: n < (suc(zero) + (zero + (suc(zero) + n) * m)) * m by {
     obtain m' where m_sm: m = suc(m') from apply positive_suc to m_pos
-    replace m_sm | dist_mult_add_right[suc(zero),n] | mult_commute[n]
+    simplify with m_sm | dist_mult_add_right[suc(zero),n] | mult_commute[n]
     | suc_one_add[m'] | dist_mult_add_right[suc(zero),m',n] 
     | dist_mult_add | add_commute[m',n] | add_commute[suc(zero),n]
     expand operator<

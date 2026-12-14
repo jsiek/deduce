@@ -65,6 +65,7 @@ proof
        to (conclude real(+0) ≤ real(+3) by algebra),
           (conclude real(+3) * real(+3) = dist2(O, M) by { expand dist2 | O | M. })
   expand inside_circle | K
+  simplify
   replace m.
 end
 

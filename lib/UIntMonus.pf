@@ -84,12 +84,13 @@ proof
             have E: ℕ2 + ℕ2*toNat(x') ≤ ℕ1 + ℕ2*toNat(y') by replace nat_suc_one_add in expand operator< in D
             have F: (ℕ2 + ℕ2 * toNat(x')) ∸ (ℕ1 + ℕ2 * toNat(y')) = ℕ0
               by apply nat_monus_zero_iff_less_eq to E
-            replace F.
+            simplify with F
+            expand toNat.
           }
           case false assume not_x_l_y {
-            replace IH[y']
-            replace dist_mult_monus | nat_suc_one_add
-            replace symmetric monus_monus_eq_monus_add[ℕ2 + ℕ2*toNat(x'), ℕ1, ℕ2*toNat(y')]
+            expand toNat
+            simplify with IH[y'] | dist_mult_monus | nat_suc_one_add
+            replace symmetric monus_monus_eq_monus_add[ℕ2 +ℕ2*toNat(x'), ℕ1, ℕ2*toNat(y')]
             have: ℕ1 ≤ ℕ2 by evaluate
             replace symmetric (replace add_commute[ℕ2 * toNat(x'), ℕ2] in
                                apply monus_add_assoc[ℕ2, ℕ2*toNat(x'), ℕ1] to recall ℕ1 ≤ ℕ2)
@@ -98,6 +99,7 @@ proof
               by apply uint_not_less_implies_less_equal to not_x_l_y
             have xy3: toNat(y') ≤ toNat(x') by apply toNat_less_equal to xy2
             have y2_x2: ℕ2 * toNat(y') ≤ ℕ2 * toNat(x')  by apply mult_mono_le[ℕ2] to xy3
+            simplify
             replace add_commute[ℕ2 * toNat(x'), ℕ1]
             conclude ℕ1 + (ℕ2 * toNat(x') ∸ ℕ2 * toNat(y')) = (ℕ1 + ℕ2 * toNat(x')) ∸ ℕ2 * toNat(y')
               by apply monus_add_assoc[ℕ2 * toNat(x'), ℕ1, ℕ2 * toNat(y')] to y2_x2
@@ -115,8 +117,6 @@ proof
       case dub_inc(y') {
         switch x' < y' {
           case true assume x_y {
-            expand operator∸ | toNat
-            replace nat_suc_one_add
             have xx_l_syy: toNat(x') + toNat(x') ≤ ℕ1 + toNat(y') + toNat(y') by {
               have nx_l_ny: toNat(x') < toNat(y') by apply toNat_less to x_y
               have snx_ny: ℕ1 + toNat(x') ≤ toNat(y')
@@ -132,27 +132,30 @@ proof
               conclude toNat(x') + toNat(x') ≤ ℕ1 + toNat(y') + toNat(y')
                 by apply less_equal_trans to nx2_ny2, ny2_sny2
               }
-            simplify with x_y
-            expand lit | operator+
-            replace nat_suc_one_add
-            replace (replace mult_two in
-              apply nat_monus_zero_iff_less_eq[toNat(x') + toNat(x'), ℕ1 + toNat(y') + toNat(y')]
-              to xx_l_syy)
-            expand lit.
+            have F: ℕ2 * toNat(x') ∸ (ℕ1 + ℕ2 * toNat(y')) = ℕ0
+              by replace mult_two in
+                 apply nat_monus_zero_iff_less_eq[toNat(x') + toNat(x'), ℕ1 + toNat(y') + toNat(y')]
+                 to xx_l_syy
+            expand operator∸ | toNat
+            simplify with x_y | nat_suc_one_add
+            expand toNat
+            show ℕ0 = (ℕ1 + ℕ2 * toNat(x')) ∸ (ℕ1 + (ℕ1 + ℕ2 * toNat(y')))
+            replace add_both_monus | F.
           }
           case false assume x_g_y {
             expand toNat
             replace (apply inc_dub_monus_dub_inc_greater to x_g_y)
-            replace toNat_pred | toNat_dub | nat_suc_one_add
-            replace IH[y']
-            replace dist_mult_monus
-            replace symmetric monus_monus_eq_monus_add[ℕ1+ℕ2*toNat(x'), ℕ1, ℕ1 + (ℕ1 + ℕ1) * toNat(y')]
-            replace add_monus_identity[ℕ1,ℕ2*toNat(x')]
-            replace symmetric nat_monus_one_pred[(ℕ2 * toNat(x') ∸ ℕ2 * toNat(y'))]
-            replace nat_suc_one_add
-            show ℕ2 * toNat(x') ∸ ℕ2 * toNat(y') ∸ ℕ1 = ℕ2 * toNat(x') ∸ (ℕ1 + ℕ2 * toNat(y'))
-            replace symmetric (replace add_commute[ℕ2 * toNat(y'), ℕ1] in
-                               monus_monus_eq_monus_add[ℕ2*toNat(x'), ℕ2*toNat(y'),ℕ1]).
+            simplify with toNat_pred | toNat_dub | nat_suc_one_add | IH[y'] | dist_mult_monus
+            equations
+                  pred(ℕ2 * toNat(x') ∸ ℕ2 * toNat(y'))
+                = ℕ2 * toNat(x') ∸ ℕ2 * toNat(y') ∸ ℕ1
+                    by symmetric nat_monus_one_pred[ℕ2 * toNat(x') ∸ ℕ2 * toNat(y')]
+            ... = ℕ2 * toNat(x') ∸ (ℕ2 * toNat(y') + ℕ1)
+                    by monus_monus_eq_monus_add
+            ... = ℕ2 * toNat(x') ∸ (ℕ1 + ℕ2 * toNat(y'))
+                    by replace add_commute[ℕ2 * toNat(y'), ℕ1].
+            ... = (ℕ1 + ℕ2 * toNat(x')) ∸ (ℕ1 + (ℕ1 + ℕ2 * toNat(y')))
+                    by symmetric add_both_monus[ℕ1, ℕ2 * toNat(x'), ℕ1 + ℕ2 * toNat(y')]
           }
         }
       }
@@ -351,6 +354,7 @@ proof
   suffices toNat(pred(n)) = toNat(n ∸ 1) by uint_toNat_injective
   replace toNat_pred | toNat_monus
   expand 2*toNat
+  simplify
   replace nat_monus_one_pred.
 end
 

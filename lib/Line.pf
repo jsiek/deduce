@@ -417,7 +417,7 @@ proof
   assume nz
   have p: (real(+0) < (resid(P, L) * resid(P, L)) * real(+1)) = (real(+0) < real(+1))
     by apply pos_mult_square[resid(P, L), real(+1)] to nz
-  replace p.
+  simplify with p.
 end
 
 // Points on the same side, or on opposite sides, are not on the line.

@@ -185,7 +185,7 @@ proof
       by replace (apply uint_div_small[pden(y), pnum(y) + pden(y)] to D_lt) in
          apply uint_mult_add_div[q, pden(y), pnum(y) + pden(y)] to S_pos
     expand posFrom
-    replace mod_eq | div_eq
+    simplify with mod_eq | div_eq
       | apply eq_false to (apply uint_pos_not_zero to S_pos)
       | apply eq_false to (apply uint_pos_not_zero to pos_pden_pos[y])
       | uint_add_commute[pnum(y), pden(y)]
@@ -336,6 +336,7 @@ proof
     replace apply eq_false to (apply uint_pos_not_zero to j_pos)
     switch a % j = 0 {
       case true assume rz {
+        simplify
         replace pos_pnum_pint | pos_pden_pint
         have Qj: (a / j) * j = a by replace rz in dm
         have Q_pos: 0 < a / j by {
@@ -350,6 +351,7 @@ proof
         symmetric Qj
       }
       case false assume rnz {
+        simplify
         replace pos_pnum_pfrac | pos_pden_pfrac
         have r_pos: 0 < a % j by apply uint_not_zero_pos to rnz
         have c_pos: 0 < j ∸ a % j by apply uint_monus_pos[a % j, j] to r_lt

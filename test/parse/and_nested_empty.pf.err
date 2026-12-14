@@ -1,0 +1,11 @@
+./test/parse/and_nested_empty.pf:2.1-3.31: while parsing
+	proof_stmt ::= "theorem" identifier ":" formula "proof" proof "end"
+./test/parse/and_nested_empty.pf:3.25-3.32: while parsing parenthesized term
+	term ::= "(" term ")"
+
+
+  if P and Q and R then (P and) and R
+                              ^
+
+./test/parse/and_nested_empty.pf:3.31-3.32: expected a term, not
+	")"

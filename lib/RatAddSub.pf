@@ -73,7 +73,7 @@ proof
   arbitrary x:Rat
   replace rat_zero_rzero
   expand operator+
-  replace rat_num_rzero | rat_den_rzero | rat_frac_num_den.
+  simplify with rat_num_rzero | rat_den_rzero | rat_frac_num_den.
 end
 
 auto rat_zero_add

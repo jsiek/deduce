@@ -203,10 +203,9 @@ def test_callee_behind_an_inferred_instantiation_is_rejected():
     assert "`len` is the function of a call" in preview.message
 
 
-def test_preview_returns_the_warnings_about_its_step(capsys):
-    """An `expand` clause with nothing left to unfold is a warning, which
-    applying the step would leave in the file: the preview says so, and
-    prints nothing (#1242)."""
+def test_preview_reports_a_name_with_nothing_to_unfold(capsys):
+    """An `expand` clause with nothing to unfold in the goal as written is
+    an error (#1458): the preview says so, and prints nothing (#1242)."""
     source = PRELUDE + (
         "fun idn(n:N) { n }\n"
         "theorem t: all a:N. dbl(s(a)) = s(s(dbl(a)))\n"
@@ -218,10 +217,8 @@ def test_preview_returns_the_warnings_about_its_step(capsys):
     preview = preview_expand_at_subterm(
         "t.pf", source, Position(12, 3), [], ["dbl", "idn"]
     )
-    assert preview is not None and preview.outcome == "ok"
-    assert preview.edit.new_text == "expand dbl | idn."
-    [warning] = preview.warnings
-    assert "unused clause 'idn' in expand" in warning
+    assert preview is not None and preview.outcome == "error"
+    assert "could not find a place to expand definition of idn" in preview.message
     assert capsys.readouterr().out == ""
 
     # Without the extra clause there is nothing to warn about.

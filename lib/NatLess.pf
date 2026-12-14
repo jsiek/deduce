@@ -714,7 +714,7 @@ proof
         suffices x' ≤ y' by expand operator≤.
         have X: x' * suc(n) ≤ y' * suc(n) by {
           have prem2: suc(n) + x' * suc(n) ≤ suc(n) + y' * suc(n)
-            by replace y_sy in prem
+            by expand operator* in replace y_sy in prem
           apply add_both_sides_of_less_equal to prem2
         }
         apply IH[y',n] to X
@@ -921,7 +921,7 @@ proof
       }
       case suc(m') suppose m_sm {
         suffices l + (n' ∸ m') = (l + n') ∸ m'
-          by expand operator∸ replace add_suc.
+          by replace add_suc expand operator∸.
         have m_n: m' ≤ n'
           by expand operator ≤ in replace m_sm in m_le_sn
         apply IH[l, m'] to m_n

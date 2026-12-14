@@ -268,6 +268,30 @@ proof
 end
 ```
 
+A chain `P and Q and R` is one formula with three parts. Parentheses
+around an `and` inside an `and` are part of the formula: `(P and Q) and R`
+has two parts, `P and Q` and `R`, and Deduce prints it with the
+parentheses. The two formulas are equal, and when Deduce
+[simplifies](#simplify) a formula it drops such parentheses.
+
+The proofs separated by commas follow the formula as written. For
+`(P and Q) and R`, write `pq, r` where `pq` proves `P and Q`. You may
+also give one proof for each part without the parentheses, `p, q, r`.
+In the other direction, a proof may cover several parts of a chain in
+a row: `pq, r` also proves `P and Q and R`.
+
+```{.deduce^#and_example_nested}
+theorem and_example_nested: all P:bool, Q:bool, R:bool.
+  if P and Q and R then (P and Q) and R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume prem: P and Q and R
+  have pq: P and Q by conjunct 0 of prem, conjunct 1 of prem
+  have r: R by conjunct 2 of prem
+  conclude (P and Q) and R by pq, r
+end
+```
+
 A proof of `P and Q` can be used implicitly to prove `P` and to prove `Q`.
 
 ```{.deduce^#and_example_elim}
@@ -647,8 +671,8 @@ case ::= "case" ":" term "{" proof_or_hole "}"
 ```
 
 In Deduce, you can use an `or` fact by doing case analysis with the
-`cases` statement. There is one `case` for each subformula of the
-`or`. 
+`cases` statement. There is one `case` for each alternative of the
+`or`, in the same order.
 
 In the following example, we prove that `x ≤ y or y < x`
 from the trichotomy law: `x < y or x = y or y < x`.
@@ -669,6 +693,57 @@ case x_eq_y: x = y {
 case y_l_x: y < x {
   conclude x ≤ y or y < x by y_l_x
 }
+```
+
+The alternatives are the parts of the `or` as it is written. With
+`h: P or (Q or R)`, the statement `cases h` takes two cases, one for
+`P` and one for `Q or R`. It also takes three cases, for `P`, `Q`, and
+`R`: if the number of cases does not fit the formula as written,
+Deduce drops the parentheses around the nested `or`.
+
+A case that states its formula may cover several alternatives in a
+row: its formula is then the `or` of those alternatives. A case
+without a formula covers exactly one alternative.
+
+```{.deduce^#cases_group_example}
+theorem cases_group_example: all P:bool, Q:bool, R:bool.
+  if P or Q or R then (R or Q) or P
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: P or Q or R
+  cases h
+  case p { p }
+  case qr: Q or R {
+    cases qr
+    case q { q }
+    case r { r }
+  }
+end
+```
+
+The formula of a case is compared with the alternatives up to
+[simplification](#simplify), and the case assumes the formula as you
+wrote it. If the cases do not cover the alternatives, in order, or
+if there are more cases than alternatives, Deduce reports an error
+that lists the alternatives.
+
+If the fact is not an `or` as written, `cases` simplifies it at the
+top only, until an `or` appears, so the alternatives stay as written.
+For example, with `h: a ∈ (A - E) ∪ D` the alternatives are
+`a ∈ A - E` and `a ∈ D`.
+
+```{.deduce^#cases_union_example}
+theorem cases_union_example: all A:Set<UInt>, E:Set<UInt>, D:Set<UInt>, a:UInt.
+  if a ∈ (A - E) ∪ D then a ∈ A or a ∈ D
+proof
+  arbitrary A:Set<UInt>, E:Set<UInt>, D:Set<UInt>, a:UInt
+  assume h: a ∈ (A - E) ∪ D
+  cases h
+  case aAE: a ∈ A - E {
+    conclude a ∈ A or a ∈ D by conjunct 0 of aAE
+  }
+  case aD: a ∈ D { aD }
+end
 ```
 
 
@@ -961,6 +1036,13 @@ is a proof of `Pn` so long as
 * `X` is a proof of `P0 and ... and Pk` and
 * 0 ≤ n ≤ k.
 
+The parts are counted in the formula as written: with
+`h: P and (Q and R)`, the proof `conjunct 1 of h` proves `Q and R`.
+A number past the written parts counts the parts without the
+parentheses (`P`, `Q`, `R`), so `conjunct 2 of h` proves `R`.
+If `X` does not prove an `and` as written, `conjunct` simplifies the
+formula at the top only, until an `and` appears.
+
 `X` does not extend past a comma: `conjunct 0 of h, r` is
 `(conjunct 0 of h), r`.
 
@@ -1171,6 +1253,36 @@ proof
   .
 end
 ```
+
+`expand` does only the step you ask for. It unfolds the definitions in
+the goal as written and leaves the result as written, without
+[simplifying](#simplify) it: no [auto](#auto) rule is applied and no
+arithmetic is done. So the steps that a definition calls for can be
+written out, even when Deduce could have skipped them. In the next
+example the goal after `expand` is `all x:UInt. if x ∈ A then x ∈ A`.
+A period would prove it, because a period simplifies the goal (here
+to `true`), but so do the three explicit steps.
+
+```{.deduce^#expand_as_written_example}
+theorem expand_as_written_example: all A:Set<UInt>. A ⊆ A
+proof
+  arbitrary A:Set<UInt>
+  expand operator ⊆
+  show all x:UInt. if x ∈ A then x ∈ A
+  arbitrary x:UInt
+  assume x_in_A
+  x_in_A
+end
+```
+
+Unfolding performs the call: a `switch` in the definition whose
+subject is a constructor is taken, and so is an `if` whose condition
+simplifies to `true` or `false`. A call that cannot take a step, such
+as `length(xs)` where `xs` is a variable, stays as it is. If a name has no place to unfold in the
+goal as written, Deduce reports an error. The error shows what the
+goal simplifies to, and says so if the name can be unfolded there: in
+that case write [`simplify`](#simplify) before the `expand`. There is
+no simplification between the names of one `expand a | b` either.
 
 ## Expand-In (Proof) {#expand-in}
 
@@ -1586,6 +1698,22 @@ end
 An assumption or fact that is known to be true at a specific step
 within a proof. The `Given:` header of a
 [two-column proof](#two-column-proof) restates givens.
+
+A given stays as you wrote it. A proof step that needs a formula of a
+certain shape ([`cases`](#cases) needs an `or`, [`conjunct`](#conjunct)
+an `and`, [`obtain`](#obtain) a `some`, [instantiation](#instantiation-proof)
+an `all`, [`apply`-`to`](#apply-to) an `if`-`then`, and
+[`symmetric`](#symmetric), [`transitive`](#transitive),
+[`injective`](#injective) and [`extensionality`](#extensionality) an
+equation) first tries the formula as written. If it does not have
+that shape, the step [simplifies](#simplify) the formula at the top
+only, one rule at a time, until the shape appears, so the parts of
+the formula stay as written. For example, with `h: x ∈ A ∪ B`, the
+step `cases h` has the two cases `x ∈ A` and `x ∈ B`. Only if that
+does not reach the shape does the step use the fully simplified
+formula. The same holds for the goal: [`arbitrary`](#arbitrary),
+[`assume`](#assume), [`choose`](#choose), and a
+[comma](#comma) proof look at the goal in this way.
 
 ## Have (Proof Statement) {#have}
 
@@ -2616,6 +2744,12 @@ end
 To use a given of the form `P or Q`, use
 [Cases (Disjunction Elimination)](#cases).
 
+A chain `P or Q or R` is one formula with three alternatives.
+Parentheses around an `or` inside an `or` are part of the formula:
+`P or (Q or R)` has two alternatives, `P` and `Q or R`, and Deduce
+prints it with the parentheses. The two formulas are equal, and when
+Deduce [simplifies](#simplify) a formula it drops such parentheses.
+
 
 ## Pair (Type) {#pair}
 
@@ -3236,6 +3370,37 @@ proof
 end
 ```
 
+`replace` looks for the left-hand side in the goal as written, and it
+leaves the rest of the goal as written, without simplifying it. In the
+next example the goal contains `8 + y` as written, although Deduce
+would simplify `3 + (8 + y)` to `11 + y`.
+
+```{.deduce^#replace_as_written_example}
+theorem replace_as_written_example: all y:UInt, a:UInt, b:UInt.
+  if 8 + y = 3 * a + 5 * b then 3 + (8 + y) = 3 + (3 * a + 5 * b)
+proof
+  arbitrary y:UInt, a:UInt, b:UInt
+  assume ab: 8 + y = 3 * a + 5 * b
+  replace ab
+  show 3 + (3 * a + 5 * b) = 3 + (3 * a + 5 * b)
+  .
+end
+```
+
+The match is up to the parentheses of an [associative](#associative)
+operator: the left-hand side `b + c` is found in `a + (b + c) + d` and
+in `a + b + c + d`.
+
+If the left-hand side does not occur in the goal as written, Deduce
+reports an error. The error shows what the goal simplifies to, and
+says so if the equation applies there: in that case write
+[`simplify`](#simplify) before the `replace`. There is no
+simplification between the equations of one `replace a | b` either;
+[`simplify with a | b`](#simplify) simplifies before and after each
+equation. An equation that the auto rules already prove (such as
+`x + 0 = x`) is a step you may write when its left-hand side occurs
+in the goal as written; otherwise Deduce skips it with a warning.
+
 ## Replace-In (Proof) {#replace-in}
 
 ```deduce-grammar
@@ -3416,10 +3581,17 @@ proof
 end
 ```
 
+`simplify` is how you ask for the simplified goal: steps such as
+[`expand`](#expand) and [`replace`](#replace) act on the goal as
+written and leave their result as written.
+
 Additionally, you can use givens to simplify the current goal by
-adding `with` and the list of givens. If the given is of the form `not P`,
+adding `with` and the list of givens. If the given is an equation,
+`simplify` rewrites with it from left to right, as
+[`replace`](#replace) does. If the given is of the form `not P`,
 then `simplify` replaces occurences of `P` with `false`.
 Otherwise `simplify` replaces occurences of the given `P` with `true`.
+The goal is simplified before the first given and after each one.
 
 ```{.deduce^#simplify_with_if}
 theorem simplify_with_if: all P:bool, Q:bool.
@@ -3588,6 +3760,12 @@ and `Y` is a proof of `P`.
 
 Use `suffices` to transform the goal formula into a simpler formula.
 Thus, the `suffices` feature enables reasoning backwards from the goal.
+
+The new goal is `P` exactly as you wrote it: Deduce does not simplify
+it. For example, after
+`suffices all x:UInt. if x ∈ A then x ∈ A by expand operator ⊆.`
+the proof `Y` may start with `arbitrary x:UInt`, although that formula
+simplifies to `true`.
 
 Example:
 
@@ -4532,6 +4710,10 @@ import Linear
 <<define_term_example>>
 <<define_proof_example>>
 <<expand_example>>
+<<expand_as_written_example>>
+<<and_example_nested>>
+<<cases_group_example>>
+<<cases_union_example>>
 <<expand_in_example>>
 <<int_division_example>>
 <<equations_example>>
@@ -4550,6 +4732,7 @@ import Linear
 <<or_example_intro2>>
 <<print_example>>
 <<replace_example>>
+<<replace_as_written_example>>
 <<replace_in_example>>
 <<set_term_example>>
 <<simplify_arith_if>>

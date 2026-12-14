@@ -97,10 +97,12 @@ proof
   arbitrary f:fn T -> U, g:fn U -> V
   expand is_bijective
   assume prem
+  have bf: is_injective(f) and is_onto(f) by conjunct 0 of prem
+  have bg: is_injective(g) and is_onto(g) by conjunct 1 of prem
   (apply injective_compose<T, U, V>[f, g]
-   to conjunct 0 of prem, conjunct 2 of prem),
+   to conjunct 0 of bf, conjunct 0 of bg),
   (apply onto_compose<T, U, V>[f, g]
-   to conjunct 1 of prem, conjunct 3 of prem)
+   to conjunct 1 of bf, conjunct 1 of bg)
 end
 
 // If `g ∘ f` is injective then `f` is injective.

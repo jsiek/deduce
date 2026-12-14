@@ -1,0 +1,12 @@
+import UInt
+
+// An equation that an auto rule proves, and whose left-hand side is
+// not in the goal as written, is skipped with a warning.
+theorem replace_auto_equation: all x:UInt, y:UInt.
+  if x = y then x = y
+proof
+  arbitrary x:UInt, y:UInt
+  assume e: x = y
+  replace uint_add_zero[y]
+  e
+end

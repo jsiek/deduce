@@ -83,7 +83,7 @@ proof
   case suc(m') suppose IH: all n:Nat. m' * suc(n) = m' + m' * n {
     arbitrary n:Nat
     suffices suc(n + m' * suc(n)) = suc(m' + (n + m' * n))
-        by expand operator* | 2*operator+.
+        by expand operator* | operator+.
     equations   suc(n + m' * suc(n))
               = suc(n + m' + m' * n)       by replace IH.
           ... = suc(m' + n + m' * n)       by replace add_commute[n][m'].

@@ -1,0 +1,10 @@
+import UInt
+
+// No simplification between the equations of one `replace`.
+theorem replace_later_equation: all x:UInt, y:UInt, z:UInt.
+  if x = y * 1 and y + z = 0 then x + z = 0
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume h
+  replace (conjunct 0 of h) | (conjunct 1 of h).
+end

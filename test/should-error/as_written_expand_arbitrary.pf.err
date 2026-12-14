@@ -1,0 +1,5 @@
+./test/should-error/as_written_expand_arbitrary.pf:12.3-12.18: arbitrary expects x to have type
+	UInt
+but got type
+	Int
+see ref/arbitrary.html

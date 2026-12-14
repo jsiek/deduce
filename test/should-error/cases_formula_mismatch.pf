@@ -1,0 +1,14 @@
+// The formula of a case must be the alternative at its place, or the
+// `or` of that alternative and the ones after it.
+theorem cases_formula_mismatch: all P:bool, Q:bool, R:bool. if P or Q or R then R or Q or P
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: P or Q or R
+  cases h
+  case pr: P or R {
+    cases pr
+    case p { p }
+    case r { r }
+  }
+  case q { q }
+end

@@ -288,6 +288,13 @@ def get_type_name(ty: Type | VarRef) -> Type | VarRef:
     case _:
       raise InternalError('unhandled case in get_type_name: ' + repr(ty))
   
+def _unshadowed(sub: Mapping[str, Term | Type | RecFun | GenRecFun], bound: Iterable[str]) -> Mapping[str, Term | Type | RecFun | GenRecFun]:
+  """``sub`` without the names in ``bound``. A binder shadows those
+  names: unfolding a function twice puts one copy of a binder inside
+  the scope of the other, with the same variable (#1474)."""
+  bound = set(bound)
+  return {k: v for k, v in sub.items() if k not in bound} if bound & sub.keys() else sub
+
 ################ Patterns ######################################
 
 @dataclass
@@ -455,6 +462,14 @@ class Conditional(Term):
 
   def reduce(self, env: Env) -> Term:
      cond = self.cond.reduce(env)
+     if as_written and not isinstance(cond, Bool):
+         # An `if` whose condition simplifies to `true` or `false` is
+         # taken, as a `switch` on a constructor is: `take(xs, 0)`
+         # unfolds to `[]`, not to `if 0 = 0 then [] else ...`.
+         with reducing_as_written(False):
+             normal = cond.reduce(env)
+         if isinstance(normal, Bool):
+             cond = normal
      if get_reduce_all():   # Does this work? Need to test!
          match cond:
            case Bool(_, _, True):
@@ -804,6 +819,9 @@ class Lambda(Term):
   # un-reduced lambda.
   env: Optional['Env'] = None
 
+  def substitute(self, sub: Mapping[str, Term | Type | RecFun | GenRecFun]) -> Term | RecFun | GenRecFun:
+    return super().substitute(_unshadowed(sub, [x for x, _ in self.vars]))
+
   def free_vars(self) -> Set[str]:
     return (self.body.free_vars() - {x for x, _ in self.vars}).union(
       *(t.free_vars() for _, t in self.vars if t is not None))
@@ -858,7 +876,7 @@ def is_match(pattern: Pattern, arg: Term, subst: dict[str, Term]) -> bool:
         match arg:
           case Bool(_, _, arg_value):
             ret = arg_value == value
-          case _ if isinstance(arg, VarRef):
+          case _ if isinstance(arg, VarRef) or as_written:
             ret = False
           case _:
             user_error(loc1, 'Boolean pattern expected boolean argument, not\n\t' \
@@ -973,6 +991,36 @@ def set_eval_all(b: bool) -> None:
   global eval_all
   eval_all = b
 
+# While true, `reduce` only unfolds the definitions being expanded and
+# performs their calls. The rest of the term stays as written: no auto
+# rules, no literal arithmetic, no flattening of `and`, `or`, or
+# associative operators, and no logical simplification (#1458).
+as_written = False
+
+def get_as_written() -> bool:
+  return as_written
+
+@contextmanager
+def reducing_as_written(on: bool = True) -> Iterator[None]:
+  global as_written
+  old = as_written
+  as_written = on
+  try:
+    yield
+  finally:
+    as_written = old
+
+def _by_name(fun: Term | RecFun | GenRecFun) -> Term:
+  """The function of a call that did not unfold, as its name again: a
+  later `expand` of another definition leaves the call alone."""
+  if isinstance(fun, TermInst):
+    return TermInst(fun.location, fun.typeof, _by_name(fun.subject),
+                    fun.type_args, fun.inferred, dicts=fun.dicts,
+                    assoc=fun.assoc, models=fun.models)
+  if isinstance(fun, (RecFun, GenRecFun)):
+    return ResolvedVar(fun.location, None, fun.name)
+  return fun
+
 def full_reduce(term: Term, env: Env) -> Term:
   """Reduce `term` with reduce_all and eval_all forced on, restoring the
   previous flag settings afterward."""
@@ -1082,23 +1130,16 @@ def _infix_level(trm: Call) -> int | None:
   return None
 
 def _connective_args(trm: And | Or) -> list[Formula | tuple[Formula, Formula]]:
-  """The operands of ``trm``, with each ``if P then Q`` that is followed
-  by ``if Q then P`` in an ``and`` merged into the pair ``(P, Q)``, which
-  prints as ``P ⇔ Q``."""
-  if isinstance(trm, Or):
-    return list(trm.args)
-  ret: list[Formula | tuple[Formula, Formula]] = []
-  i = 0
-  while i < len(trm.args):
-    arg = trm.args[i]
-    if isinstance(arg, IfThen) and i + 1 < len(trm.args) and not _is_negation(arg) \
-       and trm.args[i + 1] == IfThen(arg.location, arg.typeof, arg.conclusion, arg.premise):
-      ret.append((arg.premise, arg.conclusion))
-      i += 2
-    else:
-      ret.append(arg)
-      i += 1
-  return ret
+  """The operands of ``trm``. An ``and`` of exactly ``if P then Q`` and
+  ``if Q then P`` is the pair ``(P, Q)``, which prints as ``P ⇔ Q``: that
+  is how ``P ⇔ Q`` parses. In a longer ``and`` the two stay as they are,
+  since ``(P ⇔ Q) and R`` parses as a nested ``and`` (#1458)."""
+  if isinstance(trm, And) and len(trm.args) == 2:
+    arg = trm.args[0]
+    if isinstance(arg, IfThen) and not _is_negation(arg) \
+       and trm.args[1] == IfThen(arg.location, arg.typeof, arg.conclusion, arg.premise):
+      return [(arg.premise, arg.conclusion)]
+  return list(trm.args)
 
 def _is_negation(trm: Term) -> bool:
   return isinstance(trm, IfThen) and isinstance(trm.conclusion, Bool) \
@@ -1446,19 +1487,36 @@ class Call(Term):
 
   def reduce(self, env: Env) -> Term:
     fun = cast(Term | RecFun | GenRecFun, self.rator.reduce(env))
-    if get_eval_all():
+    if get_eval_all() or (as_written and isinstance(fun, VarRef)):
       is_assoc = False
       assoc_name = None
     else:
       assoc_name = callable_name(self.rator)
       is_assoc = assoc_name is not None and is_associative(self.location,
                                 assoc_name, self.typeof, env)
-    if is_assoc:
+    if is_assoc and as_written:
+      # As written, the parentheses of an associative operator stay. But
+      # an operator that is being expanded is unfolded in a chain as it
+      # is printed: `a + b + c`, which is `(a + b) + c`, has three parts.
+      flat_args = list(self.args)
+      while isinstance(flat_args[0], Call) and callable_name(flat_args[0].rator) == assoc_name:
+        flat_args = list(flat_args[0].args) + flat_args[1:]
+      is_assoc = len(flat_args) > 2
+      if not is_assoc:
+        flat_args = self.args
+    elif is_assoc:
       assert assoc_name is not None
       flat_args = flatten_assoc_list(assoc_name, self.args)
     else:
       flat_args = self.args
     args = [arg.reduce(env) for arg in flat_args]
+    if is_assoc and not as_written:
+      # An argument can reduce to a call of the operator, as in
+      # `1 + (if true then 1 + r else r)`.
+      assert assoc_name is not None
+      args = flatten_assoc_list(assoc_name, args)
+    if as_written and isinstance(fun, VarRef):
+      return Call(self.location, self.typeof, fun, args)
     # Fast path: arithmetic/comparison on `lit`-wrapped Nat literals
     # collapses to a single literal (or Bool) without unfolding the
     # step-by-step auto-rewrite rules (lit_suc_mult, lit_suc_add,
@@ -1520,7 +1578,8 @@ class Call(Term):
         if fun.view is not None and not get_eval_all():
           case_body = view_case_body(fun, args[0], env)
           if case_body is None:
-            return Call(self.location, self.typeof, self.rator, args)
+            return Call(self.location, self.typeof,
+                        _by_name(self.rator) if as_written else self.rator, args)
           body = case_body
         subst: dict[str, Term | Type] = {k: v for ((k,t),v) in zip(params, args)}
         ret = do_function_call(loc, name, [], [], [x for (x,t) in params], args,
@@ -1537,7 +1596,8 @@ class Call(Term):
         if gen_fun.view is not None and not get_eval_all():
           case_body = view_case_body(gen_fun, args[0], env)
           if case_body is None:
-            return Call(self.location, self.typeof, self.rator, args)
+            return Call(self.location, self.typeof,
+                        _by_name(self.rator) if as_written else self.rator, args)
           body = case_body
         # The operations for a where clause come after the arguments
         # (#1298), as for `RecFun`.
@@ -1572,6 +1632,8 @@ class Call(Term):
       case _:
         ret = fold_uint_value(Call(self.location, self.typeof, cast(Term, fun), args))
 
+    if as_written and isinstance(ret, Call) and ret.rator is fun:
+        ret = Call(ret.location, ret.typeof, _by_name(fun), ret.args)
     if not get_eval_all():
         assert ret is not None
         ret = auto_rewrites(ret, env)
@@ -1703,6 +1765,9 @@ class Call(Term):
 class SwitchCase(AST):
   pattern: Pattern
   body: Term
+
+  def substitute(self, sub: Mapping[str, Term | Type | RecFun | GenRecFun]) -> AST:
+    return super().substitute(_unshadowed(sub, self.pattern.bindings()))
 
   def __str__(self) -> str:
       return 'case ' + str(self.pattern) + ' { ' + str(self.body) + ' }'
@@ -2076,6 +2141,13 @@ class TLet(Term):
   rhs: Term
   body: Term
 
+  def substitute(self, sub: Mapping[str, Term | Type | RecFun | GenRecFun]) -> Term | RecFun | GenRecFun:
+    rhs = self.rhs.substitute(sub)
+    ret = super().substitute(_unshadowed(sub, [self.var]))
+    assert isinstance(ret, TLet)
+    ret.rhs = cast(Term, rhs)
+    return ret
+
   def free_vars(self) -> Set[str]:
     return self.rhs.free_vars() | (self.body.free_vars() - {self.var})
 
@@ -2179,7 +2251,10 @@ def _reduce_connective(
   short-circuit on the absorbing constant (``false``/``true``). Returns the
   sole survivor unwrapped, the identity ``Bool`` when none survive, or a
   rebuilt ``cls`` node."""
-  new_args = flatten([arg.reduce(env) for arg in formula.args])
+  new_args = [arg.reduce(env) for arg in formula.args]
+  if as_written:
+    return cls(formula.location, formula.typeof, new_args)
+  new_args = flatten(new_args)
   newer_args = []
   for arg in new_args:
     match arg:
@@ -2250,6 +2325,8 @@ class IfThen(Formula):
     prem = self.premise.reduce(env)
     conc = self.conclusion.reduce(env)
     ret: Formula
+    if as_written:
+      return IfThen(self.location, self.typeof, prem, conc)
     if prem == conc:
       if get_verbose():
          print('reduce if, prem == conc')
@@ -2259,7 +2336,7 @@ class IfThen(Formula):
         case Bool(loc, tyof, True):
           if get_verbose():
             print('reduce if, prem == True')
-          ret = self.conclusion
+          ret = conc
         case Bool(loc, tyof, False):
           if get_verbose():
             print('reduce if, prem == False')
@@ -2344,6 +2421,9 @@ class All(Formula):
   # members are bound by ``body`` (see ``abstract_syntax/concepts.py``).
   where: Optional[WhereClause] = field(default=None, kw_only=True)
 
+  def substitute(self, sub: Mapping[str, Term | Type | RecFun | GenRecFun]) -> Term | RecFun | GenRecFun:
+    return super().substitute(_unshadowed(sub, [self.var[0]]))
+
   def free_vars(self) -> Set[str]:
     x, ty = self.var
     return (self.body.free_vars() - {x}) | ty.free_vars()
@@ -2369,7 +2449,7 @@ class All(Formula):
   def reduce(self, env: Env) -> Formula:
     new_body = self.body.reduce(env)
     match new_body:
-      case Bool(_, _, _):
+      case Bool(_, _, _) if not as_written:
         if get_verbose():
           print('reduce ' + str(self) + '\n\t==> ' + str(new_body))
         return new_body
@@ -2402,6 +2482,9 @@ class Some(Formula):
   vars: list[Tuple[str,Type]]
   body: Formula
 
+  def substitute(self, sub: Mapping[str, Term | Type | RecFun | GenRecFun]) -> Term | RecFun | GenRecFun:
+    return super().substitute(_unshadowed(sub, [x for x, _ in self.vars]))
+
   def free_vars(self) -> Set[str]:
     return (self.body.free_vars() - {x for x, _ in self.vars}).union(
       *(t.free_vars() for _, t in self.vars))
@@ -2415,9 +2498,7 @@ class Some(Formula):
     len(self.vars)
     new_body = self.body.reduce(env)
     match new_body:
-      case Bool(_, _, True):
-        return new_body
-      case Bool(_, _, False):
+      case Bool(_, _, _) if not as_written:
         return new_body
       case _:
         return Some(self.location,

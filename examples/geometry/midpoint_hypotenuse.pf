@@ -46,6 +46,7 @@ proof
     replace a_def | b_def
     have hx: real(frac(+1, 2)) * a = a / real(+2) by algebra
     have hy: real(frac(+1, 2)) * b = b / real(+2) by algebra
+    simplify
     replace hx | hy.
   }
   have step2: dist2(midpoint(A, B), A) = (a * a + b * b) / real(+4) by {

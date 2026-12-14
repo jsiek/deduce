@@ -513,7 +513,7 @@ proof
     arbitrary ys:List<U1>
     conclude zip(map(@empty<T1>, f), map(ys,g))
            = map(zip(@empty<T1>,ys), pairfun(f,g))
-        by expand map | zip.
+        by expand map | zip | map.
   }
   case node(x, xs') suppose IH {
     arbitrary ys:List<U1>
@@ -770,6 +770,7 @@ proof
   case node(x, xs') assume IH {
     arbitrary ys:List<E>
     expand operator++ | take | length
+    simplify
     replace IH[ys].
   }  
 end

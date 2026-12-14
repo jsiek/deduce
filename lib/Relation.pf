@@ -330,10 +330,12 @@ proof
     expand is_transitive | rel_intersect
     arbitrary x:T, y:T, z:T
     assume xyz
+    have xy: R(x, y) and S(x, y) by conjunct 0 of xyz
+    have yz: R(y, z) and S(y, z) by conjunct 1 of xyz
     (apply (expand is_transitive in conjunct 2 of r)[x, y, z]
-     to conjunct 0 of xyz, conjunct 2 of xyz),
+     to conjunct 0 of xy, conjunct 0 of yz),
     (apply (expand is_transitive in conjunct 2 of s)[x, y, z]
-     to conjunct 1 of xyz, conjunct 3 of xyz)
+     to conjunct 1 of xy, conjunct 1 of yz)
   }
   expand is_equivalence
   refl, symm, trans

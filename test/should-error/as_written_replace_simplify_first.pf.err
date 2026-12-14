@@ -1,0 +1,11 @@
+./test/should-error/as_written_replace_simplify_first.pf:10.3-10.12: 
+could not find any matches for
+	x + y
+in
+	x * 1 + y = z
+while trying to replace using the below equation, left to right
+	x + y = z
+This formula simplifies to
+	x + y = z
+where the replace does apply: write `simplify` before the `replace`.
+see ref/replace.html

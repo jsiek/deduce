@@ -1,0 +1,13 @@
+./test/should-error/as_written_induction_goal.pf:9.13-9.14: incomplete proof
+Goal:
+	length(@[]<UInt> ++ []) + 0 = length(@[]<UInt>)
+Advice:
+	This goal simplifies to
+		length(@[]<UInt> ++ []) = length(@[]<UInt>)
+	Consider using
+		simplify
+
+	To prove this equality, one of these statements might help:
+		expand
+		replace
+		equations
