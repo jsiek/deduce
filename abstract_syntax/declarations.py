@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING, ClassVar, Iterator, Sequence
 from .core import *
 from .terms import *
 from .proofs import *
-from flags import get_import_prelude
+from flags import get_import_prelude, set_import_prelude
 
 if TYPE_CHECKING:
     from .env import Env
@@ -1876,6 +1876,17 @@ def prelude_imports(prelude: Sequence[str], ast: Sequence[Statement]) -> list[Im
 # report an import cycle instead of recursing forever.
 modules_being_imported: tuple[str, ...] = ()
 
+@contextmanager
+def importing(name: str) -> Iterator[None]:
+  """While the module `name` is uniquified, an import of it is a cycle."""
+  global modules_being_imported
+  saved = modules_being_imported
+  modules_being_imported = saved + (name,)
+  try:
+    yield
+  finally:
+    modules_being_imported = saved
+
 def find_file(loc: Meta, name: str) -> str:
   """The file of module ``name``: first in the folder of the file that
   imports it, then in the workspace folder and the import directories.
@@ -2035,15 +2046,14 @@ class Import(Declaration):
     # sharing this process does not inherit a stale current module.
     try:
       global uniquified_modules
-      global modules_being_imported
-      if self.name in uniquified_modules.keys():
-        if not self.location.empty:
-          find_file(self.location, self.name)  # reports a name collision
-        new_ast = uniquified_modules[self.name]
-      elif self.name in modules_being_imported:
+      if self.name in modules_being_imported:
         cycle = modules_being_imported[modules_being_imported.index(self.name):]
         user_error(self.location, 'import cycle: '
                    + ' imports '.join(cycle + (self.name,)))
+      elif self.name in uniquified_modules.keys():
+        if not self.location.empty:
+          find_file(self.location, self.name)  # reports a name collision
+        new_ast = uniquified_modules[self.name]
       else:
         filename = find_file(self.location, self.name)
         file = open(filename, 'r', encoding="utf-8")
@@ -2058,15 +2068,19 @@ class Import(Declaration):
         parsed_ast = parse(src, trace=False)
         set_filename(old_filename)
         # A file outside lib/ gets the standard library even when it is
-        # imported rather than checked itself (#1459).
-        if get_import_prelude() and not in_lib(filename):
-          parsed_ast = prelude_imports(get_import_prelude(), parsed_ast) + parsed_ast
-        saved_imports = modules_being_imported
-        modules_being_imported = saved_imports + (self.name,)
-        try:
-          new_ast = uniquify_deduce(parsed_ast, ctx)
-        finally:
-          modules_being_imported = saved_imports
+        # imported rather than checked itself (#1459). A prelude module
+        # imports the others it needs, as the files in lib/ do, and so
+        # do the files it imports.
+        prelude = get_import_prelude()
+        no_prelude = self.name in prelude or in_lib(filename)
+        if not no_prelude:
+          parsed_ast = prelude_imports(prelude, parsed_ast) + parsed_ast
+        with importing(self.name):
+          set_import_prelude(() if no_prelude else prelude)
+          try:
+            new_ast = uniquify_deduce(parsed_ast, ctx)
+          finally:
+            set_import_prelude(prelude)
         uniquified_modules[self.name] = new_ast
         digest = _module_digest(src, ctx.scope, new_ast)
         if digest is not None:

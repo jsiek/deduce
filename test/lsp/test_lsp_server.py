@@ -373,16 +373,17 @@ def test_check_finished_before_close_is_not_published(server, open_doc):
 
 @pytest.fixture
 def workspace(server: FakeServer, tmp_path: Path, monkeypatch):
-    """A workspace folder whose ``A.pf`` imports its sibling ``B.pf``,
-    with the server's working directory elsewhere. Yields ``(folder,
-    uri of A.pf)``; afterwards drops the folder from the import
-    directories again."""
+    """A workspace folder with ``B.pf``, and ``sub/A.pf`` that imports
+    ``B`` (not in its own folder, so only the workspace folder finds
+    it), with the server's working directory elsewhere. Yields
+    ``(folder, uri of A.pf)``; afterwards drops the folder from the
+    import directories again."""
     folder = tmp_path / "proj"
-    folder.mkdir()
+    (folder / "sub").mkdir(parents=True)
     (folder / "B.pf").write_text("theorem b: true\nproof\n  .\nend\n")
     src = "import B\ntheorem a: true\nproof\n  b\nend\n"
-    (folder / "A.pf").write_text(src)
-    uri = _file_uri(folder / "A.pf")
+    (folder / "sub" / "A.pf").write_text(src)
+    uri = _file_uri(folder / "sub" / "A.pf")
     server.workspace.add_document(uri, src)
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()

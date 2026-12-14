@@ -83,6 +83,7 @@ import flags as _flags
 import parser as _lark_parser
 import proof_checker as _proof_checker
 import rec_desc_parser as _rd_parser
+from abstract_syntax.declarations import importing
 from abstract_syntax import (
     Statement,
     Trace,
@@ -407,7 +408,7 @@ def _check_file_impl(
                     experimental_imperative=experimental_imperative,
                 )
 
-            ast = prelude_imports(prelude, ast) + ast
+            ast = [*prelude_imports(prelude, ast), *ast]
 
             # `--trace f`: a `trace f` statement at the end, so uniquify
             # resolves `f` among the names visible in the file; the
@@ -421,12 +422,8 @@ def _check_file_impl(
             # statement says otherwise, not in the module of the file
             # checked before it.
             set_current_module(module_name)
-            # An import of this file from a file it imports is a cycle.
-            _abstract_syntax.declarations.modules_being_imported = (module_name,)
-            try:
+            with importing(module_name):
                 ast = uniquify_deduce(ast, ctx)
-            finally:
-                _abstract_syntax.declarations.modules_being_imported = ()
             if use_cache:
                 add_uniquified_module(module_name, ast)
 
