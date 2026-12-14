@@ -1,0 +1,12 @@
+// `algebra` reports the linear problem over UInt it could not solve.
+
+import Ring
+import Linear
+
+theorem wrong: all x:UInt, y:UInt, z:UInt.
+  if x < y and y ≤ 2 * z then x < z
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume h
+  algebra
+end

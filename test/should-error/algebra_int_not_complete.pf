@@ -1,0 +1,13 @@
+// `algebra` adds up multiples of the givens. It is not a complete
+// procedure for the integers: no integer is half of 1, but no
+// combination of `2 * x = +1` says so.
+
+import Ring
+import Linear
+
+theorem no_half: all x:Int. if +2 * x = +1 then false
+proof
+  arbitrary x:Int
+  assume h
+  algebra
+end
