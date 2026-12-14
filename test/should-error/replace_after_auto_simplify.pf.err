@@ -3,11 +3,9 @@ could not find any matches for
 	f(x * y)
 in
 	n * 0 = 0
-(which auto-rule normalization reduced to:
-	true)
 while trying to replace using the below equation, left to right
 	all x:UInt, y:UInt. f(x * y) = f(x) * f(y)
-The goal has been simplified to `true`, possibly by an earlier transformation
-in this chain or an `auto` rewrite rule. Drop the remaining transformation(s)
-and end the step with `.`, or replace the whole step with `evaluate`.
+This formula simplifies to
+	true
+so there is nothing left to replace: end the step with a period instead.
 see ref/replace.html

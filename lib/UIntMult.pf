@@ -42,16 +42,19 @@ proof
         replace toNat_add | toNat_add
         replace IH[y']
         replace nat_suc_one_add
+        simplify
         replace dist_mult_add[(ℕ2 + ℕ2 * toNat(x')), ℕ2, ℕ2*toNat(y')]
+        simplify
         replace mult_commute[toNat(x'), ℕ2]
+        simplify
         replace dist_mult_add_right[ℕ4, ℕ4*toNat(x'), toNat(y')].
       }
       case inc_dub(y') {
         expand operator* | toNat
         replace toNat_add | toNat_dub | toNat_add
         replace IH[y']
-        replace nat_suc_one_add | dist_mult_add[(ℕ2 + ℕ2 * toNat(x')), ℕ1, ℕ2*toNat(y')]
-        replace mult_commute[toNat(x'), ℕ2]
+        simplify with nat_suc_one_add | dist_mult_add[(ℕ2 + ℕ2 * toNat(x')), ℕ1, ℕ2*toNat(y')]
+        simplify with mult_commute[toNat(x'), ℕ2]
           | dist_mult_add_right[ℕ4, ℕ4*toNat(x'), toNat(y')].
       }
     }
@@ -68,18 +71,21 @@ proof
         expand operator* | toNat
         replace toNat_add | toNat_add | toNat_dub
         replace IH[y']
-        replace dist_mult_add[ℕ2 * toNat(x'), ℕ2, ℕ2 * toNat(y')]
-        replace mult_commute[toNat(x'), ℕ2]
-        replace add_commute[ℕ4 * toNat(x'), ℕ2 * toNat(y')].
+        simplify with nat_suc_one_add
+          | dist_mult_add_right[ℕ1, ℕ2 * toNat(x'), ℕ2 + ℕ2 * toNat(y')]
+          | dist_mult_add[ℕ2 * toNat(x'), ℕ2, ℕ2 * toNat(y')]
+          | mult_commute[toNat(x'), ℕ2]
+          | add_commute[ℕ4 * toNat(x'), ℕ2 * toNat(y')].
       }
       case inc_dub(y') {
         expand operator* | toNat
         replace toNat_add | toNat_add | toNat_dub
         replace IH[y']
-        replace nat_suc_one_add | nat_suc_one_add
-        replace dist_mult_add[ℕ2 * toNat(x'), ℕ1, ℕ2 * toNat(y')]
-        replace mult_commute[toNat(x'), ℕ2]
-        replace add_commute[ℕ2 * toNat(x'), ℕ2 * toNat(y')].
+        simplify with nat_suc_one_add
+          | dist_mult_add_right[ℕ1, ℕ2 * toNat(x'), ℕ1 + ℕ2 * toNat(y')]
+          | dist_mult_add[ℕ2 * toNat(x'), ℕ1, ℕ2 * toNat(y')]
+          | mult_commute[toNat(x'), ℕ2]
+          | add_commute[ℕ2 * toNat(x'), ℕ2 * toNat(y')].
       }
     }
   }

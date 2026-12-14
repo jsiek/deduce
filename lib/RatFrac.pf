@@ -39,7 +39,7 @@ proof
     case rneg(p) {
       obtain m where pm: pnum(p) = 1 + m from apply uint_positive_add_one to pos_pnum_pos[p]
       expand num | den | frac
-      replace apply eq_false to (apply uint_pos_not_zero to pos_pden_pos[p])
+      simplify with apply eq_false to (apply uint_pos_not_zero to pos_pden_pos[p])
             | pm | neg_pos | symmetric pm | pos_from_pnum_pden.
     }
   }

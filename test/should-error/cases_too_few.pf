@@ -1,0 +1,9 @@
+// The cases must cover every alternative of the `or`.
+theorem cases_too_few: all P:bool, Q:bool, R:bool. if P or Q or R then R or Q or P
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: P or Q or R
+  cases h
+  case p { p }
+  case q { q }
+end

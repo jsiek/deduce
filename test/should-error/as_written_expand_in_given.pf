@@ -1,0 +1,20 @@
+import UInt
+import List
+
+fun same(xs:List<UInt>) { xs }
+
+theorem same_id: all xs:List<UInt>. same(xs) = xs
+proof
+  arbitrary xs:List<UInt>
+  expand same.
+end
+
+auto same_id
+
+theorem expand_in_given: all x:UInt.
+  if length(same([x])) = 0 then false
+proof
+  arbitrary x:UInt
+  assume h
+  expand length in h
+end

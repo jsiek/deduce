@@ -164,6 +164,7 @@ proof
   case dz {
     replace dz
     expand frac
+    simplify
     replace rat_zero_rzero.
   }
   case d_pos {

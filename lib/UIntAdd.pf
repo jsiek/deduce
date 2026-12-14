@@ -45,6 +45,7 @@ proof
       case inc_dub(y') {
         expand inc | toNat
         replace toNat_inc | nat_suc_one_add | nat_suc_one_add
+        simplify
         replace IH[y'] | add_commute[ℕ2 * toNat(x'), ℕ1].
       }
     }
@@ -56,14 +57,14 @@ proof
         expand operator+ | toNat.
       }
       case dub_inc(y') {
-        expand operator+ | toNat | inc
-        replace toNat_inc | nat_suc_one_add | nat_suc_one_add
-        replace IH[y'] | add_commute[ℕ2 * toNat(x'), ℕ2].
+        expand operator+ | inc | toNat
+        simplify with toNat_inc | nat_suc_one_add | nat_suc_one_add
+        simplify with IH[y'] | add_commute[ℕ2 * toNat(x'), ℕ2].
       }
       case inc_dub(y') {
-        expand operator+ | toNat | inc
-        replace nat_suc_one_add | nat_suc_one_add
-        replace IH[y'] | add_commute[ℕ2 * toNat(x'), ℕ1].
+        expand operator+ | inc | toNat
+        simplify with nat_suc_one_add | nat_suc_one_add
+        simplify with IH[y'] | add_commute[ℕ2 * toNat(x'), ℕ1].
       }
     }
   }
@@ -722,7 +723,7 @@ proof
       arbitrary p:UInt
       assume eq: uint_view(1 + m) = suc(p)
       have eq2: suc(m) = suc(p)
-        by replace symmetric inc_one_add | uint_view_inc in eq
+        by replace symmetric inc_add_one | uint_view_inc in eq
       have eq3: 1 + m = 1 + p by {
         have: uint_unview(suc(m)) = uint_unview(suc(p)) by replace eq2.
         expand uint_unview in recall uint_unview(suc(m)) = uint_unview(suc(p))

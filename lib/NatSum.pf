@@ -190,7 +190,7 @@ proof
                 in apply (conjunct 0 of g_f_and_h_f)[suc(i)] to i_sa
          have p2: all i:Nat. (if i < b then h(t + i) = f(suc(s) + (a' + i)))
            by arbitrary i:Nat suppose i_b: i < b
-              expand 2*operator+
+              expand operator+
               expand operator+ in
               replace add_suc in
               apply (conjunct 1 of g_f_and_h_f)[i] to i_b

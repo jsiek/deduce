@@ -528,6 +528,7 @@ proof
     case oz {
       replace oz
       expand operator ⊝ 
+      simplify
       replace neg_suc[m].
     }
     case o_pos {
@@ -710,6 +711,7 @@ proof
         obtain x'' where xpps: x' = 1 + x'' from apply uint_positive_add_one to xp_pos
         replace xpps
         expand operator-
+        simplify
         replace add_pos_negsuc
         replace suc_uint_monuso | int_monuso_cancel.
       }

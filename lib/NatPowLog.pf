@@ -521,6 +521,7 @@ proof
         have X: not (ℕ2 * expt(l, ℕ2) ≤ n) by apply not_less_equal_iff_greater to nl
         conclude false by apply X to n_less
       }
+      simplify
       replace (apply eq_false to nl)
       have IH_prem: ℕ2 ^ (ℕ1 + l) ≤ n by {
         expand operator^ | lit | operator+ | expt
@@ -530,6 +531,7 @@ proof
       expand operator^ in IH'
     }
     case n_greater {
+      simplify
       replace (apply eq_true to n_greater)
       conclude expt(l, ℕ2) ≤ n by expand operator^ in prem
     }

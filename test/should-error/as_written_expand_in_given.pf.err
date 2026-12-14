@@ -1,0 +1,6 @@
+./test/should-error/as_written_expand_in_given.pf:19.3-19.21: could not find a place to expand definition of length in:
+	length(same([x])) = 0
+This formula simplifies to
+	length([x]) = 0
+where the expand does apply: write `expand ... in simplify in h`.
+see ref/expand-in.html

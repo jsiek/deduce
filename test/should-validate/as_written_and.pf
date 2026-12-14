@@ -1,0 +1,66 @@
+// The parentheses around a nested `and` are part of the formula
+// (#1458): comma proofs and `conjunct` follow them.
+
+import UInt
+
+// `pq, r` proves `(P and Q) and R` ...
+theorem comma_nested: all P:bool, Q:bool, R:bool.
+  if P and Q and R then (P and Q) and R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: P and Q and R
+  have pq: P and Q by conjunct 0 of h, conjunct 1 of h
+  have r: R by conjunct 2 of h
+  pq, r
+end
+
+// ... and the chain `P and Q and R`.
+theorem comma_group: all P:bool, Q:bool, R:bool.
+  if (P and Q) and R then P and Q and R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: (P and Q) and R
+  have pq: P and Q by conjunct 0 of h
+  have r: R by conjunct 1 of h
+  conclude P and Q and R by pq, r
+end
+
+// Three proofs for `(P and Q) and R`: the parentheses are dropped.
+theorem comma_nested_three: all P:bool, Q:bool, R:bool.
+  if P and Q and R then (P and Q) and R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: P and Q and R
+  conjunct 0 of h, conjunct 1 of h, conjunct 2 of h
+end
+
+// `conjunct 1 of h` is the second part as written, `Q and R`.
+// An index past the written parts counts without the parentheses.
+theorem conjunct_nested: all P:bool, Q:bool, R:bool.
+  if P and (Q and R) then (Q and R) and R and P
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h: P and (Q and R)
+  have qr: Q and R by conjunct 1 of h
+  have r: R by conjunct 2 of h
+  have p: P by conjunct 0 of h
+  qr, r, p
+end
+
+// A nested `and` keeps its parentheses when it is printed and compared.
+theorem and_nested_equal: all P:bool, Q:bool, R:bool.
+  (P and (Q and R)) = ((P and Q) and R)
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  .
+end
+
+// A given that is not an `and` as written is simplified at the top only.
+theorem conjunct_of_less_equal: all x:UInt, y:UInt, z:UInt.
+  if x ≤ y and (y ≤ z and x + 0 ≤ z) then x ≤ z
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume h
+  have yz_xz: y ≤ z and x + 0 ≤ z by conjunct 1 of h
+  conjunct 1 of yz_xz
+end

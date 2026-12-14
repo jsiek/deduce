@@ -214,7 +214,7 @@ proof
   arbitrary p:Rat, q:Rat, a:Angle
   switch a { case angle_of(x) {
     expand operator* | operator+
-    replace real_dist_mult_add_right[x, real(p), real(q)].
+    simplify with real_dist_mult_add_right[x, real(p), real(q)].
   } }
 end
 

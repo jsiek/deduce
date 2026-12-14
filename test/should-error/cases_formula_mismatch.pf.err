@@ -1,0 +1,13 @@
+./test/should-error/cases_formula_mismatch.pf:7.3-13.15: the cases do not cover the alternatives of
+	P or Q or R
+which are
+	P
+	Q
+	R
+case pr: P or R
+does not match the alternative
+	P
+or the `or` of it and the alternatives after it
+Givens:
+	h: P or Q or R
+see ref/cases.html

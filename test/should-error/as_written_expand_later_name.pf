@@ -1,0 +1,21 @@
+import UInt
+import List
+
+fun same(xs:List<UInt>) { xs }
+
+theorem same_id: all xs:List<UInt>. same(xs) = xs
+proof
+  arbitrary xs:List<UInt>
+  expand same.
+end
+
+auto same_id
+
+fun pick(x:UInt) { same(@[]<UInt>) }
+
+// No simplification between the names of one `expand`.
+theorem expand_later_name: all x:UInt. length(pick(x)) = 0
+proof
+  arbitrary x:UInt
+  expand pick | length.
+end

@@ -1,0 +1,19 @@
+import UInt
+
+union Box { box(UInt) }
+
+fun box_add(a:Box, b:Box) {
+  switch a { case box(x) { switch b { case box(y) { box(x + y) } } } }
+}
+
+// False: with b = box(0), c = box(0), x = 1 the left side is box(1)
+// and the right side is box(2). Unfolding `box_add` in a call inside
+// another call of `box_add` used to mix up the two copies of the
+// pattern variable `x` (#1474).
+theorem box_add_bad: all b:Box, c:Box, x:UInt.
+  box_add(box(x), box_add(b, c)) = box_add(box(x), box_add(box(x), c))
+proof
+  arbitrary b:Box, c:Box, x:UInt
+  expand box_add
+  switch b { case box(bv) { . } }
+end

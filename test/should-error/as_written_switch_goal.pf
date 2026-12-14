@@ -1,0 +1,13 @@
+import UInt
+
+// The goal of each case of a `switch` is the goal as written, with the
+// subject replaced.
+theorem switch_goal: all x:UInt, y:UInt.
+  (if x = y then x + 0 else y + 0) + 0 = y
+proof
+  arbitrary x:UInt, y:UInt
+  switch x = y {
+    case true assume e { ? }
+    case false assume ne { sorry }
+  }
+end

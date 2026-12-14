@@ -1,0 +1,11 @@
+import UInt
+
+// The result of `apply`-`to` is the conclusion as written.
+theorem apply_result: all P:bool, x:UInt, y:UInt.
+  if (if P then x + 0 = y * 1) and P then y = x
+proof
+  arbitrary P:bool, x:UInt, y:UInt
+  assume h
+  have e: x + 0 = y * 1 by apply (conjunct 0 of h) to (conjunct 1 of h)
+  help e
+end

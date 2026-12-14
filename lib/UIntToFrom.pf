@@ -119,7 +119,7 @@ proof
       }
       case inc_dub(y') {
         expand toNat
-        replace nat_suc_one_add// | dist_mult_add
+        simplify with nat_suc_one_add
         assume prem
         have even: EvenNat(ℕ2 + ℕ2*toNat(x')) by {
           expand EvenNat

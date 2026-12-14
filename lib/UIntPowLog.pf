@@ -50,12 +50,13 @@ proof
     arbitrary n:UInt
     replace expt_dub_inc
     expand toNat
+    simplify
     replace pow_add_r
     expand sqr
     replace toNat_mult | toNat_mult | toNat_mult | IH 
     define x = toNat(n)
     define p = toNat(p')
-    replace symmetric pow_mul_r[p, x, ℕ2] | pow_mul_l
+    simplify with symmetric pow_mul_r[p, x, ℕ2] | pow_mul_l
     replace mult_commute[x ^ p, x].
   }
   case inc_dub(x') assume IH {
@@ -65,6 +66,7 @@ proof
     replace nat_suc_one_add | pow_add_r | toNat_mult
     expand sqr
     replace toNat_mult | IH | symmetric pow_mul_r[toNat(x'), toNat(n), ℕ2]
+    simplify
     replace pow_mul_l.
   }
 end
@@ -468,8 +470,8 @@ proof
   }
   case dub_inc(x') assume IH {
     expand dub | cnt_dubs | cnt_dubs
-    replace inc_add_one | inc_add_one | uint_add_commute
-    uint_less_equal_add
+    replace inc_add_one | inc_add_one
+    uint_less_equal_add_left[1, 1 + cnt_dubs(x')]
   }
   case inc_dub(x') assume IH {
     expand dub | cnt_dubs
@@ -599,7 +601,7 @@ proof
   }
   case dub_inc(n') assume IH {
     expand cnt_dubs
-    replace inc_add_one | uint_pow_add_r | dub_inc_mult2_add | uint_dist_mult_add
+    simplify with inc_add_one | uint_pow_add_r | dub_inc_mult2_add | uint_dist_mult_add
     show 3 + 2 * n' < 4 * 2 ^ cnt_dubs(n')
     have IH1: 1 + n' < 2 * 2 ^ cnt_dubs(n') by replace uint_pow_add_r in IH
     have IH2: 1 + 2*(1 + n') < 4 * 2 ^ cnt_dubs(n') 
@@ -609,7 +611,7 @@ proof
   }
   case inc_dub(n') assume IH {
     expand cnt_dubs
-    replace inc_add_one | uint_pow_add_r | inc_dub_add_mult2
+    simplify with inc_add_one | uint_pow_add_r | inc_dub_add_mult2
     show 2 + 2 * n' < 4 * 2 ^ cnt_dubs(n')
     have IH1 : 2 * (1 + n') < 2 * 2 ^ (1 + cnt_dubs(n')) by
       apply uint_pos_mult_both_sides_of_less[2, 1+n', 2^(1+ cnt_dubs(n'))] to ., IH
@@ -812,7 +814,7 @@ proof
   }
   case dub_inc(n') assume IH {
     expand cnt_dubs
-    replace dub_inc_mult2_add | inc_add_one | uint_dist_mult_add
+    simplify with dub_inc_mult2_add | inc_add_one | uint_dist_mult_add
     have less: 1 + n' ≤ 2 + 2 * n' by {
       have A: 1 + n' ≤ (1 + n') + (1 + n') by uint_less_equal_add
       have B: (1 + n') + (1 + n') ≤ 2 + 2*n'
@@ -1081,7 +1083,7 @@ proof
     have one: 1 ≤ 2 ^ m by uint_one_le_pow2[m]
     have sum: 1 + (1 + m) ≤ 2 ^ m + 2 ^ m
       by apply uint_add_mono_less_equal to one, IH
-    replace uint_pow_add_r[2, 1, m] | uint_two_mult
+    simplify with uint_pow_add_r[2, 1, m] | uint_two_mult
     sum
   }
   arbitrary n:UInt
@@ -1216,7 +1218,7 @@ proof
   arbitrary b:UInt
   cases uint_dichotomy[2, b]
   case two_b {
-    replace (apply log_base_unfold[b, 0] to two_b) | log_search_zero.
+    simplify with (apply log_base_unfold[b, 0] to two_b) | log_search_zero.
   }
   case b_lt { apply uint_log_base_small[b, 0] to b_lt }
 end

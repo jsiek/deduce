@@ -67,15 +67,14 @@ proof
   .
 end
 
-// `replace` falls back to the normal form: `11 + y` is not in the goal
-// as written.
+// `11 + y` is not in the goal as written: `simplify` first.
 theorem replace_normal_form: all y:UInt, a:UInt.
   if 11 + y = a then 3 + (8 + y) = a
 proof
   arbitrary y:UInt, a:UInt
   assume e
-  replace e
-  .
+  simplify
+  replace e.
 end
 
 // An equation that the auto rules handle is still a step that can be

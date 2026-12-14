@@ -41,6 +41,7 @@ from abstract_syntax import (
     VarRef,
     base_name,
     isUInt,
+    reducing_as_written,
     uintToInt,
 )
 from checker_common import *
@@ -109,13 +110,15 @@ def generate_conjunct_body(
     case IfThen(_, _, prem, conc):
       assumptions: list[tuple[str, Formula]] = []
       for part in (prem.args if isinstance(prem, And) else [prem]):
-        expected = part.substitute(pred).reduce(env)
+        # The assumption as written: only the predicate is applied (#1458).
+        with reducing_as_written():
+          expected = part.substitute(pred).reduce(env)
         label, stated = hyps[hyp_i] if hyp_i < len(hyps) \
             else (generate_proof_name('_'), None)
         hyp_i += 1
         if stated is not None:
           stated = check_formula(stated, env)
-          if stated.reduce(env) != expected:
+          if stated.reduce(env) != expected.reduce(env):
             user_error(stated.location, "incorrect assumption in induction case, expected\n\t"
                   + str(expected) + "\nbut got\n\t" + str(stated)
                   + "\nExpected a case shaped like:\n" + case_hint)

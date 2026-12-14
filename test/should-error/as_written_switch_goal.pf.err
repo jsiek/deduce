@@ -1,0 +1,16 @@
+./test/should-error/as_written_switch_goal.pf:10.26-10.27: incomplete proof
+Goal:
+	x + 0 + 0 = y
+Advice:
+	This goal simplifies to
+		x = y
+	Consider using
+		simplify
+
+	To prove this equality, one of these statements might help:
+		expand
+		replace
+		equations
+
+Givens:
+	e: x = y

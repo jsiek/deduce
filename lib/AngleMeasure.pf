@@ -339,10 +339,12 @@ lemma cross_scale: all K:Real, t:Real, p1:Real, q1:Real, p2:Real, q2:Real.
 proof
   arbitrary K:Real, t:Real, p1:Real, q1:Real, p2:Real, q2:Real
   assume h
-  have i: K * (p2 * q1 - q2 * p1) = (K * p2) * q1 - (K * q2) * p1 by algebra
-  have a: (K * p2) * q1 = (t * p1) * q1 by replace conjunct 1 of h.
-  have b: (K * q2) * p1 = (t * q1) * p1 by replace conjunct 2 of h.
-  have z: K * (p2 * q1 - q2 * p1) = real(+0) by algebra with i | a | b
+  have z: K * (p2 * q1 - q2 * p1) = real(+0) by
+    equations
+          K * (p2 * q1 - q2 * p1)
+        = (K * p2) * q1 - (K * q2) * p1   by algebra
+    ... = (t * p1) * q1 - (t * q1) * p1   by replace conjunct 1 of h | conjunct 2 of h.
+    ... = real(+0)                        by algebra
   have z2: p2 * q1 - q2 * p1 = real(+0)
     by replace apply real_mult_zero_iff[K, p2 * q1 - q2 * p1] to conjunct 0 of h in z
   replace real_sub_eq_zero_iff in z2

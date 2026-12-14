@@ -1,0 +1,10 @@
+// More cases than the `or` has alternatives is an error (#1473).
+theorem cases_too_many: all P:bool, Q:bool. if P or Q then Q or P
+proof
+  arbitrary P:bool, Q:bool
+  assume h: P or Q
+  cases h
+  case p { p }
+  case q { q }
+  case r { r }
+end

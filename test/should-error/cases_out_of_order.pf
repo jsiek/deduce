@@ -1,0 +1,9 @@
+// The cases come in the order of the alternatives.
+theorem cases_out_of_order: all P:bool, Q:bool. if P or Q then Q or P
+proof
+  arbitrary P:bool, Q:bool
+  assume h: P or Q
+  cases h
+  case q: Q { q }
+  case p: P { p }
+end

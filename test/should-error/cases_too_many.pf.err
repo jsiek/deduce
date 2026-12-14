@@ -1,0 +1,9 @@
+./test/should-error/cases_too_many.pf:6.3-9.15: the cases do not cover the alternatives of
+	P or Q
+which are
+	P
+	Q
+there are 3 cases, but only 2 alternatives
+Givens:
+	h: P or Q
+see ref/cases.html

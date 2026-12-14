@@ -634,6 +634,7 @@ proof
     show ((1 + n) * m) / m = 1 + n
     have eq1: (1 + n) * m = n * m + m by {
       replace uint_dist_mult_add_right[1, n, m]
+      simplify
       replace uint_add_commute[m, n * m].
     }
     replace eq1
@@ -696,6 +697,7 @@ proof
       have one_toNat: toNat(1) = ℕ1 by evaluate
       replace one_toNat
       replace dist_mult_add_right[ℕ1, toNat(k), toNat(m)]
+      simplify
       replace add_commute[toNat(m), toNat(k) * toNat(m)]
       replace add_commute[toNat(m), toNat(n)].
     }

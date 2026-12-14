@@ -139,7 +139,7 @@ proof
       switch d {
         case char(n) {
           assume eq
-          replace eq.
+          simplify with eq.
         }
       }
     }

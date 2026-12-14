@@ -141,12 +141,12 @@ proof
         have div_j_div_aj: divides(gcd(j, a % j), j) and divides(gcd(j, a % j), a % j)
           by (expand P in apply IH[a%j] to smaller)[j]
         have A: divides(gcd(a, j), a) by {
-          replace j_suc expand gcd replace symmetric j_suc
+          replace j_suc expand gcd simplify replace symmetric j_suc
           conclude divides(gcd(j, a % j), a)
             by apply divides_mod[gcd(j, a % j), a, j] to div_j_div_aj, j_pos
         }
         have B: divides(gcd(a, j), j) by {
-          replace j_suc expand gcd replace symmetric j_suc
+          replace j_suc expand gcd simplify replace symmetric j_suc
           conclude divides(gcd(j, a % j), j) by div_j_div_aj
         }
         A, B
@@ -287,14 +287,17 @@ proof
         suppose prem : i < ℕ1
         evaluate
       }
-      replace nat_suc_one_add[n']
+      simplify with nat_suc_one_add[n']
       | add_commute[ℕ1, n']
       | apply summation_add[n', ℕ1, ℕ0, n', λn{n}, λn{n}, λn{n}] to step1
       | IH
       expand lit | 2* summation
+      simplify
       replace nat_suc_one_add | add_commute[n', ℕ1]
+      simplify
       replace add_monus_identity
       replace nat_suc_one_add | dist_mult_add_right
+      simplify
       replace mult_commute[n', n' ∸ ℕ1]
       replace symmetric dist_mult_add_right[n' ∸ ℕ1, ℕ2, n']
       switch n' {
@@ -302,8 +305,9 @@ proof
           .
         }
         case suc(n'') {
-          replace nat_suc_one_add | add_monus_identity
+          simplify with nat_suc_one_add | add_monus_identity
           replace dist_mult_add | dist_mult_add_right
+          simplify
           replace mult_two
           replace add_commute[n'', ℕ1] | add_commute[n'', ℕ2] | add_commute[n'' * n'', ℕ2 * n''].
         }
@@ -411,14 +415,15 @@ proof
         suppose prem : i < ℕ1
         .
       }
-      replace nat_suc_one_add
-      replace (replace add_commute[n',ℕ1] in
+      simplify with nat_suc_one_add
+      | (replace add_commute[n',ℕ1] in
           (apply summation_add[ℕ1 + n'][ℕ1, ℕ0, suc(n'), λn{n}, λn{n}, λn{n}]
            to replace nat_suc_one_add.))
-      replace (replace nat_suc_one_add in IH)
+      | (replace nat_suc_one_add in IH)
       expand lit | 2*summation
       replace nat_suc_one_add | dist_mult_add | dist_mult_add_right
-      replace dist_mult_add[n', n', ℕ1] | add_commute[ℕ1, n' + n'] | mult_two[n']
+      simplify
+      simplify with dist_mult_add[n', n', ℕ1] | add_commute[ℕ1, n' + n'] | mult_two[n']
       | add_commute[ℕ2 * n', ℕ2] | add_commute[ℕ2 + ℕ2 * n', n' * n' + n'].
     }
 end
@@ -705,6 +710,7 @@ proof
   arbitrary a:Nat, y:Nat
   assume a_y: a < y
   expand add_div | lit | operator/
+  simplify
   replace (apply eq_true to a_y).
 end
 auto lit_add_div_zero

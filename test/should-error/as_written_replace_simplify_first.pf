@@ -1,0 +1,11 @@
+import UInt
+
+// `replace` acts on the goal as written: `x * 1` is not `x` until the
+// goal is simplified. The error says what to write.
+theorem replace_simplify_first: all x:UInt, y:UInt, z:UInt.
+  if x + y = z then (x * 1) + y = z
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume e: x + y = z
+  replace e.
+end

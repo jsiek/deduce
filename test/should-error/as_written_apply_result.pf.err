@@ -1,0 +1,7 @@
+./test/should-error/as_written_apply_result.pf:10.3-10.9: Advice about using fact:
+	x + 0 = y * 1
+
+	You can use this equality in a replace statement:
+		replace e
+
+see ref/help.html

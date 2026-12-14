@@ -1,0 +1,1 @@
+./test/should-warn/as_written_replace_auto_equation.pf:10.11-10.27: warning: `uint_add_zero[y]` is handled automatically by an auto rule — drop it from the replace list (it states: y + 0 = y)

@@ -1,0 +1,8 @@
+./test/should-error/expand_only_the_named_function.pf:24.3-24.4: incomplete proof
+Goal:
+	s(add(z, add(s(s(dbl(x))), z))) = s(s(s(add(dbl(x), z))))
+Advice:
+	To prove this equality, one of these statements might help:
+		expand
+		replace
+		equations

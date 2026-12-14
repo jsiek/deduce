@@ -1,0 +1,25 @@
+union N {
+  z
+  s(N)
+}
+
+recursive add(N, N) -> N {
+  add(z, m) = m
+  add(s(n), m) = s(add(n, m))
+}
+
+recursive dbl(N) -> N {
+  dbl(z) = z
+  dbl(s(n)) = s(s(dbl(n)))
+}
+
+// `expand dbl` unfolds only `dbl`: the call of `add` that the first
+// `expand` could not perform keeps its name, so it is not unfolded
+// along with `dbl` (#1471).
+theorem t: all x:N. add(s(z), add(dbl(s(x)), z)) = s(s(s(add(dbl(x), z))))
+proof
+  arbitrary x:N
+  expand add
+  expand dbl
+  ?
+end

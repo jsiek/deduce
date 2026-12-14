@@ -1,0 +1,122 @@
+// `expand` and `replace` act on the formula as written and leave the
+// result as written; `simplify` normalizes on demand (#1458).
+
+import UInt
+import List
+import Set
+
+// `replace` finds `8 + y` as written, although the goal simplifies to
+// `11 + y = ...`.
+theorem replace_as_written: all y:UInt, a:UInt, b:UInt.
+  if 8 + y = 3 * a + 5 * b then 3 + (8 + y) = 3 + (3 * a + 5 * b)
+proof
+  arbitrary y:UInt, a:UInt, b:UInt
+  assume ab: 8 + y = 3 * a + 5 * b
+  replace ab
+  show 3 + (3 * a + 5 * b) = 3 + (3 * a + 5 * b)
+  .
+end
+
+// `replace` matches up to the parentheses of an associative operator.
+theorem replace_assoc: all a:UInt, b:UInt, c:UInt, d:UInt.
+  if b + c = d then a + (b + c) + a = a + d + a
+proof
+  arbitrary a:UInt, b:UInt, c:UInt, d:UInt
+  assume e: b + c = d
+  replace e.
+end
+
+// The equation applies only after simplifying: `simplify` first.
+theorem simplify_then_replace: all x:UInt, y:UInt.
+  if x = y then (x + 0) * 1 = y
+proof
+  arbitrary x:UInt, y:UInt
+  assume e: x = y
+  simplify
+  replace e.
+end
+
+// `simplify with` simplifies after each equation.
+theorem simplify_with_equations: all x:UInt, y:UInt, z:UInt.
+  if x = y + 0 and y = z then x + 0 = z
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume h
+  simplify with (conjunct 0 of h) | (conjunct 1 of h).
+end
+
+// `expand` leaves the steps of the definition to the student.
+theorem expand_as_written: all A:Set<UInt>. A ⊆ A
+proof
+  arbitrary A:Set<UInt>
+  expand operator ⊆
+  show all x:UInt. if x ∈ A then x ∈ A
+  arbitrary x:UInt
+  assume x_in_A
+  x_in_A
+end
+
+// A call that `expand` cannot perform keeps the name of its function.
+theorem expand_stuck_call: all xs:List<UInt>, ys:List<UInt>.
+  length(xs ++ ys) = length(xs) + length(ys)
+proof
+  induction List<UInt>
+  case [] {
+    arbitrary ys:List<UInt>
+    expand operator ++ | length
+    show length(ys) = 0 + length(ys)
+    .
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<UInt>
+    expand operator ++ | length
+    show 1 + length(xs' ++ ys) = 1 + length(xs') + length(ys)
+    replace IH[ys].
+  }
+end
+
+// The goals of `switch` on a boolean: the `if` on the subject is taken.
+theorem switch_bool_goal: all c:bool, x:UInt.
+  (if c then x + 0 else x) = x
+proof
+  arbitrary c:bool, x:UInt
+  switch c {
+    case true {
+      show x + 0 = x
+      .
+    }
+    case false {
+      show x = x
+      .
+    }
+  }
+end
+
+// `apply`-`to` gives the conclusion as written.
+theorem apply_as_written: all P:bool, x:UInt, y:UInt.
+  if (if P then x + 0 = y) and P then y = x
+proof
+  arbitrary P:bool, x:UInt, y:UInt
+  assume h
+  have e: x + 0 = y by apply (conjunct 0 of h) to (conjunct 1 of h)
+  symmetric (simplify in e)
+end
+
+// `symmetric`, `transitive` and `injective` take an equation as
+// written, or else the simplified formula.
+theorem equation_shapes: all x:UInt, y:UInt, z:UInt.
+  if x + 0 = y and y = z + 0 then z = x
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume h
+  have xz: x + 0 = z + 0 by transitive (conjunct 0 of h) (conjunct 1 of h)
+  symmetric xz
+end
+
+theorem injective_shape: all x:UInt, y:UInt, xs:List<UInt>, ys:List<UInt>.
+  if node(x, xs) = node(y, ys) then x = y
+proof
+  arbitrary x:UInt, y:UInt, xs:List<UInt>, ys:List<UInt>
+  assume h
+  conjunct 0 of (injective node h)
+end

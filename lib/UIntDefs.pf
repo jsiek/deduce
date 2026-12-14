@@ -225,11 +225,13 @@ proof
   }
   case dub_inc(x) assume IH {
     expand uint_view | pred | uint_unview
+    simplify
     replace symmetric inc_add_one_raw[inc_dub(x)]
     evaluate
   }
   case inc_dub(x) assume IH {
     expand uint_view | pred | uint_unview
+    simplify
     replace symmetric inc_add_one_raw[dub(x)]
     inc_dub_is_inc_dub[x]
   }

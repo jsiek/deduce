@@ -1,0 +1,8 @@
+// A nested `or` prints with the parentheses the student wrote.
+theorem nested_or_goal: all P:bool, Q:bool, R:bool.
+  if P then (P or Q) or (R and (Q and P))
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume p
+  ?
+end
