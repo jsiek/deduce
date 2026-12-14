@@ -79,7 +79,8 @@ sides differ, `algebra` shows the two normal forms.
 **Field identities.** At the types that model the concept `Field`
 (`Rat`, `Real`, and, under `where { Field<T> }`, the type `T`), the
 sides may also use `x / y`, `inv(x)`, and fraction constants such as
-`frac(+1, 2)` and `real(frac(+1, 2))`. `algebra` brings each side to a
+`1/2` and `real(1/2)`; at `Rat`, a whole-number `n / 2` is the fraction
+it stands for. `algebra` brings each side to a
 single fraction and compares the cross products. This needs the
 denominators to be nonzero: for each factor `d` that is inverted,
 `algebra` proves `not (d = zero)` from the givens (and any `with`
@@ -121,11 +122,11 @@ end
 ```
 
 The sides of the goal and the givens may use `+`, `-` (subtraction
-and negation), constants (`rat(+180)`, `frac(+1, 2)`, `real(+2)`,
+and negation), constants (`rat(+180)`, `1/2`, `real(+2)`,
 `deg(+90)`), multiplication by a constant (`rat(+2) * x` or
 `x * rat(+2)`), and, at `Rat` and `Real`, division by a nonzero
 constant (`x / real(+2)` or `x * inv(real(+2))`, read as
-`real(frac(+1, 2)) * x`). Any other
+`real(1/2) * x`). Any other
 subterm, such as `x * y` or `f(x)`, is treated as an unknown of its
 own. Two such subterms that are equal as polynomials, such as
 `x * y` and `y * x`, are the same unknown (at the types that model
@@ -3131,48 +3132,66 @@ name even if nearby edits move the line and column.
 ## Rational Number (Type) {#rational-number}
 
 ```deduce-grammar
-atomic_term ::= DECIMAL                                // 0.25 is frac(+1, 4)
+atomic_term ::= DECIMAL                                // 0.25 is 1/4
 ```
 
 The type `Rat` of rational numbers is defined in the standard library
-module `Rat` (`Rat.pf`). Write `frac(n, d)` for the rational `n / d`,
-where `n` is an `Int` and `d` is a `UInt`, and `rat(n)` for an integer
-`n` (an `Int` or a `UInt`).
+module `Rat` (`Rat.pf`). Dividing two whole numbers with `/` gives a
+`Rat`: `1/2` is one half, and `1/2 + 1/3 = 5/6`. Either side may be a
+`UInt` or an `Int`, so `-1/2` (that is, `(-1) / 2`) is minus one half.
+For whole-number division, which rounds, write `÷` (typed `./.`):
+`7 ÷ 2 = 3` while `7 / 2` is `7/2`. Write `rat(n)` for an integer `n`
+(an `Int` or a `UInt`) as a rational, and `frac(n, d)` for the rational
+`n / d` with an `Int` `n` and a `UInt` `d`.
+
+A whole-number `x / y` is `rat(x) / rat(y)` (the auto rules
+`rat_div_uint`, `rat_div_int`, `rat_div_int_uint`, and
+`rat_div_uint_int`), so the theorems about `Rat` apply to it once it is
+simplified. A `/` where a whole number is expected is an error that
+says to write `÷`.
 
 A decimal such as `0.2` or `1.50` is an exact `Rat`: digits, a period,
 and digits, with no spaces. It stands for the `frac` in lowest terms,
-so `0.2` is `frac(+1, 5)`, `1.50` is `frac(+3, 2)`, and `2.0` is
-`frac(+2, 1)`, which simplifies to `rat(+2)`. There is no rounding:
-`0.1 + 0.2 = 0.3` holds. `-0.5` is the negation `- 0.5`, which equals
-`frac(-1, 2)`. Write `0.5`, not `.5`. A period followed by a space or
+so `0.2` is `1/5`, `1.50` is `3/2`, and `2.0` is `2/1`, which
+simplifies to `rat(+2)`. There is no rounding: `0.1 + 0.2 = 0.3` holds.
+`-0.5` is the negation `- 0.5`, which equals `-1/2`. Write `0.5`, not `.5`. A period followed by a space or
 the end of a line is still a period, so `replace e.` and `x = 2.` are
-unchanged. A decimal cannot be a pattern of `switch`. Values are
-printed as `frac`s: `print 0.2 + 0.3` prints `frac(+1, 2)`.
+unchanged. A decimal cannot be a pattern of `switch`.
+
+A concrete rational is printed as a fraction in lowest terms, in
+`print`, goals, and error messages: `print 0.2 + 0.3` prints `1/2`, and
+`print frac(-6, 4)` prints `-3/2`. A whole value is printed as
+`rat(+2)`, `rat(-3)`, or `rat(+0)`, since `2` alone is a `UInt`. What is
+printed can be pasted back into a proof: inside a larger term a fraction
+is printed in parentheses where they are needed, as in `x * (1/2)` and
+`(1/2) ^ n`.
 
 The representation is canonical, so `=` on `Rat` is equality of rational
-numbers: `frac(+2, 4) = frac(+1, 2)`. Use `num(x)` and `den(x)` to read a
+numbers: `2/4 = 1/2`. Use `num(x)` and `den(x)` to read a
 rational back as a fraction in lowest terms with a positive denominator.
 
 The operations are `+`, `-` (unary and binary), `*`, `inv` (reciprocal),
 `/`, `≤`, `<`, `>`, `≥`, `max`, `min`, and `abs`. Dividing by zero gives
-zero: `frac(n, 0) = rat(+0)`, `inv(rat(+0)) = rat(+0)`, and
-`x / rat(+0) = rat(+0)`. Most operations are `opaque`; unfold them with
+zero: `1/0 = rat(+0)`, `frac(n, 0) = rat(+0)`, `inv(rat(+0)) = rat(+0)`,
+and `x / rat(+0) = rat(+0)`. Most operations are `opaque`; unfold them with
 their `_def` theorems, such as `rat_sub_def`, `rat_div_def`, `rat_le_def`.
 
 Arithmetic and comparisons on concrete rationals are computed by `auto`
 rules, so a proof of a concrete fact such as
-`frac(+1, 2) + frac(+1, 3) = frac(+5, 6)` is just `.`. The theorems about
+`1/2 + 1/3 = 5/6` is just `.`. The theorems about
 `Rat` are in `Rat.thm` and follow the naming convention of `Int`
 (`rat_add_commute`, `rat_mult_inv`, `rat_less_equal_trans`, ...).
 
 ```{.deduce^#rational_example}
-assert frac(+1, 2) + frac(+1, 3) = frac(+5, 6)
-assert frac(-6, 4) = - frac(+3, 2)
-assert num(frac(-6, 4)) = -3 and den(frac(-6, 4)) = 2
-assert frac(+1, 3) < frac(+1, 2)
-assert 0.2 + 0.3 = 0.5 and 1.5 = frac(+3, 2)
+assert 1/2 + 1/3 = 5/6
+assert 7 / 2 = 7/2 and 7 ÷ 2 = 3
+assert -6/4 = - (3/2)
+assert num(-6/4) = -3 and den(-6/4) = 2
+assert 1/3 < 1/2
+assert 0.2 + 0.3 = 0.5 and 1.5 = 3/2
+assert 1/0 = rat(+0)
 
-theorem concrete_rat: frac(+1, 2) * rat(+2) = rat(+1)
+theorem concrete_rat: 1/2 * rat(+2) = rat(+1)
 proof
   .
 end
@@ -3188,7 +3207,7 @@ is proved from them. Run `python deduce.py --postulates file.pf` to list
 the axioms a file depends on (see [Postulate](#postulate)).
 
 Write reals with the embeddings `real(n)` for an `Int` or `UInt` `n` and
-`real(q)` for a `Rat` `q`, for example `real(+3)`, `real(frac(+1, 2))`,
+`real(q)` for a `Rat` `q`, for example `real(+3)`, `real(1/2)`,
 or, with a decimal, `real(0.5)`.
 The operations are `+`, `-` (unary and binary), `*`, `inv`, `/`, `≤`,
 `<`, `>`, `≥`, `max`, `min`, `abs`, and `sqrt`. As for `Rat`,
@@ -3199,7 +3218,7 @@ the nonnegative square root when `x` is nonnegative (`real_sqrt`).
 
 Arithmetic and comparisons on embedded rationals are computed by `auto`
 rules, so a proof of a concrete fact such as
-`real(frac(+1, 2)) + real(frac(+1, 2)) = real(+1)` is just `.`, and
+`real(1/2) + real(1/2) = real(+1)` is just `.`, and
 `assert` checks such a fact with the same rules. Unlike for `Rat`,
 `print` cannot compute with `Real`: the embeddings unfold into the
 module's internal primitives, which have no values. The theorems about `Real` are in
@@ -3207,8 +3226,8 @@ module's internal primitives, which have no values. The theorems about `Real` ar
 `real_mult_inv`, `real_sqrt_unique`, ...).
 
 ```{.deduce^#real_example}
-theorem concrete_real: real(+3) * real(frac(+1, 3)) = real(+1)
-  and real(frac(+1, 3)) < real(frac(+1, 2))
+theorem concrete_real: real(+3) * real(1/3) = real(+1)
+  and real(1/3) < real(1/2)
 proof
   .
 end
@@ -3218,7 +3237,7 @@ proof
   apply real_sqrt_unique[real(+4), real(+2)] to ., .
 end
 
-assert real(frac(+1, 2)) + real(frac(+1, 2)) = real(+1)
+assert real(1/2) + real(1/2) = real(+1)
 assert real(0.2) + real(0.3) = real(0.5)
 ```
 
@@ -4353,6 +4372,19 @@ An unsigned integer literal is a sequence of one or more digits.
 operations on unsigned integers and theorems about them are in
 `UInt.thm`.
 
+Whole-number division `÷`, typed `./.`, rounds down, and `%` is the
+remainder: `7 ÷ 2 = 3` and `7 % 2 = 1`. Dividing by zero gives zero. The
+operator `/` is exact division: `7 / 2` is the
+[rational number](#rational-number) `7/2`.
+
+```{.deduce^#uint_division_example}
+assert 7 ÷ 2 = 3
+assert 7 ./. 2 = 3
+assert 7 % 2 = 1
+assert 7 / 2 = 7/2
+assert 7 ÷ 0 = 0
+```
+
 Square roots and logarithms round down, so that they stay in `UInt`:
 `sqrt(n)` is the largest `m` with `m * m ≤ n`, and for a base `2 ≤ b`
 and `0 < n`, `log(b, n)` is the largest `k` with `b ^ k ≤ n`. The
@@ -4878,5 +4910,6 @@ import Linear
 <<two_column_example>>
 <<two_column_nested_example>>
 <<uint_sqrt_log_example>>
+<<uint_division_example>>
 ```
 -->
