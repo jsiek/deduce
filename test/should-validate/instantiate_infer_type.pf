@@ -1,0 +1,22 @@
+import Base
+import UInt
+import Int
+import Set
+import List
+
+// A theorem that starts with `all T:type` (or `<T>`) can be instantiated
+// with terms alone: the type comes from the first term (#1459 C10).
+theorem one_in_single: +1 ∈ single(+1)
+proof
+  single_member[+1]
+end
+
+theorem single_two: (+1 ∈ single(+2)) = (+2 = +1)
+proof
+  single_equal_equal[+2, +1]
+end
+
+theorem append_nil: [1, 2] ++ [] = [1, 2]
+proof
+  append_empty[[1, 2]]
+end

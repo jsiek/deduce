@@ -505,9 +505,29 @@ def _check_proof_all_intro(proof: AllIntro, env: Env) -> CheckedFormula:
   formula = check_proof(proof.body, body_env)
   return All(loc, BoolType(loc), checked_var, proof.pos, formula)
 
+def _infer_type_arg(loc: Meta, allfrm: All, arg: Term, env: Env) -> Type | VarRef | None:
+  """The type for the leading `all T:type` of ``allfrm`` that makes the
+  term ``arg`` fit the variable after it: `single_member[+1]` for
+  `all T:type. all x:T. x ∈ single(x)` is at `Int` (#1459 C10)."""
+  inner = allfrm.body
+  if allfrm.where is not None or not isinstance(inner, All):
+    return None
+  tyvar = ResolvedVar(loc, None, allfrm.var[0])
+  try:
+    arg_ty = type_synth_term(arg, env, None, []).typeof
+    matching: dict[str, Type | VarRef | None] = {}
+    type_match(loc, [tyvar], inner.var[1], arg_ty, matching)
+  except (UserError, MatchFailed):
+    return None
+  return matching.get(tyvar.get_name())
+
 def _check_proof_all_elim(proof: AllElim, env: Env) -> CheckedFormula:
   loc = proof.location
   allfrm = _as_shape(check_proof(proof.univ, env), All, env)
+  if isinstance(allfrm, All) and isinstance(allfrm.var[1], TypeType) \
+     and isinstance(proof.arg, Term) \
+     and (inferred := _infer_type_arg(loc, allfrm, proof.arg, env)) is not None:
+    allfrm = _as_shape(instantiate(loc, allfrm, inferred), All, env)
 
   match allfrm:
     case All(_, _, var, _, _):
