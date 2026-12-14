@@ -57,6 +57,19 @@ opaque fun operator ∩ <T>(P : Set<T>, Q : Set<T>) {
   char_fun(fun x:T { rep(P)(x) and rep(Q)(x) })
 }
 
+// Set difference: `x ∈ A - B` if and only if `x ∈ A and not (x ∈ B)`.
+opaque fun operator - <T>(P : Set<T>, Q : Set<T>) {
+  char_fun(fun x:T { rep(P)(x) and not rep(Q)(x) })
+}
+
+// The set `A` with the element `x` added. A set written by listing
+// its elements is a chain of `adjoin`: the set of 1, 2 and 3 is
+// `adjoin(1, adjoin(2, adjoin(3, ∅)))`. The auto rules at the end of
+// this file compute `∈`, `∪`, `∩`, `-`, `⊆` and `=` on such sets.
+opaque fun adjoin<T>(x : T, A : Set<T>) {
+  single(x) ∪ A
+}
+
 // Membership (ASCII `in`): `x ∈ S` is true when `S` contains `x`.
 opaque fun operator ∈ <T>(x : T, S : Set<T>) {
   rep(S)(x)
@@ -450,3 +463,310 @@ end
 auto union_single_empty_false
 
 auto member_union_equal
+
+// ============================================================
+// Intersection and difference
+// ============================================================
+
+// Membership in an intersection. Registered `auto`.
+theorem member_intersect_equal: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  x ∈ (A ∩ B) = (x ∈ A and x ∈ B)
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  expand operator∈ | operator∩ | rep.
+end
+
+auto member_intersect_equal
+
+// Membership in a difference. Registered `auto`.
+theorem member_diff_equal: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  x ∈ (A - B) = (x ∈ A and not (x ∈ B))
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  expand operator∈ | operator- | rep.
+end
+
+auto member_diff_equal
+
+// ============================================================
+// Sets written by listing their elements
+// ============================================================
+
+// Membership in `adjoin(y, A)`. Registered `auto`.
+theorem member_adjoin_equal: all T:type. all x:T, y:T, A:Set<T>.
+  x ∈ adjoin(y, A) = (y = x or x ∈ A)
+proof
+  arbitrary T:type
+  arbitrary x:T, y:T, A:Set<T>
+  expand adjoin.
+end
+
+auto member_adjoin_equal
+
+// `adjoin(x, A)` is the union of `single(x)` and `A`.
+theorem adjoin_single_union: all T:type. all x:T, A:Set<T>.
+  adjoin(x, A) = single(x) ∪ A
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>
+  expand adjoin.
+end
+
+// Adding an element to a union. Registered `auto`.
+theorem adjoin_union: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  adjoin(x, A) ∪ B = adjoin(x, A ∪ B)
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  expand adjoin.
+end
+
+auto adjoin_union
+
+// The empty set intersected with any set is empty. Registered `auto`.
+theorem empty_intersect: all T:type. all B:Set<T>.
+  @empty_set<T>() ∩ B = ∅
+proof
+  arbitrary T:type
+  arbitrary B:Set<T>
+  suffices all y:T. y ∈ @empty_set<T>() ∩ B ⇔ y ∈ @empty_set<T>()
+    by member_equal<T>[@empty_set<T>() ∩ B, ∅]
+  .
+end
+
+auto empty_intersect
+
+// Intersection keeps a listed element if it is in the other set.
+// Registered `auto`.
+theorem adjoin_intersect: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  adjoin(x, A) ∩ B = (if x ∈ B then adjoin(x, A ∩ B) else A ∩ B)
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  switch x ∈ B {
+    case true assume xB {
+      suffices all y:T. y ∈ adjoin(x, A) ∩ B ⇔ y ∈ adjoin(x, A ∩ B)
+        by member_equal<T>[adjoin(x, A) ∩ B, adjoin(x, A ∩ B)]
+      arbitrary y:T
+      have fwd: if (x = y or y ∈ A) and y ∈ B then x = y or (y ∈ A and y ∈ B) by {
+        assume prem
+        cases conjunct 0 of prem
+        case xy: x = y { xy }
+        case yA: y ∈ A { yA, conjunct 1 of prem }
+      }
+      have bkwd: if x = y or (y ∈ A and y ∈ B) then (x = y or y ∈ A) and y ∈ B by {
+        assume prem
+        cases prem
+        case xy: x = y {
+          have yB: y ∈ B by replace xy in xB
+          have xyA: x = y or y ∈ A by xy
+          xyA, yB
+        }
+        case yAB: y ∈ A and y ∈ B {
+          have xyA: x = y or y ∈ A by conjunct 0 of yAB
+          xyA, conjunct 1 of yAB
+        }
+      }
+      fwd, bkwd
+    }
+    case false assume xnB {
+      suffices all y:T. y ∈ adjoin(x, A) ∩ B ⇔ y ∈ A ∩ B
+        by member_equal<T>[adjoin(x, A) ∩ B, A ∩ B]
+      arbitrary y:T
+      have fwd: if (x = y or y ∈ A) and y ∈ B then y ∈ A and y ∈ B by {
+        assume prem
+        cases conjunct 0 of prem
+        case xy: x = y {
+          have xB: x ∈ B by replace symmetric xy in conjunct 1 of prem
+          conclude false by apply xnB to xB
+        }
+        case yA: y ∈ A { yA, conjunct 1 of prem }
+      }
+      have bkwd: if y ∈ A and y ∈ B then (x = y or y ∈ A) and y ∈ B by {
+        assume prem
+        have xyA: x = y or y ∈ A by conjunct 0 of prem
+        xyA, conjunct 1 of prem
+      }
+      fwd, bkwd
+    }
+  }
+end
+
+auto adjoin_intersect
+
+// The empty set minus any set is empty. Registered `auto`.
+theorem empty_diff: all T:type. all B:Set<T>.
+  @empty_set<T>() - B = ∅
+proof
+  arbitrary T:type
+  arbitrary B:Set<T>
+  suffices all y:T. y ∈ @empty_set<T>() - B ⇔ y ∈ @empty_set<T>()
+    by member_equal<T>[@empty_set<T>() - B, ∅]
+  .
+end
+
+auto empty_diff
+
+// Difference drops a listed element if it is in the other set.
+// Registered `auto`.
+theorem adjoin_diff: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  adjoin(x, A) - B = (if x ∈ B then A - B else adjoin(x, A - B))
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  switch x ∈ B {
+    case true assume xB {
+      suffices all y:T. y ∈ adjoin(x, A) - B ⇔ y ∈ A - B
+        by member_equal<T>[adjoin(x, A) - B, A - B]
+      arbitrary y:T
+      have fwd: if (x = y or y ∈ A) and not (y ∈ B) then y ∈ A and not (y ∈ B) by {
+        assume prem
+        cases conjunct 0 of prem
+        case xy: x = y {
+          have yB: y ∈ B by replace xy in xB
+          conclude false by apply (conjunct 1 of prem) to yB
+        }
+        case yA: y ∈ A { yA, conjunct 1 of prem }
+      }
+      have bkwd: if y ∈ A and not (y ∈ B) then (x = y or y ∈ A) and not (y ∈ B) by {
+        assume prem
+        have xyA: x = y or y ∈ A by conjunct 0 of prem
+        xyA, conjunct 1 of prem
+      }
+      fwd, bkwd
+    }
+    case false assume xnB {
+      suffices all y:T. y ∈ adjoin(x, A) - B ⇔ y ∈ adjoin(x, A - B)
+        by member_equal<T>[adjoin(x, A) - B, adjoin(x, A - B)]
+      arbitrary y:T
+      have fwd: if (x = y or y ∈ A) and not (y ∈ B)
+                then x = y or (y ∈ A and not (y ∈ B)) by {
+        assume prem
+        cases conjunct 0 of prem
+        case xy: x = y { xy }
+        case yA: y ∈ A { yA, conjunct 1 of prem }
+      }
+      have bkwd: if x = y or (y ∈ A and not (y ∈ B))
+                 then (x = y or y ∈ A) and not (y ∈ B) by {
+        assume prem
+        cases prem
+        case xy: x = y {
+          have ynB: not (y ∈ B) by replace xy in xnB
+          have xyA: x = y or y ∈ A by xy
+          xyA, ynB
+        }
+        case yAB: y ∈ A and not (y ∈ B) {
+          have xyA: x = y or y ∈ A by conjunct 0 of yAB
+          xyA, conjunct 1 of yAB
+        }
+      }
+      fwd, bkwd
+    }
+  }
+end
+
+auto adjoin_diff
+
+// The empty set is a subset of every set. Registered `auto`.
+theorem empty_subset: all T:type. all B:Set<T>.
+  (@empty_set<T>() ⊆ B) = true
+proof
+  arbitrary T:type
+  arbitrary B:Set<T>
+  expand operator ⊆.
+end
+
+auto empty_subset
+
+// A listed set is a subset of `B` when each of its elements is in `B`.
+// Registered `auto`.
+theorem adjoin_subset: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  (adjoin(x, A) ⊆ B) = (x ∈ B and A ⊆ B)
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  suffices (adjoin(x, A) ⊆ B) ⇔ (x ∈ B and A ⊆ B)
+    by iff_equal[adjoin(x, A) ⊆ B, x ∈ B and A ⊆ B]
+  have fwd: if adjoin(x, A) ⊆ B then x ∈ B and A ⊆ B by {
+    expand operator ⊆
+    assume prem
+    have xB: x ∈ B by prem[x]
+    have AB: all y:T. if y ∈ A then y ∈ B by {
+      arbitrary y:T
+      assume yA
+      have xyA: x = y or y ∈ A by yA
+      apply prem[y] to xyA
+    }
+    xB, AB
+  }
+  have bkwd: if x ∈ B and A ⊆ B then adjoin(x, A) ⊆ B by {
+    expand operator ⊆
+    assume prem
+    arbitrary y:T
+    assume xyA: x = y or y ∈ A
+    cases xyA
+    case xy: x = y { replace xy in conjunct 0 of prem }
+    case yA: y ∈ A { apply (conjunct 1 of prem)[y] to yA }
+  }
+  fwd, bkwd
+end
+
+auto adjoin_subset
+
+// Two sets are equal exactly when each is a subset of the other.
+theorem equal_subset: all T:type. all A:Set<T>, B:Set<T>.
+  (A = B) = (A ⊆ B and B ⊆ A)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  suffices (A = B) ⇔ (A ⊆ B and B ⊆ A)
+    by iff_equal[A = B, A ⊆ B and B ⊆ A]
+  have fwd: if A = B then A ⊆ B and B ⊆ A by {
+    assume eq
+    replace eq
+    expand operator ⊆.
+  }
+  fwd, subset_equal<T>[A, B]
+end
+
+// Two listed sets are equal when each is a subset of the other, so
+// neither the order of the elements nor repetition matters.
+// Registered `auto`.
+theorem adjoin_equal: all T:type. all x:T, y:T, A:Set<T>, B:Set<T>.
+  (adjoin(x, A) = adjoin(y, B))
+  = (adjoin(x, A) ⊆ adjoin(y, B) and adjoin(y, B) ⊆ adjoin(x, A))
+proof
+  arbitrary T:type
+  arbitrary x:T, y:T, A:Set<T>, B:Set<T>
+  equal_subset<T>[adjoin(x, A), adjoin(y, B)]
+end
+
+auto adjoin_equal
+
+// A set with a listed element is not empty. Registered `auto`.
+theorem adjoin_empty_false: all T:type. all x:T, A:Set<T>.
+  (adjoin(x, A) = ∅) = false
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>
+  expand adjoin.
+end
+
+auto adjoin_empty_false
+
+// Mirror of `adjoin_empty_false`. Registered `auto`.
+theorem empty_adjoin_false: all T:type. all x:T, A:Set<T>.
+  (@empty_set<T>() = adjoin(x, A)) = false
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>
+  suffices not (@empty_set<T>() = adjoin(x, A))
+    by eq_false[@empty_set<T>() = adjoin(x, A)]
+  assume eq
+  have flip: adjoin(x, A) = ∅ by symmetric eq
+  flip
+end
+
+auto empty_adjoin_false
