@@ -515,7 +515,7 @@ def type_check_call_helper(
         _call_memo = {}
       try:
         return _resolve_overload(loc, new_rator, overloads, args, env, recfun,
-                                 subterms, ret_ty, call)
+                                 subterms, ret_ty, call, outer_memo is None)
       finally:
         _call_memo = outer_memo
     case FunctionType(_, typarams, param_types, return_type, where=where):
@@ -564,14 +564,19 @@ def _one_of(types: list[TypeExpr]) -> str:
 
 _ORDINALS = ('first', 'second', 'third', 'fourth', 'fifth', 'sixth')
 
+def _known(arg_types: list[TypeExpr | None]) -> list[TypeExpr | None]:
+  """``arg_types`` for ``_fits``: an overloaded constant's type, as that
+  of ``zero``, fits whatever its context needs."""
+  return [None if _has_overload_type(t) else t for t in arg_types]
+
 def _fits(loc: Meta, funty: FunctionType, positions: Sequence[int],
           arg_types: list[TypeExpr | None]) -> bool:
   """Whether ``funty`` takes the argument types at ``positions`` together.
-  An unknown argument type fits anything."""
+  An unknown argument type (None) fits anything."""
   matching: TypeMatching = {}
   try:
     for i in positions:
-      if arg_types[i] is not None and not _has_overload_type(arg_types[i]):
+      if arg_types[i] is not None:
         type_match(loc, type_names(loc, funty.type_params), funty.param_types[i],
                    arg_types[i], matching)
     return True
@@ -580,7 +585,7 @@ def _fits(loc: Meta, funty: FunctionType, positions: Sequence[int],
 
 def _result_fits(loc: Meta, funty: FunctionType, ret_ty: TypeExpr | None) -> bool:
   return _fits(loc, FunctionType(loc, funty.type_params, [funty.return_type],
-                                 funty.return_type), [0], [ret_ty])
+                                 funty.return_type), [0], _known([ret_ty]))
 
 def _why_no_match(loc: Meta, call: Call, rator: Term, funtys: list[FunctionType],
                   args: list[Term], arg_types: list[TypeExpr | None],
@@ -593,12 +598,13 @@ def _why_no_match(loc: Meta, call: Call, rator: Term, funtys: list[FunctionType]
   name = '`' + str(base_name(cast(str, callable_name(rator)))) + '`'
   k = len(args)
   arity = [f for f in funtys if len(f.param_types) == k]
+  known = _known(arg_types)
   if not arity:
     counts = sorted({len(f.param_types) for f in funtys})
     return name + ' takes ' + ' or '.join(str(c) for c in counts) + ' argument' \
       + ('' if counts == [1] else 's') + ', but ' + str(k) \
       + (' was' if k == 1 else ' were') + ' given'
-  fit = [f for f in arity if _fits(loc, f, range(k), arg_types)]
+  fit = [f for f in arity if _fits(loc, f, range(k), known)]
   if fit:
     if ret_ty is not None and not any(_result_fits(loc, f, ret_ty) for f in fit):
       return '`' + str(call) + '` is ' + _one_of([f.return_type for f in fit]) \
@@ -609,7 +615,7 @@ def _why_no_match(loc: Meta, call: Call, rator: Term, funtys: list[FunctionType]
     return (_ORDINALS[i] if i < len(_ORDINALS) else str(i + 1) + 'th') + ' argument'
   def where(i: int) -> str:
     return ('on the left' if i == 0 else 'on the right') if infix else 'as the ' + nth(i)
-  others = {p: [f for f in arity if _fits(loc, f, [q for q in range(k) if q != p], arg_types)]
+  others = {p: [f for f in arity if _fits(loc, f, [q for q in range(k) if q != p], known)]
             for p in range(k)}
   culprits = [p for p in range(k) if others[p]]
   if len(culprits) == 1:
@@ -634,11 +640,12 @@ def _why_no_match(loc: Meta, call: Call, rator: Term, funtys: list[FunctionType]
 def _closest(loc: Meta, funtys: list[FunctionType], arg_types: list[TypeExpr | None],
              ret_ty: TypeExpr | None, shown: int = 3) -> str:
   """The overloads that fit the most arguments (and then the result)."""
+  known = _known(arg_types)
   def score(f: FunctionType) -> tuple[bool, int, bool]:
     k = len(arg_types)
     if len(f.param_types) != k:
       return (False, 0, False)
-    return (True, sum(_fits(loc, f, [i], arg_types) for i in range(k)),
+    return (True, sum(_fits(loc, f, [i], known) for i in range(k)),
             ret_ty is None or _result_fits(loc, f, ret_ty))
   # Overloads with another number of parameters only if none has this one.
   same = [f for f in funtys if len(f.param_types) == len(arg_types)]
@@ -680,6 +687,19 @@ def _mix_numbers(lhs: Term, rhs: Term, env: Env) -> tuple[Term, Term] | None:
     return lhs, right
   return None
 
+def _tower_ranks(args: list[Term], env: Env) -> list[int | None]:
+  """For each argument that is a variable or a UInt literal, the rank of
+  its type in the number tower, if any: with many overloads of `+` for
+  mixed numbers, this skips trying those that cannot fit."""
+  def rank(a: Term) -> int | None:
+    if isinstance(a, Numeral):
+      return 0
+    try:
+      return tower_rank(env.get_type_of_term_var(a)) if isinstance(a, VarRef) else None
+    except Exception:  # not a term variable: its check reports it
+      return None
+  return [rank(a) for a in args]
+
 def _resolve_overload(
     loc: Meta,
     new_rator: Term,
@@ -690,14 +710,20 @@ def _resolve_overload(
     subterms: SubtermNames,
     ret_ty: TypeExpr | None,
     call: Call,
+    top: bool,
 ) -> Call:
+  """``top`` if no enclosing call is being resolved."""
   matches = []
   # Implicit uses (for the postulate report) recorded while trying
   # each overload; only the chosen overload's are kept.
   trial_uses: dict[str, set[str]] = {}
+  ranks = _tower_ranks(args, env)
   for (x, funty) in overloads:
       match funty:
         case FunctionType(_, typarams, param_types, return_type, where=where):
+          if any(r is not None and (q := tower_rank(p)) is not None and q != r
+                 for (r, p) in zip(ranks, param_types)):
+            continue  # an argument is a number of another type
           # Preserve the rator's use-site location (e.g. the `+'
           # token in `x + y') on the resolved variable.  Using
           # `loc2' (the FunctionType's declaration site) here
@@ -728,7 +754,17 @@ def _resolve_overload(
           )
       ]
   if len(matches) == 0:
-      checked = [type_synth_term(arg, env, None, []) for arg in args]
+      global _call_memo
+      if not top:
+        # Inside the trial of an overload of an enclosing call, whose
+        # failure discards this error: skip the explanation.
+        user_error(loc, 'could not find a match for function call:\n\t' + str(call))
+      # Synthesize the arguments afresh, explaining their own errors.
+      outer_memo, _call_memo = _call_memo, None
+      try:
+        checked = [type_synth_term(arg, env, None, []) for arg in args]
+      finally:
+        _call_memo = outer_memo
       arg_types = [arg.typeof for arg in checked]
       funtys = [ty for (_, ty) in overloads if isinstance(ty, FunctionType)]
       msg = 'could not find a match for function call:\n\t' \
@@ -738,8 +774,8 @@ def _resolve_overload(
           msg += 'expected return type: ' + str(ret_ty) + '\n'
       msg += _why_no_match(loc, call, new_rator, funtys, args, arg_types, ret_ty) + '\n' \
         + _closest(loc, funtys, arg_types, ret_ty)
-      division = _whole_division(Call(loc, None, new_rator, checked))
-      if _is_whole(ret_ty) and division is not None:
+      if _is_whole(ret_ty) \
+         and (division := _whole_division(Call(loc, None, new_rator, checked))):
           msg += '\n' + _division_hint(division)
       elif base_name(cast(str, callable_name(new_rator))) == '÷' and len(args) == 2 \
            and not all(_is_whole(t) for t in arg_types):
