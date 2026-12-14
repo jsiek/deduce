@@ -4291,6 +4291,8 @@ import BigO
 import Rat
 import Real
 import Triangle
+import Ring
+import Linear
 
 <<function_length_example>>
 <<all_example_bool>>
