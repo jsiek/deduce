@@ -131,13 +131,58 @@ own. Two such subterms that are equal as polynomials, such as
 `CommRing`, such as `Rat` and `Real`), so `algebra` proves `y * x ≤ z` from
 `x * y ≤ z`. It does not use facts about `≠`, `or`, or `all`.
 
-`algebra` works at the types that model the concept `LinearArith`
+This works at the types that model the concept `LinearArith`
 (lib/Linear.pf): `Rat`, `Real`, the angle measures `Angle`
-(lib/Angle.pf), and any other ordered vector space over the rationals. Its proof is checked: the tactic finds the
+(lib/Angle.pf), and any other ordered vector space over the rationals
+(for `UInt` and `Int`, see below). Its proof is checked: the tactic finds the
 coefficients, and Deduce checks them by instantiating the theorems
 `lin_prove`, `lin_disprove`, and `lin_refute` of lib/Linear.pf at the
 goal's type. When there are no such coefficients, `algebra` lists the
 givens it used.
+
+**Linear arithmetic over `UInt` and `Int`.** The same goals are proved
+at `UInt` and `Int`, from the same kinds of givens.
+
+```
+theorem lower_bound: all k:UInt, x:UInt. if k = 9 + x then 3 < k
+proof
+  arbitrary k:UInt, x:UInt
+  assume e
+  algebra
+end
+```
+
+Here `algebra` also uses two facts about whole numbers: `a < b` means
+`a + 1 ≤ b`, and every `UInt` is at least `0`. So it proves
+`x + 1 ≤ y` from `x < y`, and `x = y` from `x + 1 = y + 1`.
+
+The sides are read as polynomials, as for polynomial identities above,
+and each product of unknowns, such as `k * k`, is an unknown of its
+own: `algebra` proves `2 * k + 1 < k * k` from `5 * k ≤ k * k` and
+`5 ≤ k`. It does not multiply two givens together, so a nonlinear fact
+such as `5 * k ≤ k * k` must be given, with `with` if it is not among
+the givens.
+
+At `Int`, the sides may use `-` (subtraction and negation) and negative
+constants. At `UInt`, `x ∸ y` is an unknown. If `y ≤ x` follows from
+the givens (by `algebra` itself, without the facts about other `∸`
+terms), then `algebra` also uses `y + (x ∸ y) = x`, so it proves
+`(x ∸ y) + y = x` from `y ≤ x`.
+
+`algebra` is not a complete procedure for the integers: it adds up
+multiples of the givens, and does not split into cases or reason about
+divisibility. It does not prove `false` from `+2 * x = +1`.
+
+This works at the types that model the concept
+`DiscreteOrderedSemiring` (lib/Linear.pf): a `CommSemiring` with a
+total order in which `x < y` gives `x + one ≤ y`. `UInt` and `Int`
+model it, and inside a proof under
+`where { DiscreteOrderedSemiring<T> }`, so does the type `T`. The
+proof is checked by the theorems `dlin_prove_le`, `dlin_prove_lt`,
+`dlin_prove_eq`, `dlin_disprove`, and `dlin_refute` of lib/Linear.pf:
+`algebra` gives each fact `lo ≤ hi` a `UInt` coefficient, and Deduce
+checks that the sum of the `lo`s is the sum of the `hi`s plus one, as
+polynomials.
 
 ## All (Universal Quantifier) {#all}
 

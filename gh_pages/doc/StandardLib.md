@@ -67,7 +67,9 @@ Every public name in these files is also listed, with its documentation, in the 
   certificates of the [`algebra`](./Reference.md#algebra) tactic,
   and the concept `LinearArith` (an `OrderedQVectorSpace` with a
   positive `unit`) of the types it works at, with models for `Rat` and
-  `Real`.
+  `Real`. For linear arithmetic over the integers, the concept
+  `DiscreteOrderedSemiring` (a `CommSemiring` with a total order in
+  which `x < y` gives `x + one ≤ y`), with models for `UInt` and `Int`.
 
 ## Geometry
 
