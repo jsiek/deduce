@@ -29,6 +29,8 @@ tests-tokens:
 	$(PYTHON) ./gh_pages/scripts/keywords.py
 	$(PYTHON) ./gh_pages/scripts/reference_grammar.py
 	$(PYTHON) ./gh_pages/scripts/doc_links.py
+	$(PYTHON) ./gh_pages/scripts/code_block_syntax_generator.py
+	node ./gh_pages/scripts/check_highlighting.mjs
 
 # Fast parallel in-process sweep. ``test-deduce.py`` runs the default
 # regression categories (cli + lib + should-validate + test/prelude +
