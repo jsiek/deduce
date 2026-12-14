@@ -1450,3 +1450,44 @@ proof
     by apply dlin_prove_le<T>[env, a, b, facts, cs2] to (conjunct 1 of prem), (conjunct 2 of prem)
   apply less_equal_antisymmetric to ab, ba
 end
+
+/******************** Polynomial multiples of equations ********************
+
+  `algebra` proves an equation `a = b` from given equations `l = r`
+  multiplied by polynomials (#1459): it finds a multiplier `p - n` for
+  each given, with `p` and `n` its positive and negative parts, such
+  that `a - b` is the sum of `(p - n) * (l - r)`. Each theorem below
+  uses one given; the checker chains them and proves the last premise,
+  an identity, by ring normalization.
+*/
+
+theorem ring_eq_combine: all T:type where { CommRing<T> }.
+  all a:T, b:T, p:T, n:T, l:T, r:T.
+  if l = r and (a + p * r) + n * l = (b + p * l) + n * r then a = b
+proof
+  arbitrary T:type where { CommRing<T> }
+  arbitrary a:T, b:T, p:T, n:T, l:T, r:T
+  assume prem
+  have e: (a + p * r) + n * r = (b + p * r) + n * r
+    by replace (conjunct 0 of prem) in conjunct 1 of prem
+  apply lin_add_cancel<T>[p * r + n * r, a, b] to
+    replace add_assoc[a, p * r, n * r] | add_assoc[b, p * r, n * r]
+          | add_commute[a, p * r + n * r] | add_commute[b, p * r + n * r]
+    in e
+end
+
+theorem dlin_eq_combine: all T:type where { DiscreteOrderedSemiring<T> }.
+  all a:T, b:T, p:T, n:T, l:T, r:T.
+  if l = r and (a + p * r) + n * l = (b + p * l) + n * r then a = b
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary a:T, b:T, p:T, n:T, l:T, r:T
+  assume prem
+  have e: a + (p * r + n * r) = b + (p * r + n * r)
+    by replace add_assoc in replace (conjunct 0 of prem) in conjunct 1 of prem
+  have ab: a ≤ b by
+    apply add_le_right_cancel[a, b, p * r + n * r] to { replace e  dlin_le_refl<T> }
+  have ba: b ≤ a by
+    apply add_le_right_cancel[b, a, p * r + n * r] to { replace e  dlin_le_refl<T> }
+  apply less_equal_antisymmetric to ab, ba
+end

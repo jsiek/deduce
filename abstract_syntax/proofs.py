@@ -1024,8 +1024,9 @@ RING_DEFS = ('ring_get', 'ring_tail', 'ring_sdenote', 'ring_denote',
 # unfolds.
 DISCRETE_DEFS = ('dlin_holds', 'dlin_all_hold')
 # The names the `algebra` tactic builds its certificates from (lib/Linear.pf,
-# lib/Ring.pf, and the literals of Int, Rat, and Real), and `*`, for a
-# quotient by a constant as a multiple (#1389).
+# lib/Ring.pf, and the literals of Int, Rat, and Real), `*`, for a
+# quotient by a constant as a multiple (#1389), and `+` and `*`, for
+# the polynomial multiples of the given equations (#1459).
 ALGEBRA_NAMES = (
   'LinearArith', 'lin_prove', 'lin_disprove', 'lin_refute',
   'lvar', 'lconst', 'lzero', 'ladd', 'lsub', 'lneg', 'lscale',
@@ -1037,6 +1038,7 @@ ALGEBRA_NAMES = (
   'CommRing', 'CommSemiring', 'Field', 'ring_prove', 'semiring_prove',
   'field_prove', 'rvar', 'rzero', 'rone', 'rconst', 'radd', 'rsub', 'rneg',
   'rmul', 'rpow', 'rinv', 'rdiv', 'rfrac',
+  'ring_eq_combine', 'dlin_eq_combine', '+',
 ) + LINEAR_DEFS + RING_DEFS + DISCRETE_DEFS
 
 @dataclass

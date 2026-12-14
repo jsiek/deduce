@@ -1,0 +1,9 @@
+./test/should-error/algebra_nonlinear_givens_false.pf:13.3-13.24: algebra could not prove
+	((real(+1) + sqrt(real(+5))) / real(+2)) * ((real(+1) + sqrt(real(+5))) / real(+2)) = (real(+1) + sqrt(real(+5))) / real(+2) + real(+2)
+by multiplying the given equations by polynomials (of degree up to 2) and adding them up:
+	sqrt(real(+5)) * sqrt(real(+5)) = real(+5)
+as fractions, the two sides are
+	(sqrt(real(+5))^2 + 2·sqrt(real(+5)) + 1) / 4
+and
+	(sqrt(real(+5)) + 5) / 2
+see ref/algebra.html
