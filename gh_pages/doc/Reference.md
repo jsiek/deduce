@@ -1505,6 +1505,17 @@ An assumption or fact that is known to be true at a specific step
 within a proof. The `Given:` header of a
 [two-column proof](#two-column-proof) restates givens.
 
+A given stays as you wrote it. A proof step that needs a given of a
+certain shape ([`cases`](#cases) needs an `or`, [`conjunct`](#conjunct)
+an `and`, [`obtain`](#obtain) a `some`, [instantiation](#instantiation-proof)
+an `all`, [`apply`-`to`](#apply-to) an `if`-`then`) first tries the given
+as written. If it does not have that shape, the step tries the simplified
+given (after the [auto](#auto) rules and the built-in simplifications).
+For example, with `h: x ∈ A ∪ B`, the step `cases h` has the two cases
+`x ∈ A` and `x ∈ B`, and with `e: A ∪ B = ∅` the proof
+`replace e in h` proves `x ∈ ∅`, because [`replace`-`in`](#replace-in)
+finds `A ∪ B` in `h` as written.
+
 ## Have (Proof Statement) {#have}
 
 ```deduce-grammar

@@ -321,6 +321,18 @@ def _resolve_rewrite_overloads(loc: Meta, proofs: list[Proof],
       resolved.append((options or [p])[0])   # replace itself reports the error
   return resolved
 
+def _as_shape(formula: Formula, shape: type[Formula] | tuple[type[Formula], ...],
+              env: Env) -> Formula:
+  """``formula`` for a tactic that needs a ``shape`` (an `and`, an `or`,
+  an `all`, ...): as written if it has that shape, otherwise its normal
+  form if that does (#1458). If neither does, as written, for the error
+  message."""
+  formula = reduce_lets(formula, env)
+  if isinstance(formula, shape):
+    return formula
+  normal = formula.reduce(env)
+  return normal if isinstance(normal, shape) else formula
+
 def _check_proof_var(proof: PVar, env: Env) -> CheckedFormula:
   loc = proof.location
   if proof.overloads:
@@ -342,8 +354,12 @@ def _check_proof_true(proof: PTrue, env: Env) -> CheckedFormula:
 
 def _check_proof_and_elim(proof: PAndElim, env: Env) -> CheckedFormula:
   loc = proof.location
-  formula = check_proof(proof.subject, env)
-  formula = reduce_lets(formula, env)
+  formula = _as_shape(check_proof(proof.subject, env), And, env)
+  if isinstance(formula, And) and proof.which >= len(formula.args):
+    # The normal form may have more parts: `A and (B and C)` has three.
+    normal = formula.reduce(env)
+    if isinstance(normal, And) and proof.which < len(normal.args):
+      formula = normal
 
   match formula:
     case And(_, _, args):
@@ -465,9 +481,7 @@ def _check_proof_all_intro(proof: AllIntro, env: Env) -> CheckedFormula:
 
 def _check_proof_all_elim(proof: AllElim, env: Env) -> CheckedFormula:
   loc = proof.location
-  allfrm = check_proof(proof.univ, env)
-
-  allfrm = reduce_lets(allfrm, env)
+  allfrm = _as_shape(check_proof(proof.univ, env), All, env)
 
   match allfrm:
     case All(_, _, var, _, _):
@@ -494,9 +508,7 @@ def _check_proof_all_elim(proof: AllElim, env: Env) -> CheckedFormula:
 
 def _check_proof_all_elim_types(proof: AllElimTypes, env: Env) -> CheckedFormula:
   loc = proof.location
-  allfrm = check_proof(proof.univ, env)
-
-  allfrm = reduce_lets(allfrm, env)
+  allfrm = _as_shape(check_proof(proof.univ, env), All, env)
 
   match allfrm:
     case All(_, _, vars, _, _):
@@ -514,12 +526,7 @@ def _check_proof_all_elim_types(proof: AllElimTypes, env: Env) -> CheckedFormula
 
 def _check_proof_modus_ponens(proof: ModusPonens, env: Env) -> CheckedFormula:
   loc = proof.location
-  ifthen = check_proof(proof.implication, env)
-  match ifthen:
-    case IfThen() | All() | And():
-      pass
-    case _:
-      ifthen = ifthen.reduce(env)
+  ifthen = _as_shape(check_proof(proof.implication, env), (IfThen, All, And), env)
   match ifthen:
     case IfThen(loc2, tyof, prem, conc):
       _try_check_proof_of(proof.arg, prem, env)
@@ -1730,7 +1737,7 @@ def _check_proof_of_all_intro(proof: AllIntro, formula: CheckedFormula, env: Env
   x, ty = var
   checked_ty = check_type(ty, env)
 
-  formula = reduce_lets(formula, env)
+  formula = _as_shape(formula, All, env)
 
   match formula:
     case All(_, _, var2, (s, _), formula2):
@@ -1771,7 +1778,7 @@ def _check_proof_of_some_intro(proof: SomeIntro, formula: CheckedFormula, env: E
   # room for improvement, if var has type annotation, could type_check the witness
   witnesses = [type_synth_term(trm, env, None, []) for trm in proof.witnesses]
 
-  formula = reduce_lets(formula, env)
+  formula = _as_shape(formula, Some, env)
 
   match formula:
     case Some(_, _, vars, formula2):
@@ -1784,9 +1791,7 @@ def _check_proof_of_some_intro(proof: SomeIntro, formula: CheckedFormula, env: E
 
 def _check_proof_of_some_elim(proof: SomeElim, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
-  someFormula = check_proof(proof.some, env)
-
-  someFormula = reduce_lets(someFormula, env)
+  someFormula = _as_shape(check_proof(proof.some, env), Some, env)
 
   match someFormula:
     case Some(loc2, _, vars, formula2):
@@ -1808,10 +1813,9 @@ def _check_proof_of_some_elim(proof: SomeElim, formula: CheckedFormula, env: Env
 
 def _check_proof_of_imp_intro(proof: ImpIntro, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
+  formula = _as_shape(formula, IfThen, env)
 
   if proof.premise is None:
-    formula = reduce_lets(formula, env)
-
     match formula:
       case IfThen(_, _, prem, conc):
         body_env = env.declare_local_proof_var(loc, proof.label, prem)
@@ -1989,8 +1993,7 @@ def _check_proof_of_cases(proof: Cases, formula: CheckedFormula, env: Env) -> No
   loc = proof.location
   sub_frm = check_proof(proof.subject, env)
 
-  # sub_red = sub_frm.reduce(env)
-  sub_red = reduce_lets(sub_frm, env)
+  sub_red = _as_shape(sub_frm, Or, env)
 
   match sub_red:
     case Or(_, _, frms):
@@ -2090,7 +2093,7 @@ def _check_proof_of_induction(proof: Induction, formula: CheckedFormula, env: En
   typ = check_type(proof.typ, env)
   cases = proof.cases
 
-  formula = reduce_lets(formula, env)
+  formula = _as_shape(formula, All, env)
   match formula:
     case All(_, _, (_,ty), _, _):
       if typ != ty:

@@ -1,0 +1,116 @@
+// #1458 (question 3) and #1452: a tactic that takes a given tries it as
+// written, and then its normal form.
+
+import UInt
+import Set
+
+// #1452: `cases` on a given whose normal form is an `or`.
+theorem union_commute_member: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  if x ∈ A ∪ B then x ∈ B ∪ A
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  assume h: x ∈ A ∪ B
+  cases h
+  case xa { xa }
+  case xb { xb }
+end
+
+// #1452: the same, with the auto rule as an explicit step.
+theorem union_commute_member_replace: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  if x ∈ A ∪ B then x ∈ B ∪ A
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  assume h: x ∈ A ∪ B
+  cases replace member_union_equal in h
+  case xa { xa }
+  case xb { xb }
+end
+
+// #1452: `replace ... in` finds `S ∪ R` in the given as written (its
+// normal form is `x ∈ S or x ∈ R`).
+theorem union_empty_no_member: all T:type. all x:T, S:Set<T>, R:Set<T>.
+  if S ∪ R = ∅ and x ∈ S ∪ R then false
+proof
+  arbitrary T:type
+  arbitrary x:T, S:Set<T>, R:Set<T>
+  assume prem
+  have e: S ∪ R = ∅ by prem
+  have xSR: x ∈ S ∪ R by prem
+  have bad: x ∈ @empty_set<T>() by replace e in xSR
+  conclude false by bad
+end
+
+// `cases` on a given that is an `or` as written.
+theorem or_as_written: all P:bool, Q:bool. if P or Q then Q or P
+proof
+  arbitrary P:bool, Q:bool
+  assume h: P or Q
+  cases h
+  case p { p }
+  case q { q }
+end
+
+// `conjunct` of a given whose normal form is an `and`.
+theorem conjunct_normal_form: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  if x ∈ A ∩ B then x ∈ A
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  assume h: x ∈ A ∩ B
+  conjunct 0 of h
+end
+
+// `conjunct` of a given as written: the normal form drops the second
+// part, `0 + y = y`.
+theorem conjunct_as_written: all x:UInt, y:UInt.
+  if x = y and 0 + y = y then 0 + y = y
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  conjunct 1 of h
+end
+
+// `conjunct` counts the parts of the normal form if the given as
+// written has too few.
+theorem conjunct_nested: all P:bool, Q:bool, R:bool.
+  if P and (Q and R) then R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume h
+  conjunct 2 of h
+end
+
+// Instantiation and `apply ... to` with a given whose normal form is an
+// `all`.
+theorem instantiate_normal_form: all A:Set<UInt>, B:Set<UInt>.
+  if (if true then (all x:UInt. if x ∈ A then x ∈ B)) and 2 ∈ A then 2 ∈ B
+proof
+  arbitrary A:Set<UInt>, B:Set<UInt>
+  assume prem
+  have h: if true then (all x:UInt. if x ∈ A then x ∈ B) by prem
+  apply h[2] to (conjunct 1 of prem)
+end
+
+// `obtain ... from` a given whose normal form is a `some`.
+theorem obtain_normal_form: all n:UInt.
+  if (if true then (some m:UInt. n = 1 + m)) then 0 < n
+proof
+  arbitrary n:UInt
+  assume h
+  obtain m where e: n = 1 + m from h
+  replace e
+  uint_zero_less_one_add
+end
+
+// `arbitrary` and `assume` with a goal whose normal form has the shape.
+theorem intro_normal_form: all P:bool, Q:bool.
+  if (if P then Q) then (if true then (all x:UInt. if true and P then Q))
+proof
+  arbitrary P:bool, Q:bool
+  assume pq
+  arbitrary x:UInt
+  assume p
+  apply pq to p
+end
