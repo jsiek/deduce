@@ -17,8 +17,8 @@ If a name on this page is unfamiliar, follow the link in the Reference column fo
 | `lemma name: P proof ... end` | A named proof of `P`. **Module-private** — references from another module fail with "undefined proof variable". |
 | `postulate name: P` | Assume `P` without proof. `python deduce.py --postulates file.pf` lists the postulates a file depends on. |
 | `postulate type T` / `postulate fun f : T` | Declare an abstract type, or a constant or function with no definition. |
-| `auto name` | Register an equation `name : LHS = RHS` as an automatic rewrite. Subsequent goals are simplified silently using it. |
-| `associative operator* in T` | Register `*` as associative for `T`; `replace` and `evaluate` will renormalize accordingly. |
+| `auto name` | Register an equation `name : LHS = RHS` as an automatic rewrite. It is used whenever Deduce simplifies a formula: by `simplify`, a period, `evaluate`, and when a proof is compared with the goal. |
+| `associative operator* in T` | Register `*` as associative for `T`: `replace` matches up to its parentheses, and simplifying drops them. |
 | `view V { source S target T into f out g roundtrip thm inverse inv }` | Declare a checked pattern-matching view. `thm` must prove `f(g(v)) = v`; optional `inv` names `g(f(x)) = x`. |
 | `recursive f(V, A) -> R { f(C(args), y) = ... }` | If `V` is a view, define a terminating recursive function by matching on `V`'s target constructors. |
 
@@ -41,13 +41,14 @@ If a name on this page is unfamiliar, follow the link in the Reference column fo
 | --- | --- |
 | `.` (period) | **Closes the goal** trivially: definitional equality, reflexivity, or `true`. |
 | `evaluate` | **Closes the goal** by expanding every (non-opaque) definition on both sides; fails if the result is not `true`. It is a terminal tactic — cannot be followed by `replace`/`expand`/etc. For the transforming variant, see `evaluate in p` below. |
-| `expand f \| g` | Unfold the definitions of `f` and `g` in the goal. |
-| `replace eq` | Rewrite the **goal** left-to-right using `eq : LHS = RHS`. |
+| `expand f \| g` | Unfold the definitions of `f` and `g` in the goal as written; the result stays as written (no `auto` rules, no arithmetic). If a name has no place to unfold as written, it is an error: write `simplify` first. |
+| `replace eq` | Rewrite the **goal** as written, left-to-right, using `eq : LHS = RHS`; the result stays as written. If `LHS` does not occur as written, it is an error: write `simplify` first. |
 | `replace eq in p` | Rewrite within proof `p`'s formula and return a new proof of the rewritten formula. |
 | `evaluate in p` | Given a proof `p : P`, return a proof of `P` with every (non-opaque) definition expanded. The transforming counterpart of `evaluate`. |
-| `replace eq1 \| eq2 \| ...` | Apply rewrites in sequence. |
+| `replace eq1 \| eq2 \| ...` | Apply rewrites in sequence, with no simplification between them. |
+| `simplify` / `simplify in p` | Simplify the goal (or the formula of `p`): `auto` rules, arithmetic on literals, `if true then A else B`, dropping parentheses of associative operators and of nested `and`/`or`. The rest of the proof follows it. |
 | `algebra` / `algebra with p1 \| p2` | **Closes the goal** when it is an equation whose sides are equal as polynomials (`(x + y) ^ (2:UInt) = x ^ (2:UInt) + real(+2) * x * y + y * y`, with powers whose exponent is a `UInt` literal), over `UInt`, `Int`, `Rat`, `Real`, or any type that models `CommSemiring` (with `-` normalized at the types that model `CommRing`: `Int`, `Rat`, `Real`; `∸` is an unknown), or as fractions (`x / y * y = x`, with `/`, `inv`, and `frac(+1, 2)` at the types that model `Field`: `Rat`, `Real`; each inverted factor must be nonzero by a given, a `with` fact, or linear arithmetic from them); or when it is a linear equation or inequality (`=`, `≤`, `<`, `≥`, `>`), its negation, or `false`, that follows by adding up constant multiples of the givens (and of `p1`, `p2`), over `Rat`, `Real`, and `Angle` (types that model `LinearArith`), and over `UInt` and `Int` (types that model `DiscreteOrderedSemiring`), where `a < b` also means `a + 1 ≤ b` and every `UInt` is at least `0` (`3 < k` from `k = 9 + x`). In the linear case `x * y` and other non-linear subterms are opaque unknowns, but those equal as polynomials (`x * y` and `y * x`) are the same unknown. Over `UInt` and `Int` it is not complete (no case splits or divisibility: `+2 * x = +1` is not refuted), and `x ∸ y` is an unknown unless `y ≤ x` follows from the givens. A goal that the auto rules reduced to `true` (as `x - x = real(+0)` after `replace`) is closed too. See [Algebra](./Reference.md#algebra). |
-| `simplify with h` | Like `replace`, but accepts non-equation hypotheses: `h : not P` substitutes `P` with `false` in the goal; `h : P` (bare boolean) substitutes `P` with `true`. Use in the `case false` arm of a boolean `switch`, where `replace` rejects the `not P` hypothesis. |
+| `simplify with h1 \| h2` | Simplify the goal, then rewrite with each fact and simplify after it. `h : a = b` rewrites left-to-right like `replace`; `h : not P` substitutes `P` with `false`; any other `h : P` substitutes `P` with `true`. Use it where a later equation of a `replace` chain applies only after simplifying, and in the `case false` arm of a boolean `switch`, where `replace` rejects the `not P` hypothesis. |
 | `symmetric p` | If `p : a = b`, returns a proof of `b = a`; if `p : all x. a = b`, of `all x. b = a`. |
 | `transitive p1 p2` | `p1 : a = b` together with `p2 : b = c` gives a proof of `a = c`; for `all x. a = b` and `all y. b = c`, of `all x. a = c`. |
 | `equations a = b by r1   ... = c by r2   ... = d by r3` | Equational chain — a readable form of nested `transitive`. Inside each step, `expand`/`replace` target the **LHS** by default; wrap a subterm of the RHS in `#...#` to retarget there. |
@@ -99,7 +100,7 @@ Use these when `apply lemma to p` doesn't typecheck because `p` is a wider conju
 
 ## Common pitfalls
 
-1. **The goal stays as written; `auto` rules apply on demand.** `expand`, `replace`, and `suffices` leave the goal as written, so after `expand operator ⊆` on `A ⊆ A` you can write `arbitrary x:UInt`, `assume h`, `h`, although the goal simplifies to `true`. A step first tries the goal (or the given it uses) as written. If that does not have the shape the step needs, the step tries the simplified formula (after the `auto` rules and built-in simplifications such as `3 + (8 + y)` to `11 + y`), and then the result is simplified too: with `h: x ∈ A ∪ B`, `cases h` has the cases `x ∈ A` and `x ∈ B`. A period, `evaluate`, and the check that a proof matches the goal always simplify. A "could not find any matches" error shows the goal as written and, below it, what "auto-rule normalization reduced" it to: if that is `true`, drop the now-redundant rewrite and end the step with a period. The `?` proof prints the goal as written and what it simplifies to.
+1. **The goal stays as written; `auto` rules apply on demand.** `expand`, `replace`, `suffices`, `switch`, `induction`, `define` and `apply`-`to` leave formulas as written, so after `expand operator ⊆` on `A ⊆ A` you can write `arbitrary x:UInt`, `assume h`, `h`, although the goal simplifies to `true`. `expand` and `replace` act only on the formula as written: if they do not apply there it is an error, which shows what the formula simplifies to and says to write `simplify` first if the step applies there. A step that needs a shape (`cases` an `or`, `conjunct` an `and`, `obtain` a `some`, `arbitrary` an `all`, `assume` an `if`, `symmetric` an equation, ...) first tries the formula as written; otherwise it simplifies at the top only until the shape appears, so the parts stay as written: with `h: a ∈ (A - E) ∪ D`, `cases h` has the cases `a ∈ A - E` and `a ∈ D`. A period, `evaluate`, and the check that a proof matches the goal always simplify. The `?` proof prints the goal as written and what it simplifies to.
 
 2. **`lemma` is private.** A `lemma` in another module is not in scope here, even though it is in `lib/`. Promote it to `theorem` or move the call site into the same module.
 
@@ -123,9 +124,11 @@ Use these when `apply lemma to p` doesn't typecheck because `p` is a wider conju
 
 12. **A line that starts with `4.` is a row.** In a two-column proof, each row starts its own line with its number and a period (no space). So do not start a line with a number followed by `.` inside a term or proof: when `recall x = 1.` is split after `=`, the next line `1.` reads as a row. Elsewhere `replace 3.` and `recall x = 1.` mean what they always did. `Given:` and `Prove:` restate the givens and goal exactly: after `assume given` for `if A and B then ...`, write `Given: A and B`, not `Given: A, B`.
 
+13. **Parentheses around a nested `and` / `or` count.** `P or (Q or R)` has two alternatives as written: `cases h` takes two cases (`P`, `Q or R`) or three (`P`, `Q`, `R`), and a case that states its formula may cover several alternatives in a row (`case qr: Q or R { ... }` for `h: P or Q or R`). More cases than alternatives is an error. Likewise `conjunct 1 of h` for `h: P and (Q and R)` is `Q and R` (`conjunct 2 of h` is `R`), and `pq, r` proves `(P and Q) and R`. So with `prem: (A and B) and (C and D)`, name the halves (`have ab: A and B by conjunct 0 of prem`) instead of counting to 3.
+
 ## Working tips
 
-- **Read the failure message carefully.** It prints the *current* goal at the point of failure — which earlier steps (`expand`, `replace`, `suffices`, or a step that fell back to the simplified goal) may have changed from what you literally wrote.
+- **Read the failure message carefully.** It prints the *current* goal at the point of failure — which earlier steps (`expand`, `replace`, `simplify`, `suffices`) may have changed from what you literally wrote.
 - **When stuck on syntax, search the standard library.** `grep` for the lemma you want to invoke, or for a similar tactic, in `lib/*.pf` and copy the working pattern.
 - **`?` as a proof** prints the current goal and a suggested next step. A cheap way to inspect the proof state mid-construction.
 - **`help L`** on a hypothesis label `L` prints what it can be used for.
