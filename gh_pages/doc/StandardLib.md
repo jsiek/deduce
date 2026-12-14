@@ -110,6 +110,12 @@ Every public name in these files is also listed, with its documentation, in the 
     elements have the same length), `length_remove` (if
     `contains(ys, z)` then `1 + length(remove(ys, z)) = length(ys)`),
     and `contains_remove`.
+  - Inclusion-exclusion, `inclusion_exclusion`: if `xs`, `ys`, `us`,
+    and `vs` have no duplicates, `us` has the elements of `xs` or `ys`,
+    and `vs` has the elements of both, then
+    `length(us) + length(vs) = length(xs) + length(ys)`. For example,
+    `us` can be `dedup(xs ++ ys)` and `vs` can be
+    `filter(xs, fun x:T { contains(ys, x) })`.
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and

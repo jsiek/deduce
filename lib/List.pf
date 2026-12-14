@@ -2681,3 +2681,77 @@ proof
   conclude false
     by apply (apply uint_not_less_equal_iff_greater[length(xs), length(ys)] to conjunct 1 of h) to le
 end
+
+/********************** inclusion-exclusion **********************/
+
+// Inclusion-exclusion for two lists without duplicates: if `us` lists
+// the elements of `xs` or `ys` (their union) and `vs` lists the
+// elements of both (their intersection), each without duplicates, then
+// `length(us) + length(vs) = length(xs) + length(ys)`, that is,
+// |A ∪ B| = |A| + |B| - |A ∩ B|.
+theorem inclusion_exclusion: all T:type, xs:List<T>, ys:List<T>, us:List<T>, vs:List<T>.
+  if no_dup(xs) and no_dup(ys) and no_dup(us) and no_dup(vs)
+     and (all x:T. contains(us, x) = (contains(xs, x) or contains(ys, x)))
+     and (all x:T. contains(vs, x) = (contains(xs, x) and contains(ys, x)))
+  then length(us) + length(vs) = length(xs) + length(ys)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>, us:List<T>, vs:List<T>
+  assume h
+  have ndx: no_dup(xs) by conjunct 0 of h
+  have ndy: no_dup(ys) by conjunct 1 of h
+  have ndu: no_dup(us) by conjunct 2 of h
+  have ndv: no_dup(vs) by conjunct 3 of h
+  have mu: all x:T. contains(us, x) = (contains(xs, x) or contains(ys, x)) by conjunct 4 of h
+  have mv: all x:T. contains(vs, x) = (contains(xs, x) and contains(ys, x)) by conjunct 5 of h
+  define p = fun y:T { contains(xs, y) }
+  define q = fun y:T { not contains(xs, y) }
+  // The union as `xs` followed by the elements of `ys` not in `xs`.
+  define A = xs ++ filter(ys, q)
+  // The intersection as the elements of `ys` in `xs`.
+  define B = filter(ys, p)
+  have split: length(filter(ys, p)) + length(filter(ys, q)) = length(ys) by {
+    expand p | q
+    length_filter_complement<T>[ys, fun y:T { contains(xs, y) }]
+  }
+  have ndA: no_dup(A) by {
+    expand A
+    apply no_dup_append<T>[xs, filter(ys, q)] to
+      ndx, (apply no_dup_filter<T>[ys, q] to ndy), {
+        arbitrary x:T
+        assume cx
+        replace contains_filter
+        expand q
+        simplify with cx.
+      }
+  }
+  have ndB: no_dup(B) by { expand B  apply no_dup_filter<T>[ys, p] to ndy }
+  have uA: length(us) = length(A) by {
+    apply no_dup_length_equal<T>[us, A] to ndu, ndA, {
+      arbitrary x:T
+      expand A
+      replace mu[x] | contains_append | contains_filter
+      expand q
+      switch contains(xs, x) {
+        case true { . }
+        case false { . }
+      }
+    }
+  }
+  have vB: length(vs) = length(B) by {
+    apply no_dup_length_equal<T>[vs, B] to ndv, ndB, {
+      arbitrary x:T
+      expand B
+      replace mv[x] | contains_filter
+      expand p
+      replace and_sym[contains(xs, x), contains(ys, x)].
+    }
+  }
+  replace uA | vB
+  expand A | B
+  replace length_append
+  equations
+        length(xs) + length(filter(ys, q)) + length(filter(ys, p))
+      = length(xs) + (length(filter(ys, p)) + length(filter(ys, q)))
+          by replace uint_add_commute[length(filter(ys, q)), length(filter(ys, p))].
+  ... = length(xs) + length(ys)   by replace split.
+end
