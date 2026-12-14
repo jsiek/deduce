@@ -2537,3 +2537,147 @@ proof
   expand range
   no_dup_interval
 end
+
+/********************** pigeonhole *******************************/
+
+// Removing an element that is there shortens the list by one.
+theorem length_remove: all T:type, ys:List<T>, z:T.
+  if contains(ys, z) then 1 + length(remove(ys, z)) = length(ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary z:T
+    assume c
+    conclude false by expand contains in c
+  }
+  case node(w, ys') assume IH {
+    arbitrary z:T
+    assume c
+    expand remove
+    switch w = z {
+      case true { expand length. }
+      case false assume wz {
+        have c': contains(ys', z) by {
+          cases expand contains in c
+          case e { conclude false by apply wz to e }
+          case r { r }
+        }
+        expand length
+        replace apply IH[z] to c'.
+      }
+    }
+  }
+end
+
+// Removing `z` does not affect the other elements.
+theorem contains_remove: all T:type, ys:List<T>, z:T, x:T.
+  if not (x = z) then contains(remove(ys, z), x) = contains(ys, x)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary z:T, x:T
+    assume _
+    expand remove.
+  }
+  case node(w, ys') assume IH {
+    arbitrary z:T, x:T
+    assume xz
+    expand remove
+    switch w = z {
+      case true assume wz {
+        have wx: not (w = x) by {
+          assume e
+          apply xz to (replace e in wz)
+        }
+        expand contains
+        simplify with wx.
+      }
+      case false {
+        expand contains
+        replace apply IH[z, x] to xz.
+      }
+    }
+  }
+end
+
+// A list without duplicates whose elements are all in `ys` is no
+// longer than `ys`.
+theorem no_dup_length_less_equal: all T:type, xs:List<T>, ys:List<T>.
+  if no_dup(xs) and (all x:T. if contains(xs, x) then contains(ys, x))
+  then length(xs) ≤ length(ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    assume _
+    expand length.
+  }
+  case node(z, xs') assume IH {
+    arbitrary ys:List<T>
+    assume h
+    have nz: not contains(xs', z) by expand no_dup in conjunct 0 of h
+    have nd': no_dup(xs') by expand no_dup in conjunct 0 of h
+    have sub: all x:T. if contains(node(z, xs'), x) then contains(ys, x) by conjunct 1 of h
+    have zy: contains(ys, z) by apply sub[z] to expand contains.
+    have sub': all x:T. if contains(xs', x) then contains(remove(ys, z), x) by {
+      arbitrary x:T
+      assume c
+      have xz: not (x = z) by {
+        assume e
+        apply nz to (replace e in c)
+      }
+      replace apply contains_remove<T>[ys, z, x] to xz
+      apply sub[x] to (expand contains  c)
+    }
+    have le: length(xs') ≤ length(remove(ys, z)) by apply IH[remove(ys, z)] to nd', sub'
+    expand length
+    replace symmetric apply length_remove<T>[ys, z] to zy
+    le
+  }
+end
+
+// Two lists without duplicates that have the same elements have the
+// same length.
+theorem no_dup_length_equal: all T:type, xs:List<T>, ys:List<T>.
+  if no_dup(xs) and no_dup(ys) and (all x:T. contains(xs, x) = contains(ys, x))
+  then length(xs) = length(ys)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>
+  assume h
+  have same: all x:T. contains(xs, x) = contains(ys, x) by conjunct 2 of h
+  have le1: length(xs) ≤ length(ys) by {
+    apply no_dup_length_less_equal<T>[xs, ys] to conjunct 0 of h, {
+      arbitrary x:T
+      assume c
+      replace symmetric same[x]
+      c
+    }
+  }
+  have le2: length(ys) ≤ length(xs) by {
+    apply no_dup_length_less_equal<T>[ys, xs] to conjunct 1 of h, {
+      arbitrary x:T
+      assume c
+      replace same[x]
+      c
+    }
+  }
+  apply uint_less_equal_antisymmetric to le1, le2
+end
+
+// Pigeonhole principle: if every element of `xs` is in `ys` and `xs`
+// is longer than `ys`, then some element occurs twice in `xs`.
+theorem pigeonhole: all T:type, xs:List<T>, ys:List<T>.
+  if (all x:T. if contains(xs, x) then contains(ys, x)) and length(ys) < length(xs)
+  then not no_dup(xs)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>
+  assume h
+  assume nd
+  have le: length(xs) ≤ length(ys)
+    by apply no_dup_length_less_equal<T>[xs, ys] to nd, conjunct 0 of h
+  conclude false
+    by apply (apply uint_not_less_equal_iff_greater[length(xs), length(ys)] to conjunct 1 of h) to le
+end

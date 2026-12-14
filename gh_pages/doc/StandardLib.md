@@ -102,6 +102,14 @@ Every public name in these files is also listed, with its documentation, in the 
     `contains_remove_all`
     (`contains(remove_all(xs, y), x) = (contains(xs, x) and not (x = y))`),
     and `remove_all_not_contains`.
+  - The pigeonhole principle, `pigeonhole`: if every element of `xs` is
+    in `ys` and `length(ys) < length(xs)`, then `not no_dup(xs)`. It
+    follows from `no_dup_length_less_equal`: if `no_dup(xs)` and every
+    element of `xs` is in `ys`, then `length(xs) ≤ length(ys)`. Also
+    `no_dup_length_equal` (two duplicate-free lists with the same
+    elements have the same length), `length_remove` (if
+    `contains(ys, z)` then `1 + length(remove(ys, z)) = length(ys)`),
+    and `contains_remove`.
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and
