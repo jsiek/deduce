@@ -34,6 +34,11 @@ Otherwise, linear arithmetic:
    lib/Linear.pf. The certificate
    check reduces to ``true``, and the facts and conclusion to the givens
    and the goal as the user wrote them; anything else is an error.
+
+At the types that model ``DiscreteOrderedSemiring`` instead (UInt and
+Int, #1458), the sides are polynomials (``RExpr``) whose monomials are
+the unknowns, a strict ``a < b`` is read as ``a + 1 ≤ b``, and the
+theorems are ``dlin_prove_le`` and its neighbors (``_check_discrete``).
 """
 
 from __future__ import annotations
@@ -45,7 +50,7 @@ from math import gcd, lcm
 from typing import Any, Callable, cast
 
 from abstract_syntax import (
-    LINEAR_DEFS, RING_DEFS, AST, AlgebraGoal, AllElim, AllElimTypes, And, Bool, Call,
+    DISCRETE_DEFS, LINEAR_DEFS, RING_DEFS, AST, AlgebraGoal, AllElim, AllElimTypes, And, Bool, Call,
     ConceptRef, Env, Formula, FunctionType, IfThen, OverloadedVar, PVar, Proof,
     ResolvedVar, Term, TermInst, Type, Var, VarRef, base_name, full_reduce,
     get_dont_reduce_opaque, get_reduce_only, get_unfold_depth,
@@ -404,7 +409,7 @@ def _plus[K](f: dict[K, Fraction], g: dict[K, Fraction],
 class _Row:
   # form ≥ 0, or form > 0 when strict; cert gives the coefficient of
   # each fact in the combination that derives it.
-  form: Form
+  form: dict[Any, Fraction]
   strict: bool
   cert: dict[int, Fraction]
 
@@ -412,13 +417,14 @@ class _Row:
 MAX_ROWS = 4000
 
 
-def certificate(facts: list[tuple[str, Lin, Lin]]) -> list[Fraction] | None:
-  """Coefficients for ``facts`` (fact 0 being ``0 < unit``) whose
-  combination of ``b - a`` is zero, nonnegative for the inequalities and
-  positive for some strict one; None if there are none."""
+def certificate(facts: list[tuple[str, dict[Any, Fraction]]]) -> list[Fraction] | None:
+  """Coefficients for ``facts``, each ``(rel, d)`` saying of the linear
+  form ``d`` that ``0 ≤ d`` (le), ``0 < d`` (lt), or ``0 = d`` (eq),
+  whose combination of the forms is zero, nonnegative for the
+  inequalities and positive for some strict one; None if there are
+  none."""
   rows: list[_Row] = []
-  for i, (rel, a, b) in enumerate(facts):
-    d = _plus(form(b), form(a), -1)
+  for i, (rel, d) in enumerate(facts):
     rows.append(_Row(d, rel == 'lt', {i: Fraction(1)}))
     if rel == 'eq':
       rows.append(_Row(_plus({}, d, -1), False, {i: Fraction(-1)}))
@@ -430,7 +436,7 @@ def certificate(facts: list[tuple[str, Lin, Lin]]) -> list[Fraction] | None:
     variables = {v for r in rows for v in r.form}
     if not variables:
       return None
-    def cost(v: int) -> int:
+    def cost(v: Any) -> int:
       pos = sum(1 for r in rows if r.form.get(v, 0) > 0)
       neg = sum(1 for r in rows if r.form.get(v, 0) < 0)
       return pos * neg - pos - neg
@@ -523,8 +529,8 @@ class _Builder:
         # literals take `- pos(3)` to the goal's `-3`, `negsuc(2)`, and
         # `- frac(+1, 3)` to `frac(-1, 3)`.
         return self.call('rconst', t if t is not None else self.uint(n))
-      case ('pow', a, _, t):
-        return self.call('rpow', self.rexpr(a), t)
+      case ('pow', a, k, t):
+        return self.call('rpow', self.rexpr(a), t if t is not None else self.uint(k))
       case ('frac', n, d):
         return self.call('rfrac', self.uint(n), self.uint(d))
       case (op, *args):
@@ -534,6 +540,10 @@ class _Builder:
   def fact(self, f: tuple[str, Lin, Lin]) -> Term:
     rel, a, b = f
     return self.call('lin_fact', self.var('r' + rel), self.lin(a), self.lin(b))
+
+  def dfact(self, f: tuple[str, Lin, Lin]) -> Term:
+    rel, a, b = f
+    return self.call('dlin_' + rel, self.rexpr(a), self.rexpr(b))
 
   def list(self, items: list[Term]) -> Term:
     out = self.var('empty')
@@ -603,20 +613,27 @@ def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
   elif relations:
     # Refute at the first type of the givens that `algebra` works at.
     tys = [r[1].typeof for r in relations]
-    ty = next((t for t in tys if _has_model(proof, env, 'LinearArith', t)), tys[0])
+    ty = next((t for t in tys if _linear_concept(proof, env, t)), tys[0])
   else:
     user_error(loc, 'algebra found no equations or inequalities among the'
                ' givens')
   assert ty is not None
-  if not _has_model(proof, env, 'LinearArith', ty):
+  concept = _linear_concept(proof, env, ty)
+  if concept is None:
     if ring_note:
       user_error(loc, 'algebra could not prove\n\t' + str(goal) + '\n' + ring_note)
     if 'LinearArith' not in proof.names:
       user_error(loc, 'algebra needs lib/Linear.pf; add `import Linear`')
-    ring = 'CommSemiring (such as UInt, Int, Rat, and Real) or ' \
+    ring = 'CommSemiring (such as UInt, Int, Rat, and Real), ' \
         if target is not None and target[0] == 'eq' and negated is None else ''
     user_error(loc, 'algebra works at the types that model ' + ring
-               + 'LinearArith (such as Rat, Real, and Angle), not ' + str(ty))
+               + 'LinearArith (such as Rat, Real, and Angle)' + (',' if ring else '')
+               + ' or DiscreteOrderedSemiring (such as UInt and Int), not ' + str(ty))
+  if concept == 'DiscreteOrderedSemiring':
+    _check_discrete(proof, goal, negated, target, available,
+                    [r for r in relations if r[1].typeof == ty], ty, ring_note,
+                    env, check_proof)
+    return
 
   sides = [s for (_, a, b) in ([target] if target else []) + relations
            if a.typeof == ty for s in (a, b)]
@@ -642,9 +659,11 @@ def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
     hyps = [(rel, reifier.lin(a), reifier.lin(b)) for (rel, a, b) in rels]
 
     def refute(extra: list[tuple[str, Lin, Lin]]) -> list[Fraction]:
-      cert = certificate([unit_fact] + extra + hyps)
+      cert = certificate([(rel, _plus(form(b), form(a), -1))
+                          for (rel, a, b) in [unit_fact] + extra + hyps])
       if cert is None:
-        _fail(loc, target, hyps, reifier, ring_note)
+        _fail(loc, goal, [(r, _show(a, reifier.atoms), _show(b, reifier.atoms))
+                          for (r, a, b) in hyps], ring_note)
       assert cert is not None
       return _integral(cert)
 
@@ -699,6 +718,187 @@ def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
   if concl not in _forms(goal, env):
     user_error(loc, 'algebra proved\n\t' + str(concl)
                + '\ninstead of\n\t' + str(goal))
+
+
+def _linear_concept(proof: AlgebraGoal, env: Env, ty: Type) -> str | None:
+  """The concept that ``ty`` models whose theorems prove linear facts."""
+  return next((c for c in ('LinearArith', 'DiscreteOrderedSemiring')
+               if _has_model(proof, env, c, ty)), None)
+
+
+# A fact of lib/Linear.pf over the integers: (rel, a, b) for the `RExpr`s
+# ``a`` and ``b``, with rel one of le, lt, eq, and eq_rev (the equation
+# `a = b`, used as `b ≤ a`).
+DFact = tuple[str, Lin, Lin]
+
+
+def _rexpr(p: Poly) -> Lin:
+  """An ``RExpr`` whose polynomial is ``p`` (with coefficients in UInt)."""
+  out: Lin | None = None
+  for m, c in sorted(p.items()):
+    t: Lin | None = None if c == 1 and m else ('const', int(c), None)
+    for i, k in enumerate(m):
+      if k:
+        f: Lin = ('var', i) if k == 1 else ('pow', ('var', i), k, None)
+        t = f if t is None else ('mul', t, f)
+    assert t is not None
+    out = t if out is None else ('add', out, t)
+  return out or ('zero',)
+
+
+def _rename(e: Lin, index: Callable[[int], int]) -> Lin:
+  """``e`` with each atom ``i`` renumbered to ``index(i)``."""
+  if e[0] == 'var':
+    return ('var', index(e[1]))
+  return tuple(_rename(a, index) if isinstance(a, tuple) else a for a in e)
+
+
+def _gap(f: DFact) -> tuple[str, Poly]:
+  """``f`` for ``certificate``: its right side minus its left, with a
+  strict `a < b` read as `a + 1 ≤ b`."""
+  rel, a, b = f
+  d = _plus(_poly(b), _poly(a), -1)
+  if rel == 'lt':
+    d = _plus(d, {(): Fraction(1)}, -1)
+  return ('eq' if rel == 'eq' else 'le', d)
+
+
+def _check_discrete(proof: AlgebraGoal, goal: Formula, negated: Formula | None,
+                    target: tuple[str, Term, Term] | None,
+                    available: list[Formula], rels: list[tuple[str, Term, Term]],
+                    ty: Type, ring_note: str, env: Env,
+                    check_proof: Callable[[Proof, Env], Formula]) -> None:
+  """Prove ``goal`` (``target``, its negation if ``negated``, or false)
+  from ``rels``, the givens in ``available`` that are relations at
+  ``ty``, a type that models DiscreteOrderedSemiring (#1458).
+
+  The unknowns are the monomials of the sides, read as polynomials. A
+  certificate is a UInt coefficient for each fact `lo ≤ hi` such that
+  the sum of the `lo`s is the sum of the `hi`s plus one, as polynomials,
+  which lib/Linear.pf checks with the normal forms of lib/Ring.pf."""
+  loc = proof.location
+  # Every UInt is at least 0.
+  nonneg = str(ty) == 'UInt'
+  # In a ring, `x - y`, `- x`, and `-2` are unknowns of the semiring
+  # that the ring's identities relate to `x` and `y`.
+  ring = 'ring_prove' in proof.names and _has_model(proof, env, 'CommRing', ty)
+
+  def known(semi: _Reifier, facts: list[DFact]) -> list[DFact]:
+    """What holds of the monomials of ``facts`` without a given."""
+    monos = sorted({m for (_, a, b) in facts for e in (a, b)
+                    for m in _poly(e) if m})
+    out: list[DFact] = []
+    if ring:
+      signed = _Reifier(subtract=True)
+      def index(j: int) -> int:
+        return cast(int, semi.atom(signed.atoms[j])[1])
+      for m in monos:
+        # The monomial as a polynomial of the ring, over the atoms of
+        # ``semi``: for `(x - y) * z`, `x * z - y * z`.
+        e: Lin = ('one',)
+        for i, n in enumerate(m):
+          if n:
+            e = ('mul', e, ('pow', _rename(signed.ring(semi.atoms[i]), index), n, None))
+        p = _poly(e)
+        if p != {m: Fraction(1)}:
+          neg = {n: -c for n, c in p.items() if c < 0}
+          lhs = _rexpr({m: Fraction(1)})
+          out.append(('eq', ('add', lhs, _rexpr(neg)) if neg else lhs,
+                      _rexpr({n: c for n, c in p.items() if c > 0})))
+    if nonneg:
+      out += [('le', ('zero',), _rexpr({m: Fraction(1)})) for m in monos]
+    return out
+
+  def certify(used: list[tuple[str, Term, Term]]) \
+      -> tuple[_Reifier, DFact | None, list[DFact], list[list[Fraction]]]:
+    """Reify ``used`` and the target, and find the certificates: one for
+    each refutation, with a coefficient for `0 < 1`, then the negated
+    target's (if any), then each fact's, those of ``used`` last."""
+    semi = _Reifier()
+    hyps: list[DFact] = [(rel, semi.ring(a), semi.ring(b)) for (rel, a, b) in used]
+    g = None if target is None else \
+        (target[0], semi.ring(target[1]), semi.ring(target[2]))
+    facts = known(semi, hyps + ([g] if g else [])) + hyps
+
+    def refute(extra: list[DFact]) -> list[Fraction]:
+      cert = certificate([('lt', {(): Fraction(1)})]
+                         + [_gap(f) for f in extra + facts])
+      if cert is None:
+        _fail(loc, goal, [(r, _show_poly(_poly(a), semi.atoms),
+                           _show_poly(_poly(b), semi.atoms))
+                          for (r, a, b) in hyps], ring_note)
+      assert cert is not None
+      return _integral(cert)
+
+    if g is None:
+      return semi, g, facts, [refute([])]
+    rel, x, y = g
+    if negated is not None:
+      return semi, g, facts, [refute([g])]
+    if rel == 'le':
+      return semi, g, facts, [refute([('lt', y, x)])]
+    if rel == 'lt':
+      return semi, g, facts, [refute([('le', y, x)])]
+    return semi, g, facts, [refute([('lt', x, y)]), refute([('lt', y, x)])]
+
+  # Build the instance from only the givens the certificates use, and
+  # their atoms, as the rational path does (#1363).
+  semi, g, facts, certs = certify(rels)
+  k = 0 if target is None else 1
+  first = 1 + k + len(facts) - len(rels)
+  used = [r for i, r in enumerate(rels) if any(cs[first + i] for cs in certs)]
+  if len(used) < len(rels):
+    semi, g, facts, certs = certify(used)
+
+  # Orient each equation by the sign of its coefficients, and drop the
+  # facts that no certificate uses.
+  oriented: list[tuple[DFact, list[Fraction]]] = []
+  for i, f in enumerate(facts):
+    cs = [c[1 + k + i] for c in certs]
+    if any(c > 0 for c in cs):
+      oriented.append((f, [max(c, Fraction(0)) for c in cs]))
+    if any(c < 0 for c in cs):
+      oriented.append((('eq_rev', f[1], f[2]), [max(-c, Fraction(0)) for c in cs]))
+  b = _Builder(loc, proof.names, env)
+  facts_list = b.list([b.dfact(f) for f, _ in oriented])
+  # lib/Linear.pf's `0 ≤ 1` brings the difference of the sums, the
+  # coefficient of `0 < 1`, down to one.
+  cert_lists = [b.list([b.uint(int(c)) for c in
+                        [cs[0] - 1] + [abs(cs[1])] * k + [o[1][n] for o in oriented]])
+                for n, cs in enumerate(certs)]
+  if g is None:
+    theorem, args = 'dlin_refute', [facts_list] + cert_lists
+  elif negated is not None:
+    rev = g[0] == 'eq' and certs[0][1] < 0
+    theorem, args = 'dlin_disprove', \
+        [b.dfact(('eq_rev' if rev else g[0], g[1], g[2])), facts_list] + cert_lists
+  else:
+    theorem, args = 'dlin_prove_' + g[0], \
+        [b.rexpr(g[1]), b.rexpr(g[2]), facts_list] + cert_lists
+  frm = _instance(proof, theorem, ty, [b.list(semi.atoms)] + args, env,
+                  check_proof)
+  # The premise is the certificates' checks, which are closed, so they
+  # evaluate, and the facts, each of which must be a given (up to
+  # unfolding ≥ and >), reduce to `true` (as `0 ≤ x` at UInt), or be an
+  # identity of the ring (as `(x - y) + y = x`).
+  assert isinstance(frm, IfThen)
+  *checks, hold = _conjuncts(frm.premise)
+  for check in checks:
+    _check_closed(loc, check, env)
+  givens = [f for c in available for f in _forms(c, env)]
+  for p in _conjuncts(_reduce(loc, hold, proof.names, DISCRETE_DEFS + RING_DEFS,
+                              [], env)):
+    if any(isinstance(q, Bool) and q.value is True for q in _forms(p, env)) \
+       or any(_same(p, f) for f in givens):
+      continue
+    try:
+      identity = ring and _check_ring(proof, p, env, check_proof, False) is None
+    except UserError:
+      identity = False
+    if not identity:
+      user_error(loc, 'algebra: the certificate needs\n\t' + str(p)
+                 + '\nwhich is not a given')
+  _check_conclusion(proof, frm.conclusion, goal, env, DISCRETE_DEFS + RING_DEFS)
 
 
 def _atom_equations(proof: AlgebraGoal, sides: list[Term], env: Env,
@@ -959,8 +1159,8 @@ def _check_closed(loc: Meta, premise: Formula, env: Env) -> None:
 
 
 def _check_conclusion(proof: AlgebraGoal, frm: Formula, goal: Formula,
-                      env: Env) -> None:
-  frm = _reduce(proof.location, frm, proof.names, RING_DEFS, [], env)
+                      env: Env, defs: tuple[str, ...] = RING_DEFS) -> None:
+  frm = _reduce(proof.location, frm, proof.names, defs, [], env)
   # Compare with the goal as written first: reducing it may compute
   # with its literals in unary. A goal may also reduce to `true` (as
   # `inv(x ^ 0) = real(+1)`).
@@ -1130,15 +1330,13 @@ def _show(e: Lin, atoms: list[Term]) -> str:
   return str(e)
 
 
-def _fail(loc: Meta, target: tuple[str, Term, Term] | None,
-          hyps: list[tuple[str, Lin, Lin]], reifier: _Reifier,
+def _fail(loc: Meta, goal: Formula, hyps: list[tuple[str, str, str]],
           ring_note: str) -> None:
+  """Report that ``goal`` does not follow from ``hyps``, the givens as
+  (relation, left side, right side)."""
   sym = {'le': '≤', 'lt': '<', 'eq': '='}
-  lines = ['\t' + _show(a, reifier.atoms) + ' ' + sym[r] + ' '
-           + _show(b, reifier.atoms) for (r, a, b) in hyps]
-  goal = 'false' if target is None else \
-      str(target[1]) + ' ' + sym[target[0]] + ' ' + str(target[2])
-  user_error(loc, 'algebra could not prove\n\t' + goal
+  lines = ['\t' + a + ' ' + sym[r] + ' ' + b for (r, a, b) in hyps]
+  user_error(loc, 'algebra could not prove\n\t' + str(goal)
              + '\nby a linear combination of the givens'
              + (':\n' + '\n'.join(lines) if lines else ' (there are none)')
              + ('\n' + ring_note if ring_note else ''))

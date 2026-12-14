@@ -994,6 +994,10 @@ LINEAR_DEFS = (
 # premise is evaluated).
 RING_DEFS = ('ring_get', 'ring_tail', 'ring_sdenote', 'ring_denote',
              'field_denote', 'field_nonzero')
+# The definitions of lib/Linear.pf that, with those of lib/Ring.pf,
+# reducing the facts and conclusion of a certificate over the integers
+# unfolds.
+DISCRETE_DEFS = ('dlin_holds', 'dlin_all_hold')
 # The names the `algebra` tactic builds its certificates from (lib/Linear.pf,
 # lib/Ring.pf, and the literals of Int, Rat, and Real), and `*`, for a
 # quotient by a constant as a multiple (#1389).
@@ -1001,11 +1005,14 @@ ALGEBRA_NAMES = (
   'LinearArith', 'lin_prove', 'lin_disprove', 'lin_refute',
   'lvar', 'lconst', 'lzero', 'ladd', 'lsub', 'lneg', 'lscale',
   'lin_fact', 'rle', 'rlt', 'req', 'node', 'empty',
+  'DiscreteOrderedSemiring', 'dlin_refute', 'dlin_disprove', 'dlin_prove_le',
+  'dlin_prove_lt', 'dlin_prove_eq', 'dlin_le', 'dlin_lt', 'dlin_eq',
+  'dlin_eq_rev',
   'pos', 'negsuc', 'rat', 'frac', 'real', '*',
   'CommRing', 'CommSemiring', 'Field', 'ring_prove', 'semiring_prove',
   'field_prove', 'rvar', 'rzero', 'rone', 'rconst', 'radd', 'rsub', 'rneg',
   'rmul', 'rpow', 'rinv', 'rdiv', 'rfrac',
-) + LINEAR_DEFS + RING_DEFS
+) + LINEAR_DEFS + RING_DEFS + DISCRETE_DEFS
 
 @dataclass
 class AlgebraGoal(Proof):
