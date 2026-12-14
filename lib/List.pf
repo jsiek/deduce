@@ -84,31 +84,6 @@ recursive foldl<T,U>(List<T>, U, fn U,T->U) -> U {
   foldl(node(t, ls), u, c) = foldl(ls, c(u, t), c)
 }
 
-/*
-recursive down_from(Nat) -> List<Nat> {
-  down_from(zero) = empty
-  down_from(suc(n)) = node(n, down_from(n))
-}
-
-define up_to : fn Nat -> List<Nat> = λ n { reverse(down_from(n)) }
-*/
-/* interval(num, begin) returns the list of numbers in the half-open
-   interval: [begin, begin+num).
- */
- /*
-recursive interval(Nat, Nat) -> List<Nat> {
-  interval(zero, begin) = empty
-  interval(suc(num), begin) = node(begin, interval(num, suc(begin)))
-}
-*/
-
-/* range(begin, end) returns the list of numbers in the half-open
-   interval: [begin, end).
- */
- /*
-define range : fn Nat,Nat -> List<Nat> = λ b, e { interval(e ∸ b, b) }
-*/
-
 // Pair up corresponding elements from two lists. The result has
 // length equal to the shorter input; extra elements of the longer
 // list are discarded.
@@ -340,6 +315,29 @@ recursive replicate<T>(UInt, T) -> List<T> {
 
 assert replicate(3, 7) = [7, 7, 7]
 assert replicate(0, true) = []
+
+// The `n` consecutive numbers starting at `a`, that is, `a`, `a + 1`,
+// ..., `a + n - 1`. It is a helper for `range`, and its theorems are
+// the convenient ones for proofs by induction on `n`.
+//   interval(3, 5) = [5, 6, 7]
+recursive interval(UInt, UInt) -> List<UInt> {
+  interval(zero, a) = []
+  interval(suc(n), a) = node(a, interval(n, 1 + a))
+}
+
+assert interval(3, 5) = [5, 6, 7]
+
+// The numbers from `a` up to, but not including, `b`. It is empty
+// unless `a < b`.
+//   range(2, 5) = [2, 3, 4]     range(5, 2) = []
+fun range(a : UInt, b : UInt) {
+  interval(b ∸ a, a)
+}
+
+assert range(2, 5) = [2, 3, 4]
+assert range(0, 3) = [0, 1, 2]
+assert range(5, 2) = []
+assert range(4, 4) = []
 
 /********************** Theorems *********************************/
 
@@ -2096,5 +2094,133 @@ proof
     arbitrary x:T
     expand replicate | count
     replace IH[x].
+  }
+end
+
+/********************** interval and range ***********************/
+
+// `interval(n, a)` has `n` elements.
+theorem length_interval: all n:UInt, a:UInt.
+  length(interval(n, a)) = n
+proof
+  induction UInt
+  case zero {
+    arbitrary a:UInt
+    expand interval | length.
+  }
+  case suc(n') assume IH {
+    arbitrary a:UInt
+    expand interval | length
+    replace IH[1 + a].
+  }
+end
+
+// `x` is in `interval(n, a)` exactly when `a ≤ x` and `x < a + n`.
+theorem contains_interval: all n:UInt, a:UInt, x:UInt.
+  contains(interval(n, a), x) = (a ≤ x and x < a + n)
+proof
+  induction UInt
+  case zero {
+    arbitrary a:UInt, x:UInt
+    expand interval | contains
+    switch a ≤ x {
+      case true assume ax {
+        have nx: not (x < a) by {
+          assume xa
+          conclude false by apply (apply uint_not_less_equal_iff_greater[a, x] to xa) to ax
+        }
+        simplify with nx.
+      }
+      case false { . }
+    }
+  }
+  case suc(n') assume IH {
+    arbitrary a:UInt, x:UInt
+    expand interval | contains
+    replace IH[1 + a, x]
+    switch a = x {
+      case true assume ax {
+        replace ax
+        have lt: x < x + (1 + n') by {
+          replace uint_less_is_less_equal | uint_add_commute[x, 1]
+          uint_less_equal_add[1 + x, n']
+        }
+        simplify with lt.
+      }
+      case false assume ax {
+        have le: (a ≤ x) = (1 + a ≤ x) by {
+          replace symmetric uint_less_is_less_equal[a, x]
+          expand operator ≤
+          simplify with ax.
+        }
+        replace le | uint_add_commute[a, 1].
+      }
+    }
+  }
+end
+
+// `m + n` consecutive numbers are `m` of them followed by `n` more.
+theorem interval_add: all m:UInt, n:UInt, a:UInt.
+  interval(m + n, a) = interval(m, a) ++ interval(n, a + m)
+proof
+  induction UInt
+  case zero {
+    arbitrary n:UInt, a:UInt
+    expand interval | operator++.
+  }
+  case suc(m') assume IH {
+    arbitrary n:UInt, a:UInt
+    equations
+      interval((1 + m') + n, a)
+          = interval(1 + (m' + n), a)                        by .
+      ... = node(a, interval(m' + n, 1 + a))                 by expand interval.
+      ... = node(a, interval(m', 1 + a) ++ interval(n, 1 + a + m'))
+                                                             by replace IH[n, 1 + a].
+      ... = #interval(1 + m', a) ++ interval(n, a + (1 + m'))#
+                                                             by expand interval | operator++
+                                                                replace uint_add_commute[a, 1].
+  }
+end
+
+// `range(a, b)` has `b ∸ a` elements.
+theorem length_range: all a:UInt, b:UInt.
+  length(range(a, b)) = b ∸ a
+proof
+  arbitrary a:UInt, b:UInt
+  expand range
+  length_interval
+end
+
+// `x` is in `range(a, b)` exactly when `a ≤ x` and `x < b`.
+theorem contains_range: all a:UInt, b:UInt, x:UInt.
+  contains(range(a, b), x) = (a ≤ x and x < b)
+proof
+  arbitrary a:UInt, b:UInt, x:UInt
+  expand range
+  replace contains_interval
+  cases uint_dichotomy[a, b]
+  case ab {
+    replace apply uint_monus_add_identity[b, a] to ab.
+  }
+  case ba {
+    have z: b ∸ a = 0 by {
+      apply uint_monus_zero_iff_less_eq[b, a] to
+        apply uint_less_implies_less_equal to ba
+    }
+    replace z
+    switch a ≤ x {
+      case true assume ax {
+        have nx: not (x < a) by {
+          assume xa
+          conclude false by apply (apply uint_not_less_equal_iff_greater[a, x] to xa) to ax
+        }
+        have nb: not (x < b) by {
+          assume xb
+          conclude false by apply nx to (apply uint_less_trans[x, b, a] to xb, ba)
+        }
+        simplify with nx | nb.
+      }
+      case false { . }
+    }
   }
 end

@@ -79,6 +79,17 @@ Every public name in these files is also listed, with its documentation, in the 
     (`length(replicate(n, x)) = n`), `replicate_add`, `contains_replicate`
     (`contains(replicate(n, x), y) = (0 < n and x = y)`), and
     `count_replicate` (`count(replicate(n, x), x) = n`).
+  - `range(a, b)` is the list of numbers from `a` up to, but not
+    including, `b`: `range(2, 5) = [2, 3, 4]`, and `range(5, 2) = []`.
+    Theorems: `length_range` (`length(range(a, b)) = b ∸ a`) and
+    `contains_range` (`contains(range(a, b), x) = (a ≤ x and x < b)`).
+    `range(a, b)` is `interval(b ∸ a, a)`, where `interval(n, a)` lists
+    the `n` numbers `a`, `a + 1`, ... (`interval(3, 5) = [5, 6, 7]`);
+    for a proof by induction on `n`, use `length_interval`,
+    `contains_interval`
+    (`contains(interval(n, a), x) = (a ≤ x and x < a + n)`), and
+    `interval_add`
+    (`interval(m + n, a) = interval(m, a) ++ interval(n, a + m)`).
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and
