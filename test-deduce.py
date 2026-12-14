@@ -1283,12 +1283,43 @@ OPERATOR_GROUPING_EQUIV_CASES = (
     "define t = L ∥ M ⊥ N",
     "define t = a ~= b ~ c || d _|_ e",
     "define t = m∠ABC + m∠CBD = 90°",
+    # A chain of `and` or `or` is one node; parentheses around a nested
+    # one stay (#1458).
+    "define t = a or b or c",
+    "define t = a or (b or c)",
+    "define t = (a or b) or c",
+    "define t = a and (b and c) and d",
+    "define t = (a and b) and (c and d)",
+    "define t = a or b and c or d",
+    "define t = a or b : bool or c",
+    "define t = (a or b) ⇔ (c and (d and e))",
+    "theorem t: true proof equations a and (b and c) = (a and b) and c by . end",
+)
+
+# The parentheses a student writes around a nested `and` or `or` are part of
+# the formula (#1458): each pair must parse to different ASTs, under both
+# parsers.
+KEPT_PARENTHESES_CASES = (
+    ("define t = a or (b or c)", "define t = a or b or c"),
+    ("define t = (a or b) or c", "define t = a or b or c"),
+    ("define t = a and (b and c)", "define t = a and b and c"),
+    ("define t = (a and b) and c", "define t = a and b and c"),
 )
 
 
 def _check_operator_grouping_equivalence() -> list[tuple[str, str, str]]:
     """Both parsers must group mixed operator forms identically."""
     failures: list[tuple[str, str, str]] = []
+    for nested, flat in KEPT_PARENTHESES_CASES:
+        for use_rd in (True, False):
+            if _canonical_equal(
+                    _canonical_ast(_parse_text_for_equivalence(
+                        "<kept-parentheses>", nested, recursive_descent=use_rd)),
+                    _canonical_ast(_parse_text_for_equivalence(
+                        "<kept-parentheses>", flat, recursive_descent=use_rd))):
+                failures.append((nested, "parser-equivalence",
+                                 ("RD" if use_rd else "LALR")
+                                 + " dropped the parentheses"))
     for src in OPERATOR_GROUPING_EQUIV_CASES:
         try:
             rd = _canonical_ast(_parse_text_for_equivalence(

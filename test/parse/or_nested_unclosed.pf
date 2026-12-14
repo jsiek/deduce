@@ -1,0 +1,9 @@
+// The parentheses around a nested `or` are kept (#1458); one that is
+// not closed is reported at the place where `)` is missing.
+theorem or_nested_unclosed: all P:bool, Q:bool, R:bool.
+  if P then P or (Q or R
+proof
+  arbitrary P:bool, Q:bool, R:bool
+  assume p
+  p
+end

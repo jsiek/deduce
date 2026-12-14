@@ -29,7 +29,7 @@ from abstract_syntax import (
     Statement, Suffices, Switch, SwitchCase, SwitchProof, SwitchProofCase,
     TAnnote, TLet, Term, TermInst,
     Theorem, Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, ViewDecl, AssocType, ConceptDecl, ConceptMember, ConceptMemberProof, ConceptRef, ModelDecl, PModel, WhereClause,
-    build_equations_proof, list_of_and, list_of_or, extract_tuple,
+    build_equations_proof, extract_tuple,
     listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 from lark import Lark, Token, exceptions
@@ -708,6 +708,11 @@ def parse_term_logic() -> Term:
   # handling `:` only after the loop, would regroup mixed chains such as
   # `a and b or c` or `P or Q : bool and false` inconsistently with the LALR
   # parser.
+  # A chain `P or Q or R` is one node with three parts. Parentheses the
+  # student wrote stay: `P or (Q or R)` and `(P or Q) or R` are nested.
+  # `chain` is the operator of the chain that `term` is, if the loop
+  # built it.
+  chain = None
   while (not end_of_file()) and current_token().type in ('AND', 'OR', 'COLON'):
     opr = current_token().type
     advance()
@@ -715,15 +720,17 @@ def parse_term_logic() -> Term:
       typ = parse_type()
       term = TAnnote(meta_from_tokens(token, previous_token()), None,
                      term, typ)
+      chain = None
       continue
-    right = parse_term_sep()
-    if opr == 'AND':
-      term = And(meta_from_tokens(token, previous_token()), None,
-                 list_of_and(term) + list_of_and(right))
-    else:
-      term = Or(meta_from_tokens(token, previous_token()), None,
-                list_of_or(term) + list_of_or(right))
+    term = _extend_chain(token, term, chain, opr, parse_term_sep())
+    chain = opr
   return term
+
+def _extend_chain(token: Token, term: Term, chain: str | None, opr: str,
+                  right: Term) -> Term:
+  left = cast(And | Or, term).args if chain == opr else [term]
+  cls = And if opr == 'AND' else Or
+  return cls(meta_from_tokens(token, previous_token()), None, left + [right])
 
 def parse_iff_chain(next_level: Callable[[], Term]) -> Term:
   # Desugar `p iff q` into `(if p then q) and (if q then p)`, left-associatively.
@@ -1483,16 +1490,13 @@ def parse_equation_side_logic() -> Term:
   # the step-separator `=` is not consumed here.
   token = current_token()
   term = parse_term_compare()
+  chain = None
   while (not end_of_file()) and (current_token().type == 'AND'
                                  or current_token().type == 'OR'):
     opr = current_token().type
     advance()
-    right = parse_term_compare()
-    loc = meta_from_tokens(token, previous_token())
-    if opr == 'AND':
-      term = And(loc, None, list_of_and(term) + list_of_and(right))
-    else:
-      term = Or(loc, None, list_of_or(term) + list_of_or(right))
+    term = _extend_chain(token, term, chain, opr, parse_term_compare())
+    chain = opr
   return term
 
 def parse_equation_side() -> Term:

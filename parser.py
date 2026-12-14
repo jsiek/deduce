@@ -20,7 +20,7 @@ from abstract_syntax import (
     SimplifyGoal, Some, SomeElim, SomeIntro, Statement, Suffices, Switch,
     SwitchCase, SwitchProof, SwitchProofCase, TAnnote, TLet, TermInst,
     Theorem, Trace, TypeAlias, TypeInst, TypeType, Union, Var,
-    ViewDecl, build_equations_proof, list_of_and, list_of_or,
+    ViewDecl, build_equations_proof,
     extract_tuple, listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDegrees, mkGeometryFigure, mkIntLit,
     mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
@@ -310,16 +310,17 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
     elif e.data == 'iff_formula':
         left = parse_tree_to_ast(e.children[0], e)
         right = parse_tree_to_ast(e.children[1], e)
-        return And(e.meta, None, list_of_and(IfThen(e.meta, None, left.copy(), right.copy()))
-                               + list_of_and(IfThen(e.meta, None, right.copy(), left.copy())))
-    elif e.data == 'and_formula':
+        return And(e.meta, None, [IfThen(e.meta, None, left.copy(), right.copy()),
+                                  IfThen(e.meta, None, right.copy(), left.copy())])
+    elif e.data in ('and_formula', 'or_formula'):
+       # A chain `P or Q or R` is one node with three parts. Parentheses
+       # the student wrote stay: `P or (Q or R)` and `(P or Q) or R` are
+       # nested (a parenthesized operand is a `paren` node).
        left = parse_tree_to_ast(e.children[0], e)
        right = parse_tree_to_ast(e.children[1], e)
-       return And(e.meta, None, list_of_and(left) + list_of_and(right))
-    elif e.data == 'or_formula':
-       left = parse_tree_to_ast(e.children[0], e)
-       right = parse_tree_to_ast(e.children[1], e)
-       return Or(e.meta, None, list_of_or(left) + list_of_or(right))
+       chained = getattr(e.children[0], 'data', None) == e.data
+       cls = And if e.data == 'and_formula' else Or
+       return cls(e.meta, None, (left.args if chained else [left]) + [right])
     elif e.data == 'logical_not':
        subject = parse_tree_to_ast(e.children[0], e)
        return IfThen(e.meta, None, subject, Bool(e.meta, None, False))
