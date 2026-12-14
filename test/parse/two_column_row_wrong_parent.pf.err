@@ -1,0 +1,8 @@
+./test/parse/two_column_row_wrong_parent.pf:3.1-11.14: while parsing
+	proof_stmt ::= "theorem" identifier ":" formula "proof" proof "end"
+
+       3.1. P     by ?
+       ^^^^
+
+./test/parse/two_column_row_wrong_parent.pf:11.8-11.12: row 3.1 is a step of row 3, but it is in the reason of row 2.
+Number it 2.1, 2.2, and so on, or start again at 1.

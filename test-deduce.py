@@ -377,6 +377,7 @@ PARSER_ROUND_TRIP_FILES = (
     # Two-column proofs (#1194): `Given:`, `Prove:`, rows `N. P by r`,
     # row references `N`, nested in `have` and `cases`.
     "./test/should-validate/two_column.pf",
+    "./test/should-validate/two_column_nested_rows.pf",
     # Character and string literals (#1458): `'a'`, `"abc"`, `""`, the
     # escapes, and `'` inside identifiers next to literals.
     "./test/should-validate/string_literals.pf",
@@ -2039,7 +2040,7 @@ def run_imperative_regression() -> list[tuple[str, str, str]]:
 
 
 # A row `N. statement by reason` of a two-column proof (#1194).
-_ROW_NUMBER_LINE = re.compile(r'^\s*(\d+)\.\s', re.M)
+_ROW_NUMBER_LINE = re.compile(r'^\s*(\d+(?:\.\d+)*)\.\s', re.M)
 
 
 def _worker_example(task: tuple[str, bool]) -> tuple[str, bool, str, str]:

@@ -40,7 +40,7 @@ from edit_distance import closest_keyword, edit_distance
 from parser_common import (
     experimental_imperative_keywords, get_experimental_imperative_enabled,
     keyword_hint, make_lark_parser, require_experimental_imperative,
-    set_experimental_imperative, trim_row_number,
+    in_row, row_label, set_experimental_imperative, trim_row_number,
 )
 # Re-exported so ``rec_desc_parser.<name>`` stays a valid module attribute
 # for the callers (LSP, declarations, tests) that reach through the active
@@ -878,10 +878,10 @@ def parse_proof_hi() -> Proof:
     advance()
     return PTrue(meta_from_tokens(token, token))
 
-  elif token.type == 'INT':
-    # A reference to a row of a two-column proof.
+  elif token.type in ('INT', 'DECIMAL'):
+    # A reference to a row of a two-column proof: `2` or `2.1`.
     advance()
-    return PVar(meta_from_tokens(token, token), token.value)
+    return PVar(meta_from_tokens(token, token), row_label(token.value))
 
   elif token.type == 'EQUATIONS':
     advance()
@@ -1317,9 +1317,11 @@ def parse_two_column() -> Proof:
       start = current_token()
       advance()
       stmt = parse_term()
-      reason = parse_reason()
+      number = start.value[:-1]
+      with in_row(meta_from_tokens(start, start), number):
+        reason = parse_reason()
       rows.append((meta_from_tokens(start, previous_token()),
-                   start.value[:-1], stmt, reason))
+                   row_label(number), stmt, reason))
     if not rows:
       raise ParseError(meta_from_tokens(current_token(), current_token()),
                        'expected a numbered row, such as\n\t1. P by reason\nnot\n\t'

@@ -33,7 +33,7 @@ from flags import VerboseLevel, get_experimental_imperative
 from error import ParseError, lark_unexpected_chars_to_parse_error
 from parser_common import (
     experimental_imperative_keywords, get_experimental_imperative_enabled,
-    keyword_hint, make_lark_parser, set_experimental_imperative,
+    in_row, keyword_hint, make_lark_parser, row_label, set_experimental_imperative,
 )
 from parser_common import require_experimental_imperative as _require_experimental_imperative
 # Re-exported so ``parser.<name>`` stays a valid module attribute for the
@@ -840,7 +840,7 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
             proof_stmt.body = body
         return proof_stmt
     elif e.data == 'row_ref':
-        return PVar(e.meta, _token_text(e, 0))
+        return PVar(e.meta, row_label(_token_text(e, 0)))
     elif e.data in ('two_column_given', 'two_column_prove', 'two_column_rows'):
         given = prove = None
         if e.data == 'two_column_given':
@@ -853,9 +853,11 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         rows = []
         for r in map(_expect_tree, _row_trees(_expect_tree(e.children[-1]))):
             setattr(r.meta, 'filename', get_filename())
-            rows.append((r.meta, _token_text(r, 0)[:-1],
-                         parse_tree_to_ast(r.children[1], r),
-                         parse_tree_to_ast(r.children[2], r)))
+            number = _token_text(r, 0)[:-1]
+            stmt = parse_tree_to_ast(r.children[1], r)
+            with in_row(meta_from_token(cast(Token, r.children[0])), number):
+                reason = parse_tree_to_ast(r.children[2], r)
+            rows.append((r.meta, row_label(number), stmt, reason))
         return mkTwoColumn(given, prove, rows)
     elif e.data == 'modus_ponens':
         e1, e2 = e.children

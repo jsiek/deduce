@@ -4082,6 +4082,7 @@ row_list ::= row
     | row row_list
 row ::= ROW_NUMBER term reason
 atomic_proof ::= INT                                   // a row number
+atomic_proof ::= DECIMAL                               // a nested row number, such as 2.1
 ```
 
 A two-column proof is the Statement | Reason format of a high school
@@ -4118,6 +4119,28 @@ end
   `assume a: A` and `assume b: B`, write `Given: A, B`.
 * An error in the reason of row 4 begins with `row 4:`.
 
+The reason of a row can be a two-column proof of its own. Number its
+rows `2.1.`, `2.2.`, and so on inside the reason of row 2 (to any
+depth: `2.1.3.`), and cite them as `2.1`. A row inside can cite the
+rows of the outer table above it. A row numbered `2.1.` must be in the
+reason of row 2, or Deduce reports where it belongs. An inner table may
+also start again at `1.`; then its `1` hides the outer row `1`.
+
+```{.deduce^#two_column_nested_example}
+theorem two_column_nested_example: all T:type, A:Set<T>, B:Set<T>, C:Set<T>, x:T.
+  if x ∈ A - B and C ⊆ B then not (x ∈ C)
+proof
+  arbitrary T:type, A:Set<T>, B:Set<T>, C:Set<T>, x:T
+  assume prem: x ∈ A - B and C ⊆ B
+  1. x ∈ A and not (x ∈ B)   by replace member_diff_equal in conjunct 0 of prem
+  2. not (x ∈ C)             by {
+       assume xC: x ∈ C
+       2.1. x ∈ B            by apply (expand operator ⊆ in conjunct 1 of prem) to xC
+       2.2. false            by apply (conjunct 1 of 1) to 2.1
+     }
+end
+```
+
 A two-column proof desugars into `have`s:
 
 ```
@@ -4129,6 +4152,9 @@ k. Pk by rk                have k: Pk by rk
                            k
                          }
 ```
+
+Row `2.1` is `have` with a label that the rows after it, in the same
+reason, can cite as `2.1`.
 
 `deduce.py --two-column` prints every theorem of a checked file as a
 two-column table, and `deduce.py --two-column html` as an HTML table.
@@ -4785,6 +4811,7 @@ import Linear
 <<trace_example>>
 <<type_alias_example>>
 <<two_column_example>>
+<<two_column_nested_example>>
 <<uint_sqrt_log_example>>
 ```
 -->

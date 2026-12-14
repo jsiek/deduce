@@ -81,6 +81,7 @@ import checker_types as _checker_types
 import error as _error
 import flags as _flags
 import parser as _lark_parser
+import parser_common as _parser_common
 import proof_checker as _proof_checker
 import rec_desc_parser as _rd_parser
 from abstract_syntax.declarations import importing
@@ -598,6 +599,8 @@ _SCOPED_STATE: tuple[_TrackedAttr, ...] = (
     (_flags, "postulate_report"),
     (_flags, "expect_fail_flag"),
     (_flags, "expect_static_fail_flag"),
+    (_flags, "import_prelude"),
+    (_parser_common, "enclosing_rows"),
     (_abstract_syntax.core, "current_module"),
     (_abstract_syntax.declarations, "hidden_names_stack"),
     (_abstract_syntax.declarations, "modules_being_imported"),
