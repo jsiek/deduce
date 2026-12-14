@@ -5978,23 +5978,12 @@ def _preview_replace(
         eq_formula = _call_untyped(mkEqual, loc, rhs, lhs)
 
     eq_reduced = eq_formula.reduce(env)
-    before = formula.reduce(env)
-
-    from abstract_syntax import is_true
-    if cast(bool, _call_untyped(is_true, eq_reduced)):
-        return RewritePreview(
-            outcome="no_match",
-            reason=(
-                "this equation is handled automatically -- "
-                "no `replace` needed"
-            ),
-        )
 
     from error import UserError
     from proof_checker import apply_rewrites
 
     try:
-        after = _call_untyped(apply_rewrites, loc, before, [eq_reduced], env)
+        after = _call_untyped(apply_rewrites, loc, formula, [eq_formula], env)
     except UserError as exc:
         msg = getattr(exc, "message_body", None) or str(exc)
         if "could not find any matches" in msg:
@@ -6009,9 +5998,21 @@ def _preview_replace(
             reason = msg
         return RewritePreview(outcome="no_match", reason=reason)
 
+    if after is formula:
+        # ``apply_rewrites`` skipped the equation: an auto rule already
+        # collapses it to `true` and it does not occur in the goal as
+        # written.
+        return RewritePreview(
+            outcome="no_match",
+            reason=(
+                "this equation is handled automatically -- "
+                "no `replace` needed"
+            ),
+        )
+
     return RewritePreview(
         outcome="ok",
-        before=str(before),
+        before=str(formula),
         after=str(after),
     )
 

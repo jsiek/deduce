@@ -537,7 +537,8 @@ def try_rewrite(
           _report_loop(outer[i:])
   rewriting = outer + ((formula, rule),)
   try:
-      return cast(Term, rule.rhs.substitute(matching).reduce(env))
+      rhs = cast(Term, rule.rhs.substitute(matching))
+      return rhs if get_as_written() else rhs.reduce(env)
   finally:
       rewriting = outer
 
@@ -733,7 +734,7 @@ def call_head_name(term: Term) -> str | None:
     
 def auto_rewrites(term: Term, env: Env, include_conditionals: bool = True) -> Term:
     # Iterate until we can't rewrite anymore (to a fixed point)
-    while True:
+    while not get_as_written():
         current = get_num_rewrites()
         # Grab all the equations that are applicable to the head constructor
         equations = env.get_auto_rewrites(call_head_name(term))

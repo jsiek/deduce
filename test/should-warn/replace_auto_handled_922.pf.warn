@@ -1,4 +1,4 @@
-./test/should-warn/replace_auto_handled_922.pf:17.44-17.68: warning: `uint_mult_assoc[a, b, c]` is handled automatically by an auto rule — drop it from the replace list (it states: a * b * c = a * (b * c))
-./test/should-warn/replace_auto_handled_922.pf:25.18-25.42: warning: `uint_mult_assoc[a, b, c]` is handled automatically by an auto rule — drop it from the replace list (it states: a * b * c = a * (b * c))
-./test/should-warn/replace_auto_handled_922.pf:33.18-33.42: warning: `uint_mult_assoc[a, b, c]` is handled automatically by an auto rule — drop it from the replace list (it states: a * b * c = a * (b * c))
-./test/should-warn/replace_auto_handled_922.pf:33.45-33.69: warning: `uint_mult_assoc[b, a, c]` is handled automatically by an auto rule — drop it from the replace list (it states: b * a * c = b * (a * c))
+./test/should-warn/replace_auto_handled_922.pf:21.44-21.68: warning: `uint_mult_assoc[c, b, a]` is handled automatically by an auto rule — drop it from the replace list (it states: c * b * a = c * (b * a))
+./test/should-warn/replace_auto_handled_922.pf:29.18-29.42: warning: `uint_mult_assoc[c, b, a]` is handled automatically by an auto rule — drop it from the replace list (it states: c * b * a = c * (b * a))
+./test/should-warn/replace_auto_handled_922.pf:37.18-37.42: warning: `uint_mult_assoc[c, b, a]` is handled automatically by an auto rule — drop it from the replace list (it states: c * b * a = c * (b * a))
+./test/should-warn/replace_auto_handled_922.pf:37.45-37.69: warning: `uint_mult_assoc[c, a, b]` is handled automatically by an auto rule — drop it from the replace list (it states: c * a * b = c * (a * b))

@@ -30,11 +30,13 @@ from abstract_syntax import (
     GenRecFun,
     IfThen,
     Lambda,
+    Mark,
     MarkException,
     Or,
     OverloadedVar,
     Pattern,
     PatternCons,
+    Proof,
     RecFun,
     ResolvedVar,
     Switch,
@@ -56,6 +58,7 @@ from abstract_syntax import (
     is_true,
     name2str,
     reduce_lets,
+    reducing_as_written,
     replace_mark,
     reset_num_rewrites,
     reset_reduced_defs,
@@ -780,6 +783,13 @@ def _single_marked_subject(loc: Meta, formula: Formula, num_marks: int,
                  + str(formula))
 
 
+def _normal_form_note(written: Formula, normal: Formula) -> str:
+  # For an error that shows a formula as written: its normal form, if
+  # that is what the tactic went on to search.
+  if str(written) == str(normal):
+    return ''
+  return '\n(which auto-rule normalization reduced to:\n\t' + str(normal) + ')'
+
 def expand_definitions(loc: Meta, formula: Formula, defs: Sequence[Term],
                        env: Env) -> Formula:
   num_marks = count_marks(formula)
@@ -787,10 +797,10 @@ def expand_definitions(loc: Meta, formula: Formula, defs: Sequence[Term],
                                        'expand_definitions', 'expand')
   if get_verbose():
       print('expand definitions to formula: ' + str(new_formula))
-  # True once an earlier target in this `expand a | b | ...` collapsed the
-  # goal to `true` (e.g. via an auto rewrite). Later targets then have nothing
-  # left to unfold; we treat that as a no-op so `expand` is order-independent.
-  collapsed_by_earlier = False
+  # True once an earlier target in this `expand a | b | ...` was unfolded. If
+  # the goal then simplifies to `true`, later targets have nothing left to
+  # unfold; we treat that as a no-op so `expand` is order-independent.
+  reduced_any = False
   for var in defs:
     if not env.term_var_is_defined(var):
       user_error(loc, f"Expected a term or a type variable when attempting to expand {var}." +\
@@ -799,8 +809,6 @@ def expand_definitions(loc: Meta, formula: Formula, defs: Sequence[Term],
     # it's a bit strange that RecDef's can find there way into defs -Jeremy
 
     if isinstance(var, VarRef):
-      reduced_one = False
-
       # `var` may be either an OverloadedVar (multi-candidate) or a
       # ResolvedVar (single chosen name). Normalize to a candidate list.
       if isinstance(var, OverloadedVar):
@@ -820,7 +828,9 @@ def expand_definitions(loc: Meta, formula: Formula, defs: Sequence[Term],
               else:
                 reducible_names.append(var_name)
       
-      for var_name in reducible_names:
+      def unfold(frm: Formula, normalize: bool) -> tuple[Formula, bool]:
+        reduced = False
+        for var_name in reducible_names:
           if get_verbose():
               print('trying to expand definition of ' + var_name)
           rvar = ResolvedVar(var.location, var.typeof, var_name)
@@ -834,18 +844,35 @@ def expand_definitions(loc: Meta, formula: Formula, defs: Sequence[Term],
               reset_reduced_defs()
               if get_verbose():
                   print('definition subst ' + rvar.name + ' => ' + str(rhs))
-              new_formula = cast(Formula, new_formula.substitute({rvar.name: rhs}))
-              new_formula = new_formula.reduce(env)
+              frm = cast(Formula, frm.substitute({rvar.name: rhs}))
+              if normalize:
+                  frm = frm.reduce(env)
+              else:
+                  with reducing_as_written():
+                      frm = frm.reduce(env)
               if rvar.name in get_reduced_defs():
-                  reduced_one = True
+                  reduced = True
                   if get_verbose():
                       print('expanded definition ' + var_name)
+        return frm, reduced
+
+      # Unfold in the formula as written and leave the result as written
+      # (#1458). The normal form of the formula is unfolded instead if the
+      # definition has no place to unfold as written, or if the two
+      # results differ after normalization: a proof that counts on the
+      # normal form (`expand 2*operator+` on `suc(a) + (b + c)`, which
+      # normalizes to `suc(a) + b + c`) keeps working.
+      written, reduced_written = unfold(new_formula, False)
+      normal, reduced_one = unfold(new_formula, True)
+      if reduced_written and (not reduced_one or written.reduce(env) == normal):
+          new_formula, reduced_one = written, True
+      elif reduced_one:
+          new_formula = normal
       if get_verbose():
           print('new_formula = ' + str(new_formula))
-      if reduced_one and is_true(new_formula):
-          collapsed_by_earlier = True
+      reduced_any = reduced_any or reduced_one
       if not reduced_one:
-          if collapsed_by_earlier:
+          if reduced_any and is_true(new_formula.reduce(env)):
               # An earlier clause already reduced the goal to `true`, so this
               # clause has nothing left to unfold. Allow it (expand stays
               # order-independent w.r.t. early collapse) but warn that it is
@@ -858,31 +885,51 @@ def expand_definitions(loc: Meta, formula: Formula, defs: Sequence[Term],
               user_error(loc, 'could not find a place to expand definition of ' \
                     + name2str(var.name) \
                     + ' in:\n' + '\t' + str(new_formula) \
-                    + auto_simplified_hint(new_formula) \
+                    + _normal_form_note(new_formula, normal) \
+                    + auto_simplified_hint(normal) \
                     + expand_backward_mark_hint(formula, var, env))
 
-  if num_marks == 0:          
+  if num_marks == 0:
       return check_formula(new_formula, env)
   else:
-      return check_formula(replace_mark(formula, new_formula).reduce(env), env)
+      return check_formula(replace_mark(formula, new_formula), env)
 
-def apply_rewrites(loc: Meta, formula: Formula,
-                   eqns: Sequence[Formula | AutoRewriteRule], env: Env,
-                   *, display_formula: Formula | None = None,
-                   display_eqns: Sequence[Formula | AutoRewriteRule] | None = None) -> Formula:
-  # `formula` is the value rewrites operate over (may be auto-normalized).
-  # `display_formula`, if provided, is the pre-normalized form shown in
-  # error messages so users see the goal they actually wrote.
-  # `display_eqns`, if provided, is a parallel list of the pre-normalized
-  # equations used in diagnostics; an entry that auto-rules collapse to
-  # `true` would otherwise have no useful printed form.
+def apply_rewrites(loc: Meta, formula: Formula, eqns: Sequence[Formula],
+                   env: Env, *, sources: Sequence[Proof] | None = None,
+                   tactic: str = 'replace') -> Formula:
+  # Each equation first rewrites the formula as written, and the result
+  # stays as written (#1458). Its normal form rewrites the normal form of
+  # the formula instead if the equation has no match as written, or if
+  # the two results differ after normalization: a proof that counts on
+  # the normal form keeps working.
+  # `sources`, if provided, are the proofs of `eqns`, for the warning
+  # about an equation that is not needed.
   num_marks = count_marks(formula)
   new_formula = _single_marked_subject(loc, formula, num_marks,
                                        'apply_rewrites', 'rewrite')
 
-  display_seq: Sequence[Formula | AutoRewriteRule] = \
-      display_eqns if display_eqns is not None else eqns
-  for eq, display_eq in zip(eqns, display_seq):
+  for i, written_eq in enumerate(eqns):
+    written = None
+    if is_equation(written_eq):
+        reset_num_rewrites()
+        with reducing_as_written():
+            written = rewrite_aux(loc, new_formula, written_eq, env)
+        if get_num_rewrites() == 0:
+            written = None
+    eq = written_eq.reduce(env)
+    if written is not None and not is_equation(eq):
+        # Such as `x + 0 = x`, which an `auto` rule collapses to `true`:
+        # it is still a step that can be written.
+        new_formula = written
+        continue
+    if is_true(eq):
+        # An `auto` rule already collapses this equation to `true`.
+        if sources is not None:
+            warning(sources[i].location,
+                    "warning: `" + str(sources[i]) + "` is handled automatically by an"
+                    " auto rule — drop it from the " + tactic + " list"
+                    " (it states: " + str(written_eq) + ")")
+        continue
     if not is_equation(eq):
         msg = 'in replace, expected an equation, not:\n\t' + str(eq) \
               + '\n\twhile replacing ' \
@@ -896,23 +943,29 @@ def apply_rewrites(loc: Meta, formula: Formula,
                 msg += '\n\n`replace` only rewrites with equations of the form `a = b`.' \
                        '\nFor other boolean hypotheses, use `simplify with` instead.'
         user_error(loc, msg)
+    normal = new_formula.reduce(env)
     reset_num_rewrites()
-    new_formula = rewrite_aux(loc, new_formula, eq, env)
-    if get_num_rewrites() == 0:
+    normal = rewrite_aux(loc, normal, eq, env)
+    matched = get_num_rewrites() > 0
+    if matched:
+        normal = normal.reduce(env)
+    if written is not None and (not matched or written.reduce(env) == normal):
+        new_formula = written
+        continue
+    if not matched:
         (lhs, rhs) = split_equation(loc, eq, env)
-        shown_formula = display_formula if display_formula is not None else new_formula
+        shown = new_formula if num_marks == 0 \
+            else replace_mark(formula, Mark(loc, None, new_formula))
         msg = '\ncould not find any matches for\n\t' + str(lhs) \
-              + '\nin\n\t' + str(shown_formula)
-        if display_formula is not None and str(shown_formula) != str(new_formula):
-            msg += '\n(which auto-rule normalization reduced to:\n\t' \
-                   + str(new_formula) + ')'
-        msg += '\nwhile trying to replace using the below equation, left to right\n\t' + str(eq) \
-               + auto_simplified_hint(new_formula) \
-               + replace_backward_mark_hint(formula, eq, env)
+              + '\nin\n\t' + str(shown) \
+              + _normal_form_note(new_formula, normal) \
+              + '\nwhile trying to replace using the below equation, left to right\n\t' + str(eq) \
+              + auto_simplified_hint(normal) \
+              + replace_backward_mark_hint(formula, eq, env)
         user_error(loc, msg)
-    new_formula = new_formula.reduce(env)
-      
-  if num_marks == 0:          
+    new_formula = normal
+
+  if num_marks == 0:
       return new_formula
   else:
-      return replace_mark(formula, new_formula).reduce(env)
+      return replace_mark(formula, new_formula)

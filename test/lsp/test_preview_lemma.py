@@ -190,7 +190,7 @@ recursive dbl(N) -> N {
 postulate fun R : fn N, N -> bool
 postulate dbl_z: dbl(z) = z
 auto dbl_z
-theorem t: R(dbl(z), dbl(z))
+theorem t: R(z, z)
 proof
   ?
 end
@@ -198,9 +198,9 @@ end
 
 
 def test_preview_returns_the_warnings_about_the_step(capsys) -> None:
-    """`replace` with an auto rule draws a warning, which making the step
-    would leave in the file: the preview says so, and prints nothing
-    (#1242)."""
+    """`replace` with an auto rule whose left-hand side is not in the goal
+    as written draws a warning, which making the step would leave in the
+    file: the preview says so, and prints nothing (#1242)."""
     preview = query.preview_lemma_at("t.pf", AUTO, _hole(AUTO), "dbl_z", prelude=())
     assert preview is not None and preview.outcome == "ok"
     assert preview.edit.new_text.startswith("replace dbl_z")

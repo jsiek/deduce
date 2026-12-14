@@ -1,7 +1,12 @@
 ./test/should-error/remains_to_prove_def.pf:9.1-9.4: incomplete proof
 Goal:
-	y = x + y
+	y + 0 = x + y
 Advice:
+	This goal simplifies to
+		y = x + y
+	Consider using
+		simplify
+
 	To prove this equality, one of these statements might help:
 		expand
 		replace

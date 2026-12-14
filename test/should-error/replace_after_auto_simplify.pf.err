@@ -1,8 +1,10 @@
-./test/should-error/replace_after_auto_simplify.pf:21.3-21.17: 
+./test/should-error/replace_after_auto_simplify.pf:20.3-20.17: 
 could not find any matches for
 	f(x * y)
 in
-	true
+	n * 0 = 0
+(which auto-rule normalization reduced to:
+	true)
 while trying to replace using the below equation, left to right
 	all x:UInt, y:UInt. f(x * y) = f(x) * f(y)
 The goal has been simplified to `true`, possibly by an earlier transformation

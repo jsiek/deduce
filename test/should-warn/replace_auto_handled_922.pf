@@ -6,6 +6,10 @@
 // even though the other equation was genuinely required. The fix
 // downgrades that to a warning, names the auto-handled equation, and
 // skips it so the rest of the replace list still applies.
+//
+// An auto-handled equation whose left-hand side occurs in the goal as
+// written is applied without a warning (#1458), so these instances of
+// `uint_mult_assoc` do not occur in the goal.
 
 import UInt
 
@@ -14,7 +18,7 @@ theorem replace_auto_handled_after_needed: all a:UInt, b:UInt, c:UInt.
 proof
   arbitrary a:UInt, b:UInt, c:UInt
   conclude (b * a) * c = a * b * c
-      by replace uint_mult_commute[b, a] | uint_mult_assoc[a, b, c].
+      by replace uint_mult_commute[b, a] | uint_mult_assoc[c, b, a].
 end
 
 theorem replace_auto_handled_before_needed: all a:UInt, b:UInt, c:UInt.
@@ -22,7 +26,7 @@ theorem replace_auto_handled_before_needed: all a:UInt, b:UInt, c:UInt.
 proof
   arbitrary a:UInt, b:UInt, c:UInt
   conclude (b * a) * c = a * b * c
-      by replace uint_mult_assoc[a, b, c] | uint_mult_commute[b, a].
+      by replace uint_mult_assoc[c, b, a] | uint_mult_commute[b, a].
 end
 
 theorem replace_multiple_auto_handled: all a:UInt, b:UInt, c:UInt.
@@ -30,5 +34,5 @@ theorem replace_multiple_auto_handled: all a:UInt, b:UInt, c:UInt.
 proof
   arbitrary a:UInt, b:UInt, c:UInt
   conclude (b * a) * c = a * b * c
-      by replace uint_mult_assoc[a, b, c] | uint_mult_assoc[b, a, c] | uint_mult_commute[b, a].
+      by replace uint_mult_assoc[c, b, a] | uint_mult_assoc[c, a, b] | uint_mult_commute[b, a].
 end

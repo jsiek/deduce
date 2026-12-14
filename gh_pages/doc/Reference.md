@@ -1061,6 +1061,35 @@ proof
 end
 ```
 
+`expand` does only the step you ask for: it unfolds the definitions
+and leaves the rest of the goal as written, without simplifying it.
+So the steps that a definition calls for can be written out, even when
+Deduce could have skipped them. In the next example the goal after
+`expand` is `all x:UInt. if x ∈ A then x ∈ A`. A period would prove
+it, because a period simplifies the goal (here to `true`), but so do
+the three explicit steps.
+
+```{.deduce^#expand_as_written_example}
+theorem expand_as_written_example: all A:Set<UInt>. A ⊆ A
+proof
+  arbitrary A:Set<UInt>
+  expand operator ⊆
+  show all x:UInt. if x ∈ A then x ∈ A
+  arbitrary x:UInt
+  assume x_in_A
+  x_in_A
+end
+```
+
+If a name has no place to unfold in the goal as written, `expand`
+unfolds it in the simplified goal (the goal after the
+[auto](#auto) rules and the built-in simplifications). It also does
+so if the two ways of unfolding lead to different goals after
+simplification, which can happen with an
+[associative](#associative) operator: `suc(a) + (b + c)` simplifies to
+`suc(a) + b + c`, and the definition of `+` unfolds there to
+`suc(a + b) + c`. In both cases the result is the simplified goal.
+
 ## Expand-In (Proof) {#expand-in}
 
 ```deduce-grammar
@@ -3001,6 +3030,34 @@ proof
 end
 ```
 
+`replace` looks for the left-hand side in the goal as written, and it
+leaves the rest of the goal as written, without simplifying it. In the
+next example the goal contains `8 + y` as written, although Deduce
+would simplify `3 + (8 + y)` to `11 + y`.
+
+```{.deduce^#replace_as_written_example}
+theorem replace_as_written_example: all y:UInt, a:UInt, b:UInt.
+  if 8 + y = 3 * a + 5 * b then 3 + (8 + y) = 3 + (3 * a + 5 * b)
+proof
+  arbitrary y:UInt, a:UInt, b:UInt
+  assume ab: 8 + y = 3 * a + 5 * b
+  replace ab
+  show 3 + (3 * a + 5 * b) = 3 + (3 * a + 5 * b)
+  .
+end
+```
+
+If the left-hand side does not occur in the goal as written, `replace`
+simplifies the equality and the goal (with the [auto](#auto) rules and
+the built-in simplifications) and tries again; then the result is the
+simplified goal. It also does so if rewriting the goal as written and
+rewriting the simplified goal lead to different goals after
+simplification. If there is no match in the simplified goal either,
+Deduce signals an error. An equality that the auto rules already prove
+(such as `x + 0 = x`) is a step you may still write when its left-hand
+side occurs in the goal as written; otherwise Deduce skips it with a
+warning.
+
 ## Replace-In (Proof) {#replace-in}
 
 ```deduce-grammar
@@ -3291,6 +3348,12 @@ and `Y` is a proof of `P`.
 
 Use `suffices` to transform the goal formula into a simpler formula.
 Thus, the `suffices` feature enables reasoning backwards from the goal.
+
+The new goal is `P` exactly as you wrote it: Deduce does not simplify
+it. For example, after
+`suffices all x:UInt. if x ∈ A then x ∈ A by expand operator ⊆.`
+the proof `Y` may start with `arbitrary x:UInt`, although that formula
+simplifies to `true`.
 
 Example:
 
@@ -4202,6 +4265,7 @@ import Triangle
 <<define_term_example>>
 <<define_proof_example>>
 <<expand_example>>
+<<expand_as_written_example>>
 <<expand_in_example>>
 <<int_division_example>>
 <<equations_example>>
@@ -4218,6 +4282,7 @@ import Triangle
 <<or_example_intro2>>
 <<print_example>>
 <<replace_example>>
+<<replace_as_written_example>>
 <<replace_in_example>>
 <<set_term_example>>
 <<simplify_arith_if>>

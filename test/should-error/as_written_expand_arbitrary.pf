@@ -1,0 +1,15 @@
+// #1458 (question 3): after `expand`, the goal is as written, so the
+// error for a wrong explicit step is about that goal.
+
+import UInt
+import Int
+import Set
+
+theorem subset_refl_wrong_type: all A:Set<UInt>. A ⊆ A
+proof
+  arbitrary A:Set<UInt>
+  expand operator ⊆
+  arbitrary x:Int
+  assume h
+  h
+end

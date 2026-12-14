@@ -17,7 +17,6 @@ end
 theorem auto_already_done: all n:UInt. n * 0 = 0
 proof
   arbitrary n:UInt
-  suffices f(n * 0) = f(0) by f_injective
   replace f_mult
   evaluate
 end

@@ -98,7 +98,7 @@ Use these when `apply lemma to p` doesn't typecheck because `p` is a wider conju
 
 ## Common pitfalls
 
-1. **`auto` rules silently change the goal.** A "could not find any matches in `true`" error usually means an auto rule from the prelude (or earlier in the file) has already collapsed the goal. Either drop the now-redundant rewrite or use `suffices` to land on a goal the auto rule won't touch.
+1. **The goal stays as written; `auto` rules apply on demand.** `expand`, `replace`, and `suffices` leave the goal as written, so after `expand operator ⊆` on `A ⊆ A` you can write `arbitrary x:UInt`, `assume h`, `h`, although the goal simplifies to `true`. A step first tries the goal as written. If the goal does not have the shape the step needs, the step tries the simplified goal (after the `auto` rules and built-in simplifications such as `3 + (8 + y)` to `11 + y`), and then the result is the simplified goal. A period, `evaluate`, and the check that a proof matches the goal always simplify. A "could not find any matches" error shows the goal as written and, below it, what "auto-rule normalization reduced" it to: if that is `true`, drop the now-redundant rewrite and end the step with a period. The `?` proof prints the goal as written and what it simplifies to.
 
 2. **`lemma` is private.** A `lemma` in another module is not in scope here, even though it is in `lib/`. Promote it to `theorem` or move the call site into the same module.
 
@@ -124,7 +124,7 @@ Use these when `apply lemma to p` doesn't typecheck because `p` is a wider conju
 
 ## Working tips
 
-- **Read the failure message carefully.** It prints the *current* goal at the point of failure — which may have been transformed by `auto` rules or `suffices` and so differ from what you literally wrote.
+- **Read the failure message carefully.** It prints the *current* goal at the point of failure — which earlier steps (`expand`, `replace`, `suffices`, or a step that fell back to the simplified goal) may have changed from what you literally wrote.
 - **When stuck on syntax, search the standard library.** `grep` for the lemma you want to invoke, or for a similar tactic, in `lib/*.pf` and copy the working pattern.
 - **`?` as a proof** prints the current goal and a suggested next step. A cheap way to inspect the proof state mid-construction.
 - **`help L`** on a hypothesis label `L` prints what it can be used for.

@@ -305,7 +305,7 @@ def _resolve_rewrite_overloads(loc: Meta, proofs: list[Proof],
   choices = [_choices(p, env) for p in proofs]
   if all(c is None for c in choices):
     return proofs
-  current = formula.reduce(env)
+  current = formula
   resolved = []
   for p, options in zip(proofs, choices):
     for option in options or [p]:
@@ -367,49 +367,19 @@ def _check_proof_apply_defs_fact(proof: ApplyDefsFact, env: Env) -> CheckedFormu
   formula = check_proof(proof.subject, env)
   return expand_definitions(proof.location, formula, proof.definitions, env)
 
-def _drop_auto_handled_equations(
-    sources: list[Proof],
-    equations: list[CheckedFormula],
-    reduced: list[CheckedFormula],
-    tactic: str,
-) -> tuple[list[CheckedFormula], list[CheckedFormula]]:
-  # Drop equations that an `auto` rule has already collapsed to `true`,
-  # warning at each dropped equation's own source location so the user
-  # can see which item in a multi-equation `replace A | B` (or
-  # `simplify A | B`) was the redundant one. Returns the kept reduced
-  # equations and a parallel list of pre-normalized forms suitable for
-  # downstream diagnostics.
-  kept_reduced: list[CheckedFormula] = []
-  kept_display: list[CheckedFormula] = []
-  for source, display_eq, reduced_eq in zip(sources, equations, reduced):
-    if is_true(reduced_eq):
-      warning(source.location,
-              "warning: `" + str(source) + "` is handled automatically by an"
-              " auto rule — drop it from the " + tactic + " list"
-              " (it states: " + str(display_eq) + ")")
-      continue
-    kept_reduced.append(reduced_eq)
-    kept_display.append(display_eq)
-  return kept_reduced, kept_display
-
 def _check_proof_rewrite_fact(proof: RewriteFact, env: Env) -> CheckedFormula:
   formula = check_proof(proof.subject, env)
   eqns = [check_proof(equation_proof, env)
           for equation_proof in _resolve_rewrite_overloads(
               proof.location, proof.equations, formula, env)]
-  red_formula = formula.reduce(env)
-  return apply_rewrites(proof.location, red_formula, eqns, env,
-                        display_formula=formula)
+  return apply_rewrites(proof.location, formula, eqns, env)
 
 def _check_proof_simplify_fact(proof: SimplifyFact, env: Env) -> CheckedFormula:
   formula = check_proof(proof.subject, env)
   preds = [check_proof(given, env) for given in proof.givens]
   equations = [pred_to_equality(proof.location, p) for p in preds]
-  reduced = [equation.reduce(env) for equation in equations]
-  eqns, display_eqns = _drop_auto_handled_equations(
-      proof.givens, equations, reduced, "simplify")
-  new_formula = apply_rewrites(proof.location, formula, eqns, env,
-                               display_eqns=display_eqns)
+  new_formula = apply_rewrites(proof.location, formula, equations, env,
+                               sources=proof.givens, tactic='simplify')
   return new_formula.reduce(env)
 
 def _check_proof_hole(proof: PHole, env: Env) -> CheckedFormula:
@@ -603,7 +573,15 @@ def _check_proof_modus_ponens(proof: ModusPonens, env: Env) -> CheckedFormula:
         return matching
       for prem, conc in imps:
         try:
-          rets.append(conc.substitute(instantiate_prem(prem, arg_frm)).reduce(env))
+          try:
+            matching = instantiate_prem(prem, arg_frm)
+          except MatchFailed as e:
+            # The argument as written did not fit: try its normal form.
+            try:
+              matching = instantiate_prem(prem, arg_frm.reduce(env))
+            except MatchFailed:
+              raise e from None
+          rets.append(conc.substitute(matching).reduce(env))
         except MatchFailed as e:
           reasons.append(e)
       if len(rets) == 1: return rets[0]
@@ -1697,13 +1675,8 @@ def _check_proof_of_rewrite_goal(proof: RewriteGoal, formula: CheckedFormula, en
   loc = proof.location
   equation_proofs = _resolve_rewrite_overloads(loc, proof.equations, formula, env)
   equations = [check_proof(p, env) for p in equation_proofs]
-  reduced = [equation.reduce(env) for equation in equations]
-  eqns, display_eqns = _drop_auto_handled_equations(
-      equation_proofs, equations, reduced, "replace")
-  new_formula = formula.reduce(env)
-  new_formula = apply_rewrites(loc, new_formula, eqns, env,
-                               display_formula=formula,
-                               display_eqns=display_eqns)
+  new_formula = apply_rewrites(loc, formula, equations, env,
+                               sources=equation_proofs)
   record_step(proof, env, formula=new_formula)
   if _missing_period_after_tactic(loc, proof.body, new_formula, 'replace', env):
     return
@@ -1713,11 +1686,8 @@ def _check_proof_of_simplify_goal(proof: SimplifyGoal, formula: CheckedFormula, 
   loc = proof.location
   preds = [check_proof(p, env) for p in proof.givens]
   equations = [pred_to_equality(loc, p) for p in preds]
-  reduced = [equation.reduce(env) for equation in equations]
-  eqns, display_eqns = _drop_auto_handled_equations(
-      proof.givens, equations, reduced, "simplify")
-  new_formula = apply_rewrites(loc, formula, eqns, env,
-                               display_eqns=display_eqns)
+  new_formula = apply_rewrites(loc, formula, equations, env,
+                               sources=proof.givens, tactic='simplify')
   new_formula = new_formula.reduce(env)
   record_step(proof, env, formula=new_formula)
   if _missing_period_after_tactic(loc, proof.body, new_formula, 'simplify', env):
@@ -1727,16 +1697,15 @@ def _check_proof_of_simplify_goal(proof: SimplifyGoal, formula: CheckedFormula, 
 def _check_proof_of_apply_defs_goal(proof: ApplyDefsGoal, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
   new_formula = expand_definitions(loc, formula, proof.definitions, env)
-  red_formula = new_formula.reduce(env)
-  record_step(proof, env, formula=red_formula)
-  if _missing_period_after_tactic(loc, proof.body, red_formula, 'expand', env):
+  record_step(proof, env, formula=new_formula)
+  if _missing_period_after_tactic(loc, proof.body, new_formula, 'expand', env):
     return
   sink = get_active_sink()
   before_len = len(sink.errors) if sink is not None else 0
   try:
-    _try_check_proof_of(proof.body, red_formula, env)
+    _try_check_proof_of(proof.body, new_formula, env)
   except UserError as e:
-    hint = expand_residual_hint(red_formula, proof.definitions, env,
+    hint = expand_residual_hint(new_formula.reduce(env), proof.definitions, env,
                                 original=formula)
     if hint:
       raise wrap_user_error(e, hint) from e
@@ -1746,7 +1715,7 @@ def _check_proof_of_apply_defs_goal(proof: ApplyDefsGoal, formula: CheckedFormul
   # any entries it added during this call and attach the same hint so
   # collect_errors mode (MCP / LSP) sees the helpful tail the CLI gets.
   if sink is not None and len(sink.errors) > before_len:
-    hint = expand_residual_hint(red_formula, proof.definitions, env,
+    hint = expand_residual_hint(new_formula.reduce(env), proof.definitions, env,
                                 original=formula)
     if hint:
       for i in range(before_len, len(sink.errors)):
@@ -1982,13 +1951,14 @@ def _check_proof_of_annot(proof: PAnnot, formula: CheckedFormula, env: Env) -> N
            else nullcontext():
         _check_implies(env, loc, remove_mark(claim_red).reduce(env),
                        remove_mark(formula_red).reduce(env))
-      _try_check_proof_of(proof.body, claim_red, env)
+      _try_check_proof_of(proof.body, new_claim, env)
 
 def _check_proof_of_tuple(proof: PTuple, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
   try:
     with speculative_probe():
-      red_formula = formula.reduce(env)
+      red_formula = formula if isinstance(formula, And) \
+          and len(formula.args) == len(proof.args) else formula.reduce(env)
       match red_formula:
         case And(_, _, frms):
           for (frm,pf) in zip(frms, proof.args):
@@ -2041,7 +2011,16 @@ def _check_proof_of_cases(proof: Cases, formula: CheckedFormula, env: Env) -> No
 
 def _check_proof_of_algebra(proof: AlgebraGoal, formula: CheckedFormula, env: Env) -> None:
   from checker_algebra import check_algebra
-  check_algebra(proof, formula, env, check_proof)
+  try:
+    with speculative_probe():
+      check_algebra(proof, formula, env, check_proof)
+  except UserError as written_error:
+    # The goal as written did not fit: try its normal form.
+    try:
+      with speculative_probe():
+        check_algebra(proof, formula.reduce(env), env, check_proof)
+    except UserError:
+      raise written_error from None
 
 def _check_proof_of_suffices(proof: Suffices, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location
@@ -2102,9 +2081,9 @@ def _check_proof_of_suffices(proof: Suffices, formula: CheckedFormula, env: Env)
           add_diagnostic(loc, 'expected a proof of an "if"-"then" formula, not ' + str(proved_formula)
                 + givens_str(env))
     case _:
-      imp = IfThen(loc, BoolType(loc), claim_red, formula).reduce(env)
+      imp = IfThen(loc, BoolType(loc), new_claim, formula)
       _try_check_proof_of(reason, imp, env)
-      _try_check_proof_of(rest, claim_red, env)
+      _try_check_proof_of(rest, new_claim, env)
 
 def _check_proof_of_induction(proof: Induction, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location

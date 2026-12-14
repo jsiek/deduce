@@ -855,7 +855,7 @@ def is_match(pattern: Pattern, arg: Term, subst: dict[str, Term]) -> bool:
         match arg:
           case Bool(_, _, arg_value):
             ret = arg_value == value
-          case _ if isinstance(arg, VarRef):
+          case _ if isinstance(arg, VarRef) or as_written:
             ret = False
           case _:
             user_error(loc1, 'Boolean pattern expected boolean argument, not\n\t' \
@@ -969,6 +969,25 @@ def get_eval_all() -> bool:
 def set_eval_all(b: bool) -> None:
   global eval_all
   eval_all = b
+
+# While true, `reduce` only unfolds the definitions being expanded and
+# performs their calls. The rest of the term stays as written: no auto
+# rules, no literal arithmetic, no flattening of associative operators,
+# and no logical simplification (#1458).
+as_written = False
+
+def get_as_written() -> bool:
+  return as_written
+
+@contextmanager
+def reducing_as_written() -> Iterator[None]:
+  global as_written
+  old = as_written
+  as_written = True
+  try:
+    yield
+  finally:
+    as_written = old
 
 def full_reduce(term: Term, env: Env) -> Term:
   """Reduce `term` with reduce_all and eval_all forced on, restoring the
@@ -1439,7 +1458,7 @@ class Call(Term):
 
   def reduce(self, env: Env) -> Term:
     fun = cast(Term | RecFun | GenRecFun, self.rator.reduce(env))
-    if get_eval_all():
+    if get_eval_all() or as_written:
       is_assoc = False
       assoc_name = None
     else:
@@ -1452,6 +1471,8 @@ class Call(Term):
     else:
       flat_args = self.args
     args = [arg.reduce(env) for arg in flat_args]
+    if as_written and isinstance(fun, VarRef):
+      return Call(self.location, self.typeof, fun, args)
     # Fast path: arithmetic/comparison on `lit`-wrapped Nat literals
     # collapses to a single literal (or Bool) without unfolding the
     # step-by-step auto-rewrite rules (lit_suc_mult, lit_suc_add,
@@ -2171,6 +2192,8 @@ def _reduce_connective(
   sole survivor unwrapped, the identity ``Bool`` when none survive, or a
   rebuilt ``cls`` node."""
   new_args = flatten([arg.reduce(env) for arg in formula.args])
+  if as_written:
+    return cls(formula.location, formula.typeof, new_args)
   newer_args = []
   for arg in new_args:
     match arg:
@@ -2241,6 +2264,8 @@ class IfThen(Formula):
     prem = self.premise.reduce(env)
     conc = self.conclusion.reduce(env)
     ret: Formula
+    if as_written:
+      return IfThen(self.location, self.typeof, prem, conc)
     if prem == conc:
       if get_verbose():
          print('reduce if, prem == conc')
@@ -2250,7 +2275,7 @@ class IfThen(Formula):
         case Bool(loc, tyof, True):
           if get_verbose():
             print('reduce if, prem == True')
-          ret = self.conclusion
+          ret = conc
         case Bool(loc, tyof, False):
           if get_verbose():
             print('reduce if, prem == False')
@@ -2360,7 +2385,7 @@ class All(Formula):
   def reduce(self, env: Env) -> Formula:
     new_body = self.body.reduce(env)
     match new_body:
-      case Bool(_, _, _):
+      case Bool(_, _, _) if not as_written:
         if get_verbose():
           print('reduce ' + str(self) + '\n\t==> ' + str(new_body))
         return new_body
@@ -2406,9 +2431,7 @@ class Some(Formula):
     len(self.vars)
     new_body = self.body.reduce(env)
     match new_body:
-      case Bool(_, _, True):
-        return new_body
-      case Bool(_, _, False):
+      case Bool(_, _, _) if not as_written:
         return new_body
       case _:
         return Some(self.location,
