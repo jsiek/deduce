@@ -1274,20 +1274,26 @@ def _check_combination(proof: AlgebraGoal, goal: Formula, env: Env,
   cur = goal
   for n, i in enumerate(used):
     c = {m: q for m, q in zip(monos, solution[n * len(monos):(n + 1) * len(monos)]) if q}
-    if not c:
-      continue
+    match _call(cur):
+      case ('=', [a, b]) if c:
+        pass
+      case _:
+        continue
     l, r = givens[i]
-    a, b = cast(Call, cur).args
     frm = _instance(proof, theorem, ty,
                     [a, b, term({m: q for m, q in c.items() if q > 0}),
                      term({m: -q for m, q in c.items() if q < 0}), l, r], env, check_proof)
     assert isinstance(frm, IfThen)
+    if not _same(frm.conclusion, cur):
+      user_error(loc, 'algebra proved\n\t' + str(frm.conclusion)
+                 + '\ninstead of\n\t' + str(cur))
     given, cur = _conjuncts(frm.premise)
     facts = [f for g in available for f in _forms(g, env)]
     if not any(_same(given, f) for f in facts):
       user_error(loc, 'algebra: the combination needs\n\t' + str(given)
                  + '\nwhich is not a given')
-  if _check_ring(proof, cur, env, check_proof, False) is not None:
+  if not (isinstance(cur, Bool) and cur.value is True) \
+     and _check_ring(proof, cur, env, check_proof, False) is not None:
     user_error(loc, 'algebra: the combination of the givens is not an identity\n\t'
                + str(cur))
   return None
