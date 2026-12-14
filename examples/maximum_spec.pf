@@ -1,9 +1,9 @@
 // maximum_spec.pf
 //
-// In `maximum.pf` we defined `maximum` and proved a handful of properties
-// of it (distributes over ++, invariant under reverse, bounds every
-// element).  Each of those was proved DIRECTLY from the recursive
-// definition.  This file asks a different question:
+// The standard library defines `maximum` and proves a handful of
+// properties of it (distributes over ++, bounds every element, is a
+// member of a non-empty list).  Each of those is proved DIRECTLY from
+// the recursive definition.  This file asks a different question:
 //
 //   What is the *specification* of `maximum` — the property that says
 //   "this function computes the largest element" without reference to
@@ -37,82 +37,19 @@
 // equivalent for non-empty lists but needs a separate maximum(empty) = 0
 // clause, because the empty list has no element to point at.)
 
-recursive maximum(List<UInt>) -> UInt {
-  maximum(empty) = 0
-  maximum(node(x, xs)) = max(x, maximum(xs))
-}
+// `maximum` comes from the standard library (lib/List.pf), where the
+// two spec clauses are the theorems
+//
+//   (UB)  maximum_upper_bound: if contains(xs, x) then x ≤ maximum(xs)
+//   (LUB) maximum_less_equal:  if (all x:UInt. if contains(xs, x) then x ≤ u)
+//                              then maximum(xs) ≤ u
+//
+// both proved directly from the recursive definition
+//   maximum(empty) = 0
+//   maximum(node(x, xs)) = max(x, maximum(xs))
 
 assert maximum([3, 1, 4, 1, 5, 9, 2, 6]) = 9
 assert maximum(@[]<UInt>) = 0
-
-// ============================================================
-// The specification, proved of `maximum`.
-// ============================================================
-
-// (UB) maximum is an upper bound of the elements.
-//   (This is the property `maximum_upper_bound` from maximum.pf.)
-theorem maximum_upper_bound: all xs:List<UInt>. all x:UInt.
-  if contains(xs, x) then x ≤ maximum(xs)
-proof
-  induction List<UInt>
-  case empty {
-    arbitrary x:UInt
-    suppose cf: contains(@empty<UInt>, x)
-    expand contains in cf
-  }
-  case node(y, xs') assume IH: all x:UInt. if contains(xs', x) then x ≤ maximum(xs') {
-    arbitrary x:UInt
-    suppose cn: contains(node(y, xs'), x)
-    have disj: y = x or contains(xs', x) by expand contains in cn
-    cases disj
-    case yx: y = x {
-      suffices x ≤ max(y, maximum(xs'))  by expand maximum.
-      replace yx
-      uint_max_greater_left[x, maximum(xs')]
-    }
-    case cxs: contains(xs', x) {
-      suffices x ≤ max(y, maximum(xs'))  by expand maximum.
-      apply uint_less_equal_trans[x, maximum(xs'), max(y, maximum(xs'))]
-        to (apply IH[x] to cxs), uint_max_greater_right[y, maximum(xs')]
-    }
-  }
-end
-
-// (LUB) maximum is the least upper bound: it sits below any other bound.
-theorem maximum_least: all xs:List<UInt>, u:UInt.
-  if (all x:UInt. if contains(xs, x) then x ≤ u)
-  then maximum(xs) ≤ u
-proof
-  induction List<UInt>
-  case empty {
-    arbitrary u:UInt
-    suppose _ub: all x:UInt. if contains(@empty<UInt>, x) then x ≤ u
-    // maximum(empty) = 0 ≤ u holds for every u.
-    expand maximum.
-  }
-  case node(y, xs') assume IH: all u:UInt.
-      (if (all x:UInt. if contains(xs', x) then x ≤ u) then maximum(xs') ≤ u) {
-    arbitrary u:UInt
-    suppose ub: all x:UInt. if contains(node(y, xs'), x) then x ≤ u
-    suffices max(y, maximum(xs')) ≤ u  by expand maximum.
-    // y is an element, so it is bounded by u.
-    have cy: contains(node(y, xs'), y)  by expand contains.
-    have y_le_u: y ≤ u  by apply ub[y] to cy
-    // every element of xs' is also an element of node(y, xs'), so u
-    // bounds them too; the IH then bounds maximum(xs').
-    have rest_ub: all x:UInt. if contains(xs', x) then x ≤ u by {
-      arbitrary x:UInt
-      suppose cx: contains(xs', x)
-      have cn: contains(node(y, xs'), x) by {
-        suffices (y = x) or contains(xs', x)  by expand contains.
-        cx
-      }
-      apply ub[x] to cn
-    }
-    have rest_le_u: maximum(xs') ≤ u  by apply IH[u] to rest_ub
-    apply uint_max_less_equal[y, maximum(xs'), u] to y_le_u, rest_le_u
-  }
-end
 
 // ============================================================
 // COMPLETENESS, part 1: adequacy / uniqueness.
@@ -140,7 +77,7 @@ proof
   arbitrary xs:List<UInt>
   // maximum is least and f(xs) bounds every element, so maximum(xs) ≤ f(xs).
   have max_le_f: maximum(xs) ≤ f(xs)
-    by apply maximum_least[xs, f(xs)] to f_ub[xs]
+    by apply maximum_less_equal[xs, f(xs)] to f_ub[xs]
   // f is least and maximum(xs) bounds every element, so f(xs) ≤ maximum(xs).
   have f_le_max: f(xs) ≤ maximum(xs)
     by apply f_lub[xs, maximum(xs)] to maximum_upper_bound[xs]
@@ -150,8 +87,8 @@ end
 // ============================================================
 // COMPLETENESS, part 2: sufficiency.
 //
-// We re-prove `maximum_append` from maximum.pf, but this time using ONLY
-// the spec clauses (maximum_upper_bound, maximum_least) and the lattice
+// We re-prove the stdlib's `maximum_append`, but this time using ONLY
+// the spec clauses (maximum_upper_bound, maximum_less_equal) and the lattice
 // lemmas — never `expand maximum`.  This shows the spec is strong enough
 // to entail the definition-derived properties.
 // ============================================================
@@ -163,7 +100,7 @@ proof
   // (≤) max(maximum(xs), maximum(ys)) is an upper bound of xs ++ ys,
   //     so maximum(xs ++ ys), being least, is below it.
   have left: maximum(xs ++ ys) ≤ max(maximum(xs), maximum(ys)) by {
-    apply maximum_least[xs ++ ys, max(maximum(xs), maximum(ys))] to {
+    apply maximum_less_equal[xs ++ ys, max(maximum(xs), maximum(ys))] to {
       arbitrary e:UInt
       suppose ce: contains(xs ++ ys, e)
       have e_in: contains(xs, e) or contains(ys, e)
@@ -184,7 +121,7 @@ proof
   // (≥) maximum(xs ++ ys) bounds every element of xs and of ys, hence it
   //     bounds maximum(xs) and maximum(ys), hence their max.
   have max_xs_le: maximum(xs) ≤ maximum(xs ++ ys) by {
-    apply maximum_least[xs, maximum(xs ++ ys)] to {
+    apply maximum_less_equal[xs, maximum(xs ++ ys)] to {
       arbitrary e:UInt
       suppose ce: contains(xs, e)
       have in_app: contains(xs ++ ys, e) by {
@@ -195,7 +132,7 @@ proof
     }
   }
   have max_ys_le: maximum(ys) ≤ maximum(xs ++ ys) by {
-    apply maximum_least[ys, maximum(xs ++ ys)] to {
+    apply maximum_less_equal[ys, maximum(xs ++ ys)] to {
       arbitrary e:UInt
       suppose ce: contains(ys, e)
       have in_app: contains(xs ++ ys, e) by {

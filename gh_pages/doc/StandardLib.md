@@ -67,6 +67,13 @@ Every public name in these files is also listed, with its documentation, in the 
     (`count(xs, x) = length(filter(xs, fun y:T { y = x }))`). To count
     the elements that satisfy a predicate `p`, write
     `length(filter(xs, p))`.
+  - `maximum(xs)` is the largest element of a `List<UInt>`, and 0 for
+    the empty list: `maximum([3, 1, 4]) = 4`. Theorems:
+    `maximum_append`, `maximum_upper_bound`
+    (if `contains(xs, x)` then `x ≤ maximum(xs)`), `maximum_less_equal`
+    (if every element of `xs` is at most `m`, then `maximum(xs) ≤ m`),
+    and `contains_maximum`
+    (if `not (xs = [])` then `contains(xs, maximum(xs))`).
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and

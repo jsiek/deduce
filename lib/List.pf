@@ -320,6 +320,17 @@ recursive count<T>(List<T>, T) -> UInt {
 assert count([1, 2, 1, 3, 1], 1) = 3
 assert count([1, 2, 3], 4) = 0
 
+// The largest element of a list of numbers. The maximum of the empty
+// list is 0.
+//   maximum([3, 1, 4, 1, 5]) = 5
+recursive maximum(List<UInt>) -> UInt {
+  maximum(empty) = 0
+  maximum(node(x, xs)) = max(x, maximum(xs))
+}
+
+assert maximum([3, 1, 4, 1, 5, 9, 2, 6]) = 9
+assert maximum(@[]<UInt>) = 0
+
 /********************** Theorems *********************************/
 
 // Length distributes over append: |xs ++ ys| = |xs| + |ys|.
@@ -1888,6 +1899,112 @@ proof
       }
       case false {
         IH[x]
+      }
+    }
+  }
+end
+
+/********************** maximum **********************************/
+
+// The maximum of `xs ++ ys` is the larger of the two maximums.
+theorem maximum_append: all xs:List<UInt>, ys:List<UInt>.
+  maximum(xs ++ ys) = max(maximum(xs), maximum(ys))
+proof
+  induction List<UInt>
+  case empty {
+    arbitrary ys:List<UInt>
+    expand operator++ | maximum
+    replace uint_zero_max.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<UInt>
+    expand operator++ | maximum
+    replace IH[ys]
+    symmetric uint_max_assoc[x, maximum(xs'), maximum(ys)]
+  }
+end
+
+// Every element is at most the maximum.
+theorem maximum_upper_bound: all xs:List<UInt>, x:UInt.
+  if contains(xs, x) then x ≤ maximum(xs)
+proof
+  induction List<UInt>
+  case empty {
+    arbitrary x:UInt
+    assume c
+    conclude false by expand contains in c
+  }
+  case node(y, xs') assume IH {
+    arbitrary x:UInt
+    assume c
+    expand maximum
+    cases expand contains in c
+    case e {
+      replace e
+      uint_max_greater_left[x, maximum(xs')]
+    }
+    case c2 {
+      apply uint_less_equal_trans[x, maximum(xs'), max(y, maximum(xs'))]
+        to (apply IH[x] to c2), uint_max_greater_right[y, maximum(xs')]
+    }
+  }
+end
+
+// The maximum is at most any upper bound of the elements.
+theorem maximum_less_equal: all xs:List<UInt>, m:UInt.
+  if (all x:UInt. if contains(xs, x) then x ≤ m)
+  then maximum(xs) ≤ m
+proof
+  induction List<UInt>
+  case empty {
+    arbitrary m:UInt
+    assume _
+    expand maximum.
+  }
+  case node(y, xs') assume IH {
+    arbitrary m:UInt
+    assume bound
+    expand maximum
+    have ym: y ≤ m by apply bound[y] to expand contains.
+    have rest: maximum(xs') ≤ m by {
+      apply IH[m] to (arbitrary x:UInt
+                      assume c
+                      apply bound[x] to (expand contains  c))
+    }
+    apply uint_max_less_equal[y, maximum(xs'), m] to ym, rest
+  }
+end
+
+// A non-empty list contains its maximum.
+theorem contains_maximum: all xs:List<UInt>.
+  if not (xs = []) then contains(xs, maximum(xs))
+proof
+  induction List<UInt>
+  case empty {
+    assume ne
+    conclude false by ne
+  }
+  case node(y, xs') assume IH {
+    assume _
+    expand maximum
+    cases uint_max_is_left_or_right[y, maximum(xs')]
+    case my {
+      replace my
+      expand contains.
+    }
+    case mr {
+      replace mr
+      switch xs' {
+        case empty assume eq {
+          have y0: y = 0 by expand maximum in replace eq in mr
+          expand maximum | contains
+          y0
+        }
+        case node(z, zs) assume eq {
+          have c: contains(xs', maximum(xs')) by apply IH to (assume e { replace e in eq })
+          expand contains
+          replace eq in c
+        }
       }
     }
   }
