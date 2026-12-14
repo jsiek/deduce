@@ -1,0 +1,2 @@
+// A string literal must end on the line where it starts.
+define greeting = "hello

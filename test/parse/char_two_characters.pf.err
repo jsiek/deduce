@@ -1,0 +1,6 @@
+
+
+define c = 'ab'
+           ^
+./test/parse/char_two_characters.pf:2.12-2.13: a string literal is written "abc" and a character literal 'a',
+each on one line. The escapes are \\ \' \" \n \t.
