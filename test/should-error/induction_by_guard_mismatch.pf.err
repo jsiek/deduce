@@ -1,0 +1,5 @@
+./test/should-error/induction_by_guard_mismatch.pf:7.3-11.4: induction theorem uint_k_induction proves a formula of the form
+	all n:UInt. if 2 ≤ n then ...
+not
+	all n:UInt. if 3 ≤ n then 0 < n
+see ref/induction.html

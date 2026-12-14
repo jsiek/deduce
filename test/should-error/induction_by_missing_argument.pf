@@ -1,0 +1,11 @@
+import UInt
+
+// `uint_k_induction` needs its starting point: `uint_k_induction[2]`.
+theorem t: all n:UInt. if 2 ≤ n then 0 < n
+proof
+  induction UInt by uint_k_induction
+  case 2 { evaluate }
+  case with k. 1 + k assume k2: 2 ≤ k, IH: 0 < k {
+    ?
+  }
+end

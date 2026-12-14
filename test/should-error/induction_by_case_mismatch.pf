@@ -1,0 +1,9 @@
+import UInt
+
+// The base case of induction from 2 is `case 2`, not `case 3`.
+theorem t: all n:UInt. if 2 ≤ n then 0 < n
+proof
+  induction UInt by uint_k_induction[2]
+  case 3 { evaluate }
+  case with k. 1 + k assume k2: 2 ≤ k, IH: 0 < k { . }
+end

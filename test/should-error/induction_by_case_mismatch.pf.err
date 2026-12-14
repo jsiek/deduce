@@ -1,0 +1,10 @@
+./test/should-error/induction_by_case_mismatch.pf:7.8-7.9: custom induction pattern did not match
+Expected a case shaped like:
+	case 2  {
+		?
+	}
+The pattern
+	3
+did not match
+	2
+see ref/induction.html

@@ -1,0 +1,12 @@
+import UInt
+
+// Induction from 2 proves `all n:UInt. if 2 ≤ n then ...`; this goal
+// starts from 3.
+theorem t: all n:UInt. if 3 ≤ n then 0 < n
+proof
+  induction UInt by uint_k_induction[2]
+  case 2 { evaluate }
+  case with k. 1 + k assume k2: 2 ≤ k, IH: 0 < k {
+    ?
+  }
+end
