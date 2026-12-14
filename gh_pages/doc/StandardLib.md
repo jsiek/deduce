@@ -41,6 +41,19 @@ Every public name in these files is also listed, with its documentation, in the 
 - ([`Set.thm`](../lib/Set.thm), [`Set.pf`](../lib/Set.pf)): Sets
 - ([`MultiSet.thm`](../lib/MultiSet.thm), [`MultiSet.pf`](../lib/MultiSet.pf)): Multisets
 - ([`Maps.thm`](../lib/Maps.thm), [`Maps.pf`](../lib/Maps.pf)): Functional maps
+- ([`Relation.thm`](../lib/Relation.thm), [`Relation.pf`](../lib/Relation.pf)):
+  Properties of a relation `R : fn T, T -> bool`: `is_reflexive(R)`,
+  `is_symmetric(R)`, `is_transitive(R)`, `is_antisymmetric(R)`,
+  `is_equivalence(R)`, `is_partial_order(R)`, and
+  `is_reflexive_on(A, R)` for a set `A`; with `converse(R)`,
+  `rel_compose(R, S)` and the relations `equal_rel`, `empty_rel` and
+  `total_rel`. Unfold a property with `expand is_symmetric`. For a name
+  with several definitions, write the type:
+  `@is_reflexive<UInt>(divides)`.
+- ([`Function.thm`](../lib/Function.thm), [`Function.pf`](../lib/Function.pf)):
+  Properties of a function `f : fn T -> U`: `is_injective(f)`,
+  `is_onto(f)`, `is_bijective(f)`, and `is_onto_on(f, A, B)` for sets
+  `A` and `B`; with the laws of composition `g ∘ f`.
 - ([`Option.pf`](../lib/Option.pf)): Optional values
 - ([`Pair.pf`](../lib/Pair.pf)): Pairs
 
@@ -48,6 +61,9 @@ Every public name in these files is also listed, with its documentation, in the 
 
 - ([`Base.thm`](../lib/Base.thm), [`Base.pf`](../lib/Base.pf)): Base proofs about propositional and predicate logic
 - ([`BigO.thm`](../lib/BigO.thm), [`BigO.pf`](../lib/BigO.pf)): Big-O asymptotic analysis on `fn UInt -> UInt`
+- ([`Counting.thm`](../lib/Counting.thm), [`Counting.pf`](../lib/Counting.pf)):
+  The binomial coefficient `binomial(n, k)`, "n choose k", e.g.
+  `binomial(5, 2) = 10`.
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):
   The concept `WellFounded` of well-founded orders, whose `<` admits
   strong induction. A [`recfun`](./Reference.md#recfun)'s

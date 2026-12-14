@@ -33,7 +33,7 @@ from flags import VerboseLevel, get_experimental_imperative
 from error import ParseError, lark_unexpected_chars_to_parse_error
 from parser_common import (
     experimental_imperative_keywords, get_experimental_imperative_enabled,
-    make_lark_parser, set_experimental_imperative,
+    keyword_hint, make_lark_parser, set_experimental_imperative,
 )
 from parser_common import require_experimental_imperative as _require_experimental_imperative
 # Re-exported so ``parser.<name>`` stays a valid module attribute for the
@@ -1499,7 +1499,7 @@ def reject_reserved_identifiers(parse_tree: Tree[Token],
         raise ParseError(
             meta_from_token(token),
             'expected an identifier, not the reserved keyword\n\t'
-            + token_str(token, program_text))
+            + token_str(token, program_text) + keyword_hint(token.value))
 
 def parse(program_text: str,
           trace: "bool | VerboseLevel" = False,
@@ -1573,7 +1573,7 @@ def parse(program_text: str,
           msg = ("error in parsing, unexpected token: "
                  + token_str(t.token, program_text) + '\n'
                  + "(The error may be immediately before this token.)"
-                 + hint)
+                 + hint + keyword_hint(t.token.value))
           raise ParseError(meta, msg)
   finally:
       set_experimental_imperative(previous_experimental_imperative)

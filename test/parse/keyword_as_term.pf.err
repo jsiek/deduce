@@ -1,0 +1,10 @@
+./test/parse/keyword_as_term.pf:2.1-2.7: while parsing assert
+	statement ::= "assert" formula
+
+
+assert choose(5, 2) = 10
+       ^^^^^^
+
+./test/parse/keyword_as_term.pf:2.8-2.14: expected a term, not
+	"choose"
+"choose" is a proof keyword, so it cannot be used as a name. The library function is "binomial".

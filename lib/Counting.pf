@@ -1,0 +1,93 @@
+/*
+  Counting: binomial coefficients.
+
+  `binomial(n, k)` is "n choose k", the number of ways to choose `k`
+  things out of `n`. It is named `binomial` because `choose` is a proof
+  keyword.
+*/
+
+import Base
+import UInt
+
+// "n choose k", by Pascal's rule:
+// `binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)`.
+recursive binomial(UInt, UInt) -> UInt {
+  binomial(zero, k) = if k = 0 then 1 else 0
+  binomial(suc(n), k) =
+    if k = 0 then 1
+    else binomial(n, k ∸ 1) + binomial(n, k)
+}
+
+assert binomial(5, 2) = 10
+assert binomial(6, 3) = 20
+assert binomial(4, 5) = 0
+
+// There is one way to choose nothing.
+theorem binomial_zero: all n:UInt. binomial(n, 0) = 1
+proof
+  induction UInt
+  case zero { expand binomial. }
+  case suc(n') assume IH { expand binomial. }
+end
+
+// Pascal's rule.
+theorem binomial_pascal: all n:UInt, k:UInt.
+  binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)
+proof
+  arbitrary n:UInt, k:UInt
+  expand binomial.
+end
+
+// There are `n` ways to choose one thing out of `n`.
+theorem binomial_one: all n:UInt. binomial(n, 1) = n
+proof
+  induction UInt
+  case zero {
+    expand binomial.
+  }
+  case suc(n') assume IH: binomial(n', 1) = n' {
+    replace binomial_pascal[n', 0] | binomial_zero | IH.
+  }
+end
+
+lemma binomial_past: all n:UInt. all j:UInt. binomial(n, 1 + (n + j)) = 0
+proof
+  induction UInt
+  case zero {
+    arbitrary j:UInt
+    expand binomial.
+  }
+  case suc(n') assume IH: all j:UInt. binomial(n', 1 + (n' + j)) = 0 {
+    arbitrary j:UInt
+    replace binomial_pascal[n', 1 + n' + j] | IH[j]
+    have rearrange: 2 + n' + j = 1 + n' + (1 + j)
+      by replace uint_add_commute[n', 1 + j] | uint_add_commute[j, n'].
+    replace rearrange
+    IH[1 + j]
+  }
+end
+
+// There is no way to choose more than `n` things out of `n`.
+theorem binomial_less: all n:UInt, k:UInt. if n < k then binomial(n, k) = 0
+proof
+  arbitrary n:UInt, k:UInt
+  assume nk
+  have le: 1 + n ≤ k by replace uint_less_is_less_equal in nk
+  obtain j where kj: k = (1 + n) + j from apply uint_le_exists_monus to le
+  replace kj
+  binomial_past[n, j]
+end
+
+// There is one way to choose everything.
+theorem binomial_self: all n:UInt. binomial(n, n) = 1
+proof
+  induction UInt
+  case zero {
+    expand binomial.
+  }
+  case suc(n') assume IH: binomial(n', n') = 1 {
+    have none: binomial(n', 1 + n') = 0
+      by apply binomial_less[n', 1 + n'] to uint_less_plus1[n']
+    replace binomial_pascal[n', n'] | IH | none.
+  }
+end
