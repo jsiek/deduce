@@ -44,8 +44,8 @@ private recfun posFrom(a : UInt, b : UInt) -> Pos
   measure b of UInt
 {
   if b = 0 then pint(0)
-  else if a % b = 0 then pint(a / b ∸ 1)
-  else pfrac(a / b, posFrom(b ∸ a % b, a % b))
+  else if a % b = 0 then pint(a ÷ b ∸ 1)
+  else pfrac(a ÷ b, posFrom(b ∸ a % b, a % b))
 }
 terminates {
   arbitrary a:UInt, b:UInt
@@ -147,11 +147,11 @@ proof
   conjunct 1 of pos_pnum_pden_pos[x]
 end
 
-lemma uint_div_small: all n:UInt, m:UInt. if n < m then n / m = 0
+lemma uint_div_small: all n:UInt, m:UInt. if n < m then n ÷ m = 0
 proof
   arbitrary n:UInt, m:UInt
   assume lt
-  expand operator/
+  expand operator ÷
   replace (apply eq_true to lt).
 end
 
@@ -181,7 +181,7 @@ proof
     have mod_eq: (q * (pnum(y) + pden(y)) + pden(y)) % (pnum(y) + pden(y)) = pden(y)
       by transitive (apply uint_mult_add_mod[q, pden(y), pnum(y) + pden(y)] to S_pos)
                     (apply uint_mod_small[pden(y), pnum(y) + pden(y)] to D_lt)
-    have div_eq: (q * (pnum(y) + pden(y)) + pden(y)) / (pnum(y) + pden(y)) = q
+    have div_eq: (q * (pnum(y) + pden(y)) + pden(y)) ÷ (pnum(y) + pden(y)) = q
       by replace (apply uint_div_small[pden(y), pnum(y) + pden(y)] to D_lt) in
          apply uint_mult_add_div[q, pden(y), pnum(y) + pden(y)] to S_pos
     expand posFrom
@@ -194,7 +194,7 @@ proof
 end
 
 lemma uint_div_scale: all k:UInt, a:UInt, b:UInt.
-  if 0 < k and 0 < b then (k * a) / (k * b) = a / b
+  if 0 < k and 0 < b then (k * a) ÷ (k * b) = a ÷ b
 proof
   arbitrary k:UInt, a:UInt, b:UInt
   assume prem
@@ -205,14 +205,14 @@ proof
   have r_lt: k * (a % b) < k * b
     by apply uint_pos_mult_both_sides_of_less[k, a % b, b]
        to k_pos, apply uint_mod_less_divisor[a, b] to b_pos
-  have dm: (a / b) * b + a % b = a by apply uint_div_mod[a, b] to b_pos
-  have ka_eq: k * a = (a / b) * (k * b) + k * (a % b) by symmetric equations
-        (a / b) * (k * b) + k * (a % b)
-      = k * (a / b) * b + k * (a % b)     by replace uint_mult_commute[a / b, k].
-  ... = # k * ((a / b) * b + a % b) #     by replace uint_dist_mult_add.
+  have dm: (a ÷ b) * b + a % b = a by apply uint_div_mod[a, b] to b_pos
+  have ka_eq: k * a = (a ÷ b) * (k * b) + k * (a % b) by symmetric equations
+        (a ÷ b) * (k * b) + k * (a % b)
+      = k * (a ÷ b) * b + k * (a % b)     by replace uint_mult_commute[a ÷ b, k].
+  ... = # k * ((a ÷ b) * b + a % b) #     by replace uint_dist_mult_add.
   ... = k * a                             by replace dm.
   replace ka_eq
-  replace (apply uint_mult_add_div[a / b, k * (a % b), k * b] to kb_pos)
+  replace (apply uint_mult_add_div[a ÷ b, k * (a % b), k * b] to kb_pos)
         | (apply uint_div_small[k * (a % b), k * b] to r_lt).
 end
 
@@ -224,8 +224,8 @@ proof
   expand operator%
   replace (apply uint_div_scale[k, a, b] to prem)
         | uint_dist_mult_monus[k]
-        | uint_mult_commute[a / b, k * b]
-        | uint_mult_commute[a / b, b].
+        | uint_mult_commute[a ÷ b, k * b]
+        | uint_mult_commute[a ÷ b, b].
 end
 
 lemma uint_pos_mult_eq_zero: all k:UInt, x:UInt. if 0 < k then (k * x = 0) = (x = 0)
@@ -330,7 +330,7 @@ proof
     assume prem
     have a_pos: 0 < a by prem
     have j_pos: 0 < j by prem
-    have dm: (a / j) * j + a % j = a by apply uint_div_mod[a, j] to j_pos
+    have dm: (a ÷ j) * j + a % j = a by apply uint_div_mod[a, j] to j_pos
     have r_lt: a % j < j by apply uint_mod_less_divisor[a, j] to j_pos
     expand posFrom
     replace apply eq_false to (apply uint_pos_not_zero to j_pos)
@@ -338,16 +338,16 @@ proof
       case true assume rz {
         simplify
         replace pos_pnum_pint | pos_pden_pint
-        have Qj: (a / j) * j = a by replace rz in dm
-        have Q_pos: 0 < a / j by {
-          cases uint_zero_or_positive[a / j]
+        have Qj: (a ÷ j) * j = a by replace rz in dm
+        have Q_pos: 0 < a ÷ j by {
+          cases uint_zero_or_positive[a ÷ j]
           case Qz {
             have az: 0 = a by replace Qz in Qj
             conclude false by replace symmetric az in a_pos
           }
           case Qp { Qp }
         }
-        replace apply uint_monus_add_identity[a / j, 1] to apply uint_pos_implies_one_le to Q_pos
+        replace apply uint_monus_add_identity[a ÷ j, 1] to apply uint_pos_implies_one_le to Q_pos
         symmetric Qj
       }
       case false assume rnz {
@@ -361,7 +361,7 @@ proof
         have jeq: j = a % j + (j ∸ a % j)
           by symmetric (apply uint_monus_add_identity[j, a % j]
                         to apply uint_less_implies_less_equal to r_lt)
-        apply pos_cross_alg[a, j, a / j, a % j, j ∸ a % j,
+        apply pos_cross_alg[a, j, a ÷ j, a % j, j ∸ a % j,
                             pnum(posFrom(j ∸ a % j, a % j)), pden(posFrom(j ∸ a % j, a % j))]
         to dm, jeq, ih
       }

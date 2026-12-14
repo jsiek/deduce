@@ -281,11 +281,11 @@ proof
   }
   have bwd: if n % 2 = 0 then Even(n) by {
     assume r
-    have dm: (n / 2) * 2 + n % 2 = n by apply uint_div_mod[n, 2] to .
-    have e: (n / 2) * 2 = n by replace r in dm
+    have dm: (n ÷ 2) * 2 + n % 2 = n by apply uint_div_mod[n, 2] to .
+    have e: (n ÷ 2) * 2 = n by replace r in dm
     expand Even
-    choose n / 2
-    replace uint_mult_commute[2, n / 2]
+    choose n ÷ 2
+    replace uint_mult_commute[2, n ÷ 2]
     symmetric e
   }
   apply iff_equal to fwd, bwd
@@ -305,11 +305,11 @@ proof
   }
   have bwd: if n % 2 = 1 then Odd(n) by {
     assume r
-    have dm: (n / 2) * 2 + n % 2 = n by apply uint_div_mod[n, 2] to .
-    have e: (n / 2) * 2 + 1 = n by replace r in dm
+    have dm: (n ÷ 2) * 2 + n % 2 = n by apply uint_div_mod[n, 2] to .
+    have e: (n ÷ 2) * 2 + 1 = n by replace r in dm
     expand Odd
-    choose n / 2
-    replace uint_mult_commute[2, n / 2] | uint_add_commute[1, (n / 2) * 2]
+    choose n ÷ 2
+    replace uint_mult_commute[2, n ÷ 2] | uint_add_commute[1, (n ÷ 2) * 2]
     symmetric e
   }
   apply iff_equal to fwd, bwd

@@ -181,7 +181,7 @@ end
 // fixed the `div_pos_pos` / `div_pos_negsuc` / etc. auto rules collapse
 // the LHS to a (possibly negated) `pos`-wrapped UInt quotient, and
 // `abs_neg` peels any outer `-`.
-theorem int_abs_div: all x:Int, y:Int. abs(x / y) = abs(x) / abs(y)
+theorem int_abs_div: all x:Int, y:Int. abs(x ÷ y) = abs(x) ÷ abs(y)
 proof
   arbitrary x:Int, y:Int
   switch x {

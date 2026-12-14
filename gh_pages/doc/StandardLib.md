@@ -33,8 +33,8 @@ Every public name in these files is also listed, with its documentation, in the 
 - ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers.
   `Even` and `Odd` on literals compute too (`int_even_abs`, `int_odd_abs`):
   `assert Odd(-7)`. `int_mult_div_cancel` (if `+0 < n` then
-  `(n * y) / n = y`) and `int_mult_div_cancel_right` are conditional auto
-  rules, so `.` proves `(+2 * y) / +2 = y`.
+  `(n * y) ÷ n = y`) and `int_mult_div_cancel_right` are conditional auto
+  rules, so `.` proves `(+2 * y) ÷ +2 = y`.
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
   Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)
   and `rat(n)` for an integer, e.g. `frac(+3, 4) + rat(+1) = frac(+7, 4)`.
@@ -209,7 +209,7 @@ Every public name in these files is also listed, with its documentation, in the 
   `perm_suc_right`, `perm_self` (`perm(n, n) = factorial(n)`), `perm_less`
   and `perm_factorial` (if `r ≤ n` then `perm(n, r) * factorial(n ∸ r) = factorial(n)`).
   The binomial coefficient `binomial(n, k)`, "n choose k", e.g.
-  `binomial(5, 2) = 10`, computed as `perm(n, k) / factorial(k)`, so
+  `binomial(5, 2) = 10`, computed as `perm(n, k) ÷ factorial(k)`, so
   `assert binomial(52, 5) = 2598960` is fast. Theorems: `binomial_zero`,
   `binomial_pascal` (Pascal's rule
   `binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)`),

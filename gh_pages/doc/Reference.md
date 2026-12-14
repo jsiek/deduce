@@ -2271,19 +2271,19 @@ assert abs(-7) = 7
 assert 2 - 3 = -1
 ```
 
-The operations on `Int` are `+`, `-` (binary and negation), `*`, `/`,
-`%`, `^` (with a `UInt` exponent), `<`, `≤`, `>`, `≥`, `max`, `min`,
+The operations on `Int` are `+`, `-` (binary and negation), `*`, `÷`
+(whole-number division, typed `./.`), `%`, `^` (with a `UInt` exponent), `<`, `≤`, `>`, `≥`, `max`, `min`,
 `abs` (which returns a `UInt`), `divides`, `gcd`, `lcm`, `Even`, and
 `Odd`. The theorems about integers are named with the prefix `int_`,
 such as `int_add_commute`.
 
 ### Division rounds toward zero
 
-`Int /` uses **truncated** (round-toward-zero) division. It is
+`Int ÷` uses **truncated** (round-toward-zero) division. It is
 defined in `IntDefs.pf` as
 
 ```
-n / m = (sign(n) * sign(m)) * (abs(n) / abs(m))
+n ÷ m = (sign(n) * sign(m)) * (abs(n) ÷ abs(m))
 ```
 
 and `Int %` is defined in `IntMod.pf` as `sign(n) * (abs(n) % abs(m))`,
@@ -2291,16 +2291,16 @@ so the remainder takes the sign of the dividend. The two are linked by
 `int_div_mod`: if `m ≠ 0` then
 
 ```
-(n / m) * m + (n % m) = n
+(n ÷ m) * m + (n % m) = n
 ```
 
 and `int_mod_less_abs` bounds the remainder by `abs(n % m) < abs(m)`.
 
 ```{.deduce^#int_division_example}
-assert pos(7) / pos(2) = pos(3)     // 7 / 2 = 3
-assert -pos(7) / pos(2) = -pos(3)   // -7 / 2 = -3 (toward zero)
-assert pos(7) / -pos(2) = -pos(3)   // 7 / -2 = -3
-assert -pos(7) / -pos(2) = pos(3)   // -7 / -2 = 3
+assert pos(7) ÷ pos(2) = pos(3)     // 7 ÷ 2 = 3
+assert -pos(7) ÷ pos(2) = -pos(3)   // -7 ÷ 2 = -3 (toward zero)
+assert pos(7) ÷ -pos(2) = -pos(3)   // 7 ÷ -2 = -3
+assert -pos(7) ÷ -pos(2) = pos(3)   // -7 ÷ -2 = 3
 assert -pos(7) % pos(2) = -pos(1)   // -7 % 2 = -1 (sign of dividend)
 assert pos(7) % -pos(2) = pos(1)    // 7 % -2 = 1
 ```
@@ -2308,10 +2308,11 @@ assert pos(7) % -pos(2) = pos(1)    // 7 % -2 = 1
 Lean's `ediv` / `emod` instead use the **Euclidean** convention,
 whose remainder is never negative (`0 ≤ n % m < abs(m)`). The two
 conventions agree if the dividend is non-negative and differ otherwise
-(e.g. `-7 / 2` is `-3` truncated but `-4` Euclidean, with remainders
+(e.g. `-7 ÷ 2` is `-3` truncated but `-4` Euclidean, with remainders
 `-1` and `+1`). Truncated division falls straight out of the
 sign/magnitude definition of `Int`, keeps the four `pos`/`negsuc` case
-lemmas symmetric, and matches the `/` and `%` of C, Java, Go, and Rust.
+lemmas symmetric, and matches the integer `/` and `%` of C, Java, Go,
+and Rust.
 The trade-off is that the remainder can be negative, so a proof that
 needs a non-negative residue must add `abs` or a case split. See issue
 #1024 for the discussion.
@@ -2644,7 +2645,7 @@ tighter rule listed above it.
 |------:|------------------------|------------------------------------------------------------------------------------|--------------------------------------------------------------------|
 |     0 | `atomic_term`          | literals, identifiers, parentheses, `f(...)`, `a[i]`, `@f<T>`, `not P`, `-n`       | primary and prefix forms                                           |
 |     1 | `exponent_term`        | `^`                                                                                | exponent                                                           |
-|     2 | `multiplicative_term`  | `*`  `/`  `%`  `∘` (also `.o.`)                                                    | multiply, divide, modulo, function composition                     |
+|     2 | `multiplicative_term`  | `*`  `/`  `÷` (also `./.`)  `%`  `∘` (also `.o.`)                                  | multiply, exact division, whole-number division, remainder, function composition |
 |     3 | `additive_term`        | `+`  `-`  `∸` (also `.-.`)  `⊝` (also `~-`)  `++`  `∪`  `∩` (also `&`)  `⨄` (also `.+.`)  | add, subtract, monus, list append, set/multiset union/intersection |
 |     4 | `comparison_term`      | `<`  `>`  `≤` (also `<=`)  `≥` (also `>=`)  `⊆` (also `(=`)  `⊊`  `∈` (also `in`)  `∉` (also `notin`)  `≲` (also `<~`)  `≈` (also `~~`)  `≅` (also `~=`)  `∼` (also `~`)  `∥`  `⊥` | comparisons, subset, membership, geometry relations |
 |     5 | `equality_term`        | `=`  `≠` (also `/=`)                                                               | equality, inequality                                               |

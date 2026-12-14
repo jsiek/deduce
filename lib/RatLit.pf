@@ -379,7 +379,7 @@ auto rat_int_div_frac_lit on literals
 
 lemma rat_frac_cancel: all a:UInt, b:UInt, g:UInt, k:UInt, l:UInt.
   if g * k = a and g * l = b and 0 < g
-  then frac(pos(a), b) = frac(pos(a / g), b / g)
+  then frac(pos(a), b) = frac(pos(a ÷ g), b ÷ g)
 proof
   arbitrary a:UInt, b:UInt, g:UInt, k:UInt, l:UInt
   assume prem
@@ -394,7 +394,7 @@ proof
 end
 
 lemma rat_frac_cancel_gcd: all a:UInt, b:UInt. if 0 < a then
-  frac(pos(a), b) = frac(pos(a / gcd(a, b)), b / gcd(a, b))
+  frac(pos(a), b) = frac(pos(a ÷ gcd(a, b)), b ÷ gcd(a, b))
 proof
   arbitrary a:UInt, b:UInt
   assume a_pos
@@ -412,7 +412,7 @@ end
 
 theorem rat_frac_lit_reduce: all x:UInt, y:UInt.
   if 0 < x and 1 < gcd(x, y)
-  then frac(pos(x), y) = frac(pos(x / gcd(x, y)), y / gcd(x, y))
+  then frac(pos(x), y) = frac(pos(x ÷ gcd(x, y)), y ÷ gcd(x, y))
 proof
   arbitrary x:UInt, y:UInt
   assume prem
@@ -423,7 +423,7 @@ auto rat_frac_lit_reduce on literals
 
 lemma rat_frac_cancel_gcd_neg: all a:UInt, b:UInt. if 0 < a then
   frac(- pos(a), b)
-  = frac(- pos(a / gcd(a, b)), b / gcd(a, b))
+  = frac(- pos(a ÷ gcd(a, b)), b ÷ gcd(a, b))
 proof
   arbitrary a:UInt, b:UInt
   assume a_pos
@@ -433,7 +433,7 @@ end
 theorem rat_frac_lit_reduce_neg: all x:UInt, y:UInt.
   if 1 < gcd(1 + x, y)
   then frac(negsuc(x), y)
-     = frac(- pos((1 + x) / gcd(1 + x, y)), y / gcd(1 + x, y))
+     = frac(- pos((1 + x) ÷ gcd(1 + x, y)), y ÷ gcd(1 + x, y))
 proof
   arbitrary x:UInt, y:UInt
   assume _

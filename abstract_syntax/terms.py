@@ -1124,7 +1124,7 @@ _INFIX_LEVEL = {'=': _EQUAL, '^': _EXPT}
 _INFIX_LEVEL.update({op: _COMPARE for op in ('<', '>', '≤', '≥', '⊆', '⊊', '∈', '≲', '≈',
                                              '≅', '∼', '∥', '⊥')})
 _INFIX_LEVEL.update({op: _ADD for op in ('+', '-', '∪', '∩', '⨄', '++', '∸', '⊝')})
-_INFIX_LEVEL.update({op: _MULT for op in ('*', '/', '%', '∘')})
+_INFIX_LEVEL.update({op: _MULT for op in ('*', '/', '÷', '%', '∘')})
 
 def _infix_level(trm: Call) -> int | None:
   if len(trm.args) >= 2 and is_infix_operator(trm.rator):
@@ -1333,7 +1333,7 @@ def do_function_call(loc: Meta, name: str, type_params: list[str],
       value = arg_x + arg_y
     elif op == '-':
       value = arg_x - arg_y
-    elif op == '/':
+    elif op == '÷':
       value = arg_x // arg_y
     elif op == '*':
       value = arg_x * arg_y

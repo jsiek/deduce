@@ -8,20 +8,20 @@ assert div2(4) = 2
 assert div2(5) = 2
 assert div2(6) = 3
 
-assert 0 / 1 = 0
-assert 5 / 2 = 2
-assert 6 / 2 = 3
-assert  9 / 3 = 3
-assert 12 / 3 = 4
-assert 2 / 3 = 0
+assert 0 ÷ 1 = 0
+assert 5 ÷ 2 = 2
+assert 6 ÷ 2 = 3
+assert  9 ÷ 3 = 3
+assert 12 ÷ 3 = 4
+assert 2 ÷ 3 = 0
 
 assert (7 + 5) % 4 = ((7 % 4) + (5 % 4)) % 4
 assert (7 * 5) % 4 = ((7 % 4) * (5 % 4)) % 4
-assert (3 * 5) / 3 = 5
-assert (5 + 4 * 3) / 3 = 4 + 5 / 3
+assert (3 * 5) ÷ 3 = 5
+assert (5 + 4 * 3) ÷ 3 = 4 + 5 ÷ 3
 assert (5 + 4 * 3) % 3 = 5 % 3
-assert 7 / 3 <= 7
-assert 7 / 3 < 7
+assert 7 ÷ 3 <= 7
+assert 7 ÷ 3 < 7
 
 assert gcd(12, 8) = 4
 assert gcd(17, 13) = 1

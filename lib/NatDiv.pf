@@ -302,12 +302,12 @@ model WellFounded<Nat> {
  */
 
 // Division by iterated subtraction.
-recfun operator /(n : Nat, m : Nat) -> Nat
+recfun operator ÷(n : Nat, m : Nat) -> Nat
   measure n of Nat
 {
   if n < m then zero
   else if m = zero then zero
-  else suc(zero) + (n ∸ m) / m
+  else suc(zero) + (n ∸ m) ÷ m
 }
 terminates {
   arbitrary n:Nat, m:Nat
@@ -327,33 +327,33 @@ terminates {
 
 // Modulo: the remainder left after dividing n by m.
 fun operator % (n:Nat, m:Nat) {
-  n ∸ (n / m) * m
+  n ∸ (n ÷ m) * m
 }
 
 
 // Internal predicate used to prove `division` by strong induction on the dividend.
 private fun DivPred(n:Nat) {
-  all m:Nat. if zero < m then some r:Nat. (n / m) * m + r = n and r < m
+  all m:Nat. if zero < m then some r:Nat. (n ÷ m) * m + r = n and r < m
 }
 
-// Division algorithm: dividing n by m > 0 yields a remainder r with (n/m)*m + r = n and r < m.
+// Division algorithm: dividing n by m > 0 yields a remainder r with (n ÷ m)*m + r = n and r < m.
 lemma division: all n:Nat, m:Nat.
   if zero < m
-  then some r:Nat. (n/m)*m + r = n and r < m
+  then some r:Nat. (n÷m)*m + r = n and r < m
 proof
   arbitrary n:Nat
   have SI: all j:Nat. if (all i:Nat. if i < j then DivPred(i))
                       then DivPred(j) by {
     arbitrary j:Nat
     assume prem: all i:Nat. if i < j then DivPred(i)
-    suffices all m:Nat. if zero < m then some r:Nat. ((j/m)*m + r = j and r < m)
+    suffices all m:Nat. if zero < m then some r:Nat. ((j÷m)*m + r = j and r < m)
       by expand DivPred.
     arbitrary m:Nat
     assume m_pos
     switch j < m {
       case true assume j_m {
         suffices some r:Nat. r = j and r < m by {
-          expand operator /
+          expand operator ÷
           simplify with j_m.
         }
         choose j
@@ -369,10 +369,10 @@ proof
           case false assume not_m_z {
             have m_j: m ≤ j by apply not_less_implies_less_equal to not_j_m
             obtain m' where m_sm: m = suc(m') from apply not_zero_suc to not_m_z
-            expand operator / simplify with not_j_m | not_m_z
-            show some r:Nat. ((suc(zero) + (j ∸ m) / m) * m + r = j and r < m)
+            expand operator ÷ simplify with not_j_m | not_m_z
+            show some r:Nat. ((suc(zero) + (j ∸ m) ÷ m) * m + r = j and r < m)
             replace dist_mult_add_right
-            show some r:Nat. (m + ((j ∸ m) / m) * m + r = j and r < m)
+            show some r:Nat. (m + ((j ∸ m) ÷ m) * m + r = j and r < m)
             have jm_j: j ∸ m < j by {
               suffices m + (j ∸ m) < m + j by add_both_sides_of_less[m,j∸m,j]
               suffices j < m + j by replace apply monus_add_identity[j,m] to m_j.
@@ -382,7 +382,7 @@ proof
               less_equal_add
             }
             have div_mp: DivPred(j ∸ m) by apply prem[j ∸ m] to jm_j
-            obtain r where div_jm: ((j ∸ m) / m) * m + r = j ∸ m and r < m
+            obtain r where div_jm: ((j ∸ m) ÷ m) * m + r = j ∸ m and r < m
               from apply (expand DivPred in div_mp)[m] to m_pos
             choose r
             suffices (m + (j ∸ m) = j and r < m)
@@ -401,7 +401,7 @@ end
 // Fundamental division equation: quotient * divisor + remainder = dividend.
 lemma div_mod: all n:Nat, m:Nat.
   if zero < m
-  then (n / m) * m + (n % m) = n
+  then (n ÷ m) * m + (n % m) = n
 proof
   arbitrary n:Nat, m:Nat
   assume m_pos: zero < m
@@ -415,11 +415,11 @@ proof
     replace suc_one_add[n]
     less_equal_add[suc(zero)+n]
   }
-  have ex: some r:Nat. (n/m)*m + r = n and r < m
+  have ex: some r:Nat. (n÷m)*m + r = n and r < m
     by apply division[n,m] to m_pos
-  obtain r where R: (n/m)*m + r = n and r < m from ex
+  obtain r where R: (n÷m)*m + r = n and r < m from ex
   expand operator%
-  define a = (n / m) * m
+  define a = (n ÷ m) * m
   have ar_n: a + r = n by R
   have a_le_a_r: a ≤ a + r by less_equal_add
   have n_eq_a_r: n = a + r by symmetric (conjunct 0 of R)
@@ -438,9 +438,9 @@ proof
   arbitrary n:Nat, m:Nat
   assume m_pos: zero < m
   expand operator%
-  obtain r where R: (n / m) * m + r = n and r < m
+  obtain r where R: (n ÷ m) * m + r = n and r < m
     from apply division[n, m] to m_pos
-  define a = (n / m)*m
+  define a = (n ÷ m)*m
   have ar_n: a + r = n by R
   have ar_a_a: (a + r) ∸ a = r  by add_monus_identity[a][r]
   have r_na: r = n ∸ a by {
@@ -455,15 +455,15 @@ end
 // A positive number divided by itself yields quotient 1 and remainder 0 (joint version).
 lemma mult_div_mod_self: all y:Nat.
   if zero < y
-  then y / y = suc(zero) and y % y = zero
+  then y ÷ y = suc(zero) and y % y = zero
 proof
   arbitrary y:Nat
   assume y_pos: zero < y
-  have div_rem: (y / y) * y + (y % y) = y
+  have div_rem: (y ÷ y) * y + (y % y) = y
     by apply div_mod[y,y] to y_pos
   have rem_less: y % y < y
     by apply mod_less_divisor[y, y] to y_pos
-  switch (y / y) {
+  switch (y ÷ y) {
     case zero assume yyz {
       have rem_eq: y % y = y by replace yyz in div_rem
       conclude false by apply (apply less_implies_not_equal to rem_less) to rem_eq
@@ -503,20 +503,20 @@ proof
   obtain k1 where dk1_n: d*k1 = n from expand divides in conjunct 0 of prem
   obtain k2 where dk2_mn: d*k2 = m % n from expand divides in conjunct 1 of prem
   have n_pos: zero < n by prem
-  have eq1: (m / n) * n + m % n = m by apply div_mod[m,n] to n_pos
+  have eq1: (m ÷ n) * n + m % n = m by apply div_mod[m,n] to n_pos
   expand divides
   show some k:Nat. d * k = m
-  have eq2: (m / n) * n + d*k2 = m by replace symmetric dk2_mn in eq1
-  define X = m / n
-  have eq3: (m / n)*d*k1 + d*k2 = m by expand X in replace symmetric dk1_n in eq2
-  have eq4: d*(m/n)*k1 + d*k2 = m by replace mult_commute[m/n,d] in eq3
-  have eq5: d*((m/n)*k1 + k2) = m by replace symmetric dist_mult_add[d,(m/n)*k1,k2] in eq4
-  choose (m/n)*k1 + k2
+  have eq2: (m ÷ n) * n + d*k2 = m by replace symmetric dk2_mn in eq1
+  define X = m ÷ n
+  have eq3: (m ÷ n)*d*k1 + d*k2 = m by expand X in replace symmetric dk1_n in eq2
+  have eq4: d*(m÷n)*k1 + d*k2 = m by replace mult_commute[m÷n,d] in eq3
+  have eq5: d*((m÷n)*k1 + k2) = m by replace symmetric dist_mult_add[d,(m÷n)*k1,k2] in eq4
+  choose (m÷n)*k1 + k2
   eq5
 end
 
 // A positive number divided by itself is one.
-lemma div_cancel: all y:Nat. if zero < y then y / y = suc(zero)
+lemma div_cancel: all y:Nat. if zero < y then y ÷ y = suc(zero)
 proof
   arbitrary y:Nat
   assume y_pos: zero < y
@@ -553,20 +553,20 @@ proof
 end
 
 // Zero divided by any positive number is zero.
-lemma zero_div: all x:Nat. if zero < x then zero / x = zero
+lemma zero_div: all x:Nat. if zero < x then zero ÷ x = zero
 proof
   arbitrary x:Nat
   assume xpos
-  have eq1: (zero/x)*x + (zero % x) = zero by apply div_mod[zero,x] to xpos
-  have eq2: (zero/x)*x = zero  by apply add_to_zero to eq1
+  have eq1: (zero÷x)*x + (zero % x) = zero by apply div_mod[zero,x] to xpos
+  have eq2: (zero÷x)*x = zero  by apply add_to_zero to eq1
   switch x {
     case zero assume xz {
       conclude false by apply (apply less_implies_not_equal to xpos) to replace xz.
     }
     case suc(x') assume xsx {
-      have eq3: zero / suc(x') + x' * (zero / suc(x')) = zero
+      have eq3: zero ÷ suc(x') + x' * (zero ÷ suc(x')) = zero
         by expand operator* in replace xsx | mult_commute in eq2
-      conclude zero / suc(x') = zero by apply add_to_zero to eq3
+      conclude zero ÷ suc(x') = zero by apply add_to_zero to eq3
     }
   }
 end
@@ -586,19 +586,19 @@ proof
 end
 
 // Dividing by one returns the original value.
-lemma div_one: all n:Nat. n / suc(zero) = n
+lemma div_one: all n:Nat. n ÷ suc(zero) = n
 proof
   arbitrary n:Nat
   have one_pos: zero < suc(zero) by evaluate
-  have eq1: (n / suc(zero)) * suc(zero) + (n % suc(zero)) = n by apply div_mod[n,suc(zero)] to one_pos
-  have eq2: (n / suc(zero)) + (n % suc(zero)) = n by eq1
+  have eq1: (n ÷ suc(zero)) * suc(zero) + (n % suc(zero)) = n by apply div_mod[n,suc(zero)] to one_pos
+  have eq2: (n ÷ suc(zero)) + (n % suc(zero)) = n by eq1
   replace mod_one in eq2
 end
 
 // Adding the divisor m to n increases the quotient by exactly one.
 lemma add_div_one: all n:Nat, m:Nat.
   if zero < m
-  then (n + m) / m = suc(zero) + n / m
+  then (n + m) ÷ m = suc(zero) + n ÷ m
 proof
   arbitrary n:Nat, m:Nat
   assume m_pos
@@ -614,32 +614,32 @@ proof
     conclude false by evaluate in replace (recall m = zero) in m_pos
   }
   equations
-          (n + m) / m
-        = suc(zero) + ((n + m) ∸ m) / m  by expand operator/
+          (n + m) ÷ m
+        = suc(zero) + ((n + m) ∸ m) ÷ m  by expand operator ÷
                                     replace (apply eq_false to not_nm_m)
                                            | (apply eq_false to m_nz).
-    ... = suc(zero) + n / m              by replace add_commute[n,m]
+    ... = suc(zero) + n ÷ m              by replace add_commute[n,m]
                                            | add_monus_identity.
 end
   
 // Multiplying by m and then dividing by m recovers the original (cancellation law).
 lemma mult_div_inverse: all n:Nat, m:Nat.
-  if zero < m then (n * m) / m = n
+  if zero < m then (n * m) ÷ m = n
 proof
   induction Nat
   case zero {
     arbitrary m:Nat
     assume prem
-    show zero / m = zero
+    show zero ÷ m = zero
     apply zero_div to prem
   }
   case suc(n') assume IH {
     arbitrary m:Nat
     assume prem
     expand operator* replace add_commute
-    show (n' * m + m) / m = suc(n')
+    show (n' * m + m) ÷ m = suc(n')
     equations
-        (n'*m + m) / m = suc(zero) + (n'*m) / m  by apply add_div_one[n'*m, m] to prem
+        (n'*m + m) ÷ m = suc(zero) + (n'*m) ÷ m  by apply add_div_one[n'*m, m] to prem
                    ... = suc(zero) + n'            by replace apply IH to prem.
                    ... = suc(n')           by evaluate
   }
@@ -649,7 +649,7 @@ end
 Alternative division algorithm.
 */
 
-// Alternative division: returns (a/y, a%y) using an accumulator-style recursion
+// Alternative division: returns (a ÷ y, a % y) using an accumulator-style recursion
 // that walks a from zero up to y while consuming b counts of subtraction.
 recfun div_alt(a: Nat, b: Nat, y: Nat) -> Pair<Nat,Nat>
   measure a + b + b of Nat

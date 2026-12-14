@@ -27,7 +27,7 @@ deduce_value F_UIntDefs___x5e_26(deduce_value* env, deduce_value* args);
 #define DEDUCE_UIntDiv_H
 #include "deduce.h"
 
-deduce_value F_UIntDiv___x2f_0(deduce_value* env, deduce_value* args);
+deduce_value F_UIntDiv___xf7_0(deduce_value* env, deduce_value* args);
 deduce_value F_UIntDiv___x25_1(deduce_value* env, deduce_value* args);
 deduce_value F_UIntDiv__gcd_4(deduce_value* env, deduce_value* args);
 

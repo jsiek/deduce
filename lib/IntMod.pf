@@ -14,11 +14,11 @@ import IntDiv
 
   `Int /` is defined in `IntDefs.pf` as
 
-      n / m = (sign(n) * sign(m)) * (abs(n) / abs(m))
+      n ÷ m = (sign(n) * sign(m)) * (abs(n) ÷ abs(m))
 
   i.e. the *truncated* convention: the quotient rounds toward zero and the
   remainder takes the sign of the dividend. `%` is defined to match, so that
-  the division identity `(n / m) * m + (n % m) = n` holds:
+  the division identity `(n ÷ m) * m + (n % m) = n` holds:
 
       n % m = sign(n) * (abs(n) % abs(m))
 
@@ -87,7 +87,7 @@ auto mod_negsuc_negsuc
 // The quotient and remainder reconstruct the dividend (division algorithm).
 theorem int_div_mod: all n:Int, m:Int.
   if not (m = +0)
-  then (n / m) * m + (n % m) = n
+  then (n ÷ m) * m + (n % m) = n
 proof
   arbitrary n:Int, m:Int
   switch m {
@@ -102,23 +102,23 @@ proof
       }
       switch n {
         case pos(au) {
-          have dm: (au / bu) * bu + au % bu = au
+          have dm: (au ÷ bu) * bu + au % bu = au
             by apply uint_div_mod[au, bu] to bu_pos
           simplify
           replace mult_pos_pos | add_pos_pos | dm.
         }
         case negsuc(au) {
-          have dm: ((1 + au) / bu) * bu + (1 + au) % bu = 1 + au
+          have dm: ((1 + au) ÷ bu) * bu + (1 + au) % bu = 1 + au
             by apply uint_div_mod[1 + au, bu] to bu_pos
           equations
-            (- pos((1 + au) / bu)) * pos(bu) + (- pos((1 + au) % bu))
-                = -(pos((1 + au) / bu) * pos(bu)) + (- pos((1 + au) % bu))
-                    by replace symmetric dist_neg_mult[pos((1 + au) / bu), pos(bu)].
-            ... = - pos(((1 + au) / bu) * bu) + (- pos((1 + au) % bu))
+            (- pos((1 + au) ÷ bu)) * pos(bu) + (- pos((1 + au) % bu))
+                = -(pos((1 + au) ÷ bu) * pos(bu)) + (- pos((1 + au) % bu))
+                    by replace symmetric dist_neg_mult[pos((1 + au) ÷ bu), pos(bu)].
+            ... = - pos(((1 + au) ÷ bu) * bu) + (- pos((1 + au) % bu))
                     by replace mult_pos_pos.
-            ... = -(pos(((1 + au) / bu) * bu) + pos((1 + au) % bu))
-                    by symmetric neg_distr_add[pos(((1 + au) / bu) * bu), pos((1 + au) % bu)]
-            ... = - pos(((1 + au) / bu) * bu + (1 + au) % bu)
+            ... = -(pos(((1 + au) ÷ bu) * bu) + pos((1 + au) % bu))
+                    by symmetric neg_distr_add[pos(((1 + au) ÷ bu) * bu), pos((1 + au) % bu)]
+            ... = - pos(((1 + au) ÷ bu) * bu + (1 + au) % bu)
                     by replace add_pos_pos.
             ... = - pos(1 + au)   by replace dm.
             ... = negsuc(au)      by neg_pos[au]
@@ -129,42 +129,42 @@ proof
       have obu: 0 < 1 + bu by uint_zero_less_one_add[bu]
       switch n {
         case pos(au) {
-          have dm: (au / (1 + bu)) * (1 + bu) + au % (1 + bu) = au
+          have dm: (au ÷ (1 + bu)) * (1 + bu) + au % (1 + bu) = au
             by apply uint_div_mod[au, 1 + bu] to obu
-          have qeq: (au / (1 + bu)) + (au / (1 + bu)) * bu
-                    = (au / (1 + bu)) * (1 + bu)
-            by replace uint_dist_mult_add[au / (1 + bu), 1, bu].
+          have qeq: (au ÷ (1 + bu)) + (au ÷ (1 + bu)) * bu
+                    = (au ÷ (1 + bu)) * (1 + bu)
+            by replace uint_dist_mult_add[au ÷ (1 + bu), 1, bu].
           equations
-            (- pos(au / (1 + bu))) * negsuc(bu) + pos(au % (1 + bu))
-                = -(pos(au / (1 + bu)) * negsuc(bu)) + pos(au % (1 + bu))
-                    by replace symmetric dist_neg_mult[pos(au / (1 + bu)), negsuc(bu)].
-            ... = -(- pos((au / (1 + bu)) + (au / (1 + bu)) * bu)) + pos(au % (1 + bu))
+            (- pos(au ÷ (1 + bu))) * negsuc(bu) + pos(au % (1 + bu))
+                = -(pos(au ÷ (1 + bu)) * negsuc(bu)) + pos(au % (1 + bu))
+                    by replace symmetric dist_neg_mult[pos(au ÷ (1 + bu)), negsuc(bu)].
+            ... = -(- pos((au ÷ (1 + bu)) + (au ÷ (1 + bu)) * bu)) + pos(au % (1 + bu))
                     by replace mult_pos_negsuc.
-            ... = pos((au / (1 + bu)) + (au / (1 + bu)) * bu) + pos(au % (1 + bu))
+            ... = pos((au ÷ (1 + bu)) + (au ÷ (1 + bu)) * bu) + pos(au % (1 + bu))
                     by replace neg_involutive.
-            ... = pos((au / (1 + bu)) + (au / (1 + bu)) * bu + au % (1 + bu))
+            ... = pos((au ÷ (1 + bu)) + (au ÷ (1 + bu)) * bu + au % (1 + bu))
                     by replace add_pos_pos.
-            ... = pos((au / (1 + bu)) * (1 + bu) + au % (1 + bu))
+            ... = pos((au ÷ (1 + bu)) * (1 + bu) + au % (1 + bu))
                     by replace qeq.
             ... = pos(au)   by replace dm.
         }
         case negsuc(au) {
-          have dm: ((1 + au) / (1 + bu)) * (1 + bu) + (1 + au) % (1 + bu) = 1 + au
+          have dm: ((1 + au) ÷ (1 + bu)) * (1 + bu) + (1 + au) % (1 + bu) = 1 + au
             by apply uint_div_mod[1 + au, 1 + bu] to obu
-          have qeq: ((1 + au) / (1 + bu)) + ((1 + au) / (1 + bu)) * bu
-                    = ((1 + au) / (1 + bu)) * (1 + bu)
-            by replace uint_dist_mult_add[(1 + au) / (1 + bu), 1, bu].
+          have qeq: ((1 + au) ÷ (1 + bu)) + ((1 + au) ÷ (1 + bu)) * bu
+                    = ((1 + au) ÷ (1 + bu)) * (1 + bu)
+            by replace uint_dist_mult_add[(1 + au) ÷ (1 + bu), 1, bu].
           equations
-            pos((1 + au) / (1 + bu)) * negsuc(bu) + (- pos((1 + au) % (1 + bu)))
-                = - pos(((1 + au) / (1 + bu)) + ((1 + au) / (1 + bu)) * bu)
+            pos((1 + au) ÷ (1 + bu)) * negsuc(bu) + (- pos((1 + au) % (1 + bu)))
+                = - pos(((1 + au) ÷ (1 + bu)) + ((1 + au) ÷ (1 + bu)) * bu)
                   + (- pos((1 + au) % (1 + bu)))
                     by replace mult_pos_negsuc.
-            ... = -(pos(((1 + au) / (1 + bu)) + ((1 + au) / (1 + bu)) * bu)
+            ... = -(pos(((1 + au) ÷ (1 + bu)) + ((1 + au) ÷ (1 + bu)) * bu)
                     + pos((1 + au) % (1 + bu)))
-                    by symmetric neg_distr_add[pos(((1 + au) / (1 + bu)) + ((1 + au) / (1 + bu)) * bu), pos((1 + au) % (1 + bu))]
-            ... = - pos(((1 + au) / (1 + bu)) + ((1 + au) / (1 + bu)) * bu + (1 + au) % (1 + bu))
+                    by symmetric neg_distr_add[pos(((1 + au) ÷ (1 + bu)) + ((1 + au) ÷ (1 + bu)) * bu), pos((1 + au) % (1 + bu))]
+            ... = - pos(((1 + au) ÷ (1 + bu)) + ((1 + au) ÷ (1 + bu)) * bu + (1 + au) % (1 + bu))
                     by replace add_pos_pos.
-            ... = - pos(((1 + au) / (1 + bu)) * (1 + bu) + (1 + au) % (1 + bu))
+            ... = - pos(((1 + au) ÷ (1 + bu)) * (1 + bu) + (1 + au) % (1 + bu))
                     by replace qeq.
             ... = - pos(1 + au)   by replace dm.
             ... = negsuc(au)      by neg_pos[au]
@@ -256,7 +256,7 @@ proof
 end
 
 // Division by one is the identity.
-theorem int_div_one: all n:Int. n / +1 = n
+theorem int_div_one: all n:Int. n ÷ +1 = n
 proof
   arbitrary n:Int
   switch n {
@@ -267,7 +267,7 @@ end
 
 // A nonzero integer divides evenly into itself: the self-quotient is one.
 // (The division-side mirror of `int_mod_self`.)
-theorem int_div_self: all n:Int. if n ≠ +0 then n / n = +1
+theorem int_div_self: all n:Int. if n ≠ +0 then n ÷ n = +1
 proof
   arbitrary n:Int
   assume neq: n ≠ +0
@@ -281,12 +281,12 @@ proof
         }
         case au_p { au_p }
       }
-      show pos(au) / pos(au) = +1
+      show pos(au) ÷ pos(au) = +1
       simplify
       replace (apply uint_div_cancel[au] to au_pos).
     }
     case negsuc(au) assume eq: n = negsuc(au) {
-      show negsuc(au) / negsuc(au) = +1
+      show negsuc(au) ÷ negsuc(au) = +1
       have p: 0 < 1 + au by .
       simplify
       replace (apply uint_div_cancel[1 + au] to p).
@@ -295,7 +295,7 @@ proof
 end
 
 // Truncated division by zero yields zero (following `UInt`).
-theorem int_div_zero: all n:Int. n / +0 = +0
+theorem int_div_zero: all n:Int. n ÷ +0 = +0
 proof
   arbitrary n:Int
   switch n {
@@ -314,7 +314,7 @@ proof
 end
 
 // Truncated modulo by zero returns the dividend (following `UInt`), so that
-// the division identity `(n / m) * m + (n % m) = n` still holds at m = +0.
+// the division identity `(n ÷ m) * m + (n % m) = n` still holds at m = +0.
 theorem int_mod_zero: all n:Int. n % +0 = n
 proof
   arbitrary n:Int
@@ -329,10 +329,10 @@ proof
 end
 
 // Zero divided by anything is zero.
-theorem int_zero_div: all m:Int. +0 / m = +0
+theorem int_zero_div: all m:Int. +0 ÷ m = +0
 proof
   arbitrary m:Int
-  have zd: all x:UInt. 0 / x = 0 by {
+  have zd: all x:UInt. 0 ÷ x = 0 by {
     arbitrary x:UInt
     have d: x = 0 or 0 < x by uint_zero_or_positive[x]
     cases d

@@ -550,7 +550,7 @@ def try_fast_lit_nat_arith(loc: Meta, rator: Term, args: list[Term],
   if not isinstance(rator, (Var, OverloadedVar, ResolvedVar)):
     return None
   op = base_name(rator.get_name())
-  if op not in ('+', '*', '^', '∸', '/', '%', 'gcd', '≤', '<'):
+  if op not in ('+', '*', '^', '∸', '÷', '%', 'gcd', '≤', '<'):
     return None
   # Only the stdlib's Nat functions may be computed natively: a user can
   # define a same-named function over their own `lit`/`suc`/`zero` shapes.
@@ -589,7 +589,7 @@ def try_fast_lit_nat_arith(loc: Meta, rator: Term, args: list[Term],
     result_int = values[0] ** values[1]
   elif op == '∸':
     result_int = max(0, values[0] - values[1])
-  elif op == '/':
+  elif op == '÷':
     if values[1] == 0:
       return None
     result_int = values[0] // values[1]
@@ -613,13 +613,13 @@ def try_fast_lit_nat_arith(loc: Meta, rator: Term, args: list[Term],
   return Call(loc, ty, _resolved_or_var(loc, None, lit_name), [inner])
 
 # UInt's operations that the checker computes on literals (#1412), and
-# what each gives. `n / 0 = 0` and `n % 0 = n`, as in lib/UIntDiv.pf, and
+# what each gives. `n ÷ 0 = 0` and `n % 0 = n`, as in lib/UIntDiv.pf, and
 # `gcd(a, 0) = a`. `^` only while the result has at most a million bits.
 _UINT_LIT_OPS: dict[str, Callable[[int, int], int | bool | None]] = {
   '+': lambda a, b: a + b,
   '*': lambda a, b: a * b,
   '∸': lambda a, b: max(0, a - b),
-  '/': lambda a, b: a // b if b != 0 else 0,
+  '÷': lambda a, b: a // b if b != 0 else 0,
   '%': lambda a, b: a % b if b != 0 else a,
   '^': lambda a, b: a ** b if a.bit_length() * b <= 10**6 else None,
   'gcd': math.gcd,
@@ -629,7 +629,7 @@ _UINT_LIT_OPS: dict[str, Callable[[int, int], int | bool | None]] = {
 
 def try_uint_lit_arith(loc: Meta, rator: Term, args: list[Term],
                        ty: Type | None, env: Env) -> Term | list[Term] | None:
-  """A call of UInt's `+`, `*`, `∸`, `/`, `%`, `^`, `gcd`, `<` or `≤` on
+  """A call of UInt's `+`, `*`, `∸`, `÷`, `%`, `^`, `gcd`, `<` or `≤` on
   literals, computed: `2 + 3` is `5` and `2 < 3` is `true`. Of a sum or
   product of more than two terms, the arguments with each run of
   adjacent literals combined, as in `2 + 3 + x` to `[5, x]`. None if
