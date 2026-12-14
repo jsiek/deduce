@@ -54,7 +54,7 @@ from checker_concepts import (
 )
 from checker_types import (
     check_formula, check_pattern, check_type, type_check_term,
-    lookup_union, type_first_letter, type_synth_term,
+    lookup_union, occurs_in, type_first_letter, type_synth_term,
 )
 from error import (
     Diagnostic, IncompleteProof, InternalError, MatchFailed, UserError,
@@ -1414,7 +1414,14 @@ def proof_advice(formula: CheckedFormula, env: Env) -> str:
 
             if len(alts) < 2:
               return arb_advice # Can't do induction if there's only one case
-                
+
+            unlisted = None if has_custom_ind \
+              else unlisted_part_message([var_ty], env)
+            if unlisted is not None:
+              return arb_advice + '\n\n\tInduction on ' + str(var_ty) \
+                + ' alone does not work here: ' \
+                + unlisted.replace('\n', '\n\t')
+
             ind_advice = '\n\n\tAlternatively, you can try induction with:\n' \
               +  '\t\tinduction ' + str(var_ty) + '\n'
 
@@ -2297,6 +2304,10 @@ def _check_proof_of_induction(proof: Induction, formula: CheckedFormula, env: En
   else:
     match env.get_def_of_type_var(get_type_name(typ)):
       case Union(_, name, typarams, alts):
+        unlisted = unlisted_part_message([typ], env)
+        if unlisted is not None:
+          add_diagnostic(loc, unlisted + givens_str(env))
+          return
         if len(cases) != len(alts):
           add_diagnostic(loc, 'expected ' + str(len(alts)) + ' cases for induction' \
                 + ', but only have ' + str(len(cases))
@@ -2373,6 +2384,98 @@ def _check_induction_case(
 
   _try_check_proof_of(indcase.body, goal, body_env)
 
+def union_of(ty: Type, env: Env) -> Union | None:
+  """The union that the type `ty` (`U` or `U<...>`) is an instance of."""
+  if not isinstance(ty, (VarRef, TypeInst)):
+    return None
+  name = get_type_name(ty)
+  if not isinstance(name, VarRef) or not env.type_var_is_defined(name):
+    return None
+  defn = env.get_def_of_type_var(name)
+  return defn if isinstance(defn, Union) else None
+
+def _mentions(ty: Type, names: list[str]) -> bool:
+  """Whether the type `ty` mentions one of the types `names` other than
+  inside a function type."""
+  match ty:
+    case VarRef():
+      return ty.get_name() in names
+    case TypeInst(_, head, args):
+      return _mentions(head, names) or any(_mentions(a, names) for a in args)
+  return False
+
+def induction_types(typs: list[Type], env: Env
+                    ) -> tuple[list[Type], tuple[Constructor, Type, Union] | None]:
+  """The types that an induction on `typs` must list (#1489): `typs`,
+  then the type of each part of a constructor of a listed union that
+  needs an induction hypothesis, in the order found. A part needs one
+  if its declared type mentions a union of the constructor's group
+  (`union A ... and B ...`, or just the union itself), as `ts:List<RTree>`
+  in `rnode(List<RTree>)`, or if it holds a listed type inside another
+  type. A mention inside a function type, as in `lim(fn UInt -> Ord)`,
+  does not count: no induction can list a function type. Also returns
+  the first such part that `typs` does not list, with its constructor and
+  union, or None."""
+  listed = list(typs)
+  missing = None
+  for typ in listed:  # grows as parts are found
+    union = union_of(typ, env)
+    if union is None:
+      continue
+    group = union.mutual or [union.name]
+    args = typ.arg_types if isinstance(typ, TypeInst) else []
+    for c in union.alternatives:
+      for (declared, part) in zip(c.parameters,
+                                  c.instantiate_parameters(union.type_params, args)):
+        if part in listed or union_of(part, env) is None:
+          continue
+        if _mentions(declared, group) or any(occurs_in(t, part) for t in listed):
+          listed.append(part)
+          if missing is None:
+            missing = (c, part, union)
+  return listed, missing
+
+def _induction_skeleton(typs: list[Type]) -> str:
+  """`(all x:T1. ...) and ...`, then how to prove it: `induction T1 and ...`."""
+  used: set[str] = set()
+  def var_of(ty: Type) -> str:
+    inner = next((a for a in getattr(ty, 'arg_types', []) if a in typs), None)
+    x = type_first_letter(inner).lower() + 's' if inner is not None \
+      else type_first_letter(ty).lower()
+    y, i = x, 1
+    while y in used:
+      i += 1
+      y = x + str(i)
+    used.add(y)
+    return y
+  return 'State a formula for each type:\n\t' \
+    + ' and '.join('(all ' + var_of(t) + ':' + str(t) + '. ...)' for t in typs) \
+    + '\nand prove ' + ('both' if len(typs) == 2 else 'them') + ' with\n\t' \
+    + 'induction ' + ' and '.join(str(t) for t in typs)
+
+def unlisted_part_message(typs: list[Type], env: Env) -> str | None:
+  """If the induction on `typs` must list more types, say which part
+  needs one and show the induction that lists them all (#1489)."""
+  listed, missing = induction_types(typs, env)
+  if missing is None:
+    return None
+  c, part, union = missing
+  if len(typs) > 1:
+    why, which = 'which is not listed', 'this'
+  else:
+    which = 'plain'
+    mate = next((u for u in union.mutual if _mentions(part, [u])), None)
+    if occurs_in(typs[0], part) or mate is None:
+      why = 'which contains ' + str(typs[0])
+    elif cast(VarRef, get_type_name(part)).get_name() == mate:
+      why = 'which is declared together with ' + base_name(union.name)
+    else:
+      why = 'which contains ' + base_name(mate) + ', declared together with ' \
+        + base_name(union.name)
+  return str(base_name(c.name)) + ' has a part of type ' + str(part) + ', ' + why \
+    + ',\nso ' + which + ' induction gives no hypothesis for it.\n' \
+    + _induction_skeleton(listed)
+
 def _check_joint_induction(loc: Meta, typs: list[Type], formula: Formula,
                            cases: list[IndCase], env: Env) -> None:
   """`induction T_1 and ... and T_n` proves
@@ -2413,6 +2516,10 @@ def _check_joint_induction(loc: Meta, typs: list[Type], formula: Formula,
       return
     alls.append(goal)
     unions.append(union)
+  unlisted = unlisted_part_message(typs, env)
+  if unlisted is not None:
+    add_diagnostic(loc, unlisted + givens_str(env))
+    return
   constructors = [c for u in unions for c in u.alternatives]
   if len(cases) != len(constructors):
     add_diagnostic(loc, 'induction ' + types_str + ' expected '

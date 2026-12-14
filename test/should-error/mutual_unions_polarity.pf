@@ -1,0 +1,7 @@
+// The polarity of a type parameter is found across a group of unions:
+// Neg<T> holds T to the left of `->` through Fun<T>, so W occurs in a
+// negative position of its own constructor (#1489).
+union Neg<T> { neg(Fun<T>) }
+and Fun<T> { fun_(fn T -> bool)  back(Neg<T>) }
+
+union W { w(Neg<W>) }

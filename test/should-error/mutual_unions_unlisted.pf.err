@@ -1,0 +1,7 @@
+./test/should-error/mutual_unions_unlisted.pf:7.3-9.18: b has a part of type C, which is not listed,
+so this induction gives no hypothesis for it.
+State a formula for each type:
+	(all a:A. ...) and (all b:B. ...) and (all c:C. ...)
+and prove them with
+	induction A and B and C
+see ref/induction.html

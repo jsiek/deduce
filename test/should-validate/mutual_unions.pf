@@ -1,0 +1,197 @@
+// Unions that mention each other (`union ... and ...`), issue #1489:
+// functions on them (`recursive ... and ...`) and proofs about them
+// (`induction ... and ...`).
+import UInt
+import List
+
+// Expressions contain statements (a block), statements contain
+// expressions.
+union Expr {
+  num(UInt)
+  plus(Expr, Expr)
+  block(Stmt, Expr)
+}
+and Stmt {
+  skip
+  seq(Stmt, Stmt)
+  print_(Expr)
+}
+
+recursive eval(Expr) -> UInt {
+  eval(num(n)) = n
+  eval(plus(a, b)) = eval(a) + eval(b)
+  eval(block(s, e)) = eval(e)
+}
+
+// What a statement prints.
+recursive outputs(Stmt) -> List<UInt> {
+  outputs(skip) = []
+  outputs(seq(s1, s2)) = outputs(s1) ++ outputs(s2)
+  outputs(print_(e)) = [eval(e)]
+}
+
+// Replace each printed expression by its value.
+recursive fold_e(Expr) -> Expr {
+  fold_e(num(n)) = num(n)
+  fold_e(plus(a, b)) = plus(fold_e(a), fold_e(b))
+  fold_e(block(s, e)) = block(fold_s(s), fold_e(e))
+}
+and fold_s(Stmt) -> Stmt {
+  fold_s(skip) = skip
+  fold_s(seq(s1, s2)) = seq(fold_s(s1), fold_s(s2))
+  fold_s(print_(e)) = print_(num(eval(e)))
+}
+
+define prog = block(seq(print_(plus(num(1), num(2))), skip), num(4))
+
+assert eval(prog) = 4
+assert fold_e(prog) = block(seq(print_(num(3)), skip), num(4))
+print fold_e(prog)
+
+theorem fold_correct:
+  (all e:Expr. eval(fold_e(e)) = eval(e))
+  and (all s:Stmt. outputs(fold_s(s)) = outputs(s))
+proof
+  induction Expr and Stmt
+  case num(n) { evaluate }
+  case plus(a, b) assume IHa, IHb {
+    expand fold_e | eval
+    replace IHa | IHb.
+  }
+  case block(s, e) assume IHs, IHe {
+    expand fold_e | eval
+    replace IHe.
+  }
+  case skip { evaluate }
+  case seq(s1, s2) assume IH1, IH2 {
+    expand fold_s | outputs
+    replace IH1 | IH2.
+  }
+  case print_(e) {
+    expand fold_s | outputs | eval.
+  }
+end
+
+theorem eval_fold: all e:Expr. eval(fold_e(e)) = eval(e)
+proof
+  conjunct 0 of fold_correct
+end
+
+// Case analysis alone needs no induction.
+theorem block_or_not: all e:Expr.
+  (some s:Stmt, e2:Expr. e = block(s, e2)) or eval(fold_e(e)) = eval(e)
+proof
+  arbitrary e:Expr
+  switch e {
+    case num(n) { conclude eval(fold_e(num(n))) = eval(num(n)) by evaluate }
+    case plus(a, b) { conclude eval(fold_e(plus(a, b))) = eval(plus(a, b))
+                        by eval_fold[plus(a, b)] }
+    case block(s, e2) { conclude some s':Stmt, e3:Expr. block(s, e2) = block(s', e3)
+                          by choose s, e2. }
+  }
+end
+
+theorem block_injective: all s1:Stmt, s2:Stmt, e:Expr.
+  if block(s1, e) = block(s2, e) then s1 = s2
+proof
+  arbitrary s1:Stmt, s2:Stmt, e:Expr
+  assume eq
+  have both: s1 = s2 and e = e by injective block eq
+  conjunct 0 of both
+end
+
+// Trees and forests, generic.
+union Tree<T> {
+  tnode(T, Forest<T>)
+}
+and Forest<T> {
+  fnil
+  fcons(Tree<T>, Forest<T>)
+}
+
+recursive tsize<T>(Tree<T>) -> UInt {
+  tsize(tnode(x, f)) = 1 + fsize(f)
+}
+and fsize<T>(Forest<T>) -> UInt {
+  fsize(fnil) = 0
+  fsize(fcons(t, f)) = tsize(t) + fsize(f)
+}
+
+recursive tmap<T, U>(Tree<T>, fn T -> U) -> Tree<U> {
+  tmap(tnode(x, ts), g) = tnode(g(x), fmap(ts, g))
+}
+and fmap<T, U>(Forest<T>, fn T -> U) -> Forest<U> {
+  fmap(fnil, g) = fnil
+  fmap(fcons(t, ts), g) = fcons(tmap(t, g), fmap(ts, g))
+}
+
+assert tsize(tnode(1, fcons(tnode(2, fnil), fcons(tnode(3, fnil), fnil)))) = 3
+
+theorem size_map: all T:type, U:type, g:fn T -> U.
+  (all t:Tree<T>. tsize(tmap(t, g)) = tsize(t))
+  and (all ts:Forest<T>. fsize(fmap(ts, g)) = fsize(ts))
+proof
+  arbitrary T:type, U:type, g:fn T -> U
+  induction Tree<T> and Forest<T>
+  case tnode(x, ts) assume IH {
+    expand tmap | tsize
+    replace IH.
+  }
+  case fnil { evaluate }
+  case fcons(t, ts) assume IHt, IHts {
+    expand fmap | fsize
+    replace IHt | IHts.
+  }
+end
+
+// A group of three.
+union A { ab(B) }
+and B { bc(C) }
+and C { ca(A)  stop }
+
+recursive depth_a(A) -> UInt {
+  depth_a(ab(x)) = 1 + depth_b(x)
+}
+and depth_b(B) -> UInt {
+  depth_b(bc(x)) = 1 + depth_c(x)
+}
+and depth_c(C) -> UInt {
+  depth_c(ca(x)) = 1 + depth_a(x)
+  depth_c(stop) = 0
+}
+
+assert depth_a(ab(bc(ca(ab(bc(stop)))))) = 5
+
+theorem depth_pos: (all x:A. 0 < depth_a(x)) and (all x:B. 0 < depth_b(x))
+  and (all x:C. 0 ≤ depth_c(x))
+proof
+  induction A and B and C
+  case ab(x) assume IH { expand depth_a. }
+  case bc(x) assume IH { expand depth_b. }
+  case ca(x) assume IH { expand depth_c. }
+  case stop { evaluate }
+end
+
+// A function on one union of a group that calls only itself.
+recursive count_plus(Expr) -> UInt {
+  count_plus(num(n)) = 0
+  count_plus(plus(a, b)) = 1 + count_plus(a) + count_plus(b)
+  count_plus(block(s, e)) = count_plus(e)
+}
+
+assert count_plus(plus(num(1), block(skip, plus(num(2), num(3))))) = 2
+
+// A private group: each union is private.
+private union P { pz  pq(Q) }
+and Q { qz  qp(P) }
+
+private recursive psize(P) -> UInt {
+  psize(pz) = 0
+  psize(pq(q)) = 1 + qsize(q)
+}
+and qsize(Q) -> UInt {
+  qsize(qz) = 0
+  qsize(qp(p)) = 1 + psize(p)
+}
+
+assert psize(pq(qp(pq(qz)))) = 3

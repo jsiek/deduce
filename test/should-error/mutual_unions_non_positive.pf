@@ -1,0 +1,4 @@
+// Strict positivity spans a group of unions: A occurs to the left of
+// `->` in a constructor of B (#1489).
+union A { a(B) }
+and B { b(fn A -> bool)  stop }

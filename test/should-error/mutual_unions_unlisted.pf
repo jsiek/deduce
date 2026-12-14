@@ -1,0 +1,10 @@
+// A joint induction must list each union of the group that a listed
+// union's constructors mention: b has a part of type C (#1489).
+union A { a(B) } and B { b(C) } and C { c(A)  stop }
+
+theorem t: (all x:A. true) and (all y:B. true)
+proof
+  induction A and B
+  case a(y) { . }
+  case b(z) { . }
+end

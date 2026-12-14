@@ -1,0 +1,7 @@
+./test/should-error/nested_union_plain_induction.pf:20.3-22.34: rnode has a part of type List<RTree>, which contains RTree,
+so plain induction gives no hypothesis for it.
+State a formula for each type:
+	(all r:RTree. ...) and (all rs:List<RTree>. ...)
+and prove both with
+	induction RTree and List<RTree>
+see ref/induction.html

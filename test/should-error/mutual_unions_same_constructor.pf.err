@@ -1,0 +1,1 @@
+./test/should-error/mutual_unions_same_constructor.pf:7.3-7.6: the unions Expr and Stmt of a group both have a constructor named num

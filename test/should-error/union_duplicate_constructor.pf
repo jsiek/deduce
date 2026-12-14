@@ -1,0 +1,2 @@
+// A union cannot have two constructors with one name (#1489).
+union A { a  a }

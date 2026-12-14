@@ -1,0 +1,9 @@
+// The unions of a group need different constructor names (#1489).
+union Expr {
+  num
+  block(Stmt)
+}
+and Stmt {
+  num
+  eval(Expr)
+}
