@@ -1,0 +1,16 @@
+import UInt
+import Int
+import Rat
+
+// UInt sums and products embed into Rat (#1459 B).
+theorem rat_one_add: all k:UInt. rat(1 + k) = rat(+1) + rat(k)
+proof
+  arbitrary k:UInt
+  replace rat_uint_add[1, k] | rat_uint_int[1].
+end
+
+theorem rat_double: all k:UInt. rat(2 * k) = rat(+2) * rat(k)
+proof
+  arbitrary k:UInt
+  replace rat_uint_mult[2, k] | rat_uint_int[2].
+end

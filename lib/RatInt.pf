@@ -122,6 +122,20 @@ proof
   replace rat_num_int | rat_den_int | rat_int_frac.
 end
 
+theorem rat_uint_add: all m:UInt, n:UInt. rat(m + n) = rat(m) + rat(n)
+proof
+  arbitrary m:UInt, n:UInt
+  replace rat_uint_int[m + n] | rat_uint_int[m] | rat_uint_int[n]
+        | rat_int_add | add_pos_pos.
+end
+
+theorem rat_uint_mult: all m:UInt, n:UInt. rat(m * n) = rat(m) * rat(n)
+proof
+  arbitrary m:UInt, n:UInt
+  replace rat_uint_int[m * n] | rat_uint_int[m] | rat_uint_int[n]
+        | rat_int_mult | mult_pos_pos.
+end
+
 theorem rat_int_neg: all n:Int. - rat(n) = rat(- n)
 proof
   arbitrary n:Int

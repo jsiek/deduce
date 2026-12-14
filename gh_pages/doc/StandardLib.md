@@ -42,6 +42,8 @@ Every public name in these files is also listed, with its documentation, in the 
   The representation is canonical, so `=` is equality of rationals.
   Division by zero gives zero: `x / rat(+0) = rat(+0)`.
   `x ^ k` is the power with a `UInt` exponent `k`.
+  A `UInt` embeds as `rat(n) = rat(pos(n))` (`rat_uint_int`), with
+  `rat_uint_add` (`rat(m + n) = rat(m) + rat(n)`) and `rat_uint_mult`.
 - ([`Real.thm`](../lib/Real.thm), [`Real.pf`](../lib/Real.pf)): Real numbers,
   axiomatized as a real closed field. All assumptions are in
   [`RealAxioms.pf`](../lib/RealAxioms.pf). Write
