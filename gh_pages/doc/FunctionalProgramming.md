@@ -276,6 +276,41 @@ recursive zip<T,U>(List<T>, List<U>) -> List< Pair<T, U> > {
 }
 ```
 
+### Functions that call each other
+
+Sometimes one recursive function is not enough. For example, in the
+following tree each node holds a number and a list of children.
+
+```{.deduce^#rose_tree}
+union RTree {
+  rnode(UInt, List<RTree>)
+}
+```
+
+To count the nodes of a tree, we need to count the nodes in a list of
+trees, and to do that we need to count the nodes of each tree in the
+list. So we define two functions together: the first with `recursive`
+and the second with `and`. Each one may call the other.
+
+```{.deduce^#rose_tree_size}
+recursive size(RTree) -> UInt {
+  size(rnode(x, ts)) = 1 + size_all(ts)
+}
+and size_all(List<RTree>) -> UInt {
+  size_all(empty) = 0
+  size_all(node(t, ts')) = size(t) + size_all(ts')
+}
+
+assert size(rnode(1, [rnode(2, []), rnode(3, [rnode(4, [])])])) = 4
+```
+
+Deduce approves of the call `size_all(ts)` because `ts` is part of
+`rnode(x, ts)`, and of `size(t)` and `size_all(ts')` because `t` and
+`ts'` are parts of `node(t, ts')`. The entry for
+[recursive functions](./Reference.md#recursive-function) in the
+reference manual says more, including how to prove theorems about such
+functions.
+
 ## Views
 
 A recursive function normally recurses by matching directly on the
@@ -607,6 +642,8 @@ in `UInt.pf`; `/` gives the exact average as a fraction (a `Rat`, as in
 <<all_elements>>
 <<Pair>>
 <<zip_example>>
+<<rose_tree>>
+<<rose_tree_size>>
 
 /* Unchecked on purpose: broken_front shows an error, and the
    test_* blocks need the reader's answers to the exercises.
