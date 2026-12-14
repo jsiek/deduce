@@ -1,0 +1,11 @@
+// The functions of a group have different names.
+union N { z  s(N) }
+
+recursive f(N) -> bool {
+  f(z) = true
+  f(s(n)) = f(n)
+}
+and f(N) -> bool {
+  f(z) = false
+  f(s(n)) = f(n)
+}

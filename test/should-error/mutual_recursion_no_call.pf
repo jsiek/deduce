@@ -1,0 +1,11 @@
+// Every function of a group calls a function of the group.
+union N { z  s(N) }
+
+recursive f(N) -> bool {
+  f(z) = true
+  f(s(n)) = g(n)
+}
+and g(N) -> bool {
+  g(z) = false
+  g(s(n)) = true
+}

@@ -1,0 +1,2 @@
+./test/should-error/mutual_recursion_no_call.pf:8.1-11.2: g does not call any function of its group (f, g).
+Define it before the group, with "fun" or "recursive".

@@ -1,0 +1,1 @@
+./test/should-error/mutual_recursion_same_name.pf:4.1-7.2: the functions of a mutually recursive group need different names, not f, f

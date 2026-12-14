@@ -1,0 +1,12 @@
+// A call to another function of the group must also be on a part of
+// the pattern: is_even(s(n)) calling is_odd(s(n)) would not terminate.
+union N { z  s(N) }
+
+recursive is_even(N) -> bool {
+  is_even(z) = true
+  is_even(s(n)) = is_odd(s(n))
+}
+and is_odd(N) -> bool {
+  is_odd(z) = false
+  is_odd(s(n)) = is_even(s(n))
+}

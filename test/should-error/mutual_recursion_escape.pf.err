@@ -1,0 +1,1 @@
+./test/should-error/mutual_recursion_escape.pf:9.19-9.20: the name 'g' of a recursive function may only appear as the operator of a function call within its own body

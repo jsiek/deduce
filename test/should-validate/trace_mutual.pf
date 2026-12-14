@@ -1,0 +1,17 @@
+// `trace` on the members of a group of mutually recursive functions.
+import UInt
+import List
+
+union RTree { rnode(List<RTree>) }
+
+recursive leaves(RTree) -> UInt {
+  leaves(rnode(ts)) = if ts = [] then 1 else leaves_all(ts)
+}
+and leaves_all(List<RTree>) -> UInt {
+  leaves_all([]) = 0
+  leaves_all(node(t, ts')) = leaves(t) + leaves_all(ts')
+}
+trace leaves
+trace leaves_all
+
+print leaves(rnode([rnode([]), rnode([rnode([])])]))

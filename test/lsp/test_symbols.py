@@ -171,6 +171,29 @@ def test_list_symbols_hides_where_operations() -> None:
     )
 
 
+def test_list_symbols_mutual_recursion() -> None:
+    # Each function of a `recursive ... and ...` group is a symbol of
+    # its own (#1475), and a call goes to the right member.
+    src = (
+        "union N { z  s(N) }\n"            # line 1
+        "\n"
+        "recursive is_even(N) -> bool {\n"  # line 3
+        "  is_even(z) = true\n"
+        "  is_even(s(n)) = is_odd(n)\n"     # line 5
+        "}\n"
+        "and is_odd(N) -> bool {\n"         # line 7
+        "  is_odd(z) = false\n"
+        "  is_odd(s(n)) = is_even(n)\n"
+        "}\n"
+    )
+    by_name = {s.name: s for s in list_symbols("test.pf", src)}
+    assert by_name["is_even"].location.range.start.line == 3
+    assert by_name["is_odd"].location.range.start.line == 7
+    assert by_name["is_odd"].signature == "function is_odd(N) -> bool"
+    loc = definition_of("test.pf", src, Position(5, 19))
+    assert loc is not None and loc.range.start.line == 7
+
+
 def test_list_symbols_returns_empty_on_parse_error() -> None:
     # Truncated source: parser error before any declaration is built.
     src = "theorem t: true\nproof\n"

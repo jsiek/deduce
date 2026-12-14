@@ -1,0 +1,258 @@
+// Mutually recursive functions (`recursive ... and ...`) and joint
+// induction (`induction T and U`), issue #1475.
+import UInt
+import List
+
+// A rose tree: each node has a list of children.
+union RTree { rnode(List<RTree>) }
+
+recursive leaves(RTree) -> UInt {
+  leaves(rnode(ts)) = if ts = [] then 1 else leaves_all(ts)
+}
+and leaves_all(List<RTree>) -> UInt {
+  leaves_all([]) = 0
+  leaves_all(node(t, ts')) = leaves(t) + leaves_all(ts')
+}
+
+assert leaves(rnode([rnode([]), rnode([rnode([]), rnode([])])])) = 3
+print leaves_all([rnode([]), rnode([rnode([]), rnode([])])])
+
+theorem leaves_positive_both:
+  (all t:RTree. 0 < leaves(t))
+  and (all ts:List<RTree>. if ts ≠ [] then 0 < leaves_all(ts))
+proof
+  induction RTree and List<RTree>
+  case rnode(ts) assume IH: if ts ≠ [] then 0 < leaves_all(ts) {
+    switch ts {
+      case [] { evaluate }
+      case node(t, ts') assume ts_eq {
+        have ne: ts ≠ [] by { replace ts_eq. }
+        expand leaves
+        replace symmetric ts_eq
+        apply IH to ne
+      }
+    }
+  }
+  case [] { . }
+  case node(t, ts') assume IH1: 0 < leaves(t),
+                           IH2: if ts' ≠ [] then 0 < leaves_all(ts') {
+    expand leaves_all
+    algebra
+  }
+end
+
+theorem leaves_positive: all t:RTree. 0 < leaves(t)
+proof
+  conjunct 0 of leaves_positive_both
+end
+
+// Mutual recursion over an ordinary union.
+union N { z  s(N) }
+
+recursive is_even(N) -> bool {
+  is_even(z) = true
+  is_even(s(n)) = is_odd(n)
+}
+and is_odd(N) -> bool {
+  is_odd(z) = false
+  is_odd(s(n)) = is_even(n)
+}
+
+assert is_even(s(s(z))) and not is_odd(s(s(z)))
+
+theorem is_even_two: is_even(s(s(z)))
+proof
+  expand is_even | is_odd | is_even.
+end
+
+// A group of three functions.
+recursive mod3_0(N) -> bool {
+  mod3_0(z) = true
+  mod3_0(s(n)) = mod3_2(n)
+}
+and mod3_1(N) -> bool {
+  mod3_1(z) = false
+  mod3_1(s(n)) = mod3_0(n)
+}
+and mod3_2(N) -> bool {
+  mod3_2(z) = false
+  mod3_2(s(n)) = mod3_1(n)
+}
+
+assert mod3_0(s(s(s(z)))) and mod3_1(s(s(s(s(z))))) and not mod3_2(s(z))
+
+theorem is_even_or_odd: all n:N. is_even(n) or is_odd(n)
+proof
+  induction N
+  case z { evaluate }
+  case s(n) assume IH {
+    expand is_even | is_odd
+    cases IH
+    case e { conclude is_odd(n) or is_even(n) by e }
+    case o { conclude is_odd(n) or is_even(n) by o }
+  }
+end
+
+// Generic functions over a labeled rose tree.
+union Rose<T> { rose(T, List<Rose<T>>) }
+
+recursive size<T>(Rose<T>) -> UInt {
+  size(rose(x, ts)) = 1 + size_all(ts)
+}
+and size_all<T>(List<Rose<T>>) -> UInt {
+  size_all([]) = 0
+  size_all(node(t, ts)) = size(t) + size_all(ts)
+}
+
+recursive map_tree<T,U>(Rose<T>, fn T -> U) -> Rose<U> {
+  map_tree(rose(x, ts), f) = rose(f(x), map_all(ts, f))
+}
+and map_all<T,U>(List<Rose<T>>, fn T -> U) -> List<Rose<U>> {
+  map_all([], f) = []
+  map_all(node(t, ts), f) = node(map_tree(t, f), map_all(ts, f))
+}
+
+recursive mirror<T>(Rose<T>) -> Rose<T> {
+  mirror(rose(x, ts)) = rose(x, mirror_all(ts))
+}
+and mirror_all<T>(List<Rose<T>>) -> List<Rose<T>> {
+  mirror_all([]) = []
+  mirror_all(node(t, ts)) = mirror_all(ts) ++ [mirror(t)]
+}
+
+define t3 = rose(1, [rose(2, []), rose(3, [rose(4, [])])])
+assert size(t3) = 4
+assert map_tree(t3, fun x:UInt { x + 1 }) = rose(2, [rose(3, []), rose(4, [rose(5, [])])])
+assert mirror(t3) = rose(1, [rose(3, [rose(4, [])]), rose(2, [])])
+
+theorem size_map_both: all T:type, U:type, f:fn T -> U.
+  (all t:Rose<T>. size(map_tree(t, f)) = size(t))
+  and (all ts:List<Rose<T>>. size_all(map_all(ts, f)) = size_all(ts))
+proof
+  arbitrary T:type, U:type, f:fn T -> U
+  induction Rose<T> and List<Rose<T>>
+  case rose(x, ts) assume IH: size_all(map_all(ts, f)) = size_all(ts) {
+    expand map_tree | size
+    replace IH.
+  }
+  case [] {
+    expand map_all | size_all.
+  }
+  case node(t, ts) assume IH1: size(map_tree(t, f)) = size(t),
+                          IH2: size_all(map_all(ts, f)) = size_all(ts) {
+    expand map_all | size_all
+    replace IH1 | IH2.
+  }
+end
+
+theorem size_map: all T:type, U:type, f:fn T -> U, t:Rose<T>.
+  size(map_tree(t, f)) = size(t)
+proof
+  arbitrary T:type, U:type, f:fn T -> U
+  conjunct 0 of size_map_both<T, U>[f]
+end
+
+auto size_map
+
+theorem size_map_twice: all f:fn UInt -> UInt, t:Rose<UInt>.
+  size(map_tree(map_tree(t, f), f)) = size(t)
+proof
+  arbitrary f:fn UInt -> UInt, t:Rose<UInt>
+  .
+end
+
+lemma mirror_all_append: all T:type, xs:List<Rose<T>>, ys:List<Rose<T>>.
+  mirror_all(xs ++ ys) = mirror_all(ys) ++ mirror_all(xs)
+proof
+  arbitrary T:type
+  induction List<Rose<T>>
+  case [] {
+    arbitrary ys:List<Rose<T>>
+    expand operator++ | mirror_all
+    replace append_empty.
+  }
+  case node(t, xs) assume IH {
+    arbitrary ys:List<Rose<T>>
+    expand operator++ | mirror_all
+    replace IH | append_assoc.
+  }
+end
+
+theorem mirror_mirror_both: all T:type.
+  (all t:Rose<T>. mirror(mirror(t)) = t)
+  and (all ts:List<Rose<T>>. mirror_all(mirror_all(ts)) = ts)
+proof
+  arbitrary T:type
+  induction Rose<T> and List<Rose<T>>
+  case rose(x, ts) assume IH: mirror_all(mirror_all(ts)) = ts {
+    expand mirror
+    replace IH.
+  }
+  case [] {
+    expand mirror_all.
+  }
+  case node(t, ts) assume IH1: mirror(mirror(t)) = t,
+                          IH2: mirror_all(mirror_all(ts)) = ts {
+    expand mirror_all
+    replace mirror_all_append | IH2
+    expand 2*mirror_all
+    replace IH1
+    expand 3*operator++.
+  }
+end
+
+// A private group: every member is private.
+private recursive count_even(N) -> UInt {
+  count_even(z) = 1
+  count_even(s(n)) = count_odd(n)
+}
+and count_odd(N) -> UInt {
+  count_odd(z) = 0
+  count_odd(s(n)) = 1 + count_even(n)
+}
+
+assert count_even(s(s(z))) = 2
+
+// Expressions contain statements (a block), statements contain
+// expressions. Expr takes the type of statements as a parameter.
+union Expr<S> {
+  num(UInt)
+  plus(Expr<S>, Expr<S>)
+  block(List<S>, Expr<S>)
+}
+
+union Stmt {
+  print_(Expr<Stmt>)
+  skip
+}
+
+recursive count_e(Expr<Stmt>) -> UInt {
+  count_e(num(n)) = 1
+  count_e(plus(a, b)) = 1 + count_e(a) + count_e(b)
+  count_e(block(ss, e)) = 1 + count_ss(ss) + count_e(e)
+}
+and count_ss(List<Stmt>) -> UInt {
+  count_ss([]) = 0
+  count_ss(node(s, ss)) = count_s(s) + count_ss(ss)
+}
+and count_s(Stmt) -> UInt {
+  count_s(print_(e)) = 1 + count_e(e)
+  count_s(skip) = 1
+}
+
+assert count_e(block([print_(num(1)), skip], plus(num(2), num(3)))) = 7
+
+theorem count_positive:
+  (all e:Expr<Stmt>. 0 < count_e(e))
+  and (all ss:List<Stmt>. 0 ≤ count_ss(ss))
+  and (all s:Stmt. 0 < count_s(s))
+proof
+  induction Expr<Stmt> and List<Stmt> and Stmt
+  case num(n) { evaluate }
+  case plus(a, b) assume IHa, IHb { expand count_e  algebra }
+  case block(ss, e) assume IHss, IHe { expand count_e  algebra }
+  case [] { evaluate }
+  case node(s, ss) assume IHs, IHss { algebra }
+  case print_(e) assume IHe { expand count_s  algebra }
+  case skip { evaluate }
+end

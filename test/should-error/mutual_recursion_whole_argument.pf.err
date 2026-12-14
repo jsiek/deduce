@@ -1,0 +1,2 @@
+./test/should-error/mutual_recursion_whole_argument.pf:7.19-7.31: ill-formed recursive call
+expected first argument to be n, not s(n)

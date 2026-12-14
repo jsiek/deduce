@@ -1,0 +1,11 @@
+// Recursion through `map` over a list of trees is not structural; the
+// error shows the mutually recursive form (#1475).
+import UInt
+import List
+
+union RTree { rnode(List<RTree>) }
+
+recursive leaves(RTree) -> UInt {
+  leaves(rnode(ts)) = if ts = [] then 1
+                      else foldr(map(ts, fun t:RTree { leaves(t) }), 0, fun a:UInt, b:UInt { a + b })
+}
