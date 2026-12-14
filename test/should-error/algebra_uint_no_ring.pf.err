@@ -1,0 +1,2 @@
+./test/should-error/algebra_uint_no_ring.pf:10.3-10.10: algebra at UInt needs lib/Ring.pf; add `import Ring`
+see ref/algebra.html

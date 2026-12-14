@@ -1,0 +1,286 @@
+// The `algebra` tactic's linear arithmetic over UInt and Int (#1458):
+// the types that model DiscreteOrderedSemiring (lib/Linear.pf). A strict
+// `a < b` is read as `a + 1 ≤ b`, and every UInt unknown is at least 0.
+
+import Ring
+import Linear
+
+theorem uint_lower_bound: all k:UInt, x:UInt. if k = 9 + x then 3 < k
+proof
+  arbitrary k:UInt, x:UInt
+  assume e
+  algebra
+end
+
+theorem uint_scaled: all k:UInt, x:UInt.
+  if k = 4 + x then 3 * (1 + k) < 2 * (3 * k)
+proof
+  arbitrary k:UInt, x:UInt
+  assume e
+  algebra
+end
+
+theorem int_succ_pos: all y:Int. if +0 ≤ y then +0 < y + +1
+proof
+  arbitrary y:Int
+  assume h
+  algebra
+end
+
+theorem uint_add_cancel: all x:UInt, y:UInt. if x + 1 = y + 1 then x = y
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+// The integer rule: `x < y` is `x + 1 ≤ y`.
+theorem uint_less_add_one: all x:UInt, y:UInt. if x < y then x + 1 ≤ y
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+theorem int_less_add_one: all x:Int, y:Int. if x < y + +1 then x ≤ y
+proof
+  arbitrary x:Int, y:Int
+  assume h
+  algebra
+end
+
+// ≥ and >.
+theorem uint_greater: all x:UInt, y:UInt. if x ≥ y + 2 then x > y
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+theorem int_greater_equal: all x:Int, y:Int. if x > y then x ≥ y + +1
+proof
+  arbitrary x:Int, y:Int
+  assume h
+  algebra
+end
+
+// `false` from contradictory givens.
+theorem uint_contradiction: all x:UInt, y:UInt.
+  if x < y and y < x + 1 then false
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+// Every UInt is at least 0.
+theorem uint_not_negative: all x:UInt, y:UInt. if x + y < y then false
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+// Negated goals.
+theorem uint_not_less: all x:UInt, y:UInt. if x ≤ y then not (y + 1 < x + 1)
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+theorem uint_not_equal: all x:UInt, y:UInt. if x < y then not (y = x)
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+theorem int_not_equal: all x:Int, y:Int. if y < x then not (x = y)
+proof
+  arbitrary x:Int, y:Int
+  assume h
+  algebra
+end
+
+// `algebra with` adds facts.
+theorem uint_with: all x:UInt, y:UInt, z:UInt. if x ≤ y then x ≤ y + z
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume h
+  algebra with uint_less_equal_add[y, z]
+end
+
+theorem int_with: all x:Int, y:Int. if x < y then x + x < y + y
+proof
+  arbitrary x:Int, y:Int
+  assume h
+  have h2: x ≤ y by algebra
+  algebra with h2
+end
+
+// An equation used in both directions.
+theorem uint_equation: all x:UInt, y:UInt, z:UInt.
+  if x + y = 10 and 10 = x + z then y = z
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume h
+  algebra
+end
+
+// Int: subtraction, negation, and negative constants.
+theorem int_sub: all x:Int, y:Int, z:Int.
+  if x - y ≤ z and z < +0 then x < y
+proof
+  arbitrary x:Int, y:Int, z:Int
+  assume h
+  algebra
+end
+
+theorem int_neg: all x:Int, y:Int. if - x ≤ y and y ≤ -3 then +3 ≤ x
+proof
+  arbitrary x:Int, y:Int
+  assume h
+  algebra
+end
+
+theorem int_neg_scale: all x:Int, y:Int.
+  if -2 * x + y = +0 and +1 ≤ x then +2 ≤ y
+proof
+  arbitrary x:Int, y:Int
+  assume h
+  algebra
+end
+
+theorem int_sub_goal: all x:Int, y:Int. if x ≤ y then +0 ≤ y - x
+proof
+  arbitrary x:Int, y:Int
+  assume h
+  algebra
+end
+
+theorem int_step: all x:Int, y:Int. if x ≤ y then x ≤ y + +1
+proof
+  arbitrary x:Int, y:Int
+  assume h
+  algebra
+end
+
+// A nonlinear subterm is an unknown: here `k * k`.
+theorem uint_nonlinear_atom: all k:UInt.
+  if 5 * k ≤ k * k and 5 ≤ k then 2 * k + 1 < k * k
+proof
+  arbitrary k:UInt
+  assume h
+  algebra
+end
+
+// Unknowns equal as polynomials are the same unknown.
+theorem uint_commuted_atom: all x:UInt, y:UInt, z:UInt.
+  if x * y < z then y * x + 1 ≤ z
+proof
+  arbitrary x:UInt, y:UInt, z:UInt
+  assume h
+  algebra
+end
+
+// Monus is an unknown.
+theorem uint_monus_atom: all x:UInt, y:UInt.
+  if x ∸ y < 3 then 2 * (x ∸ y) ≤ 4
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+// The induction step of `2 * n + 1 < 2 ^ n` for `3 ≤ n`: the powers
+// are unknowns.
+theorem uint_induction_step: all k:UInt.
+  if 3 ≤ k and 2 * k + 1 < 2 ^ k and 2 ^ (1 + k) = 2 * 2 ^ k
+  then 2 * (1 + k) + 1 < 2 ^ (1 + k)
+proof
+  arbitrary k:UInt
+  assume h
+  algebra
+end
+
+// The induction step of `n * n < 3 ^ n` for `2 ≤ n` (issue #1458): the
+// nonlinear fact `k * k = 2 * k + x * k` is proved first (a polynomial
+// identity after `replace`) and given with `with`.
+theorem uint_square_less_pow_step: all k:UInt, x:UInt.
+  if k = 2 + x and k * k < 3 ^ k then (1 + k) * (1 + k) < 3 * 3 ^ k
+proof
+  arbitrary k:UInt, x:UInt
+  assume h
+  have kk: k * k = 2 * k + x * k by {
+    replace conjunct 0 of h
+    algebra
+  }
+  algebra with kk
+end
+
+// A product of a difference is multiplied out.
+theorem int_square_of_difference: all x:Int, y:Int.
+  if (x - y) * (x - y) < +0 then x * x + y * y < +2 * x * y
+proof
+  arbitrary x:Int, y:Int
+  assume h
+  algebra
+end
+
+// Constants are not unary: the search divides, the certificate does not.
+theorem uint_large_constants: all x:UInt. if 100 * x < 250 then x ≤ 2
+proof
+  arbitrary x:UInt
+  assume h
+  algebra
+end
+
+// No givens.
+theorem uint_less_succ: all x:UInt. x < x + 1
+proof
+  arbitrary x:UInt
+  algebra
+end
+
+// Proved once for every DiscreteOrderedSemiring, used at UInt and Int.
+theorem discrete_less_add_one: all T:type where { DiscreteOrderedSemiring<T> }.
+  all x:T, y:T. if x < y then x + one ≤ y
+proof
+  arbitrary T:type where { DiscreteOrderedSemiring<T> }
+  arbitrary x:T, y:T
+  assume h
+  algebra
+end
+
+theorem uint_less_add_one_again: all x:UInt, y:UInt. if x < y then x + 1 ≤ y
+proof
+  discrete_less_add_one<UInt>
+end
+
+theorem int_less_add_one_again: all x:Int, y:Int. if x < y then x + +1 ≤ y
+proof
+  discrete_less_add_one<Int>
+end
+
+// When `m ≤ n` follows from the givens, the unknown `n ∸ m` comes with
+// `m + (n ∸ m) = n` (uint_monus_add_identity).
+theorem uint_monus_add: all x:UInt, y:UInt. if y ≤ x then (x ∸ y) + y = x
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+theorem uint_monus_less: all k:UInt. if 3 ≤ k then 2 * (k ∸ 3) < 2 * k
+proof
+  arbitrary k:UInt
+  assume h
+  algebra
+end
+
+theorem uint_monus_constant: all x:UInt. (x + 2) ∸ 1 = x + 1
+proof
+  arbitrary x:UInt
+  algebra
+end

@@ -1,10 +1,15 @@
-// `algebra` works at the types that model LinearArith; Int does not.
+// `algebra` works at the types that model LinearArith or
+// DiscreteOrderedSemiring; Grade models neither.
 
 import Linear
 
-theorem int_step: all x:Int, y:Int. if x ≤ y then x ≤ y + +1
+union Grade { low  high }
+
+fun operator ≤(a : Grade, b : Grade) { a = low or b = high }
+
+theorem grade_step: all x:Grade, y:Grade. if x ≤ y then x ≤ y
 proof
-  arbitrary x:Int, y:Int
+  arbitrary x:Grade, y:Grade
   assume h
   algebra
 end
