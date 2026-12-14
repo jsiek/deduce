@@ -634,6 +634,12 @@ def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
     except UserError as e:
       error = error or e
   assert error is not None
+  # Only after the linear mode fails, so that its goals pay nothing.
+  note = _check_combination(proof, goal, env, check_proof, available, ring_note)
+  if note is None:
+    return
+  if note:
+    user_error(loc, note)
   raise error
 
 
@@ -1153,6 +1159,194 @@ def _check_ring(proof: AlgebraGoal, goal: Formula, env: Env,
   _check_closed(loc, frm.premise, env)
   _check_conclusion(proof, frm.conclusion, goal, env)
   return None
+
+
+################ Polynomial multiples of equations ################
+
+# The highest degree of a multiplier, and the most unknown coefficients
+# `_check_combination` solves for.
+_MAX_DEGREE = 2
+_MAX_UNKNOWNS = 400
+
+
+def _check_combination(proof: AlgebraGoal, goal: Formula, env: Env,
+                       check_proof: Callable[[Proof, Env], Formula],
+                       available: list[Formula], ring_note: str) -> str | None:
+  """Prove the equation ``goal`` `a = b` from the given equations `l = r`
+  in ``available`` (#1459): find a polynomial ``c`` for each, of degree
+  up to ``_MAX_DEGREE`` (with integer coefficients unless in a field),
+  such that `a - b` is the sum of the `c * (l - r)`, as fractions in a
+  field. Write each ``c`` as `p - n` with ``p`` and ``n`` free of
+  negative coefficients, and instantiate ``ring_eq_combine`` (or
+  ``dlin_eq_combine`` at UInt) of lib/Linear.pf once per given: from
+  `l = r` and `(a + p * r) + n * l = (b + p * l) + n * r` it concludes
+  `a = b`. The last premise is an identity, proved by ring
+  normalization. Return None if proved, '' if the goal is not such an
+  equation, or else why not."""
+  match _call(goal):
+    case ('=', [lhs, rhs]):
+      pass
+    case _:
+      return ''
+  ty = lhs.typeof
+  assert ty is not None
+  if str(ty) not in ('UInt', 'Int', 'Rat', 'Real'):
+    return ''
+  if 'ring_prove' in proof.names and _has_model(proof, env, 'CommRing', ty):
+    ring, theorem = True, 'ring_eq_combine'
+  elif _has_model(proof, env, 'DiscreteOrderedSemiring', ty):
+    ring, theorem = False, 'dlin_eq_combine'
+  else:
+    return ''
+  if theorem not in proof.names or 'semiring_prove' not in proof.names:
+    return ''
+  givens = [(r[1], r[2]) for c in available
+            if (r := _relation(c)) is not None and r[0] == 'eq' and r[1].typeof == ty]
+  if not givens:
+    return ''
+  field = ring and 'field_prove' in proof.names and _has_model(proof, env, 'Field', ty)
+  reifier = _Reifier(ring, field)
+
+  def diff(x: Term, y: Term) -> tuple[Poly, Poly]:
+    """The numerator and denominator of `x - y`."""
+    ex, ey = reifier.ring(x), reifier.ring(y)
+    (nx, dx), (ny, dy) = (_frac(ex), _frac(ey)) if field else ((ex, _ONE), (ey, _ONE))
+    pdx, pdy = _poly(dx), _poly(dy)
+    return _plus(_times(_poly(nx), pdy), _times(_poly(ny), pdx), -1), _times(pdx, pdy)
+
+  gn, gd = diff(lhs, rhs)
+  hs = [diff(l, r) for l, r in givens]
+  # The givens that share an unknown with the goal, or with such a given.
+  def unknowns(*ps: Poly) -> set[int]:
+    return {i for p in ps for m in p for i, k in enumerate(m) if k}
+  atoms = unknowns(gn, gd)
+  used: list[int] = []
+  grown = True
+  while grown:
+    grown = False
+    for i, h in enumerate(hs):
+      if i not in used and unknowns(*h) & atoms:
+        used.append(i)
+        atoms |= unknowns(*h)
+        grown = True
+  # Clear the denominators: `gn / gd = Σ c_i * hn_i / hd_i` holds if
+  # `gn * Π hd = Σ c_i * hn_i * gd * Π_{j ≠ i} hd_j`.
+  target = gn
+  for i in used:
+    target = _times(target, hs[i][1])
+  ks = []
+  for i in used:
+    k = _times(hs[i][0], gd)
+    for j in used:
+      if j != i:
+        k = _times(k, hs[j][1])
+    ks.append(k)
+  solution: list[Fraction] | None = None
+  monos: list[tuple[int, ...]] = []
+  for degree in range(_MAX_DEGREE + 1):
+    monos = [_mono(c) for d in range(degree + 1)
+             for c in itertools.combinations_with_replacement(sorted(atoms), d)]
+    if len(used) * len(monos) > _MAX_UNKNOWNS:
+      break
+    solution = _solve([_times({m: Fraction(1)}, k) for k in ks for m in monos], target)
+    if solution is not None and (field or all(q.denominator == 1 for q in solution)):
+      break
+    solution = None
+  if solution is None:
+    sym = '\n'.join('\t' + str(l) + ' = ' + str(r) for l, r in givens)
+    return ('algebra could not prove\n\t' + str(goal)
+            + '\nby multiplying the given equations by polynomials (of degree up to '
+            + str(_MAX_DEGREE) + ') and adding them up:\n' + sym
+            + ('\n' + ring_note if ring_note else ''))
+  loc = proof.location
+  bld = _Builder(loc, proof.names, env)
+
+  def term(p: Poly) -> Term:
+    """``p``, whose coefficients are positive, as a term of type ``ty``."""
+    summands = []
+    for m, q in sorted(p.items()) or [((), Fraction(0))]:
+      fs = [reifier.atoms[i] for i, k in enumerate(m) for _ in range(k)]
+      if q != 1 or not fs:
+        fs = [_constant(q, str(ty), bld)] + fs
+      summands.append(_product(fs, bld.var('*')))
+    return _product(summands, bld.var('+'))
+
+  cur = goal
+  for n, i in enumerate(used):
+    c = {m: q for m, q in zip(monos, solution[n * len(monos):(n + 1) * len(monos)]) if q}
+    match _call(cur):
+      case ('=', [a, b]) if c:
+        pass
+      case _:
+        continue
+    l, r = givens[i]
+    frm = _instance(proof, theorem, ty,
+                    [a, b, term({m: q for m, q in c.items() if q > 0}),
+                     term({m: -q for m, q in c.items() if q < 0}), l, r], env, check_proof)
+    assert isinstance(frm, IfThen)
+    if not _same(frm.conclusion, cur):
+      user_error(loc, 'algebra proved\n\t' + str(frm.conclusion)
+                 + '\ninstead of\n\t' + str(cur))
+    given, cur = _conjuncts(frm.premise)
+    facts = [f for g in available for f in _forms(g, env)]
+    if not any(_same(given, f) for f in facts):
+      user_error(loc, 'algebra: the combination needs\n\t' + str(given)
+                 + '\nwhich is not a given')
+  if not (isinstance(cur, Bool) and cur.value is True) \
+     and _check_ring(proof, cur, env, check_proof, False) is not None:
+    user_error(loc, 'algebra: the combination of the givens is not an identity\n\t'
+               + str(cur))
+  return None
+
+
+def _mono(atoms: tuple[int, ...]) -> tuple[int, ...]:
+  """The monomial, without trailing zeros, of the product of ``atoms``."""
+  m = [0] * (max(atoms) + 1 if atoms else 0)
+  for i in atoms:
+    m[i] += 1
+  return tuple(m)
+
+
+def _solve(cols: list[Poly], target: Poly) -> list[Fraction] | None:
+  """Coefficients ``u`` such that the sum of `u[j] * cols[j]` is
+  ``target``, by Gauss-Jordan elimination with each free unknown 0; None
+  if there are none."""
+  solved: list[tuple[int, dict[int, Fraction], Fraction]] = []
+  for mono in {m for c in cols for m in c} | set(target):
+    row = {j: c[mono] for j, c in enumerate(cols) if mono in c}
+    rhs = target.get(mono, Fraction(0))
+    for pc, prow, prhs in solved:
+      if pc in row:
+        f = row[pc]
+        row, rhs = _plus(row, prow, -f), rhs - f * prhs
+    if not row:
+      if rhs:
+        return None
+      continue
+    pc = min(row)
+    f = row[pc]
+    row, rhs = {j: v / f for j, v in row.items()}, rhs / f
+    for n, (qc, qrow, qrhs) in enumerate(solved):
+      if pc in qrow:
+        g = qrow[pc]
+        solved[n] = (qc, _plus(qrow, row, -g), qrhs - g * rhs)
+    solved.append((pc, row, rhs))
+  out = [Fraction(0)] * len(cols)
+  for pc, _, rhs in solved:
+    out[pc] = rhs
+  return out
+
+
+def _constant(q: Fraction, ty: str, bld: _Builder) -> Term:
+  """The literal for ``q`` (not negative, and whole outside Rat and
+  Real) at the type named ``ty``."""
+  if ty == 'UInt':
+    return bld.uint(int(q))
+  if ty == 'Int':
+    return bld._resolve(mkIntLit(bld.loc, int(q), 'PLUS'))
+  r = bld.rat(q)
+  return r if ty == 'Rat' else bld.call('real', cast(Call, r).args[0]
+                                        if q.denominator == 1 else r)
 
 
 def _check_field(proof: AlgebraGoal, goal: Formula, env: Env,
