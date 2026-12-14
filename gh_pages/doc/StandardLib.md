@@ -17,6 +17,10 @@ Every public name in these files is also listed, with its documentation, in the 
   `uint_summation_zero`, `uint_summation_next`
   (`uint_summation(1 + n, s, f) = uint_summation(n, s, f) + f(s + n)`),
   `uint_product_zero` and `uint_product_next`.
+  For a case split on a small range, `uint_less_cases` says if `x < k`
+  then `cases_below(k, x)`, which for a literal `k` the auto rules write
+  out: with `h: x < 3`, `cases apply uint_less_cases to h` has the cases
+  `x = 0`, `x = 1` and `x = 2`.
   `Even(n)` and `Odd(n)` are defined with `some` (`Even(n)` is
   `some m:UInt. n = 2 * m`); `uint_even_mod` (`Even(n) = (n % 2 = 0)`) and
   `uint_odd_mod` (`Odd(n) = (n % 2 = 1)`) are auto rules on literals, so

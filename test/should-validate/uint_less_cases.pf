@@ -1,0 +1,52 @@
+import UInt
+import Linear
+import Ring
+
+// A small-range case split (#1459 D3): if `x < 3` then `x` is 0, 1 or 2.
+theorem uint_less_three: all x:UInt. if x < 3 then x * x < 5
+proof
+  arbitrary x:UInt
+  assume h
+  cases apply uint_less_cases to h
+  case x0: x = 0 { replace x0. }
+  case x1: x = 1 { replace x1. }
+  case x2: x = 2 { replace x2. }
+end
+
+// The split as a formula.
+theorem uint_less_four_cases: all x:UInt. if x < 4 then x = 0 or x = 1 or x = 2 or x = 3
+proof
+  arbitrary x:UInt
+  assume h
+  apply uint_less_cases[4, x] to h
+end
+
+// Postage stamps: every amount of at least 8 cents is 3a + 5b, by strong
+// induction; the base cases 8, 9 and 10 come from `uint_less_cases`.
+theorem postage: all n:UInt. some a:UInt, b:UInt. 8 + n = 3 * a + 5 * b
+proof
+  induction UInt by uint_strong_induction
+  case with n. n assume IH {
+    cases uint_dichotomy[3, n]
+    case big: 3 ≤ n {
+      obtain m where nm: n = 3 + m from apply uint_le_exists_monus to big
+      have m_lt: m < n by {
+        replace nm
+        algebra
+      }
+      obtain a, b where e: 8 + m = 3 * a + 5 * b from apply IH[m] to m_lt
+      choose 1 + a, b
+      replace nm
+      equations
+        8 + (3 + m) = 3 + (8 + m)        by algebra
+                ... = 3 + (3 * a + 5 * b) by replace e.
+                ... = #3 * (1 + a) + 5 * b# by algebra
+    }
+    case small: n < 3 {
+      cases apply uint_less_cases to small
+      case n0: n = 0 { choose 1, 1  replace n0. }
+      case n1: n = 1 { choose 3, 0  replace n1. }
+      case n2: n = 2 { choose 0, 2  replace n2. }
+    }
+  }
+end
