@@ -1,5 +1,7 @@
 import UInt
 import List
+import Linear
+import Ring
 
 // The `algebra` certificates in lib/Linear.pf used to have constructors
 // `rle`, `rlt` and `req` in every user's namespace, so a label `req`
