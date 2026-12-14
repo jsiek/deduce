@@ -22,6 +22,12 @@ import RealEmbed
   proved by `.`.
 */
 
+// A UInt embedded in Real is the Int: `real(2) = real(+2)`.
+theorem real_uint_int: all n:UInt. real(n) = real(pos(n))
+proof
+  arbitrary n:UInt
+  symmetric real_int_pos[n]
+end
 
 theorem real_add_int_int: all n:Int, m:Int. real(n) + real(m) = real(n + m)
 proof
@@ -221,6 +227,7 @@ proof
   replace real_rat_inv.
 end
 
+auto real_uint_int on literals
 auto real_rat_int
 auto real_add_int_int
 auto real_add_rat_rat

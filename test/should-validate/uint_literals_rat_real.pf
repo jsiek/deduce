@@ -1,0 +1,30 @@
+import UInt
+import Int
+import Rat
+import Real
+
+// A UInt literal embedded in Rat or Real is the Int literal (#1459 D2, D5).
+theorem real_two: real(2) = real(+2)
+proof
+  .
+end
+
+theorem rat_zero: rat(0) = rat(+0)
+proof
+  .
+end
+
+theorem rat_mixed: rat(3) + rat(+1) = rat(4)
+proof
+  .
+end
+
+theorem real_mixed: real(2) * real(+3) = real(6)
+proof
+  .
+end
+
+theorem real_lucas_zero: real(2) = real(+1) + real(+1)
+proof
+  .
+end
