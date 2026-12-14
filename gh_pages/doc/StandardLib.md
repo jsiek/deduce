@@ -33,14 +33,14 @@ Every public name in these files is also listed, with its documentation, in the 
 - ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers.
   `Even` and `Odd` on literals compute too (`int_even_abs`, `int_odd_abs`):
   `assert Odd(-7)`. `int_mult_div_cancel` (if `+0 < n` then
-  `(n * y) / n = y`) and `int_mult_div_cancel_right` are conditional auto
-  rules, so `.` proves `(+2 * y) / +2 = y`.
+  `(n * y) ÷ n = y`) and `int_mult_div_cancel_right` are conditional auto
+  rules, so `.` proves `(+2 * y) ÷ +2 = y`.
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
-  Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)
-  and `rat(n)` for an integer, e.g. `frac(+3, 4) + rat(+1) = frac(+7, 4)`.
-  A decimal is an exact rational: `0.75` is `frac(+3, 4)`.
+  Dividing whole numbers with `/` gives a rational: `3/4 + rat(+1) = 7/4`,
+  where `rat(n)` is an integer as a rational (whole-number division is
+  `÷`, typed `./.`). A decimal is an exact rational: `0.75` is `3/4`.
   The representation is canonical, so `=` is equality of rationals.
-  Division by zero gives zero: `x / rat(+0) = rat(+0)`.
+  Division by zero gives zero: `1/0 = rat(+0)` and `x / rat(+0) = rat(+0)`.
   `x ^ k` is the power with a `UInt` exponent `k`; `rat_pow_pos` says if
   `rat(+0) < x` then `rat(+0) < x ^ k`.
   A `UInt` embeds as `rat(n) = rat(pos(n))` (`rat_uint_int`, an auto rule
@@ -53,7 +53,7 @@ Every public name in these files is also listed, with its documentation, in the 
   axiomatized as a real closed field. All assumptions are in
   [`RealAxioms.pf`](../lib/RealAxioms.pf). Write
   `real(n)` for an integer and `real(q)` for a rational, e.g.
-  `real(frac(+1, 2))`; concrete arithmetic on these is computed
+  `real(1/2)`; concrete arithmetic on these is computed
   automatically, and a `UInt` literal is the `Int` one:
   `real(2) = real(+2)` by `.` (`real_uint_int`). `x ^ k` is the power with a `UInt` exponent `k`. `python deduce.py --postulates file.pf` lists the
   axioms a file depends on.
@@ -209,7 +209,7 @@ Every public name in these files is also listed, with its documentation, in the 
   `perm_suc_right`, `perm_self` (`perm(n, n) = factorial(n)`), `perm_less`
   and `perm_factorial` (if `r ≤ n` then `perm(n, r) * factorial(n ∸ r) = factorial(n)`).
   The binomial coefficient `binomial(n, k)`, "n choose k", e.g.
-  `binomial(5, 2) = 10`, computed as `perm(n, k) / factorial(k)`, so
+  `binomial(5, 2) = 10`, computed as `perm(n, k) ÷ factorial(k)`, so
   `assert binomial(52, 5) = 2598960` is fast. Theorems: `binomial_zero`,
   `binomial_pascal` (Pascal's rule
   `binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)`),

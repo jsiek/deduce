@@ -192,3 +192,44 @@ proof
           | apply rat_mult_frac[n, 1, +1, d] to uint_zero_less_one_add[0], d_pos.
   }
 end
+
+// Dividing whole numbers is dividing their embeddings: `x / y` is
+// `rat(x) / rat(y)`. These are auto rules, so `1/2 + 1/3 = 5/6` is
+// proved by `.`, and the theorems about `Rat` apply to
+// `card(E) / card(S)` once it is simplified.
+
+theorem rat_div_uint: all x:UInt, y:UInt. x / y = rat(x) / rat(y)
+proof
+  arbitrary x:UInt, y:UInt
+  show #x / y# = rat(x) / rat(y)
+  expand operator/.
+end
+
+auto rat_div_uint
+
+theorem rat_div_int: all x:Int, y:Int. x / y = rat(x) / rat(y)
+proof
+  arbitrary x:Int, y:Int
+  show #x / y# = rat(x) / rat(y)
+  expand operator/.
+end
+
+auto rat_div_int
+
+theorem rat_div_int_uint: all x:Int, y:UInt. x / y = rat(x) / rat(y)
+proof
+  arbitrary x:Int, y:UInt
+  show #x / y# = rat(x) / rat(y)
+  expand operator/.
+end
+
+auto rat_div_int_uint
+
+theorem rat_div_uint_int: all x:UInt, y:Int. x / y = rat(x) / rat(y)
+proof
+  arbitrary x:UInt, y:Int
+  show #x / y# = rat(x) / rat(y)
+  expand operator/.
+end
+
+auto rat_div_uint_int

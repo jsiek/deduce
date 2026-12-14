@@ -162,16 +162,16 @@ opaque fun operator * (n:Int, m:UInt) { n * pos(m) }
 
 // Division
 
-// Division on integers rounds toward zero: `-pos(7) / pos(2) = -pos(3)`.
-// With `%`, `int_div_mod` says if `m ≠ 0` then `(n / m) * m + (n % m) = n`.
-opaque fun operator / (n:Int, m:Int) {
-  (sign(n) * sign(m)) * (abs(n) / abs(m))
+// Division on integers rounds toward zero: `-pos(7) ÷ pos(2) = -pos(3)`.
+// With `%`, `int_div_mod` says if `m ≠ 0` then `(n ÷ m) * m + (n % m) = n`.
+opaque fun operator ÷ (n:Int, m:Int) {
+  (sign(n) * sign(m)) * (abs(n) ÷ abs(m))
 }
 
-// Divides an `Int` by a `UInt`, rounding toward zero like `/` on two
-// integers: `-7 / (2:UInt) = -3`.
-opaque fun operator / (n:Int, m:UInt) {
-  sign(n) * (abs(n) / m)
+// Divides an `Int` by a `UInt`, rounding toward zero like `÷` on two
+// integers: `-7 ÷ (2:UInt) = -3`.
+opaque fun operator ÷ (n:Int, m:UInt) {
+  sign(n) * (abs(n) ÷ m)
 }
 
 

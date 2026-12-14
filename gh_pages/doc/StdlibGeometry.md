@@ -76,8 +76,8 @@ The other modules of the standard library are listed in
   (`triangle_midsegment_theorem`).
 - ([`Angle.thm`](../lib/Angle.thm), [`Angle.pf`](../lib/Angle.pf)): Angle
   measures. Write `deg(n)` for n degrees (an `Int` or a `Rat`), e.g.
-  `deg(+90)` (or `90°`) or `deg(frac(+45, 2))`. Angles can be added, negated,
-  subtracted, scaled by a rational (`frac(+1, 2) * a`), and compared;
+  `deg(+90)` (or `90°`) or `deg(45/2)`. Angles can be added, negated,
+  subtracted, scaled by a rational (`(1/2) * a`), and compared;
   concrete arithmetic on `deg` values is computed automatically.
   `Angle` models `LinearArith`, so the
   [`algebra`](./Reference.md#algebra) tactic proves linear facts

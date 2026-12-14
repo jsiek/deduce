@@ -1,0 +1,17 @@
+5/6
+-3/2
+rat(+2)
+1/2
+./test/should-error/fraction_printing.pf:21.3-21.4: incomplete proof
+Goal:
+	x * (1/2) + (1/2) * x + (1/2) ^ n + - (1/2) + x / (1/2) + -1/2 + x * (3/1) + -7/1 = x and real(1/2) * r = r
+Advice:
+	This goal simplifies to
+		x * (1/2) + (1/2) * x + (1/2) ^ n + -1/2 + x / (1/2) + -1/2 + x * rat(+3) + rat(-7) = x and real(1/2) * r = r
+	Consider using
+		simplify
+
+	Prove this logical-and formula by proving each of its parts,
+	shown below, then combine the proofs with commas.
+		x * (1/2) + (1/2) * x + (1/2) ^ n + - (1/2) + x / (1/2) + -1/2 + x * (3/1) + -7/1 = x
+		real(1/2) * r = r

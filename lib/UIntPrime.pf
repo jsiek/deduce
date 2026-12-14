@@ -115,11 +115,11 @@ lemma mod_zero_divides: all d:UInt, n:UInt. if 0 < d and n % d = 0 then divides(
 proof
   arbitrary d:UInt, n:UInt
   assume prem
-  have dm: (n / d) * d + n % d = n by apply uint_div_mod[n, d] to conjunct 0 of prem
-  have e: (n / d) * d = n by replace conjunct 1 of prem in dm
+  have dm: (n ÷ d) * d + n % d = n by apply uint_div_mod[n, d] to conjunct 0 of prem
+  have e: (n ÷ d) * d = n by replace conjunct 1 of prem in dm
   expand divides
-  choose n / d
-  replace uint_mult_commute[d, n / d]
+  choose n ÷ d
+  replace uint_mult_commute[d, n ÷ d]
   e
 end
 

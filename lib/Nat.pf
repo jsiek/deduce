@@ -644,11 +644,11 @@ end
 auto less_lit_zero_suc
 
 // Literal zero divided by any positive literal is zero.
-theorem lit_zero_div: all x:Nat. lit(zero) / lit(suc(x)) = lit(zero)
+theorem lit_zero_div: all x:Nat. lit(zero) ÷ lit(suc(x)) = lit(zero)
 proof
   arbitrary x:Nat
   have pos: zero < suc(x) by expand operator< | operator≤.
-  have zero_div_theorem: lit(zero) / lit(suc(x)) = lit(zero) by {
+  have zero_div_theorem: lit(zero) ÷ lit(suc(x)) = lit(zero) by {
     expand lit
     apply zero_div[suc(x)] to pos
   }
@@ -657,11 +657,11 @@ end
 auto lit_zero_div
 
 // A positive literal divided by itself is one.
-theorem lit_div_cancel: all y:Nat. lit(suc(y)) / lit(suc(y)) = lit(suc(zero))
+theorem lit_div_cancel: all y:Nat. lit(suc(y)) ÷ lit(suc(y)) = lit(suc(zero))
 proof
   arbitrary y:Nat
   have pos: zero < suc(y) by expand operator< | operator≤.
-  have cancel_theorem: lit(suc(y)) / lit(suc(y)) = lit(suc(zero)) by {
+  have cancel_theorem: lit(suc(y)) ÷ lit(suc(y)) = lit(suc(zero)) by {
     expand lit
     apply div_cancel[suc(y)] to pos
   }
@@ -670,12 +670,12 @@ end
 auto lit_div_cancel
 
 // Helper used by the literal-division `auto` rewrites below: shifts the
-// quotient computation into a tail-recursive form `add_div(a,b,y) = (a+b)/y`,
+// quotient computation into a tail-recursive form `add_div(a,b,y) = (a+b) ÷ y`,
 // maintaining the invariant `a ≤ y`.
-fun add_div(a : Nat, b : Nat, y : Nat) { (a + b) / y } // invariant: a ≤ y
+fun add_div(a : Nat, b : Nat, y : Nat) { (a + b) ÷ y } // invariant: a ≤ y
 
 // Entry rewrite: route literal division through `add_div` with accumulator zero.
-theorem lit_div: all x:Nat, y:Nat. lit(x) / lit(y) = add_div(zero, x, y)
+theorem lit_div: all x:Nat, y:Nat. lit(x) ÷ lit(y) = add_div(zero, x, y)
 proof
   arbitrary x:Nat, y:Nat
   expand lit | add_div.
@@ -689,7 +689,7 @@ proof
   have pos: zero < suc(y) by expand operator< | operator≤.
   expand lit | add_div | operator+
   replace add_commute[y,b]
-  have X: (b + suc(y)) / suc(y) = suc(zero) + b / suc(y) by apply add_div_one[b, suc(y)] to pos
+  have X: (b + suc(y)) ÷ suc(y) = suc(zero) + b ÷ suc(y) by apply add_div_one[b, suc(y)] to pos
   expand operator+ in replace add_suc in X
 end
 auto lit_add_div
@@ -709,7 +709,7 @@ theorem lit_add_div_zero: all a:Nat, y:Nat. if a < y then add_div(a, zero, y) = 
 proof
   arbitrary a:Nat, y:Nat
   assume a_y: a < y
-  expand add_div | lit | operator/
+  expand add_div | lit | operator ÷
   simplify
   replace (apply eq_true to a_y).
 end

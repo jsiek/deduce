@@ -149,7 +149,7 @@ end
 // `binomial_one`, `binomial_less`, `binomial_self`,
 // `binomial_factorial_perm`, `binomial_factorial`.
 fun binomial(n:UInt, k:UInt) {
-  perm(n, k) / factorial(k)
+  perm(n, k) ÷ factorial(k)
 }
 
 assert binomial(5, 2) = 10

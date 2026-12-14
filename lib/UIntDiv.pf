@@ -17,16 +17,16 @@ import UIntMult
   bounds, inverse facts, and divisibility lemmas.
 */
 
-// Division, rounding down: `7 / 3 = 2`; division by zero gives zero.
+// Division, rounding down: `7 ÷ 3 = 2` (typed `7 ./. 3`); division by zero gives zero.
 // The main theorem is `uint_div_mod`: if `0 < m` then
-// `(n / m) * m + (n % m) = n`. See also `uint_mult_div_inverse`,
+// `(n ÷ m) * m + (n % m) = n`. See also `uint_mult_div_inverse`,
 // `uint_mult_add_div`, `uint_div_less_equal`, and `uint_div_less`.
-recfun operator /(n : UInt, m : UInt) -> UInt
+recfun operator ÷(n : UInt, m : UInt) -> UInt
   measure n of UInt
 {
   if n < m then 0
   else if m = 0 then 0
-  else 1 + ((n ∸ m) / m)
+  else 1 + ((n ∸ m) ÷ m)
 }
 terminates {
   arbitrary n:UInt, m:UInt
@@ -44,31 +44,31 @@ terminates {
   }
 }
 
-// Remainder: `n % m = n ∸ (n / m) * m`, so `7 % 3 = 1`. See also
+// Remainder: `n % m = n ∸ (n ÷ m) * m`, so `7 % 3 = 1`. See also
 // `uint_mod_less_divisor`, `uint_mod_small`, `uint_mod_mod`,
 // `uint_add_mod`, and `uint_mult_mod`.
 fun operator % (n:UInt, m:UInt) {
-  n ∸ (n / m) * m
+  n ∸ (n ÷ m) * m
 }
 
 // Dividing zero by a positive UInt yields zero.
-theorem uint_zero_div: all x:UInt. if 0 < x then 0 / x = 0
+theorem uint_zero_div: all x:UInt. if 0 < x then 0 ÷ x = 0
 proof
   arbitrary x:UInt
   assume zx: 0 < x
-  expand operator/
+  expand operator ÷
   replace (apply eq_true to zx).
 end
 
 // Induction predicate used to prove quotient/remainder existence.
 private fun UIntDivPred(n:UInt) {
-  all m:UInt. if 0 < m then some r:UInt. (n / m) * m + r = n and r < m
+  all m:UInt. if 0 < m then some r:UInt. (n ÷ m) * m + r = n and r < m
 }
 
 // Every positive divisor has a quotient/remainder decomposition.
 lemma uint_division: all n:UInt, m:UInt.
   if 0 < m
-  then some r:UInt. (n/m)*m + r = n and r < m
+  then some r:UInt. (n÷m)*m + r = n and r < m
 proof
   have SI: all nn:UInt. if (all i:UInt. if i < nn then UIntDivPred(i))
                         then UIntDivPred(nn) by {
@@ -80,7 +80,7 @@ proof
     switch nn < m {
       case true assume n_m {
         suffices some r:UInt. r = nn and r < m by {
-          expand operator/
+          expand operator ÷
           simplify with n_m.
         }
         choose nn
@@ -99,16 +99,16 @@ proof
           replace step1 in step2
         }
         have IH_a: UIntDivPred(nn ∸ m) by apply prem to nm_n
-        have IH_c: some r:UInt. ((nn ∸ m) / m) * m + r = (nn ∸ m) and r < m
+        have IH_c: some r:UInt. ((nn ∸ m) ÷ m) * m + r = (nn ∸ m) and r < m
           by apply (expand UIntDivPred in IH_a)[m] to m_pos
-        obtain r0 where R: ((nn ∸ m) / m) * m + r0 = (nn ∸ m) and r0 < m from IH_c
+        obtain r0 where R: ((nn ∸ m) ÷ m) * m + r0 = (nn ∸ m) and r0 < m from IH_c
         choose r0
-        have conj0: (nn / m) * m + r0 = nn by {
-          expand operator/
+        have conj0: (nn ÷ m) * m + r0 = nn by {
+          expand operator ÷
           replace (apply eq_false to not_n_m) | (apply eq_false to m_ne_z)
-          show (1 + (nn ∸ m) / m) * m + r0 = nn
-          replace uint_dist_mult_add_right[1, (nn ∸ m) / m, m]
-          show m + ((nn ∸ m) / m) * m + r0 = nn
+          show (1 + (nn ∸ m) ÷ m) * m + r0 = nn
+          replace uint_dist_mult_add_right[1, (nn ∸ m) ÷ m, m]
+          show m + ((nn ∸ m) ÷ m) * m + r0 = nn
           replace conjunct 0 of R
           apply uint_monus_add_identity[nn, m] to m_le_n
         }
@@ -124,15 +124,15 @@ end
 // The quotient and remainder reconstruct the dividend.
 theorem uint_div_mod: all n:UInt, m:UInt.
   if 0 < m
-  then (n / m) * m + (n % m) = n
+  then (n ÷ m) * m + (n % m) = n
 proof
   arbitrary n:UInt, m:UInt
   assume m_pos: 0 < m
-  have ex: some r:UInt. (n/m)*m + r = n and r < m
+  have ex: some r:UInt. (n÷m)*m + r = n and r < m
     by apply uint_division[n, m] to m_pos
-  obtain r where R: (n/m)*m + r = n and r < m from ex
+  obtain r where R: (n÷m)*m + r = n and r < m from ex
   expand operator%
-  define a = (n/m) * m
+  define a = (n÷m) * m
   have ar_n: a + r = n by R
   have a_le_n: a ≤ n by {
     have a_le_a_r: a ≤ a + r by uint_less_equal_add
@@ -150,9 +150,9 @@ proof
   arbitrary n:UInt, m:UInt
   assume m_pos: 0 < m
   expand operator%
-  obtain r where R: (n/m)*m + r = n and r < m
+  obtain r where R: (n÷m)*m + r = n and r < m
     from apply uint_division[n, m] to m_pos
-  define a = (n/m)*m
+  define a = (n÷m)*m
   have ar_n: a + r = n by R
   have r_na: r = n ∸ a by {
     replace symmetric ar_n.
@@ -166,7 +166,7 @@ theorem uint_mod_small: all n:UInt, m:UInt. if n < m then n % m = n
 proof
   arbitrary n:UInt, m:UInt
   assume n_m: n < m
-  expand operator% | operator/
+  expand operator% | operator ÷
   replace (apply eq_true to n_m)
   uint_monus_zero[n]
 end
@@ -267,10 +267,10 @@ proof
   expand operator%
   have d_m: divides(d, m) by conjunct 0 of prem
   have d_n: divides(d, n) by conjunct 1 of prem
-  have d_qn: divides(d, (m / n) * n)
-    by apply uint_divides_mult_left[d, n, m / n] to d_n
-  have both: divides(d, m) and divides(d, (m / n) * n) by d_m, d_qn
-  apply uint_divides_monus[d, m, (m / n) * n] to both
+  have d_qn: divides(d, (m ÷ n) * n)
+    by apply uint_divides_mult_left[d, n, m ÷ n] to d_n
+  have both: divides(d, m) and divides(d, (m ÷ n) * n) by d_m, d_qn
+  apply uint_divides_monus[d, m, (m ÷ n) * n] to both
 end
 
 // Euclidean algorithm for the greatest common divisor: `gcd(12, 8) = 4`.
@@ -297,14 +297,14 @@ proof
   obtain k1 where dk1_n: d*k1 = n from expand divides in conjunct 0 of prem
   obtain k2 where dk2_mn: d*k2 = m % n from expand divides in conjunct 1 of prem
   have n_pos: 0 < n by prem
-  have eq1: (m / n) * n + m % n = m by apply uint_div_mod[m, n] to n_pos
+  have eq1: (m ÷ n) * n + m % n = m by apply uint_div_mod[m, n] to n_pos
   expand divides
-  have eq2: (m / n) * n + d*k2 = m by replace symmetric dk2_mn in eq1
-  define X = m / n
-  have eq3: (m / n)*d*k1 + d*k2 = m by expand X in replace symmetric dk1_n in eq2
-  have eq4: d*(m/n)*k1 + d*k2 = m by replace uint_mult_commute[m/n, d] in eq3
-  have eq5: d*((m/n)*k1 + k2) = m by replace symmetric uint_dist_mult_add[d, (m/n)*k1, k2] in eq4
-  choose (m/n)*k1 + k2
+  have eq2: (m ÷ n) * n + d*k2 = m by replace symmetric dk2_mn in eq1
+  define X = m ÷ n
+  have eq3: (m ÷ n)*d*k1 + d*k2 = m by expand X in replace symmetric dk1_n in eq2
+  have eq4: d*(m÷n)*k1 + d*k2 = m by replace uint_mult_commute[m÷n, d] in eq3
+  have eq5: d*((m÷n)*k1 + k2) = m by replace symmetric uint_dist_mult_add[d, (m÷n)*k1, k2] in eq4
+  choose (m÷n)*k1 + k2
   eq5
 end
 
@@ -531,14 +531,14 @@ proof
   }
 end
 
-theorem uint_div_cancel: all y:UInt. if 0 < y then y / y = 1
+theorem uint_div_cancel: all y:UInt. if 0 < y then y ÷ y = 1
 proof
   arbitrary y:UInt
   assume y_pos
   have y_ne_zero: not (y = 0) by apply uint_pos_not_zero to y_pos
-  expand operator/
+  expand operator ÷
   replace (apply eq_false to y_ne_zero)
-  show 1 + 0 / y = 1
+  show 1 + 0 ÷ y = 1
   replace (apply uint_zero_div to y_pos).
 end
 
@@ -560,7 +560,7 @@ proof
   }
   case y_pos {
     expand operator%
-    have yyc: y/y = 1 by apply uint_div_cancel to y_pos
+    have yyc: y÷y = 1 by apply uint_div_cancel to y_pos
     replace yyc.
   }
 end
@@ -575,18 +575,18 @@ proof
   apply uint_less_equal_zero to nm_le_0
 end
 
-theorem uint_div_one: all n:UInt. n / 1 = n
+theorem uint_div_one: all n:UInt. n ÷ 1 = n
 proof
   arbitrary n:UInt
   have one_pos: 0 < 1 by .
-  have eq1: (n / 1) * 1 + (n % 1) = n by apply uint_div_mod[n, 1] to one_pos
-  have eq2: (n / 1) + (n % 1) = n by eq1
+  have eq1: (n ÷ 1) * 1 + (n % 1) = n by apply uint_div_mod[n, 1] to one_pos
+  have eq2: (n ÷ 1) + (n % 1) = n by eq1
   replace uint_mod_one in eq2
 end
 
 theorem uint_add_div_one: all n:UInt, m:UInt.
   if 0 < m
-  then (n + m) / m = 1 + n / m
+  then (n + m) ÷ m = 1 + n ÷ m
 proof
   arbitrary n:UInt, m:UInt
   assume m_pos
@@ -603,51 +603,51 @@ proof
     apply uint_less_irreflexive to m_lt_m
   }
   equations
-          (n + m) / m
-        = 1 + ((n + m) ∸ m) / m  by {
-            expand operator/
+          (n + m) ÷ m
+        = 1 + ((n + m) ∸ m) ÷ m  by {
+            expand operator ÷
             replace (apply eq_false to not_nm_m)
                   | (apply eq_false to m_nz).
           }
-    ... = 1 + n / m              by {
+    ... = 1 + n ÷ m              by {
             replace uint_add_commute[n, m].
           }
 end
 
 theorem uint_mult_div_inverse: all n:UInt, m:UInt.
-  (if 0 < m then (n * m) / m = n)
+  (if 0 < m then (n * m) ÷ m = n)
 proof
-  define P = fun n:UInt { all m:UInt. if 0 < m then (n * m) / m = n }
+  define P = fun n:UInt { all m:UInt. if 0 < m then (n * m) ÷ m = n }
   have base_case: P(0) by {
     expand P
     arbitrary m:UInt
     assume m_pos
-    show (0 * m) / m = 0
+    show (0 * m) ÷ m = 0
     apply uint_zero_div to m_pos
   }
   have ind: all n:UInt. if P(n) then P(1 + n) by {
     arbitrary n:UInt
     expand P
-    assume IH: all m:UInt. if 0 < m then (n * m) / m = n
+    assume IH: all m:UInt. if 0 < m then (n * m) ÷ m = n
     arbitrary m:UInt
     assume m_pos
-    show ((1 + n) * m) / m = 1 + n
+    show ((1 + n) * m) ÷ m = 1 + n
     have eq1: (1 + n) * m = n * m + m by {
       replace uint_dist_mult_add_right[1, n, m]
       simplify
       replace uint_add_commute[m, n * m].
     }
     replace eq1
-    show (n * m + m) / m = 1 + n
+    show (n * m + m) ÷ m = 1 + n
     equations
-      (n * m + m) / m = 1 + (n * m) / m  by apply uint_add_div_one[n * m, m] to m_pos
+      (n * m + m) ÷ m = 1 + (n * m) ÷ m  by apply uint_add_div_one[n * m, m] to m_pos
                   ... = 1 + n             by replace apply IH[m] to m_pos.
   }
   expand P in apply uint_induction[P] to base_case, ind
 end
 
 theorem uint_mult_div_left_inverse: all n:UInt, m:UInt.
-  (if 0 < m then (m * n) / m = n)
+  (if 0 < m then (m * n) ÷ m = n)
 proof
   arbitrary n:UInt, m:UInt
   assume m_pos: 0 < m
@@ -675,10 +675,10 @@ proof
 end
 
 theorem uint_mult_add_div: all k:UInt, n:UInt, m:UInt.
-  if 0 < m then (k * m + n) / m = k + n / m
+  if 0 < m then (k * m + n) ÷ m = k + n ÷ m
 proof
   define P = fun k:UInt { all n:UInt, m:UInt.
-    if 0 < m then (k * m + n) / m = k + n / m }
+    if 0 < m then (k * m + n) ÷ m = k + n ÷ m }
   have base_case: P(0) by {
     expand P.
   }
@@ -702,22 +702,22 @@ proof
       replace add_commute[toNat(m), toNat(n)].
     }
     equations
-      ((1 + k) * m + n) / m
-          = ((k * m + n) + m) / m  by replace step_arg.
-      ... = 1 + (k * m + n) / m    by apply uint_add_div_one[k * m + n, m] to m_pos
-      ... = 1 + (k + n / m)        by {
+      ((1 + k) * m + n) ÷ m
+          = ((k * m + n) + m) ÷ m  by replace step_arg.
+      ... = 1 + (k * m + n) ÷ m    by apply uint_add_div_one[k * m + n, m] to m_pos
+      ... = 1 + (k + n ÷ m)        by {
               have IH_all: all n0:UInt, m0:UInt.
-                if 0 < m0 then (k * m0 + n0) / m0 = k + n0 / m0
+                if 0 < m0 then (k * m0 + n0) ÷ m0 = k + n0 ÷ m0
                 by expand P in IH
               replace apply IH_all[n, m] to m_pos.
             }
-      ... = (1 + k) + n / m        by .
+      ... = (1 + k) + n ÷ m        by .
   }
   expand P in apply uint_induction[P] to base_case, ind
 end
 
 theorem uint_add_mult_div: all n:UInt, k:UInt, m:UInt.
-  if 0 < m then (n + k * m) / m = k + n / m
+  if 0 < m then (n + k * m) ÷ m = k + n ÷ m
 proof
   arbitrary n:UInt, k:UInt, m:UInt
   assume m_pos: 0 < m
@@ -732,8 +732,8 @@ proof
   assume m_pos: 0 < m
   expand operator%
   replace (apply uint_mult_add_div[k, n, m] to m_pos)
-  replace uint_dist_mult_add_right[k, n / m, m]
-  uint_add_both_monus[k * m, n, (n / m) * m]
+  replace uint_dist_mult_add_right[k, n ÷ m, m]
+  uint_add_both_monus[k * m, n, (n ÷ m) * m]
 end
 
 theorem uint_add_mult_mod: all n:UInt, k:UInt, m:UInt.
@@ -759,31 +759,31 @@ theorem uint_add_mod: all a:UInt, b:UInt, m:UInt.
 proof
   arbitrary a:UInt, b:UInt, m:UInt
   assume m_pos: 0 < m
-  have a_div: (a / m) * m + (a % m) = a
+  have a_div: (a ÷ m) * m + (a % m) = a
     by apply uint_div_mod[a, m] to m_pos
-  have b_div: (b / m) * m + (b % m) = b
+  have b_div: (b ÷ m) * m + (b % m) = b
     by apply uint_div_mod[b, m] to m_pos
   have decomp:
-    a + b = ((a / m) + (b / m)) * m + ((a % m) + (b % m)) by {
+    a + b = ((a ÷ m) + (b ÷ m)) * m + ((a % m) + (b % m)) by {
     suffices toNat(a + b) =
-             toNat(((a / m) + (b / m)) * m + ((a % m) + (b % m)))
+             toNat(((a ÷ m) + (b ÷ m)) * m + ((a % m) + (b % m)))
       by uint_toNat_injective
-    have a_nat: toNat((a / m) * m + (a % m)) = toNat(a)
+    have a_nat: toNat((a ÷ m) * m + (a % m)) = toNat(a)
       by replace a_div.
-    have b_nat: toNat((b / m) * m + (b % m)) = toNat(b)
+    have b_nat: toNat((b ÷ m) * m + (b % m)) = toNat(b)
       by replace b_div.
-    have a_nat2: toNat(a / m) * toNat(m) + toNat(a % m) = toNat(a)
+    have a_nat2: toNat(a ÷ m) * toNat(m) + toNat(a % m) = toNat(a)
       by replace toNat_add | toNat_mult in a_nat
-    have b_nat2: toNat(b / m) * toNat(m) + toNat(b % m) = toNat(b)
+    have b_nat2: toNat(b ÷ m) * toNat(m) + toNat(b % m) = toNat(b)
       by replace toNat_add | toNat_mult in b_nat
     replace toNat_add | toNat_mult
     replace symmetric a_nat2 | symmetric b_nat2
-    replace toNat_add[a / m, b / m] | toNat_add[a % m, b % m]
-    replace add_commute[toNat(a % m), toNat(b / m) * toNat(m)]
-    replace symmetric dist_mult_add_right[toNat(a / m), toNat(b / m), toNat(m)].
+    replace toNat_add[a ÷ m, b ÷ m] | toNat_add[a % m, b % m]
+    replace add_commute[toNat(a % m), toNat(b ÷ m) * toNat(m)]
+    replace symmetric dist_mult_add_right[toNat(a ÷ m), toNat(b ÷ m), toNat(m)].
   }
   replace decomp
-  apply uint_mult_add_mod[(a / m) + (b / m), (a % m) + (b % m), m] to m_pos
+  apply uint_mult_add_mod[(a ÷ m) + (b ÷ m), (a % m) + (b % m), m] to m_pos
 end
 
 theorem uint_mult_mod: all a:UInt, b:UInt, m:UInt.
@@ -791,56 +791,56 @@ theorem uint_mult_mod: all a:UInt, b:UInt, m:UInt.
 proof
   arbitrary a:UInt, b:UInt, m:UInt
   assume m_pos: 0 < m
-  have a_div: (a / m) * m + (a % m) = a
+  have a_div: (a ÷ m) * m + (a % m) = a
     by apply uint_div_mod[a, m] to m_pos
-  have b_div: (b / m) * m + (b % m) = b
+  have b_div: (b ÷ m) * m + (b % m) = b
     by apply uint_div_mod[b, m] to m_pos
-  have a_prod: a * b = ((a / m) * b) * m + (a % m) * b by {
-    suffices toNat(a * b) = toNat(((a / m) * b) * m + (a % m) * b)
+  have a_prod: a * b = ((a ÷ m) * b) * m + (a % m) * b by {
+    suffices toNat(a * b) = toNat(((a ÷ m) * b) * m + (a % m) * b)
       by uint_toNat_injective
-    have a_nat: toNat((a / m) * m + (a % m)) = toNat(a)
+    have a_nat: toNat((a ÷ m) * m + (a % m)) = toNat(a)
       by replace a_div.
-    have a_nat2: toNat(a / m) * toNat(m) + toNat(a % m) = toNat(a)
+    have a_nat2: toNat(a ÷ m) * toNat(m) + toNat(a % m) = toNat(a)
       by replace toNat_add | toNat_mult in a_nat
     replace toNat_add | toNat_mult
     replace symmetric a_nat2
     replace toNat_mult[b, m]
-    replace dist_mult_add_right[toNat(a / m) * toNat(m), toNat(a % m), toNat(b)]
+    replace dist_mult_add_right[toNat(a ÷ m) * toNat(m), toNat(a % m), toNat(b)]
     replace mult_commute[toNat(m), toNat(b)].
   }
-  have a_zero: (((a / m) * b) * m) % m = 0
-    by apply uint_mult_mod_right_zero[(a / m) * b, m] to m_pos
+  have a_zero: (((a ÷ m) * b) * m) % m = 0
+    by apply uint_mult_mod_right_zero[(a ÷ m) * b, m] to m_pos
   have reduce_a: (a * b) % m = ((a % m) * b) % m by {
     equations
       (a * b) % m
-          = ((((a / m) * b) * m + (a % m) * b) % m) by replace a_prod.
-      ... = (((((a / m) * b) * m) % m) + (((a % m) * b) % m)) % m
-            by apply uint_add_mod[((a / m) * b) * m, (a % m) * b, m] to m_pos
+          = ((((a ÷ m) * b) * m + (a % m) * b) % m) by replace a_prod.
+      ... = (((((a ÷ m) * b) * m) % m) + (((a % m) * b) % m)) % m
+            by apply uint_add_mod[((a ÷ m) * b) * m, (a % m) * b, m] to m_pos
       ... = (0 + (((a % m) * b) % m)) % m by replace a_zero.
       ... = (((a % m) * b) % m) % m by .
       ... = ((a % m) * b) % m by apply uint_mod_mod[(a % m) * b, m] to m_pos
   }
-  have b_prod: (a % m) * b = ((a % m) * (b / m)) * m + (a % m) * (b % m) by {
-    suffices toNat((a % m) * b) = toNat(((a % m) * (b / m)) * m + (a % m) * (b % m))
+  have b_prod: (a % m) * b = ((a % m) * (b ÷ m)) * m + (a % m) * (b % m) by {
+    suffices toNat((a % m) * b) = toNat(((a % m) * (b ÷ m)) * m + (a % m) * (b % m))
       by uint_toNat_injective
-    have b_nat: toNat((b / m) * m + (b % m)) = toNat(b)
+    have b_nat: toNat((b ÷ m) * m + (b % m)) = toNat(b)
       by replace b_div.
-    have b_nat2: toNat(b / m) * toNat(m) + toNat(b % m) = toNat(b)
+    have b_nat2: toNat(b ÷ m) * toNat(m) + toNat(b % m) = toNat(b)
       by replace toNat_add | toNat_mult in b_nat
     replace toNat_add | toNat_mult
     replace symmetric b_nat2
-    replace toNat_mult[b / m, m]
-    replace dist_mult_add[toNat(a % m), toNat(b / m) * toNat(m), toNat(b % m)].
+    replace toNat_mult[b ÷ m, m]
+    replace dist_mult_add[toNat(a % m), toNat(b ÷ m) * toNat(m), toNat(b % m)].
   }
-  have b_zero: (((a % m) * (b / m)) * m) % m = 0
-    by apply uint_mult_mod_right_zero[(a % m) * (b / m), m] to m_pos
+  have b_zero: (((a % m) * (b ÷ m)) * m) % m = 0
+    by apply uint_mult_mod_right_zero[(a % m) * (b ÷ m), m] to m_pos
   have reduce_b: ((a % m) * b) % m = ((a % m) * (b % m)) % m by {
     equations
       ((a % m) * b) % m
-          = ((((a % m) * (b / m)) * m + (a % m) * (b % m)) % m)
+          = ((((a % m) * (b ÷ m)) * m + (a % m) * (b % m)) % m)
             by replace b_prod.
-      ... = (((((a % m) * (b / m)) * m) % m) + (((a % m) * (b % m)) % m)) % m
-            by apply uint_add_mod[((a % m) * (b / m)) * m, (a % m) * (b % m), m] to m_pos
+      ... = (((((a % m) * (b ÷ m)) * m) % m) + (((a % m) * (b % m)) % m)) % m
+            by apply uint_add_mod[((a % m) * (b ÷ m)) * m, (a % m) * (b % m), m] to m_pos
       ... = (0 + (((a % m) * (b % m)) % m)) % m by replace b_zero.
       ... = (((a % m) * (b % m)) % m) % m by .
       ... = ((a % m) * (b % m)) % m by apply uint_mod_mod[(a % m) * (b % m), m] to m_pos
@@ -851,22 +851,22 @@ proof
 end
 
 theorem uint_div_less_equal: all n:UInt, m:UInt.
-  if 0 < m then n / m ≤ n
+  if 0 < m then n ÷ m ≤ n
 proof
   arbitrary n:UInt, m:UInt
   assume m_pos: 0 < m
   have one_le_m: 1 ≤ m by apply uint_pos_implies_one_le to m_pos
-  have q_le_qm: (n / m) * 1 ≤ (n / m) * m
-    by apply uint_mult_mono_le[n / m, 1, m] to one_le_m
-  have qm_le_n: (n / m) * m ≤ n by {
-    have qmr: (n / m) * m ≤ (n / m) * m + (n % m) by uint_less_equal_add
+  have q_le_qm: (n ÷ m) * 1 ≤ (n ÷ m) * m
+    by apply uint_mult_mono_le[n ÷ m, 1, m] to one_le_m
+  have qm_le_n: (n ÷ m) * m ≤ n by {
+    have qmr: (n ÷ m) * m ≤ (n ÷ m) * m + (n % m) by uint_less_equal_add
     replace apply uint_div_mod[n, m] to m_pos in qmr
   }
   apply uint_less_equal_trans to q_le_qm, qm_le_n
 end
 
 theorem uint_div_less: all n:UInt, m:UInt.
-  if 0 < n and 1 < m then n / m < n
+  if 0 < n and 1 < m then n ÷ m < n
 proof
   arbitrary n:UInt, m:UInt
   assume prem
@@ -874,21 +874,21 @@ proof
   have one_lt_m: 1 < m by prem
   have zero_lt_one: 0 < 1 by .
   have m_pos: 0 < m by apply uint_less_trans to zero_lt_one, one_lt_m
-  have q_le_n: n / m ≤ n by apply uint_div_less_equal[n, m] to m_pos
+  have q_le_n: n ÷ m ≤ n by apply uint_div_less_equal[n, m] to m_pos
   cases expand operator≤ in q_le_n
-  case q_lt_n: n / m < n {
+  case q_lt_n: n ÷ m < n {
     q_lt_n
   }
-  case q_eq_n: n / m = n {
+  case q_eq_n: n ÷ m = n {
     have n_lt_nm: n < n * m by {
-      have q_pos: 0 < n / m by replace symmetric q_eq_n in n_pos
-      have q_lt_qm: (n / m) * 1 < (n / m) * m
-        by apply uint_pos_mult_both_sides_of_less[n / m, 1, m] to q_pos, one_lt_m
+      have q_pos: 0 < n ÷ m by replace symmetric q_eq_n in n_pos
+      have q_lt_qm: (n ÷ m) * 1 < (n ÷ m) * m
+        by apply uint_pos_mult_both_sides_of_less[n ÷ m, 1, m] to q_pos, one_lt_m
       replace q_eq_n in q_lt_qm
     }
     have nm_le_n: n * m ≤ n by {
-      have qm_le_n: (n / m) * m ≤ n by {
-        have qmr: (n / m) * m ≤ (n / m) * m + (n % m) by uint_less_equal_add
+      have qm_le_n: (n ÷ m) * m ≤ n by {
+        have qmr: (n ÷ m) * m ≤ (n ÷ m) * m + (n % m) by uint_less_equal_add
         replace apply uint_div_mod[n, m] to m_pos in qmr
       }
       replace q_eq_n in qm_le_n
@@ -901,22 +901,22 @@ proof
   }
 end
 
-theorem uint_div_zero: all n:UInt. n / 0 = 0
+theorem uint_div_zero: all n:UInt. n ÷ 0 = 0
 proof
   arbitrary n:UInt
-  expand operator/
+  expand operator ÷
   replace (apply eq_false to uint_not_less_zero[n]).
 end
 
-lemma fromNat_div: all x:Nat, y:Nat. fromNat(x) / fromNat(y) = fromNat(x / y)
+lemma fromNat_div: all x:Nat, y:Nat. fromNat(x) ÷ fromNat(y) = fromNat(x ÷ y)
 proof
-  have lem: all y:Nat. all x:Nat. fromNat(x) / fromNat(y) = fromNat(x / y) by {
+  have lem: all y:Nat. all x:Nat. fromNat(x) ÷ fromNat(y) = fromNat(x ÷ y) by {
     arbitrary y:Nat
     cases nat_zero_or_positive[y]
     case y_z {
       arbitrary x:Nat
       replace y_z
-      have xz: x / ℕ0 = ℕ0 by expand operator/ | lit.
+      have xz: x ÷ ℕ0 = ℕ0 by expand operator ÷ | lit.
       replace xz | from_zero
       uint_div_zero[fromNat(x)]
     }
@@ -928,7 +928,7 @@ proof
       }
       have fy_pos: 0 < fromNat(y) by replace from_zero in apply less_fromNat to y_pos
       have fy_ne_zero: not (fromNat(y) = 0) by apply uint_pos_not_zero to fy_pos
-      define P = fun x:Nat { fromNat(x) / fromNat(y) = fromNat(x / y) }
+      define P = fun x:Nat { fromNat(x) ÷ fromNat(y) = fromNat(x ÷ y) }
       have SI: all i:Nat. if (all j:Nat. if j < i then P(j)) then P(i) by {
         arbitrary i:Nat
         assume IH: all j:Nat. if j < i then P(j)
@@ -937,12 +937,12 @@ proof
           case true assume i_y_t {
             have i_less_y: i < y by simplify with i_y_t.
             have fi_less_fy: fromNat(i) < fromNat(y) by apply less_fromNat to i_less_y
-            have lhs_zero: fromNat(i) / fromNat(y) = 0 by {
-              expand operator/
+            have lhs_zero: fromNat(i) ÷ fromNat(y) = 0 by {
+              expand operator ÷
               replace (apply eq_true to fi_less_fy).
             }
-            have rhs_zero: i / y = zero by {
-              expand operator/
+            have rhs_zero: i ÷ y = zero by {
+              expand operator ÷
               replace (apply eq_true to i_less_y).
             }
             replace lhs_zero | rhs_zero
@@ -969,29 +969,29 @@ proof
               apply nat_less_add_pos[i, y] to y_pos
             }
             have ih_app: P(i ∸ y) by apply IH to im_less_i
-            have ih_eq: fromNat(i ∸ y) / fromNat(y) = fromNat((i ∸ y) / y)
+            have ih_eq: fromNat(i ∸ y) ÷ fromNat(y) = fromNat((i ∸ y) ÷ y)
               by expand P in ih_app
-            have rhs_step: i / y = suc(zero) + (i ∸ y) / y by {
+            have rhs_step: i ÷ y = suc(zero) + (i ∸ y) ÷ y by {
               equations
-                i / y
-                    = suc(zero) + (i ∸ y) / y by {
-                        expand operator/
+                i ÷ y
+                    = suc(zero) + (i ∸ y) ÷ y by {
+                        expand operator ÷
                         replace (apply eq_false to not_i_y)
                               | (apply eq_false to y_ne_zero).
                       }
             }
             equations
-              fromNat(i) / fromNat(y)
-                  = 1 + (fromNat(i) ∸ fromNat(y)) / fromNat(y)   by {
-                      expand operator/
+              fromNat(i) ÷ fromNat(y)
+                  = 1 + (fromNat(i) ∸ fromNat(y)) ÷ fromNat(y)   by {
+                      expand operator ÷
                       replace (apply eq_false to not_fi_fy)
                             | (apply eq_false to fy_ne_zero).
                     }
-              ... = 1 + fromNat(i ∸ y) / fromNat(y)              by replace monus_eq.
-              ... = 1 + fromNat((i ∸ y) / y)                     by replace ih_eq.
-              ... = # fromNat(lit(suc(zero)) + (i ∸ y) / y) #    by replace fromNat_add[lit(suc(zero)), (i ∸ y) / y] | from_one.
-              ... = fromNat(suc(zero) + (i ∸ y) / y)             by expand lit.
-              ... = # fromNat(i / y) #                           by replace rhs_step.
+              ... = 1 + fromNat(i ∸ y) ÷ fromNat(y)              by replace monus_eq.
+              ... = 1 + fromNat((i ∸ y) ÷ y)                     by replace ih_eq.
+              ... = # fromNat(lit(suc(zero)) + (i ∸ y) ÷ y) #    by replace fromNat_add[lit(suc(zero)), (i ∸ y) ÷ y] | from_one.
+              ... = fromNat(suc(zero) + (i ∸ y) ÷ y)             by expand lit.
+              ... = # fromNat(i ÷ y) #                           by replace rhs_step.
           }
         }
       }
@@ -1064,13 +1064,13 @@ proof
 end
 
 // Least common multiple: zero if either operand is zero, otherwise
-// `(a * b) / gcd(a, b)`. The product-form definition keeps `lcm`
+// `(a * b) ÷ gcd(a, b)`. The product-form definition keeps `lcm`
 // expressible without a second recursive function and makes the
 // `gcd * lcm = a * b` identity an algebraic consequence of the
 // quotient/remainder spec.
 fun lcm(a : UInt, b : UInt) {
   if a = 0 or b = 0 then 0
-  else (a * b) / gcd(a, b)
+  else (a * b) ÷ gcd(a, b)
 }
 
 // `lcm(0, b) = 0`: definitional, since the `or` short-circuits.
@@ -1109,7 +1109,7 @@ proof
 end
 
 // `a` divides its least common multiple with `b`. In the interesting
-// case `lcm(a, b) = (a * b) / gcd(a, b)`; since `gcd(a, b)` divides `b`
+// case `lcm(a, b) = (a * b) ÷ gcd(a, b)`; since `gcd(a, b)` divides `b`
 // as `gcd(a, b) * k = b`, the quotient collapses to `a * k`.
 theorem uint_divides_lcm_left: all a:UInt, b:UInt. divides(a, lcm(a, b))
 proof
@@ -1242,7 +1242,7 @@ proof
         case l { apply a_ne to l }
         case r { apply b_ne to r }
       }
-      have lcm_def: lcm(a, b) = (a * b) / gcd(a, b) by {
+      have lcm_def: lcm(a, b) = (a * b) ÷ gcd(a, b) by {
         expand lcm
         replace (apply eq_false to cond_false).
       }
@@ -1379,7 +1379,7 @@ end
 
 // The product of the gcd and lcm recovers the product of the arguments:
 // `gcd(a, b) * lcm(a, b) = a * b`. In the interesting case
-// `lcm(a, b) = (a * b) / gcd(a, b)`; since `gcd(a, b)` divides `a` (hence
+// `lcm(a, b) = (a * b) ÷ gcd(a, b)`; since `gcd(a, b)` divides `a` (hence
 // `a * b`), the quotient is exact, so multiplying it back by `gcd(a, b)`
 // recovers `a * b`.
 theorem uint_gcd_lcm_product: all a:UInt, b:UInt. gcd(a, b) * lcm(a, b) = a * b

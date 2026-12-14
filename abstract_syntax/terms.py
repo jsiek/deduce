@@ -60,6 +60,7 @@ if TYPE_CHECKING:
         natToInt,
         nodeListToList,
         nodeListToString,
+        ratFraction,
         ratToStr,
         setLiteralElements,
         stringLiteralBody,
@@ -1124,7 +1125,7 @@ _INFIX_LEVEL = {'=': _EQUAL, '^': _EXPT}
 _INFIX_LEVEL.update({op: _COMPARE for op in ('<', '>', '≤', '≥', '⊆', '⊊', '∈', '≲', '≈',
                                              '≅', '∼', '∥', '⊥')})
 _INFIX_LEVEL.update({op: _ADD for op in ('+', '-', '∪', '∩', '⨄', '++', '∸', '⊝')})
-_INFIX_LEVEL.update({op: _MULT for op in ('*', '/', '%', '∘')})
+_INFIX_LEVEL.update({op: _MULT for op in ('*', '/', '÷', '%', '∘')})
 
 def _infix_level(trm: Call) -> int | None:
   if len(trm.args) >= 2 and is_infix_operator(trm.rator):
@@ -1160,6 +1161,9 @@ def _level(trm: Term) -> int:
   match trm:
     case Call() if (level := _infix_level(trm)) is not None:
       return level
+    case Call() if not get_verbose() and ratFraction(trm) is not None:
+      # A fraction prints as `1/2`, a division (#1478).
+      return _MULT
     case IfThen() if _not_equal_sides(trm) is not None:
       return _EQUAL
     case IfThen() if _is_negation(trm):
@@ -1333,7 +1337,7 @@ def do_function_call(loc: Meta, name: str, type_params: list[str],
       value = arg_x + arg_y
     elif op == '-':
       value = arg_x - arg_y
-    elif op == '/':
+    elif op == '÷':
       value = arg_x // arg_y
     elif op == '*':
       value = arg_x * arg_y

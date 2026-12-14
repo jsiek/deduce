@@ -27,31 +27,31 @@ proof
     ... = ℕ5 + ℕ2 + x by evaluate
 end
 
-lemma div_0_2: ℕ0 / ℕ2 = ℕ0
+lemma div_0_2: ℕ0 ÷ ℕ2 = ℕ0
 proof
   .
 end
 
-lemma div_2_2: ℕ2 / ℕ2 = ℕ1
+lemma div_2_2: ℕ2 ÷ ℕ2 = ℕ1
 proof
   .
 end
 
-lemma div_4_1: ℕ4 / ℕ1 = ℕ4
+lemma div_4_1: ℕ4 ÷ ℕ1 = ℕ4
 proof
   .
 end
 
-lemma div_4_2: ℕ4 / ℕ2 = ℕ2
+lemma div_4_2: ℕ4 ÷ ℕ2 = ℕ2
 proof
   .
 end
 
-lemma div_4_2b: ℕ4 / ℕ2 = ℕ2
+lemma div_4_2b: ℕ4 ÷ ℕ2 = ℕ2
 proof
   equations
-      ℕ4 / ℕ2 = (ℕ2 + ℕ2) / ℕ2     by .
-          ... = ℕ2 / ℕ2 + ℕ2 / ℕ2  by .
+      ℕ4 ÷ ℕ2 = (ℕ2 + ℕ2) ÷ ℕ2     by .
+          ... = ℕ2 ÷ ℕ2 + ℕ2 ÷ ℕ2  by .
           ... = ℕ2                  by .
 end
 
@@ -60,12 +60,12 @@ proof
   .
 end
 
-lemma div_32_1: ℕ3/ℕ2 = ℕ1
+lemma div_32_1: ℕ3÷ℕ2 = ℕ1
 proof
   .
 end
 
-lemma div_1_12: ℕ1 = ℕ1 + ℕ1/ℕ2
+lemma div_1_12: ℕ1 = ℕ1 + ℕ1÷ℕ2
 proof
   .
 end

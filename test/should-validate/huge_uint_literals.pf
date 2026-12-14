@@ -9,7 +9,7 @@ import Linear
 
 assert 1000000 + 1 = 1000001
 assert 1000000 * 1000000 = 1000000000000
-assert 1000000000 / 7 = 142857142
+assert 1000000000 ÷ 7 = 142857142
 
 theorem uint_hyp_big: all x:UInt. if x = 1000000 then x = 1000000
 proof

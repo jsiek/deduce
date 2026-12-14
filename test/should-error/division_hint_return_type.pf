@@ -1,0 +1,10 @@
+// `/` in the body of a function that returns a UInt (#1478).
+import UInt
+import Rat
+
+recfun half(n : UInt) -> UInt
+  measure n of UInt
+{
+  n / 2
+}
+terminates { arbitrary n:UInt . }

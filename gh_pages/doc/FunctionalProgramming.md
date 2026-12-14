@@ -576,7 +576,9 @@ an empty list.
 
 Define a function named `average` that computes the mean of a
 non-empty list and check that it works on a few inputs.
-The division operator `/`  is defined in `UInt.pf`.
+Whole-number division `÷` (typed `./.`, as in `7 ÷ 2 = 3`) is defined
+in `UInt.pf`; `/` gives the exact average as a fraction (a `Rat`, as in
+`7 / 2`, which is `7/2`).
 
 <!--
 ```{.deduce^file=FunctionalProgramming.pf}

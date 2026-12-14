@@ -54,7 +54,7 @@ postulate fun operator- : fn Real -> Real
 // Multiplication is a primitive. Axioms: `real_mult_commute`,
 // `real_mult_assoc`, `real_mult_one`, `real_dist_mult_add`, and
 // `real_mult_inv` (if `not (x = real(+0))` then `x * inv(x) = real(+1)`).
-// On literals, `real(+2) * real(frac(+1, 2)) = real(+1)`.
+// On literals, `real(+2) * real(1/2) = real(+1)`.
 postulate fun operator* : fn (Real, Real) -> Real
 postulate fun inv : fn Real -> Real
 // The order is a primitive: a total order (`real_less_equal_total`)

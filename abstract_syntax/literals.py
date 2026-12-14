@@ -167,10 +167,11 @@ def isUInt(t: Term) -> bool:
 #   UInt: the private ``Binary`` representation, its constructors and
 #         the helper ``dub`` (lib/UIntDefs.pf);
 #   Rat:  the constructors of ``Rat`` and of the private ``Pos``
-#         (lib/RatDefs.pf, lib/RatPos.pf), which ``ratToStr`` renders.
+#         (lib/RatDefs.pf, lib/RatPos.pf), and ``frac``, which
+#         ``ratToStr`` renders.
 _LIBRARY_DECLS = {
   'UInt': ('Binary', 'bzero', 'dub_inc', 'inc_dub', 'dub'),
-  'Rat': ('rzero', 'rpos', 'rneg', 'pint', 'pfrac'),
+  'Rat': ('rzero', 'rpos', 'rneg', 'pint', 'pfrac', 'frac'),
 }
 library_names: dict[tuple[str, str], str] = {}
 
@@ -550,7 +551,7 @@ def try_fast_lit_nat_arith(loc: Meta, rator: Term, args: list[Term],
   if not isinstance(rator, (Var, OverloadedVar, ResolvedVar)):
     return None
   op = base_name(rator.get_name())
-  if op not in ('+', '*', '^', '∸', '/', '%', 'gcd', '≤', '<'):
+  if op not in ('+', '*', '^', '∸', '÷', '%', 'gcd', '≤', '<'):
     return None
   # Only the stdlib's Nat functions may be computed natively: a user can
   # define a same-named function over their own `lit`/`suc`/`zero` shapes.
@@ -589,7 +590,7 @@ def try_fast_lit_nat_arith(loc: Meta, rator: Term, args: list[Term],
     result_int = values[0] ** values[1]
   elif op == '∸':
     result_int = max(0, values[0] - values[1])
-  elif op == '/':
+  elif op == '÷':
     if values[1] == 0:
       return None
     result_int = values[0] // values[1]
@@ -613,13 +614,13 @@ def try_fast_lit_nat_arith(loc: Meta, rator: Term, args: list[Term],
   return Call(loc, ty, _resolved_or_var(loc, None, lit_name), [inner])
 
 # UInt's operations that the checker computes on literals (#1412), and
-# what each gives. `n / 0 = 0` and `n % 0 = n`, as in lib/UIntDiv.pf, and
+# what each gives. `n ÷ 0 = 0` and `n % 0 = n`, as in lib/UIntDiv.pf, and
 # `gcd(a, 0) = a`. `^` only while the result has at most a million bits.
 _UINT_LIT_OPS: dict[str, Callable[[int, int], int | bool | None]] = {
   '+': lambda a, b: a + b,
   '*': lambda a, b: a * b,
   '∸': lambda a, b: max(0, a - b),
-  '/': lambda a, b: a // b if b != 0 else 0,
+  '÷': lambda a, b: a // b if b != 0 else 0,
   '%': lambda a, b: a % b if b != 0 else a,
   '^': lambda a, b: a ** b if a.bit_length() * b <= 10**6 else None,
   'gcd': math.gcd,
@@ -629,7 +630,7 @@ _UINT_LIT_OPS: dict[str, Callable[[int, int], int | bool | None]] = {
 
 def try_uint_lit_arith(loc: Meta, rator: Term, args: list[Term],
                        ty: Type | None, env: Env) -> Term | list[Term] | None:
-  """A call of UInt's `+`, `*`, `∸`, `/`, `%`, `^`, `gcd`, `<` or `≤` on
+  """A call of UInt's `+`, `*`, `∸`, `÷`, `%`, `^`, `gcd`, `<` or `≤` on
   literals, computed: `2 + 3` is `5` and `2 < 3` is `true`. Of a sum or
   product of more than two terms, the arguments with each run of
   adjacent literals combined, as in `2 + 3 + x` to `[5, x]`. None if
@@ -841,19 +842,48 @@ def _pos_to_fraction(t: Term) -> tuple[int, int] | None:
     case _:
       return None
 
+def _int_literal_value(t: Term) -> int | None:
+  """The value of the Int literal `+3` or `-3`, or of `- 3`, the negation
+  of a UInt literal, as `-3` is parsed."""
+  if isDeduceInt(t):
+    return int(deduceIntToInt(t))
+  match t:
+    case Call(_, _, (OverloadedVar(_, _, [name, *_]) | ResolvedVar(_, _, name)), [arg]) \
+        if base_name(name) == '-' and isUInt(arg):
+      return -uintToInt(arg)
+  return None
+
+def ratFraction(t: Term) -> tuple[int, int] | None:
+  """The numerator and denominator of a concrete fraction, which prints as
+  `1/2` or `-1/2` (#1478): a `Rat` value whose denominator is not 1, or a
+  call of the library's `frac` on literals, as in `frac(-1, 2)`. Pasted
+  back, `-1/2` is `(-1) / 2`, the whole-number division that gives the
+  same `Rat`."""
+  match t:
+    case Call(_, _, _, [n, d]) if _con_name(t) == 'frac' and isUInt(d) \
+        and (v := _int_literal_value(n)) is not None:
+      return (v, uintToInt(d))
+  name = _con_name(t)
+  if name in ('rpos', 'rneg') and isinstance(t, Call) and len(t.args) == 1:
+    frac = _pos_to_fraction(t.args[0])
+    if frac is not None and frac[1] != 1:
+      return (frac[0] if name == 'rpos' else -frac[0], frac[1])
+  return None
+
 def ratToStr(t: Term) -> str | None:
-  # Render a concrete `Rat` value (lib/RatDefs.pf) as the source that
-  # builds it: `rat(+n)` for integers, `frac(+n, d)` otherwise.
+  # Render a concrete `Rat` (lib/RatDefs.pf) as source that builds it:
+  # `rat(+n)` for an integer, `n/d` for a fraction.
+  if (frac := ratFraction(t)) is not None:
+    return str(frac[0]) + '/' + str(frac[1])
   name = _con_name(t)
   if name == 'rzero' and not isinstance(t, Call):
     return 'rat(+0)'
   if name not in ('rpos', 'rneg') or not isinstance(t, Call) or len(t.args) != 1:
     return None
-  frac = _pos_to_fraction(t.args[0])
-  if frac is None:
+  whole = _pos_to_fraction(t.args[0])
+  if whole is None:
     return None
-  n = ('+' if name == 'rpos' else '-') + str(frac[0])
-  return 'rat(' + n + ')' if frac[1] == 1 else 'frac(' + n + ', ' + str(frac[1]) + ')'
+  return 'rat(' + ('+' if name == 'rpos' else '-') + str(whole[0]) + ')'
 
 def is_constructor(constr_name: str, env: Env) -> bool:
   return constr_name in env.constructors()

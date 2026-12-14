@@ -3,24 +3,24 @@ module UInt
 import Nat
 import Option
 
-assert ℕ0/ℕ2 = ℕ0
-assert ℕ1/ℕ2 = ℕ0
-assert ℕ2/ℕ2 = ℕ1
-assert ℕ3/ℕ2 = ℕ1
-assert ℕ4/ℕ2 = ℕ2
-assert ℕ5/ℕ2 = ℕ2
-assert ℕ6/ℕ2 = ℕ3
+assert ℕ0÷ℕ2 = ℕ0
+assert ℕ1÷ℕ2 = ℕ0
+assert ℕ2÷ℕ2 = ℕ1
+assert ℕ3÷ℕ2 = ℕ1
+assert ℕ4÷ℕ2 = ℕ2
+assert ℕ5÷ℕ2 = ℕ2
+assert ℕ6÷ℕ2 = ℕ3
 
-assert ℕ5 / ℕ3 = ℕ1
-assert ℕ6 / ℕ3 = ℕ2
+assert ℕ5 ÷ ℕ3 = ℕ1
+assert ℕ6 ÷ ℕ3 = ℕ2
 
-assert ℕ2 / ℕ1 = ℕ2
-assert ℕ4 / ℕ2 = ℕ2
-assert ℕ5 / ℕ2 = ℕ2
-assert ℕ6 / ℕ2 = ℕ3
-assert ℕ3 / ℕ3 = ℕ1
-assert ℕ9 / ℕ3 = ℕ3
-assert ℕ10 / ℕ3 = ℕ3
+assert ℕ2 ÷ ℕ1 = ℕ2
+assert ℕ4 ÷ ℕ2 = ℕ2
+assert ℕ5 ÷ ℕ2 = ℕ2
+assert ℕ6 ÷ ℕ2 = ℕ3
+assert ℕ3 ÷ ℕ3 = ℕ1
+assert ℕ9 ÷ ℕ3 = ℕ3
+assert ℕ10 ÷ ℕ3 = ℕ3
 
 assert pow2(ℕ0) = ℕ1
 assert pow2(ℕ1) = ℕ2

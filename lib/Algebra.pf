@@ -88,7 +88,7 @@ concept CommRing<T> {
 
 // The interface of the field mode of `algebra` (#1322). `from_frac`
 // reads fraction constants: the UInt numerator and denominator of a
-// literal such as `frac(+1, 2)` or `real(frac(+1, 2))`.
+// literal such as `1/2` or `real(1/2)`.
 concept Field<T> {
   refines CommRing<T>
   fun inv : fn T -> T

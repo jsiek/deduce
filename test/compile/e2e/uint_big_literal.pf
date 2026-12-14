@@ -5,4 +5,4 @@ import UInt
 
 print 1000000 + 1
 print 123456789 * 2
-print 4000 / 7
+print 4000 ÷ 7

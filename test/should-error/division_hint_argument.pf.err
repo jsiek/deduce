@@ -1,0 +1,14 @@
+./test/should-error/division_hint_argument.pf:6.16-6.21: could not find a match for function call:
+	7 / 2
+argument types: UInt, UInt
+expected return type: UInt
+overloads:
+	(fn (Rat, Rat) -> Rat)
+	(fn (UInt, UInt) -> Rat)   <-- argument types match, but result type Rat doesn't match expected UInt
+	(fn (Int, Int) -> Rat)
+	(fn (Int, UInt) -> Rat)
+	(fn (UInt, Int) -> Rat)
+
+`/` gives a fraction (a Rat); for whole-number division write
+	7 ÷ 2
+(ASCII 7 ./. 2)

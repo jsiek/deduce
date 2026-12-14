@@ -30,7 +30,7 @@ assert 3000 ≤ 3000
 assert not (4000 < 3000)
 assert 2000 + 2000 = 4000
 assert 4000 ∸ 1500 = 2500
-assert 4000 / 7 = 571
+assert 4000 ÷ 7 = 571
 assert 4000 % 7 = 3
 
 lemma nat_lit_max: ℕ1000 = ℕ1000

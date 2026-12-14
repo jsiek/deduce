@@ -1,0 +1,7 @@
+./test/should-error/division_hint_equation.pf:5.35-5.44: the two sides of = have different types:
+	n / 2 : Rat
+	m : UInt
+
+`/` gives a fraction (a Rat); for whole-number division write
+	n ÷ 2
+(ASCII n ./. 2)

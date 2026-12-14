@@ -1,0 +1,6 @@
+// `/` in the argument of a function that takes a UInt (#1478).
+import UInt
+import Rat
+
+fun inc(k : UInt) { k + 1 }
+define x = inc(7 / 2)

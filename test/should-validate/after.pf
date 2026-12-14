@@ -36,12 +36,12 @@ recursive div_helper(Nat,Nat,Pos,Pos) -> Nat {
     }
 }
 
-fun operator /(n : Nat, m : Pos) {
+fun operator ÷(n : Nat, m : Pos) {
   switch n {
     case zero { zero }
     case suc(n') { div_helper(suc(n'), zero, m, m) }
   }
 }
 
-define three_div : fn Pos -> Nat = λd{ suc(suc(suc(zero))) / d }
+define three_div : fn Pos -> Nat = λd{ suc(suc(suc(zero))) ÷ d }
 assert default(after(nat2pos(suc(suc(suc(zero)))), three_div), zero) = suc(zero)

@@ -51,7 +51,7 @@ from parser_common import set_deduce_directory as set_deduce_directory
 from parser_common import set_filename as set_filename
 
 expt_operators = { '^' }
-mult_operators = {'*', '/', '%', '∘', '.o.'}
+mult_operators = {'*', '/', '÷', './.', '%', '∘', '.o.'}
 add_operators = {'+', '-', '∸', '.-.', '∪', '|', '∩', '&', '⨄', '.+.', '++', '⊝', '~-' }
 compare_operators = {'<', '>', '≤', '<=', '≥', '>=', '⊆', '(=', '⊊', '∈', 'in', '≲', '<~', '≈', '~~',
                      '≅', '~=', '∼', '~', '∥', '||', '⊥', '_|_'}
@@ -67,7 +67,7 @@ iff_operators = {'iff', "<=>", "⇔"}
 operator_names = (expt_operators | mult_operators | add_operators
                   | compare_operators | equal_operators)
 
-to_unicode = {'.o.': '∘', '|': '∪', '&': '∩', '.+.': '⨄', '.-.': '∸',
+to_unicode = {'.o.': '∘', './.': '÷', '|': '∪', '&': '∩', '.+.': '⨄', '.-.': '∸',
               '<=': '≤', '>=': '≥', '/=': '≠',
               '~~': '≈', '<~': '≲', '~-': '⊝',
               '~=': '≅', '~': '∼', '||': '∥', '_|_': '⊥',

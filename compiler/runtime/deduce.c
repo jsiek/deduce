@@ -305,6 +305,48 @@ static bool try_decode_int(deduce_value v, int64_t* out) {
     return false;
 }
 
+/* Walk a value of the stdlib's private `Pos` (lib/RatPos.pf): `pint(n)`
+ * is 1 + n and `pfrac(q, y)` is q + 1 / (1 + y). On success writes the
+ * fraction num/den, in lowest terms, and returns true. */
+static bool try_decode_pos(deduce_value v, int64_t* num, int64_t* den) {
+    if (v->tag != D_CTOR) return false;
+    const char* n = v->u.ctor.name;
+    int64_t q;
+    if (strcmp(n, "pint") == 0 && v->u.ctor.n_fields == 1
+        && try_decode_uint(v->u.ctor.fields[0], &q)) {
+        *num = 1 + q; *den = 1;
+        return true;
+    }
+    int64_t a, b;
+    if (strcmp(n, "pfrac") == 0 && v->u.ctor.n_fields == 2
+        && try_decode_uint(v->u.ctor.fields[0], &q)
+        && try_decode_pos(v->u.ctor.fields[1], &a, &b)) {
+        *num = q * (a + b) + b; *den = a + b;
+        return true;
+    }
+    return false;
+}
+
+/* Print a `Rat` value as the interpreter's `ratToStr` does: `1/2`,
+ * `-1/2`, or for a whole value `rat(+3)`, `rat(-3)`, `rat(+0)` (#1478). */
+static bool try_print_rat(deduce_value v) {
+    const char* n = v->u.ctor.name;
+    if (strcmp(n, "rzero") == 0 && v->u.ctor.n_fields == 0) {
+        fputs("rat(+0)", stdout);
+        return true;
+    }
+    bool pos = strcmp(n, "rpos") == 0;
+    int64_t num, den;
+    if (!(pos || strcmp(n, "rneg") == 0) || v->u.ctor.n_fields != 1
+        || !try_decode_pos(v->u.ctor.fields[0], &num, &den))
+        return false;
+    if (den == 1)
+        printf("rat(%c%lld)", pos ? '+' : '-', (long long)num);
+    else
+        printf("%s%lld/%lld", pos ? "" : "-", (long long)num, (long long)den);
+    return true;
+}
+
 /* Detect a list-shaped value (chain of `node(_, _)` ending in `empty`).
  * Used only for printing, so we don't decode — the caller walks the
  * chain itself. */
@@ -349,6 +391,7 @@ void deduce_print(deduce_value v) {
                 printf("%lld", (long long)n);
                 return;
             }
+            if (try_print_rat(v)) return;
             if (is_list_shape(v)) {
                 fputc('[', stdout);
                 deduce_value cur = v;

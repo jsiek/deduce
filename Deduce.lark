@@ -52,6 +52,11 @@ POINTSTO: "|->"
 _APPROXEQ: "~~"
 _APPROXLE: "<~"
 _OMINUS: "~-"
+// Whole-number division `7 ÷ 2 = 3`, typed `7 ./. 2`; `/` is exact
+// division (#1478). `./.` cannot start a decimal (`0.2`), a row number
+// (`2.1.`), or `.o.`, `.-.`, `.+.`, `.0.`.
+_INTDIV: "÷"
+_INTDIV_ASCII: "./."
 // Geometry notation (#1193). The relations ≅ (congruent), ∼ (similar),
 // ∥ (parallel) and ⊥ (perpendicular) are ordinary overloadable operators
 // at the comparison level, each with an ASCII spelling. Named for the same
@@ -81,7 +86,8 @@ DEGREES.2: /[0-9]+°/
 // previous token, so that it only matches at the start of a line (`x = 1.`
 // is still INT followed by DOT); `parser_common` trims that whitespace.
 // A row inside the reason of row 2 is numbered `2.1.`, `2.2.`, and so on.
-ROW_NUMBER.2: /[ \t\f\r]*\n[ \t\f\r\n]*[0-9]+(\.[0-9]+)*\.(?![0-9])/
+// A line that starts `7./.2` is `7 ./. 2`, not row 7.
+ROW_NUMBER.2: /[ \t\f\r]*\n[ \t\f\r\n]*[0-9]+(\.[0-9]+)*\.(?![0-9]|\/\.)/
 // `'a'` stands for `char(97)` and `"ab"` for the list `['a', 'b']`. The
 // escapes are `\\`, `\'`, `\"`, `\n` and `\t`. An identifier may contain
 // `'` but not start with it, so `x'` is still one IDENT.
@@ -160,6 +166,8 @@ STRING: /"([^"\\\n]|\\[\\'"nt])*"/
     | multiplicative_term
 
 ?multiplicative_term: multiplicative_term "/" exponent_term                    -> div
+    | multiplicative_term _INTDIV exponent_term                     -> int_div
+    | multiplicative_term _INTDIV_ASCII exponent_term               -> int_div
     | multiplicative_term "%" exponent_term                         -> mod
     | multiplicative_term "*" exponent_term                         -> mul
     | multiplicative_term "∘" exponent_term                         -> circ
@@ -193,6 +201,8 @@ operator_name: OPERATOR -> identifier
     | _APPROXEQ  -> identifier_approx_equal
     | _APPROXLE  -> identifier_approx_less_equal
     | _OMINUS    -> identifier_o_sub
+    | _INTDIV       -> identifier_int_div
+    | _INTDIV_ASCII -> identifier_int_div
     | _CONGRUENT_ASCII     -> identifier_congruent
     | _SIMILAR_ASCII       -> identifier_similar
     | _PARALLEL_ASCII      -> identifier_parallel

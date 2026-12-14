@@ -558,6 +558,34 @@ def type_check_call_helper(
     case _:
       user_error(loc, 'expected operator to have function type, not ' + str(funty))
 
+def _is_whole(typ: TypeExpr | None) -> bool:
+  return any(_type_named(typ, name) for name in ('UInt', 'Int', 'Nat'))
+
+def _whole_division(term: Term) -> Call | None:
+  """The first `a / b` of two whole numbers in the checked ``term``."""
+  for node in [term, *_walk_ast_descendants(term)]:
+    if isinstance(node, Call) and len(node.args) == 2 \
+       and callable_name(node.rator) is not None \
+       and base_name(cast(str, callable_name(node.rator))) == '/' \
+       and all(_is_whole(a.typeof) for a in node.args):
+      return node
+  return None
+
+def _division_hint(division: Call | None) -> str:
+  """What to write instead of a `/` that gives a Rat where a whole number
+  is expected (#1478)."""
+  if division is None:
+    return ('\nA Rat and a whole number do not mix here. `/` gives a fraction'
+            ' (a Rat);\nfor whole-number division write ÷ (ASCII ./.), as in'
+            ' 7 ÷ 2 = 3.\nTo use a whole number n as a Rat, write rat(n).')
+  loc = division.location
+  int_div = str(Call(loc, None, Var(loc, None, '÷'), division.args))
+  return ('\n`/` gives a fraction (a Rat); for whole-number division write\n\t'
+          + int_div + '\n(ASCII ' + int_div.replace(' ÷ ', ' ./. ') + ')')
+
+def _rat_and_whole(types: list[TypeExpr | None]) -> bool:
+  return any(_type_named(t, 'Rat') for t in types) and any(_is_whole(t) for t in types)
+
 def _resolve_overload(
     loc: Meta,
     new_rator: Term,
@@ -618,6 +646,15 @@ def _resolve_overload(
           msg += '\n\t' + str(ty)
           if annotation is not None:
               msg += '   <-- ' + annotation
+      name = callable_name(new_rator)
+      if name is not None and base_name(name) == '/' and len(args) == 2 \
+         and all(_is_whole(t) for t in arg_types + [ret_ty]):
+          msg += '\n' + _division_hint(call)
+      elif _rat_and_whole(arg_types + [ret_ty]):
+          msg += '\n' + _division_hint(next(
+              (d for a in args
+               if (d := _whole_division(type_synth_term(a, env, None, [])))),
+              None))
       user_error(loc, msg)
   elif len(matches) > 1:
       user_error(loc, 'in call to ' + str(new_rator) + '\n'\
@@ -1233,7 +1270,20 @@ def type_synth_term(
         rhs = right
         lhs = type_check_term(args[0], rhs.typeof, env, recfun, subterms)
       else:
-        rhs = type_check_term(args[1], lhs.typeof, env, recfun, subterms)
+        try:
+          rhs = type_check_term(args[1], lhs.typeof, env, recfun, subterms)
+        except UserError:
+          # `n / 2 = m` with `m : UInt` (#1478).
+          try:
+            right = type_synth_term(args[1], env, recfun, subterms)
+          except UserError:
+            right = None
+          if right is None or not _rat_and_whole([lhs.typeof, right.typeof]):
+            raise
+          user_error(loc, 'the two sides of ' + op_name + ' have different types:\n\t'
+                     + str(lhs) + ' : ' + str(lhs.typeof) + '\n\t'
+                     + str(right) + ' : ' + str(right.typeof) + '\n'
+                     + _division_hint(_whole_division(lhs) or _whole_division(right)))
       ty = BoolType(loc)
       if lhs.typeof != rhs.typeof:
           user_error(loc, 'expected arguments of equality to have the same type, but\n' \
