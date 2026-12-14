@@ -1,0 +1,14 @@
+// `algebra` says what it tried when no polynomial multiples of the
+// given equations (#1459) give the goal, which here is false.
+
+import Ring
+import Linear
+
+define phi : Real = (real(+1) + sqrt(real(+5))) / real(+2)
+postulate sqrt5_sq: sqrt(real(+5)) * sqrt(real(+5)) = real(+5)
+
+theorem phi_wrong: phi * phi = phi + real(+2)
+proof
+  expand phi
+  algebra with sqrt5_sq
+end

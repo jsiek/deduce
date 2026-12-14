@@ -1,0 +1,92 @@
+// `algebra` proves an equation from given equations multiplied by
+// polynomials of degree up to 2 (#1459).
+
+import Ring
+import Linear
+
+define phi : Real = (real(+1) + sqrt(real(+5))) / real(+2)
+define psi : Real = (real(+1) - sqrt(real(+5))) / real(+2)
+postulate sqrt5_sq: sqrt(real(+5)) * sqrt(real(+5)) = real(+5)
+
+// The multiplier is the constant 1/4.
+theorem phi_sq: phi * phi = phi + real(+1)
+proof
+  expand phi
+  algebra with sqrt5_sq
+end
+
+// The multiplier is (sqrt(real(+5)) + 3) / 8, of degree 1.
+theorem phi_cube: phi * phi * phi = real(+2) * phi + real(+1)
+proof
+  expand phi
+  algebra with sqrt5_sq
+end
+
+theorem phi_psi: phi * psi = real(-1)
+proof
+  expand phi | psi
+  algebra with sqrt5_sq
+end
+
+// Three givens used together, and irrelevant ones left out.
+theorem three_givens: all p:Real, q:Real, x:Real, y:Real.
+  if p = (real(+1) + sqrt(real(+5))) / real(+2)
+     and q = (real(+1) - sqrt(real(+5))) / real(+2)
+     and x * y = real(+3) and real(+0) < x
+  then p * q = real(-1)
+proof
+  arbitrary p:Real, q:Real, x:Real, y:Real
+  assume h
+  algebra with sqrt5_sq
+end
+
+// A given with a denominator, nonzero by a given.
+theorem ratio: all x:Real, y:Real.
+  if x / y = real(+2) and not (y = real(+0)) then x * x = real(+4) * y * y
+proof
+  arbitrary x:Real, y:Real
+  assume h
+  algebra
+end
+
+// A multiplier of degree 2 at Rat.
+theorem rat_fourth: all x:Rat, y:Rat.
+  if x * x = rat(+2) and y = rat(+7) then x * x * x * x = rat(+4)
+proof
+  arbitrary x:Rat, y:Rat
+  assume h
+  algebra
+end
+
+// At Int, the multipliers have integer coefficients.
+theorem int_cube: all x:Int. if x * x = +2 then x * x * x = +2 * x
+proof
+  arbitrary x:Int
+  assume h
+  algebra
+end
+
+theorem int_two_givens: all x:Int, y:Int.
+  if x * y = +1 and x - y = +3 then x * x + y * y = +11
+proof
+  arbitrary x:Int, y:Int
+  assume h
+  algebra
+end
+
+// At UInt, a multiplier with a negative coefficient, -y, goes to the
+// other side.
+theorem uint_negative: all x:UInt, y:UInt. if x * y = 3 then 3 * y = x * y * y
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+theorem uint_mixed: all x:UInt, y:UInt.
+  if x * x = y + 1 then x * x * x + x = x * y + 2 * x
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
