@@ -1366,9 +1366,12 @@ def _process_declaration(stmt: Statement, env: Env,
     case _:
       internal_error(stmt.location, "in process_declaration, unrecognized statement:\n" + str(stmt))
 
-def type_check_fun_case(fun_case: FunCase, name: str, params: list[Type],
-                        returns: Type, body_env: Env,
+def type_check_fun_case(fun_case: FunCase, group: tuple[str, ...],
+                        params: list[Type], returns: Type, body_env: Env,
                         cases_present: PatternCoverage) -> FunCase:
+    """`group` is the function, or every function of its mutually
+    recursive group: the body may call each of them on a part of the
+    pattern."""
     body_env = check_pattern(fun_case.pattern, params[0], body_env, cases_present)
     fun_case.rator = type_synth_term(fun_case.rator, body_env, None, [])
     if len(fun_case.parameters) != len(params[1:]):
@@ -1381,8 +1384,10 @@ def type_check_fun_case(fun_case: FunCase, name: str, params: list[Type],
         pat_params = parameters
       case PatternBool(_, _):
         pat_params = []
-    new_body = type_check_term(fun_case.body, returns, body_env, name, pat_params)
-    check_no_recfun_escape(new_body, name)
+    new_body = type_check_term(fun_case.body, returns, body_env, group,
+                               pat_params)
+    for name in group:
+      check_no_recfun_escape(new_body, name)
     return FunCase(fun_case.location, fun_case.rator,
                    fun_case.pattern, fun_case.parameters, new_body)
 
@@ -1434,7 +1439,7 @@ def type_check_view_recursive_fun(stmt: RecFun, env: Env,
     new_env = new_env.declare_term_vars(c.location,
                                         zip(c.parameters, checked_params[1:]))
     subterms = _viewrec_recursive_binders(c.pattern, rec_ty, new_env)
-    new_body = type_check_term(c.body, checked_returns, new_env, name,
+    new_body = type_check_term(c.body, checked_returns, new_env, (name,),
                                subterms)
     check_no_recfun_escape(new_body, name)
     for i, p in reversed(list(enumerate(c.parameters, start=1))):
@@ -1683,7 +1688,12 @@ def _type_check_stmt(stmt: Statement, env: Env,
       view_info = _instantiate_view_type(loc, params[0],
                                          env.declare_type_vars(loc, typarams))
       if view_info is not None:
+        if stmt.mutual:
+          user_error(loc, 'a function of a mutually recursive group'
+                     ' cannot follow the cases of a view, such as zero and'
+                     ' suc for UInt.\nIts first parameter must be a union.')
         return type_check_view_recursive_fun(stmt, env, view_info)
+      group = tuple(stmt.mutual) or (name,)
 
       where, body_env = function_where_scope(
           loc, stmt.where, env, typarams)
@@ -1697,12 +1707,17 @@ def _type_check_stmt(stmt: Statement, env: Env,
                                 stmt.visibility)
       cases_present: PatternCoverage = {}
       reset_recursive_call_count()
-      new_cases = [type_check_fun_case(c, name, checked_params, checked_returns,
-                                       body_env, cases_present) \
+      new_cases = [type_check_fun_case(c, group, checked_params,
+                                       checked_returns, body_env, cases_present) \
                    for c in cases]
-      if get_recursive_call_count() == 0:
+      if get_recursive_call_count() == 0 and not stmt.mutual:
           user_error(loc, name + ' is declared recursive, but does not make any recursive calls.\n' \
                 + 'Use a "fun" statement instead.')
+      if get_recursive_call_count() == 0:
+          user_error(loc, base_name(name) + ' does not call any function of'
+                     ' its group (' + ', '.join(base_name(g) for g in group)
+                     + ').\nDefine it before the group, with "fun" or'
+                     ' "recursive".')
 
       # check for completeness of cases
       uniondef = lookup_union(checked_params[0].location, checked_params[0], env)
@@ -1711,7 +1726,8 @@ def _type_check_stmt(stmt: Statement, env: Env,
           user_error(loc, 'missing function case for ' + base_name(c.name))
 
       return RecFun(loc, name, typarams, checked_params, checked_returns,
-                    new_cases, visibility=stmt.visibility, where=where)
+                    new_cases, visibility=stmt.visibility, where=where,
+                    mutual=stmt.mutual)
 
     case GenRecFun(loc, name, typarams, param_pairs, returns, measure, measure_ty,
                    body, terminates):

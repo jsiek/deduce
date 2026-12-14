@@ -33,7 +33,7 @@ from __future__ import annotations
 import hashlib
 import re
 from contextlib import contextmanager
-from dataclasses import fields
+from dataclasses import fields, replace
 from typing import TYPE_CHECKING, ClassVar, Iterator, Sequence
 
 from .core import *
@@ -124,6 +124,11 @@ def extend(env: UniquifyEnv, name: str, new_name: str, loc: Meta) -> None:
           env[name].append(new_name)
   else:
     env[name] = [new_name]
+
+# The uniquify environment's entry for the names that the first function
+# of a mutually recursive group declares for the others (`RecFun.uniquify`).
+# No identifier contains a space.
+_MUTUAL = ' mutual'
 
 ## Overwrites a value in the environment, with a warning
 def overwrite(env: UniquifyEnv, name: str, new_name: str, loc: Meta,
@@ -1267,13 +1272,36 @@ class RecFun(Declaration):
   # operations of its refinement closure as extra parameters, after
   # ``params`` (F^G's dictionary passing).
   where: Optional[WhereClause] = field(default=None, kw_only=True)
+  # The names of the functions of a mutually recursive group
+  # (`recursive f ... and g ...`), the first one first; empty for a
+  # function on its own. Each member is a statement of its own.
+  mutual: List[str] = field(default_factory=list, kw_only=True)
 
   def uniquify(self, env: object, ctx: object) -> RecFun:
     env_map = cast(UniquifyEnv, env)
     uniq_ctx = cast(UniquifyContext, ctx)
     old_name = self.name
-    new_name = generate_name(self.name, uniq_ctx)
-    extend(env_map, self.name, new_name, self.location)
+    if self.mutual and self.mutual[0] != self.name:
+      # The first member of the group declared this one's name.
+      pending = env_map[_MUTUAL]
+      new_name, mutual = pending.pop(self.name)
+      if not pending:
+        del env_map[_MUTUAL]
+    else:
+      new_name = generate_name(self.name, uniq_ctx)
+      extend(env_map, self.name, new_name, self.location)
+      mutual = []
+      if self.mutual:
+        if len(set(self.mutual)) != len(self.mutual):
+          user_error(self.location, 'the functions of a mutually recursive'
+                     ' group need different names, not ' + ', '.join(self.mutual))
+        # Each body may call every member of the group.
+        mutual = [new_name] + [generate_name(g, uniq_ctx)
+                               for g in self.mutual[1:]]
+        for (g, new_g) in zip(self.mutual[1:], mutual[1:]):
+          extend(env_map, g, new_g, self.location)
+        env_map[_MUTUAL] = {g: (new_g, mutual)
+                            for (g, new_g) in zip(self.mutual[1:], mutual[1:])}
 
     body_env, new_type_params = uniquify_type_params(
         env_map, self.type_params, uniq_ctx, self.location, extend)
@@ -1290,8 +1318,8 @@ class RecFun(Declaration):
 
     return RecFun(self.location, new_name, new_type_params,
                   new_params, new_returns, new_cases,
-                  visibility=self.visibility, where=where)
-      
+                  visibility=self.visibility, where=where, mutual=mutual)
+
   _exports_overload = True
 
   def __str__(self) -> str:
@@ -1334,11 +1362,18 @@ class RecFun(Declaration):
     cases = [FunCase(c.location, c.rator, c.pattern,
                      c.parameters[:len(c.parameters) - k], c.body)
              for c in self.cases]
-    ret = self.visibility_prefix() + 'recursive ' + header + '{\n' \
+    keyword = 'and ' if self.mutual and self.mutual[0] != self.name \
+      else self.visibility_prefix() + 'recursive '
+    ret = keyword + header + '{\n' \
       + '\n'.join([c.pretty_print(indent+2) for c in cases]) + '\n' \
       + '}\n'
 
     return indent*' ' + ret
+
+  def print_theorems_statement(self, f: TextIO) -> None:
+    # A `.thm` file is sorted by name, so each member of a group of
+    # mutually recursive functions is shown on its own.
+    Declaration.print_theorems_statement(replace(self, mutual=[]), f)
 
   def __eq__(self, other: object) -> bool:
     res = funcdecl_ref_eq(self, other)

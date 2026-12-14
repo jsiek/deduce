@@ -1,0 +1,6 @@
+./test/should-error/joint_induction_one_goal.pf:17.3-20.26: induction RTree and List<RTree> proves a formula of the form
+	(all x1:RTree. ...) and (all x2:List<RTree>. ...)
+not
+	all t:RTree. 0 < leaves(t)
+To prove a formula about RTree alone, prove it together with one about each of the other types, joined by `and`, then use `conjunct 0 of` that theorem.
+see ref/induction.html

@@ -1,0 +1,22 @@
+// A joint induction has a case for each constructor of each type.
+import UInt
+import List
+
+union RTree { rnode(List<RTree>) }
+
+recursive leaves(RTree) -> UInt {
+  leaves(rnode(ts)) = if ts = [] then 1 else leaves_all(ts)
+}
+and leaves_all(List<RTree>) -> UInt {
+  leaves_all([]) = 0
+  leaves_all(node(t, ts')) = leaves(t) + leaves_all(ts')
+}
+
+theorem leaves_positive_both:
+  (all t:RTree. 0 < leaves(t))
+  and (all ts:List<RTree>. if ts ≠ [] then 0 < leaves_all(ts))
+proof
+  induction RTree and List<RTree>
+  case rnode(ts) { ? }
+  case node(t, ts') { ? }
+end

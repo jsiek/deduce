@@ -1,0 +1,25 @@
+// A group of mutually recursive functions with a where clause (#1475).
+import UInt
+import List
+
+concept Monoid<T> {
+  fun operator+ : fn (T, T) -> T
+  fun zero : T
+}
+
+model Monoid<UInt> {
+  fun operator+ = operator+
+  fun zero = 0
+}
+
+union Rose<T> { rose(T, List<Rose<T>>) }
+
+recursive tsum<T> where { Monoid<T> } (Rose<T>) -> T {
+  tsum(rose(x, ts)) = x + tsum_all(ts)
+}
+and tsum_all<T> where { Monoid<T> } (List<Rose<T>>) -> T {
+  tsum_all([]) = zero
+  tsum_all(node(t, ts)) = tsum(t) + tsum_all(ts)
+}
+
+assert tsum(rose(1, [rose(2, []), rose(3, [rose(4, [])])])) = 10

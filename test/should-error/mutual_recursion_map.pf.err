@@ -1,0 +1,19 @@
+./test/should-error/mutual_recursion_map.pf:10.56-10.65: ill-formed recursive call
+expected first argument to be ts, not t
+
+The part ts : List<RTree> holds values of type RTree. To recurse into it, define a function on List<RTree> together with leaves, joined by `and`, for example:
+	recursive size(RTree) -> UInt {
+	  size(rnode(ts)) = 1 + size_all(ts)
+	}
+	and size_all(List<RTree>) -> UInt {
+	  size_all([]) = 0
+	  size_all(node(t, ts')) = size(t) + size_all(ts')
+	}
+
+	in context of call map(ts, fun t:RTree { leaves(t) })
+	function type: (fn <T,U> (List<T>, (fn T -> U)) -> List<U>)
+	inferred type arguments: T := RTree
+
+	in context of call foldr(map(ts, fun t:RTree { leaves(t) }), 0, fun a:UInt,b:UInt { a + b })
+	function type: (fn <T,U> (List<T>, U, (fn (T, U) -> U)) -> U)
+	inferred type arguments: U := UInt

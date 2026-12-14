@@ -1,4 +1,4 @@
 ./test/should-error/uint_viewrec_bad_recursive_call.pf:5.23-5.35: ill-formed recursive call
 expected first argument to be p, not 0
 
-A recursive function may call itself only on a part of the value that its case takes apart, so that the recursion ends.
+A recursive call must be on a part of the value that its case takes apart, so that the recursion ends.

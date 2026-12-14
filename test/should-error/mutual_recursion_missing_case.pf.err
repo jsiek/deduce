@@ -1,0 +1,1 @@
+./test/should-error/mutual_recursion_missing_case.pf:10.1-12.2: missing function case for empty

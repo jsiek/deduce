@@ -756,9 +756,12 @@ class Induction(Proof):
   # arguments. None means the one that `inductive T by ...` declares, or
   # structural induction on a union.
   thm: Optional[Proof] = None
+  # `induction T and U ...`: the types after the first one, for an
+  # induction that proves a statement about each type at once.
+  joint: List[Type] = field(default_factory=list, kw_only=True)
 
   def _head(self) -> str:
-    return 'induction ' + str(self.typ) \
+    return 'induction ' + ' and '.join(str(t) for t in [self.typ] + self.joint) \
       + (' by ' + str(self.thm) if self.thm else '') + '\n'
 
   def pretty_print(self, indent: int) -> str:

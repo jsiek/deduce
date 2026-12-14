@@ -1,0 +1,12 @@
+// Each function of a group needs a clause for every constructor.
+import UInt
+import List
+
+union RTree { rnode(List<RTree>) }
+
+recursive leaves(RTree) -> UInt {
+  leaves(rnode(ts)) = if ts = [] then 1 else leaves_all(ts)
+}
+and leaves_all(List<RTree>) -> UInt {
+  leaves_all(node(t, ts')) = leaves(t) + leaves_all(ts')
+}

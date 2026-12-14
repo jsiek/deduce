@@ -384,6 +384,9 @@ PARSER_ROUND_TRIP_FILES = (
     # Character and string literals (#1458): `'a'`, `"abc"`, `""`, the
     # escapes, and `'` inside identifiers next to literals.
     "./test/should-validate/string_literals.pf",
+    # Mutually recursive functions `recursive f ... and g ...` and joint
+    # induction `induction T and U` (#1475).
+    "./test/should-validate/mutual_recursion.pf",
     # Broaden coverage to additional small files that already
     # round-trip cleanly under today's pretty-printer. Each one
     # exercises a distinct surface construct so a regression in

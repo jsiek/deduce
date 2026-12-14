@@ -1,0 +1,2 @@
+./test/should-error/mutual_recursion_view.pf:5.1-8.2: a function of a mutually recursive group cannot follow the cases of a view, such as zero and suc for UInt.
+Its first parameter must be a union.

@@ -1,0 +1,14 @@
+// A function of the group may not be passed as a value in a body of
+// the group: `twice` could call it on anything.
+union N { z  s(N) }
+
+fun twice(h : fn N -> bool, x : N) { h(x) }
+
+recursive f(N) -> bool {
+  f(z) = true
+  f(s(n)) = twice(g, s(n))
+}
+and g(N) -> bool {
+  g(z) = false
+  g(s(n)) = f(n)
+}

@@ -124,6 +124,19 @@ def _field_name(tree: Tree[Token], index: int) -> str:
     # A FIELDACCESS token carries its leading `.`; the field name drops it.
     return str(_token_child(tree, index).value)[1:]
 
+def _recursive_fun(meta: Meta, e: Tree[Token], visibility: str) -> RecFun:
+    """A `recursive_fun` tree: one function of a `recursive` statement."""
+    w = 1 if e.data == 'recursive_fun_where' else 0
+    statement = RecFun(meta, parse_tree_to_ast(e.children[0], e),
+                       parse_tree_to_list(e.children[1], e),
+                       parse_tree_to_list(e.children[2 + w], e),
+                       parse_tree_to_ast(e.children[3 + w], e),
+                       parse_tree_to_list(e.children[4 + w], e),
+                       where=_where_clause(meta, e.children[2], e)
+                       if w else None)
+    set_visibility(statement, visibility)
+    return statement
+
 def parse_tree_to_str_list(e: ParseNode) -> list[str]:
     e = _expect_tree(e)
     if e.data == 'empty':
@@ -1015,6 +1028,11 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         typ = parse_tree_to_ast(e.children[0], e)
         cases = parse_tree_to_list(e.children[1], e)
         return Induction(e.meta, typ, cases)
+    elif e.data == 'induction_joint':
+        typ = parse_tree_to_ast(e.children[0], e)
+        joint = parse_tree_to_list(e.children[1], e)
+        cases = parse_tree_to_list(e.children[2], e)
+        return Induction(e.meta, typ, cases, joint=joint)
     elif e.data == 'induction_by':
         typ = parse_tree_to_ast(e.children[0], e)
         thm = parse_tree_to_ast(e.children[1], e)
@@ -1307,18 +1325,22 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         return statement
     
     # structurally recursive functions
-    elif e.data in ('recursive_function', 'recursive_function_where'):
-        w = 1 if e.data == 'recursive_function_where' else 0
+    # A group `recursive f ... and g ...` is one statement per function.
+    elif e.data == 'recursive_function':
         visibility = parse_tree_to_ast(e.children[0], e)
-        statement = RecFun(e.meta, parse_tree_to_ast(e.children[1], e),
-                           parse_tree_to_list(e.children[2], e),
-                           parse_tree_to_list(e.children[3 + w], e),
-                           parse_tree_to_ast(e.children[4 + w], e),
-                           parse_tree_to_list(e.children[5 + w], e),
-                           where=_where_clause(e.meta, e.children[3], e)
-                           if w else None)
-        set_visibility(statement, visibility)
-        return statement
+        first = _expect_tree(e.children[1])
+        funs = [_recursive_fun(_span(e.meta, first.meta), first, visibility)]
+        mates = _expect_tree(e.children[2])
+        while mates.data == 'push':
+            mate = _expect_tree(mates.children[0])
+            funs.append(_recursive_fun(mate.meta, _expect_tree(mate.children[0]),
+                                       visibility))
+            mates = _expect_tree(mates.children[1])
+        if len(funs) == 1:
+            return funs[0]
+        for f in funs:
+            f.mutual = [g.name for g in funs]
+        return funs
 
     # general recursion
     elif e.data in ('general_recursive_function', 'general_recursive_function_where'):
@@ -1463,7 +1485,8 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         if e.children == []: # Allowing for empty programs
             return []
         else:
-            return parse_tree_to_list(e.children[0], None)
+            return [s for stmt in parse_tree_to_list(e.children[0], None)
+                    for s in (stmt if isinstance(stmt, list) else [stmt])]
     
     else:
         raise Exception('unhandled parse tree', e)

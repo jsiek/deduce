@@ -1,0 +1,24 @@
+// The hypothesis for the field ts : List<RTree> is the formula for
+// List<RTree>, not the one for RTree.
+import UInt
+import List
+
+union RTree { rnode(List<RTree>) }
+
+recursive leaves(RTree) -> UInt {
+  leaves(rnode(ts)) = if ts = [] then 1 else leaves_all(ts)
+}
+and leaves_all(List<RTree>) -> UInt {
+  leaves_all([]) = 0
+  leaves_all(node(t, ts')) = leaves(t) + leaves_all(ts')
+}
+
+theorem leaves_positive_both:
+  (all t:RTree. 0 < leaves(t))
+  and (all ts:List<RTree>. if ts ≠ [] then 0 < leaves_all(ts))
+proof
+  induction RTree and List<RTree>
+  case rnode(ts) assume IH: 0 < leaves_all(ts) { ? }
+  case [] { ? }
+  case node(t, ts') { ? }
+end

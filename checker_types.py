@@ -95,7 +95,9 @@ TypeMatching: TypingTypeAlias = dict[str, TypeExpr | None]
 ViewInstantiation: TypingTypeAlias = tuple[object, TypeExpr, TypeExpr]
 ViewMatch: TypingTypeAlias = tuple[ViewDecl, TypeExpr, TypeExpr]
 PatternCoverage: TypingTypeAlias = dict[str, bool]
-RecursiveName: TypingTypeAlias = str | None
+# The functions whose body is being checked: a `recursive` function, or
+# every function of a mutually recursive group.
+RecursiveName: TypingTypeAlias = tuple[str, ...] | None
 SubtermNames: TypingTypeAlias = Sequence[str]
 ParamBindings: TypingTypeAlias = list[tuple[str, Type]]
 
@@ -690,53 +692,49 @@ def reset_recursive_call_count() -> None:
     global recursive_call_count
     recursive_call_count = 0
 
-def _type_mentions(ty: Type | VarRef, name: str) -> bool:
-  """Whether the type ``ty`` mentions the type named ``name``."""
-  match ty:
-    case VarRef():
-      return bool(ty.get_name() == name)
-    case TypeInst(_, head, args):
-      return _type_mentions(head, name) or any(_type_mentions(a, name) for a in args)
-    case FunctionType(_, _, params, ret):
-      return any(_type_mentions(p, name) for p in params) or _type_mentions(ret, name)
-  return False
-
 def check_recursive_call(
     call: Call, recfun: RecursiveName, subterms: SubtermNames, env: Env
 ) -> None:
-  if recfun is None or callable_name(call.rator) != recfun:
+  if recfun is None or callable_name(call.rator) not in recfun:
       return
   increment_recursive_call_count()
   arg = call.args[0]
   if isinstance(arg, VarRef) and arg.get_name() in subterms:
     return
-  msg = "ill-formed recursive call\n" \
-      + "expected first argument to be " \
+  user_error(call.location, "ill-formed recursive call\n"
+      + "expected first argument to be "
       + " or ".join([base_name(x) for x in subterms]) + ", not " + str(arg)
-  # A part whose type has the function's type inside another type, as
-  # `ts : List<RTree>` in a case `leaves(rnode(ts))` (#1459).
-  fun_ty = call.rator.typeof
-  rec_ty = fun_ty.param_types[0] if isinstance(fun_ty, FunctionType) else None
-  rec_name = get_type_name(rec_ty).get_name() \
-      if isinstance(rec_ty, (VarRef, TypeInst)) else None
-  nested = [(x, ty) for x in subterms
-            if (ty := env.get_type_of_term_var(ResolvedVar(call.location, None, x)))
-               is not None and rec_name is not None
-               and ty != rec_ty and _type_mentions(ty, rec_name)]
-  if nested:
-    x, ty = nested[0]
-    rec = base_name(rec_name)
-    msg += '\n\nThe call is on an element of ' + base_name(x) + ' : ' + str(ty) \
-        + '. Recursion through ' + str(ty) + ' (values of type ' + rec \
-        + ' inside another type) is not supported yet. Change the union ' + rec \
-        + ' so that its constructors take arguments of type ' + rec \
-        + ' directly, for example in the first-child, next-sibling encoding, ' \
-        + 'where a node holds its first child and its next sibling:\n\tunion ' \
-        + rec + ' { leaf  node(' + rec + ', ' + rec + ') }'
-  else:
-    msg += '\n\nA recursive function may call itself only on a part of the ' \
-        + 'value that its case takes apart, so that the recursion ends.'
-  user_error(call.location, msg)
+      + (_nested_recursion_hint(call, recfun, subterms, env)
+         or '\n\nA recursive call must be on a part of the value that its '
+            'case takes apart, so that the recursion ends.'))
+
+def _occurs_in(ty: Type, outer: Type) -> bool:
+  """Whether the type `ty` is a type argument of `outer`, at any depth."""
+  return isinstance(outer, TypeInst) \
+    and any(t == ty or _occurs_in(ty, t) for t in outer.arg_types)
+
+def _nested_recursion_hint(call: Call, recfun: tuple[str, ...],
+                           subterms: SubtermNames, env: Env) -> str:
+  """If a part of the pattern holds values of the type of the call's first
+  argument inside another type, as `ts : List<RTree>` holds trees, say
+  how to recurse into it: with a function on that type, in a group of
+  mutually recursive functions (#1475)."""
+  ty = call.args[0].typeof
+  for x in subterms:
+    x_ty = env.get_type_of_term_var(ResolvedVar(call.location, None, x))
+    if ty is not None and isinstance(x_ty, Type) and _occurs_in(ty, x_ty):
+      return '\n\nThe part ' + str(base_name(x)) + ' : ' + str(x_ty) \
+        + ' holds values of type ' + str(ty) + '. To recurse into it,' \
+        + ' define a function on ' + str(x_ty) + ' together with ' \
+        + str(base_name(recfun[0])) + ', joined by `and`, for example:\n' \
+        + '\trecursive size(RTree) -> UInt {\n' \
+        + '\t  size(rnode(ts)) = 1 + size_all(ts)\n' \
+        + '\t}\n' \
+        + '\tand size_all(List<RTree>) -> UInt {\n' \
+        + '\t  size_all([]) = 0\n' \
+        + '\t  size_all(node(t, ts\')) = size(t) + size_all(ts\')\n' \
+        + '\t}'
+  return ''
 
 def _is_recfun_ref(node: Term, recfun: str) -> bool:
   if isinstance(node, ResolvedVar):

@@ -2240,6 +2240,10 @@ def _check_proof_of_induction(proof: Induction, formula: CheckedFormula, env: En
   loc = proof.location
   typ = check_type(proof.typ, env)
   cases = proof.cases
+  if proof.joint:
+    _check_joint_induction(loc, [typ] + [check_type(t, env) for t in proof.joint],
+                           formula, cases, env)
+    return
 
   formula = _as_shape(formula, All, env)
   match formula:
@@ -2299,61 +2303,131 @@ def _check_proof_of_induction(proof: Induction, formula: CheckedFormula, env: En
                 + givens_str(env))
         cases_present: dict[str, bool] = {}
         for (constr,indcase) in zip(alts, cases):
-          check_pattern(indcase.pattern, typ, env, cases_present)
-          if get_verbose():
-              print('\nCase ' + str(indcase.pattern))
-          if indcase.pattern.constructor.name != constr.name:
-            add_diagnostic(indcase.location, "expected a case for " + str(base_name(constr.name)) \
-                  + " not " + str(base_name(indcase.pattern.constructor.name))
-                  + givens_str(env))
-          if len(indcase.pattern.parameters) != len(constr.parameters):
-            add_diagnostic(indcase.location, "expected " + str(len(constr.parameters)) \
-                  + " arguments to " + base_name(constr.name) \
-                  + " not " + str(len(indcase.pattern.parameters))
-                  + givens_str(env))
-          induction_hypotheses = [instantiate(loc, formula,
-                                              ResolvedVar(loc,None, param))
-                                  for (param, ty) in
-                                  zip(indcase.pattern.parameters,
-                                      constr.parameters)
-                                  if is_recursive(name, ty)]
-          body_env = env
-
-          parameter_types = constr.instantiate_parameters(
-              typarams,
-              typ.arg_types if isinstance(typ, TypeInst) else [])
-          body_env = body_env.declare_term_vars(loc,
-                                                zip(indcase.pattern.parameters,
-                                                    parameter_types),
-                                                True)
-
-          trm = pattern_to_term(indcase.pattern)
-          new_trm = type_check_term(trm, typ, body_env, None, [])
-          if isinstance(new_trm, TermInst):
-              new_trm.inferred = False
-          pre_goal = instantiate(loc, formula, new_trm)
-          goal = check_formula(pre_goal, body_env)
-
-          # fill the rest of the given induction_hypotheses with _ labels
-          for i in range(len(indcase.induction_hypotheses), len(induction_hypotheses)):
-            indcase.induction_hypotheses.append((generate_proof_name('_'), None))
-
-          for ((x,frm1),frm2) in zip(indcase.induction_hypotheses, induction_hypotheses):
-            if frm1 != None:
-              new_frm1 = check_formula(frm1, body_env)
-              if new_frm1 != frm2:
-                (small_frm1,small_frm2) = isolate_difference(new_frm1, frm2)
-                msg = 'incorrect induction hypothesis, expected\n' \
-                    + str(frm2) + '\nbut got\n' + str(new_frm1) \
-                    + '\nin particular\n' + str(small_frm1) + '\n≠\n' + str(small_frm2)
-                add_diagnostic(frm1.location, msg
-                      + givens_str(body_env))
-            body_env = body_env.declare_local_proof_var(loc, x, frm2)
-
-          _try_check_proof_of(indcase.body, goal, body_env)
+          _check_induction_case(
+            loc, typ, typarams, constr, indcase, cast(All, formula),
+            lambda declared, _: formula if is_recursive(name, declared) else None,
+            cases_present, env)
       case blah:
         add_diagnostic(loc, "induction expected name of union, not " + str(typ)
               + '\nwhich resolves to\n' + str(blah) + '\nin ' + str(env))
+
+def _check_induction_case(
+    loc: Meta, typ: Type, typarams: list[str], constr: Constructor,
+    indcase: IndCase, formula: All,
+    goal_of_field: Callable[[Type, Type], Formula | None],
+    cases_present: dict[str, bool], env: Env) -> None:
+  """Check the case `indcase` for the constructor `constr` of the union
+  type `typ` in an induction that proves `formula` for `typ`.
+  `goal_of_field(declared, instantiated)` is the `all` formula whose
+  induction hypothesis a field of the constructor with that type gets,
+  or None."""
+  check_pattern(indcase.pattern, typ, env, cases_present)
+  if get_verbose():
+      print('\nCase ' + str(indcase.pattern))
+  if indcase.pattern.constructor.name != constr.name:
+    add_diagnostic(indcase.location, "expected a case for " + str(base_name(constr.name)) \
+          + " not " + str(base_name(indcase.pattern.constructor.name))
+          + givens_str(env))
+  if len(indcase.pattern.parameters) != len(constr.parameters):
+    add_diagnostic(indcase.location, "expected " + str(len(constr.parameters)) \
+          + " arguments to " + base_name(constr.name) \
+          + " not " + str(len(indcase.pattern.parameters))
+          + givens_str(env))
+  parameter_types = constr.instantiate_parameters(
+      typarams,
+      typ.arg_types if isinstance(typ, TypeInst) else [])
+  induction_hypotheses = []
+  for (param, declared, ty) in zip(indcase.pattern.parameters,
+                                   constr.parameters, parameter_types):
+    field_goal = goal_of_field(declared, ty)
+    if field_goal is not None:
+      induction_hypotheses.append(
+        instantiate(loc, field_goal, ResolvedVar(loc, None, param)))
+  body_env = env.declare_term_vars(loc,
+                                   zip(indcase.pattern.parameters,
+                                       parameter_types),
+                                   True)
+
+  trm = pattern_to_term(indcase.pattern)
+  new_trm = type_check_term(trm, typ, body_env, None, [])
+  if isinstance(new_trm, TermInst):
+      new_trm.inferred = False
+  pre_goal = instantiate(loc, formula, new_trm)
+  goal = check_formula(pre_goal, body_env)
+
+  # fill the rest of the given induction_hypotheses with _ labels
+  for i in range(len(indcase.induction_hypotheses), len(induction_hypotheses)):
+    indcase.induction_hypotheses.append((generate_proof_name('_'), None))
+
+  for ((x,frm1),frm2) in zip(indcase.induction_hypotheses, induction_hypotheses):
+    if frm1 != None:
+      new_frm1 = check_formula(frm1, body_env)
+      if new_frm1 != frm2:
+        (small_frm1,small_frm2) = isolate_difference(new_frm1, frm2)
+        msg = 'incorrect induction hypothesis, expected\n' \
+            + str(frm2) + '\nbut got\n' + str(new_frm1) \
+            + '\nin particular\n' + str(small_frm1) + '\n≠\n' + str(small_frm2)
+        add_diagnostic(frm1.location, msg
+              + givens_str(body_env))
+    body_env = body_env.declare_local_proof_var(loc, x, frm2)
+
+  _try_check_proof_of(indcase.body, goal, body_env)
+
+def _check_joint_induction(loc: Meta, typs: list[Type], formula: Formula,
+                           cases: list[IndCase], env: Env) -> None:
+  """`induction T_1 and ... and T_n` proves
+  `(all x_1:T_1. P_1) and ... and (all x_n:T_n. P_n)`, with the cases
+  for the constructors of `T_1`, in order, then those of `T_2`, and so
+  on. A field whose type is one of the `T_j` gets the induction
+  hypothesis `P_j` for it (#1475)."""
+  types_str = ' and '.join(str(t) for t in typs)
+  shape = '\n\t' + ' and '.join('(all x' + str(i + 1) + ':' + str(t) + '. ...)'
+                                 for (i, t) in enumerate(typs))
+  formula = _as_shape(formula, And, env)
+  goals = formula.args if isinstance(formula, And) else [formula]
+  if len(goals) != len(typs):
+    add_diagnostic(loc, 'induction ' + types_str + ' proves a formula of the form'
+                   + shape + '\nnot\n\t' + str(formula)
+                   + '\nTo prove a formula about ' + str(typs[0]) + ' alone, prove'
+                   + ' it together with one about each of the other types,'
+                   + ' joined by `and`, then use `conjunct 0 of` that theorem.'
+                   + givens_str(env))
+    return
+  alls: list[All] = []
+  unions: list[Union] = []
+  for (i, (typ, goal)) in enumerate(zip(typs, goals)):
+    goal = _as_shape(goal, All, env)
+    if not isinstance(goal, All) or goal.var[1] != typ:
+      add_diagnostic(loc, 'induction ' + types_str + ' expected part '
+                     + str(i + 1) + ' of the goal to be an all-formula for '
+                     + str(typ) + ', not\n\t' + str(goal) + givens_str(env))
+      return
+    if typ in typs[:i]:
+      add_diagnostic(loc, 'the type ' + str(typ) + ' appears twice in induction '
+                     + types_str + givens_str(env))
+      return
+    union = env.get_def_of_type_var(get_type_name(typ))
+    if not isinstance(union, Union):
+      add_diagnostic(loc, 'induction ' + types_str + ' expected unions, but '
+                     + str(typ) + ' is not a union' + givens_str(env))
+      return
+    alls.append(goal)
+    unions.append(union)
+  constructors = [c for u in unions for c in u.alternatives]
+  if len(cases) != len(constructors):
+    add_diagnostic(loc, 'induction ' + types_str + ' expected '
+                   + str(len(constructors))
+                   + ' cases, one for each constructor in this order:\n\t'
+                   + ', '.join(base_name(c.name) for c in constructors)
+                   + '\nbut have ' + str(len(cases)) + givens_str(env))
+  def goal_of_field(_: Type, ty: Type) -> Formula | None:
+    return next((g for (t, g) in zip(typs, alls) if t == ty), None)
+  remaining = iter(cases)
+  for (typ, goal, union) in zip(typs, alls, unions):
+    cases_present: dict[str, bool] = {}
+    for (constr, indcase) in zip(union.alternatives, remaining):
+      _check_induction_case(loc, typ, union.type_params, constr, indcase, goal,
+                            goal_of_field, cases_present, env)
 
 def _check_proof_of_switch(proof: SwitchProof, formula: CheckedFormula, env: Env) -> None:
   loc = proof.location

@@ -21,6 +21,7 @@ If a name on this page is unfamiliar, follow the link in the Reference column fo
 | `associative operator* in T` | Register `*` as associative for `T`: `replace` matches up to its parentheses, and simplifying drops them. |
 | `view V { source S target T into f out g roundtrip thm inverse inv }` | Declare a checked pattern-matching view. `thm` must prove `f(g(v)) = v`; optional `inv` names `g(f(x)) = x`. |
 | `recursive f(V, A) -> R { f(C(args), y) = ... }` | If `V` is a view, define a terminating recursive function by matching on `V`'s target constructors. |
+| `recursive f(T) -> R { ... } and g(U) -> S { ... }` | Mutually recursive functions: each body may call `f` and `g` on a part of its pattern, as `leaves(rnode(ts)) = leaves_all(ts)` for a tree whose children are a `List<RTree>`. |
 
 ## Proof structure
 
@@ -73,6 +74,7 @@ If a name on this page is unfamiliar, follow the link in the Reference column fo
 | `switch x { case ctor(args) assume eq { ... } }` | Same, with `eq : x = ctor(args)` available in the branch. |
 | `cases p case name: Pi { ... } ...` | Disjunction elimination on `p : P1 or P2 or ...`. |
 | `induction T case ctor(args) assume IH { ... }` | Structural induction over the union type `T`. |
+| `induction T and U case ...` | Proves `(all x:T. P) and (all y:U. Q)`: the cases for `T`'s constructors, then `U`'s; a part of type `T` gets `P` for it, one of type `U` gets `Q`. For mutually recursive functions, such as on `RTree` and `List<RTree>`; take `conjunct 0 of` the theorem for `T` alone. |
 | `induction T by thm[args] case with xs. t assume H, IH { ... }` | Induction by the theorem `thm`, one case per premise: `induction UInt by uint_k_induction[2]` starts at 2 (goal `all n:UInt. if 2 ≤ n then ...`, cases `case 2` and `case with k. 1 + k assume k2, IH`), and `induction UInt by uint_strong_induction` has the single case `case with n. n assume IH`, where `IH : all i:UInt. if i < n then ...`. The assumptions are already stated in terms of the goal: no `define P` or `expand P`. |
 | `obtain x where eq: P from p` | Existential elimination: `p : ∃x. P` introduces a fresh `x` together with `eq : P`. |
 

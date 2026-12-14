@@ -1,0 +1,4 @@
+./test/should-error/joint_induction_missing_case.pf:19.3-21.26: induction RTree and List<RTree> expected 3 cases, one for each constructor in this order:
+	rnode, empty, node
+but have 2
+see ref/induction.html

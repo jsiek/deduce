@@ -1,0 +1,3 @@
+./test/should-error/joint_induction_wrong_type.pf:19.3-22.26: induction RTree and List<RTree> expected part 1 of the goal to be an all-formula for RTree, not
+	all ts:List<RTree>. if ts ≠ [] then 0 < leaves_all(ts)
+see ref/induction.html

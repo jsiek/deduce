@@ -1,8 +1,14 @@
 ./test/should-error/nested_child_recursive_call.pf:15.36-15.47: ill-formed recursive call
 expected first argument to be n or h or kids, not x
 
-The call is on an element of kids : List<BinTree>. Recursion through List<BinTree> (values of type BinTree inside another type) is not supported yet. Change the union BinTree so that its constructors take arguments of type BinTree directly, for example in the first-child, next-sibling encoding, where a node holds its first child and its next sibling:
-	union BinTree { leaf  node(BinTree, BinTree) }
+The part kids : List<BinTree> holds values of type BinTree. To recurse into it, define a function on List<BinTree> together with is_valid, joined by `and`, for example:
+	recursive size(RTree) -> UInt {
+	  size(rnode(ts)) = 1 + size_all(ts)
+	}
+	and size_all(List<RTree>) -> UInt {
+	  size_all([]) = 0
+	  size_all(node(t, ts')) = size(t) + size_all(ts')
+	}
 
 	in context of call all_elements(kids, fun x:BinTree { is_valid(x) })
 	function type: (fn <T> (List<T>, (fn T -> bool)) -> bool)

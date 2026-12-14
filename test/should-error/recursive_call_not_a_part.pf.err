@@ -1,4 +1,4 @@
 ./test/should-error/recursive_call_not_a_part.pf:8.26-8.42: ill-formed recursive call
 expected first argument to be x or xs, not node(x, xs)
 
-A recursive function may call itself only on a part of the value that its case takes apart, so that the recursion ends.
+A recursive call must be on a part of the value that its case takes apart, so that the recursion ends.

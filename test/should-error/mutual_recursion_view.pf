@@ -1,0 +1,12 @@
+// A function of a group recurses on a union, not on the cases of a
+// view such as zero and suc for UInt.
+import UInt
+
+recursive is_even(UInt) -> bool {
+  is_even(zero) = true
+  is_even(suc(n)) = is_odd(n)
+}
+and is_odd(UInt) -> bool {
+  is_odd(zero) = false
+  is_odd(suc(n)) = is_even(n)
+}
