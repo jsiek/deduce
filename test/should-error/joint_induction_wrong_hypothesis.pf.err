@@ -1,0 +1,9 @@
+./test/should-error/joint_induction_wrong_hypothesis.pf:21.29-21.47: incorrect induction hypothesis, expected
+if ts ≠ [] then 0 < leaves_all(ts)
+but got
+0 < leaves_all(ts)
+in particular
+0 < leaves_all(ts)
+≠
+if ts ≠ [] then 0 < leaves_all(ts)
+see ref/induction.html
