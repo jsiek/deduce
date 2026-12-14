@@ -1,0 +1,42 @@
+// Cartesian product of lists, and contains_map, from the standard
+// library (#1459, part B).
+import UInt
+import List
+import Pair
+
+assert product([1, 2], [true, false]) = [pair(1, true), pair(1, false), pair(2, true), pair(2, false)]
+assert product(@[]<UInt>, [1, 2]) = []
+assert length(product([1, 2, 3], [4, 5])) = 6
+
+// Shirts and pants: 3 shirts and 4 pants give 12 outfits.
+theorem outfits: all shirts:List<UInt>, pants:List<UInt>.
+  if length(shirts) = 3 and length(pants) = 4
+  then length(product(shirts, pants)) = 12
+proof
+  arbitrary shirts:List<UInt>, pants:List<UInt>
+  assume h
+  replace length_product | conjunct 0 of h | conjunct 1 of h.
+end
+
+theorem in_product: contains(product([1, 2, 3], [4, 5]), pair(2, 5))
+proof
+  replace contains_product
+  evaluate
+end
+
+theorem product_member: all xs:List<UInt>, ys:List<UInt>, x:UInt, y:UInt.
+  if contains(xs, x) and contains(ys, y)
+  then contains(product(xs, ys), pair(x, y))
+proof
+  arbitrary xs:List<UInt>, ys:List<UInt>, x:UInt, y:UInt
+  assume h
+  replace contains_product
+  h
+end
+
+theorem in_map: contains(map([1, 2, 3], fun x:UInt { 2 * x }), 4)
+proof
+  replace contains_map<UInt, UInt>
+  choose 2
+  evaluate
+end

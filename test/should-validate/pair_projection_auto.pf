@@ -1,0 +1,18 @@
+import Int
+import Pair
+
+// `first(pair(a, b))` reduces to `a` without `replace first_pair`
+// (#1459 C7).
+fun f(a:Int, b:Int) { first(pair(a - b, b)) }
+
+theorem f_sub: all a:Int, b:Int. f(a, b) = a - b
+proof
+  arbitrary a:Int, b:Int
+  expand f.
+end
+
+theorem second_swap: all a:Int, b:Int. second(pair(b, a)) + b = a + b
+proof
+  arbitrary a:Int, b:Int
+  .
+end

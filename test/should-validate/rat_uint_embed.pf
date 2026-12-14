@@ -1,0 +1,29 @@
+import UInt
+import Int
+import Rat
+
+// UInt sums and products embed into Rat (#1459 B).
+theorem rat_one_add: all k:UInt. rat(1 + k) = rat(+1) + rat(k)
+proof
+  arbitrary k:UInt
+  replace rat_uint_add[1, k] | rat_uint_int[1].
+end
+
+theorem rat_double: all k:UInt. rat(2 * k) = rat(+2) * rat(k)
+proof
+  arbitrary k:UInt
+  replace rat_uint_mult[2, k] | rat_uint_int[2].
+end
+
+// Powers of a positive rational are positive (#1459 B).
+theorem two_pow_pos: all k:UInt. rat(+0) < rat(+2) ^ k
+proof
+  arbitrary k:UInt
+  apply rat_pow_pos[rat(+2), k] to .
+end
+
+theorem half_pow_pos: all k:UInt. rat(+0) < frac(+1, 2) ^ k
+proof
+  arbitrary k:UInt
+  apply rat_pow_pos[frac(+1, 2), k] to .
+end

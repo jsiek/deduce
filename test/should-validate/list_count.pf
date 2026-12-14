@@ -1,0 +1,38 @@
+// count from the standard library (#1459, part B).
+import UInt
+import List
+
+assert count([1, 2, 1, 3, 1], 1) = 3
+assert count(@[]<UInt>, 5) = 0
+assert count([true, false, true], false) = 1
+
+theorem count_twice: all xs:List<UInt>, x:UInt.
+  count(xs ++ xs, x) = 2 * count(xs, x)
+proof
+  arbitrary xs:List<UInt>, x:UInt
+  replace count_append | uint_two_mult.
+end
+
+theorem count_bounded: all xs:List<UInt>, ys:List<UInt>, x:UInt.
+  count(xs ++ ys, x) ≤ length(xs ++ ys)
+proof
+  arbitrary xs:List<UInt>, ys:List<UInt>, x:UInt
+  count_less_equal_length
+end
+
+theorem absent_count: all xs:List<UInt>, x:UInt.
+  if not contains(xs, x) then count(xs, x) = 0
+proof
+  arbitrary xs:List<UInt>, x:UInt
+  assume h
+  have nc: not (0 < count(xs, x)) by replace contains_count in h
+  apply uint_zero_le_zero[count(xs, x)] to
+    apply uint_not_less_implies_less_equal to nc
+end
+
+theorem count_as_filter: all bs:List<bool>.
+  count(bs, true) = length(filter(bs, fun b:bool { b = true }))
+proof
+  arbitrary bs:List<bool>
+  count_length_filter<bool>[bs, true]
+end

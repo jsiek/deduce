@@ -84,31 +84,6 @@ recursive foldl<T,U>(List<T>, U, fn U,T->U) -> U {
   foldl(node(t, ls), u, c) = foldl(ls, c(u, t), c)
 }
 
-/*
-recursive down_from(Nat) -> List<Nat> {
-  down_from(zero) = empty
-  down_from(suc(n)) = node(n, down_from(n))
-}
-
-define up_to : fn Nat -> List<Nat> = λ n { reverse(down_from(n)) }
-*/
-/* interval(num, begin) returns the list of numbers in the half-open
-   interval: [begin, begin+num).
- */
- /*
-recursive interval(Nat, Nat) -> List<Nat> {
-  interval(zero, begin) = empty
-  interval(suc(num), begin) = node(begin, interval(num, suc(begin)))
-}
-*/
-
-/* range(begin, end) returns the list of numbers in the half-open
-   interval: [begin, end).
- */
- /*
-define range : fn Nat,Nat -> List<Nat> = λ b, e { interval(e ∸ b, b) }
-*/
-
 // Pair up corresponding elements from two lists. The result has
 // length equal to the shorter input; extra elements of the longer
 // list are discarded.
@@ -258,6 +233,152 @@ recursive intersperse<T>(List<T>, T) -> List<T> {
     }
 }
 
+// Flatten a list of lists into one list, keeping the order.
+//   concat([[1, 2], [3], [4, 5]]) = [1, 2, 3, 4, 5]
+recursive concat<T>(List< List<T> >) -> List<T> {
+  concat(empty) = empty
+  concat(node(xs, xss)) = xs ++ concat(xss)
+}
+
+assert concat([[1, 2], [3], [4, 5]]) = [1, 2, 3, 4, 5]
+assert concat(@[]< List<UInt> >) = []
+
+// Apply `f` to every element and concatenate the resulting lists.
+//   concat_map([1, 2, 3], fun x { [x, 10 * x] }) = [1, 10, 2, 20, 3, 30]
+recursive concat_map<T,U>(List<T>, fn T -> List<U>) -> List<U> {
+  concat_map(empty, f) = empty
+  concat_map(node(x, xs), f) = f(x) ++ concat_map(xs, f)
+}
+
+assert concat_map([1, 2, 3], fun x:UInt { [x, 10 * x] }) = [1, 10, 2, 20, 3, 30]
+
+// The Cartesian product: every pair `pair(x, y)` with `x` from `xs`
+// and `y` from `ys`, the first list varying slowest.
+//   product([1, 2], [3, 4]) = [pair(1, 3), pair(1, 4), pair(2, 3), pair(2, 4)]
+recursive product<T,U>(List<T>, List<U>) -> List< Pair<T,U> > {
+  product(empty, ys) = empty
+  product(node(x, xs), ys) = map(ys, fun y:U { pair(x, y) }) ++ product(xs, ys)
+}
+
+assert product([1, 2], [3, 4]) = [pair(1, 3), pair(1, 4), pair(2, 3), pair(2, 4)]
+assert length(product([1, 2, 3], [true, false])) = 6
+
+// Does every element satisfy `p`? True for the empty list.
+//   all_of([2, 4, 6], fun x:UInt { x % 2 = 0 }) = true
+recursive all_of<T>(List<T>, fn T -> bool) -> bool {
+  all_of(empty, p) = true
+  all_of(node(x, xs), p) = p(x) and all_of(xs, p)
+}
+
+assert all_of([2, 4, 6], fun x:UInt { x % 2 = 0 })
+assert not all_of([2, 3, 6], fun x:UInt { x % 2 = 0 })
+assert all_of(@[]<UInt>, fun x:UInt { false })
+
+// Does some element satisfy `p`? False for the empty list.
+//   any_of([1, 4, 5], fun x:UInt { x % 2 = 0 }) = true
+recursive any_of<T>(List<T>, fn T -> bool) -> bool {
+  any_of(empty, p) = false
+  any_of(node(x, xs), p) = p(x) or any_of(xs, p)
+}
+
+assert any_of([1, 4, 5], fun x:UInt { x % 2 = 0 })
+assert not any_of([1, 3, 5], fun x:UInt { x % 2 = 0 })
+assert not any_of(@[]<UInt>, fun x:UInt { true })
+
+// The number of times `x` occurs in the list.
+//   count([1, 2, 1, 3, 1], 1) = 3
+recursive count<T>(List<T>, T) -> UInt {
+  count(empty, x) = 0
+  count(node(y, ys), x) = (if y = x then 1 + count(ys, x) else count(ys, x))
+}
+
+assert count([1, 2, 1, 3, 1], 1) = 3
+assert count([1, 2, 3], 4) = 0
+
+// The largest element of a list of numbers. The maximum of the empty
+// list is 0.
+//   maximum([3, 1, 4, 1, 5]) = 5
+recursive maximum(List<UInt>) -> UInt {
+  maximum(empty) = 0
+  maximum(node(x, xs)) = max(x, maximum(xs))
+}
+
+assert maximum([3, 1, 4, 1, 5, 9, 2, 6]) = 9
+assert maximum(@[]<UInt>) = 0
+
+// A list of `n` copies of `x`.
+//   replicate(3, 7) = [7, 7, 7]
+recursive replicate<T>(UInt, T) -> List<T> {
+  replicate(zero, x) = []
+  replicate(suc(n), x) = node(x, replicate(n, x))
+}
+
+assert replicate(3, 7) = [7, 7, 7]
+assert replicate(0, true) = []
+
+// The `n` consecutive numbers starting at `a`, that is, `a`, `a + 1`,
+// ..., `a + n - 1`. It is a helper for `range`, and its theorems are
+// the convenient ones for proofs by induction on `n`.
+//   interval(3, 5) = [5, 6, 7]
+recursive interval(UInt, UInt) -> List<UInt> {
+  interval(zero, a) = []
+  interval(suc(n), a) = node(a, interval(n, 1 + a))
+}
+
+assert interval(3, 5) = [5, 6, 7]
+
+// The numbers from `a` up to, but not including, `b`. It is empty
+// unless `a < b`.
+//   range(2, 5) = [2, 3, 4]     range(5, 2) = []
+fun range(a : UInt, b : UInt) {
+  interval(b ∸ a, a)
+}
+
+assert range(2, 5) = [2, 3, 4]
+assert range(0, 3) = [0, 1, 2]
+assert range(5, 2) = []
+assert range(4, 4) = []
+
+// Is the list free of duplicates, that is, does no element occur twice?
+//   no_dup([1, 2, 3]) = true     no_dup([1, 2, 1]) = false
+recursive no_dup<T>(List<T>) -> bool {
+  no_dup(empty) = true
+  no_dup(node(x, xs)) = (not contains(xs, x)) and no_dup(xs)
+}
+
+assert no_dup([1, 2, 3])
+assert not no_dup([1, 2, 1])
+
+// Remove the duplicates, keeping the first occurrence of each element.
+//   dedup([1, 2, 1, 3, 2]) = [1, 2, 3]
+recursive dedup<T>(List<T>) -> List<T> {
+  dedup(empty) = empty
+  dedup(node(x, xs)) = node(x, remove_all(dedup(xs), x))
+}
+
+assert dedup([1, 2, 1, 3, 2]) = [1, 2, 3]
+assert dedup(@[]<UInt>) = []
+
+// All the ways to insert `x` into `ys`, from the front to the back.
+//   insertions([1, 2], 0) = [[0, 1, 2], [1, 0, 2], [1, 2, 0]]
+recursive insertions<T>(List<T>, T) -> List< List<T> > {
+  insertions(empty, x) = [[x]]
+  insertions(node(y, ys), x) =
+    node(node(x, node(y, ys)), map(insertions(ys, x), fun zs:List<T> { node(y, zs) }))
+}
+
+assert insertions([1, 2], 0) = [[0, 1, 2], [1, 0, 2], [1, 2, 0]]
+
+// All the permutations (orderings) of the list.
+//   perms([1, 2, 3]) = [[1, 2, 3], [2, 1, 3], [2, 3, 1], [1, 3, 2], [3, 1, 2], [3, 2, 1]]
+recursive perms<T>(List<T>) -> List< List<T> > {
+  perms(empty) = [[]]
+  perms(node(x, xs)) = concat_map(perms(xs), fun ys:List<T> { insertions(ys, x) })
+}
+
+assert perms([1, 2, 3]) = [[1, 2, 3], [2, 1, 3], [2, 3, 1], [1, 3, 2], [3, 1, 2], [3, 2, 1]]
+assert length(perms([1, 2, 3, 4])) = 24
+
 /********************** Theorems *********************************/
 
 // Length distributes over append: |xs ++ ys| = |xs| + |ys|.
@@ -405,14 +526,14 @@ proof
 end
 
 // `map` preserves length: the output has one entry per input.
-theorem length_map: all T:type, f:fn T->T, xs:List<T>.
+theorem length_map: all T:type, U:type, f:fn T->U, xs:List<T>.
   length(map(xs, f)) = length(xs)
 proof
-  arbitrary T:type
-  arbitrary f:fn T->T
+  arbitrary T:type, U:type
+  arbitrary f:fn T->U
   induction List<T>
   case empty {
-    expand map.
+    expand map | length.
   }
   case node(x, ls') suppose IH {
     equations
@@ -485,6 +606,60 @@ proof
     ... = node(#g ∘ f#(x), map(map(ls, f), g))  by expand operator ∘.
     ... = node((g ∘ f)(x), map(ls, g ∘ f))      by replace IH.
     ... = #map(node(x,ls), g .o. f)#            by expand map.
+  }
+end
+
+// `y` is in `map(xs, f)` exactly when `y = f(x)` for some element `x`
+// of `xs`.
+theorem contains_map: all T:type, U:type, f:fn T -> U, xs:List<T>, y:U.
+  contains(map(xs, f), y) = (some x:T. contains(xs, x) and f(x) = y)
+proof
+  arbitrary T:type, U:type, f:fn T -> U
+  induction List<T>
+  case empty {
+    arbitrary y:U
+    expand map | contains.
+  }
+  case node(z, xs') assume IH {
+    arbitrary y:U
+    have fwd: if contains(map(node(z, xs'), f), y)
+              then (some x:T. contains(node(z, xs'), x) and f(x) = y) by {
+      assume h
+      have h2: f(z) = y or contains(map(xs', f), y) by expand map | contains in h
+      cases h2
+      case e {
+        choose z
+        expand contains
+        e
+      }
+      case c {
+        obtain x where h3 from replace IH[y] in c
+        choose x
+        expand contains
+        h3
+      }
+    }
+    have bwd: if (some x:T. contains(node(z, xs'), x) and f(x) = y)
+              then contains(map(node(z, xs'), f), y) by {
+      assume h
+      obtain x where h2 from h
+      expand map | contains
+      have h3: z = x or contains(xs', x) by expand contains in conjunct 0 of h2
+      cases h3
+      case e {
+        conclude f(z) = y or contains(map(xs', f), y)
+          by replace e  conjunct 1 of h2
+      }
+      case c {
+        have h4: contains(map(xs', f), y) by {
+          replace IH[y]
+          choose x
+          c, conjunct 1 of h2
+        }
+        conclude f(z) = y or contains(map(xs', f), y) by h4
+      }
+    }
+    apply iff_equal to fwd, bwd
   }
 end
 
@@ -1136,7 +1311,7 @@ proof
       ... = 1 + length(map(inits(xs'), λys:List<T>{node(x, ys)}))
               by expand length.
       ... = 1 + length(inits(xs'))
-              by replace length_map<List<T>>[λys:List<T>{node(x, ys)}, inits(xs')].
+              by replace length_map<List<T>, List<T>>[λys:List<T>{node(x, ys)}, inits(xs')].
       ... = 1 + (1 + length(xs'))
               by replace IH.
       ... = # 1 + length(node(x, xs')) #
@@ -1230,3 +1405,1525 @@ proof
   expand intersperse.
 end
 
+/********************** concat and concat_map *********************/
+
+// `concat` turns `++` of lists of lists into `++` of lists.
+theorem concat_append: all T:type, xss:List< List<T> >, yss:List< List<T> >.
+  concat(xss ++ yss) = concat(xss) ++ concat(yss)
+proof
+  arbitrary T:type
+  induction List< List<T> >
+  case empty {
+    arbitrary yss:List< List<T> >
+    expand operator++ | concat | operator++.
+  }
+  case node(xs, xss') assume IH {
+    arbitrary yss:List< List<T> >
+    expand operator++ | concat
+    replace IH[yss].
+  }
+end
+
+// `x` is in the flattened list exactly when it is in one of the
+// inner lists.
+theorem contains_concat: all T:type, xss:List< List<T> >, x:T.
+  contains(concat(xss), x) = (some xs:List<T>. contains(xss, xs) and contains(xs, x))
+proof
+  arbitrary T:type
+  induction List< List<T> >
+  case empty {
+    arbitrary x:T
+    expand concat | contains.
+  }
+  case node(ys, xss') assume IH {
+    arbitrary x:T
+    have fwd: if contains(concat(node(ys, xss')), x)
+              then (some xs:List<T>. contains(node(ys, xss'), xs) and contains(xs, x)) by {
+      assume h
+      have h2: contains(ys, x) or contains(concat(xss'), x)
+        by replace contains_append in expand concat in h
+      cases h2
+      case h3 {
+        choose ys
+        expand contains
+        h3
+      }
+      case h3 {
+        obtain xs where h4 from replace IH[x] in h3
+        choose xs
+        expand contains
+        h4
+      }
+    }
+    have bwd: if (some xs:List<T>. contains(node(ys, xss'), xs) and contains(xs, x))
+              then contains(concat(node(ys, xss')), x) by {
+      assume h
+      obtain xs where h2 from h
+      expand concat
+      replace contains_append
+      have h3: ys = xs or contains(xss', xs) by expand contains in conjunct 0 of h2
+      cases h3
+      case e {
+        conclude contains(ys, x) or contains(concat(xss'), x)
+          by replace e  conjunct 1 of h2
+      }
+      case c {
+        have h5: contains(concat(xss'), x) by {
+          replace IH[x]
+          choose xs
+          c, conjunct 1 of h2
+        }
+        conclude contains(ys, x) or contains(concat(xss'), x) by h5
+      }
+    }
+    apply iff_equal to fwd, bwd
+  }
+end
+
+// Product rule: if every inner list has length `k`, the flattened
+// list has length `length(xss) * k`.
+theorem length_concat: all T:type, xss:List< List<T> >, k:UInt.
+  if (all xs:List<T>. if contains(xss, xs) then length(xs) = k)
+  then length(concat(xss)) = length(xss) * k
+proof
+  arbitrary T:type
+  induction List< List<T> >
+  case empty {
+    arbitrary k:UInt
+    assume _
+    expand concat | length.
+  }
+  case node(ys, xss') assume IH {
+    arbitrary k:UInt
+    assume all_k
+    have ys_k: length(ys) = k by apply all_k[ys] to expand contains.
+    have rest: length(concat(xss')) = length(xss') * k by {
+      apply IH[k] to (arbitrary xs:List<T>
+                      assume c
+                      apply all_k[xs] to (expand contains  c))
+    }
+    equations
+      length(concat(node(ys, xss')))
+          = length(ys) + length(concat(xss'))  by expand concat  length_append
+      ... = k + length(xss') * k               by replace ys_k | rest.
+      ... = #(1 + length(xss')) * k#           by replace uint_dist_mult_add_right.
+      ... = #length(node(ys, xss')) * k#       by expand length.
+  }
+end
+
+// `concat_map` turns `++` into `++`.
+theorem concat_map_append: all T:type, U:type, f:fn T -> List<U>, xs:List<T>, ys:List<T>.
+  concat_map(xs ++ ys, f) = concat_map(xs, f) ++ concat_map(ys, f)
+proof
+  arbitrary T:type, U:type, f:fn T -> List<U>
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    expand operator++ | concat_map | operator++.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<T>
+    expand operator++ | concat_map
+    replace IH[ys].
+  }
+end
+
+// `concat_map` is `map` followed by `concat`.
+theorem concat_map_concat: all T:type, U:type, f:fn T -> List<U>, xs:List<T>.
+  concat_map(xs, f) = concat(map(xs, f))
+proof
+  arbitrary T:type, U:type, f:fn T -> List<U>
+  induction List<T>
+  case empty {
+    expand concat_map | map | concat.
+  }
+  case node(x, xs') assume IH {
+    expand concat_map | map | concat
+    replace IH.
+  }
+end
+
+// `y` is in `concat_map(xs, f)` exactly when it is in `f(x)` for some
+// element `x` of `xs`.
+theorem contains_concat_map: all T:type, U:type, f:fn T -> List<U>, xs:List<T>, y:U.
+  contains(concat_map(xs, f), y) = (some x:T. contains(xs, x) and contains(f(x), y))
+proof
+  arbitrary T:type, U:type, f:fn T -> List<U>
+  induction List<T>
+  case empty {
+    arbitrary y:U
+    expand concat_map | contains.
+  }
+  case node(z, xs') assume IH {
+    arbitrary y:U
+    have fwd: if contains(concat_map(node(z, xs'), f), y)
+              then (some x:T. contains(node(z, xs'), x) and contains(f(x), y)) by {
+      assume h
+      have h2: contains(f(z), y) or contains(concat_map(xs', f), y)
+        by replace contains_append in expand concat_map in h
+      cases h2
+      case h3 {
+        choose z
+        expand contains
+        h3
+      }
+      case h3 {
+        obtain x where h4 from replace IH[y] in h3
+        choose x
+        expand contains
+        h4
+      }
+    }
+    have bwd: if (some x:T. contains(node(z, xs'), x) and contains(f(x), y))
+              then contains(concat_map(node(z, xs'), f), y) by {
+      assume h
+      obtain x where h2 from h
+      expand concat_map
+      replace contains_append
+      have h3: z = x or contains(xs', x) by expand contains in conjunct 0 of h2
+      cases h3
+      case e {
+        conclude contains(f(z), y) or contains(concat_map(xs', f), y)
+          by replace e  conjunct 1 of h2
+      }
+      case c {
+        have h5: contains(concat_map(xs', f), y) by {
+          replace IH[y]
+          choose x
+          c, conjunct 1 of h2
+        }
+        conclude contains(f(z), y) or contains(concat_map(xs', f), y) by h5
+      }
+    }
+    apply iff_equal to fwd, bwd
+  }
+end
+
+// Product rule: if `f(x)` has length `k` for every element `x` of
+// `xs`, then `concat_map(xs, f)` has length `length(xs) * k`.
+theorem length_concat_map: all T:type, U:type, f:fn T -> List<U>, xs:List<T>, k:UInt.
+  if (all x:T. if contains(xs, x) then length(f(x)) = k)
+  then length(concat_map(xs, f)) = length(xs) * k
+proof
+  arbitrary T:type, U:type, f:fn T -> List<U>
+  induction List<T>
+  case empty {
+    arbitrary k:UInt
+    assume _
+    expand concat_map | length.
+  }
+  case node(z, xs') assume IH {
+    arbitrary k:UInt
+    assume all_k
+    have z_k: length(f(z)) = k by apply all_k[z] to expand contains.
+    have rest: length(concat_map(xs', f)) = length(xs') * k by {
+      apply IH[k] to (arbitrary x:T
+                      assume c
+                      apply all_k[x] to (expand contains  c))
+    }
+    equations
+      length(concat_map(node(z, xs'), f))
+          = length(f(z)) + length(concat_map(xs', f))  by expand concat_map  length_append
+      ... = k + length(xs') * k                        by replace z_k | rest.
+      ... = #(1 + length(xs')) * k#                    by replace uint_dist_mult_add_right.
+      ... = #length(node(z, xs')) * k#                 by expand length.
+  }
+end
+
+/********************** product *********************************/
+
+// Product rule: the Cartesian product has `length(xs) * length(ys)`
+// pairs.
+theorem length_product: all T:type, U:type, xs:List<T>, ys:List<U>.
+  length(product(xs, ys)) = length(xs) * length(ys)
+proof
+  arbitrary T:type, U:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<U>
+    expand product | length.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<U>
+    equations
+      length(product(node(x, xs'), ys))
+          = length(map(ys, fun y:U { pair(x, y) })) + length(product(xs', ys))
+                by expand product  length_append
+      ... = length(ys) + length(xs') * length(ys)
+                by replace length_map<U, Pair<T,U>> | IH[ys].
+      ... = (1 + length(xs')) * length(ys)
+                by symmetric uint_dist_mult_add_right[1, length(xs'), length(ys)]
+      ... = #length(node(x, xs')) * length(ys)#  by expand length.
+  }
+end
+
+// `pair(x, y)` is in the product exactly when `x` is in `xs` and `y`
+// is in `ys`.
+theorem contains_product: all T:type, U:type, xs:List<T>, ys:List<U>, x:T, y:U.
+  contains(product(xs, ys), pair(x, y)) = (contains(xs, x) and contains(ys, y))
+proof
+  arbitrary T:type, U:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<U>, x:T, y:U
+    expand product | contains.
+  }
+  case node(z, xs') assume IH {
+    arbitrary ys:List<U>, x:T, y:U
+    expand product | contains
+    replace contains_append | contains_map<U, Pair<T,U>> | IH[ys, x, y]
+    have fwd: if ((some w:U. contains(ys, w) and pair(z, w) = pair(x, y))
+                  or (contains(xs', x) and contains(ys, y)))
+              then (z = x or contains(xs', x)) and contains(ys, y) by {
+      assume h
+      cases h
+      case s {
+        obtain w where h2 from s
+        have e: pair(z, w) = pair(x, y) by conjunct 1 of h2
+        have zx: z = x by symmetric replace first_pair in (replace e in first_pair<T,U>[z, w])
+        have wy: w = y by symmetric replace second_pair in (replace e in second_pair<T,U>[z, w])
+        (zx, replace symmetric wy  conjunct 0 of h2)
+      }
+      case c {
+        (conjunct 0 of c, conjunct 1 of c)
+      }
+    }
+    have bwd: if (z = x or contains(xs', x)) and contains(ys, y)
+              then ((some w:U. contains(ys, w) and pair(z, w) = pair(x, y))
+                    or (contains(xs', x) and contains(ys, y))) by {
+      assume h
+      cases conjunct 0 of h
+      case zx {
+        conclude (some w:U. contains(ys, w) and pair(z, w) = pair(x, y))
+                 or (contains(xs', x) and contains(ys, y)) by {
+          have pe: pair(z, y) = pair(x, y) by replace zx.
+          have s: some w:U. contains(ys, w) and pair(z, w) = pair(x, y) by {
+            choose y
+            conjunct 1 of h, pe
+          }
+          s
+        }
+      }
+      case c {
+        conclude (some w:U. contains(ys, w) and pair(z, w) = pair(x, y))
+                 or (contains(xs', x) and contains(ys, y)) by (c, conjunct 1 of h)
+      }
+    }
+    apply iff_equal to fwd, bwd
+  }
+end
+
+/********************** all_of and any_of *************************/
+
+// `all_of` over `xs ++ ys` holds when it holds over both parts.
+theorem all_of_append: all T:type, xs:List<T>, ys:List<T>, p:fn T -> bool.
+  all_of(xs ++ ys, p) = (all_of(xs, p) and all_of(ys, p))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>, p:fn T -> bool
+    expand operator++ | all_of.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<T>, p:fn T -> bool
+    expand operator++ | all_of
+    replace IH[ys, p].
+  }
+end
+
+// `any_of` over `xs ++ ys` holds when it holds over one of the parts.
+theorem any_of_append: all T:type, xs:List<T>, ys:List<T>, p:fn T -> bool.
+  any_of(xs ++ ys, p) = (any_of(xs, p) or any_of(ys, p))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>, p:fn T -> bool
+    expand operator++ | any_of.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<T>, p:fn T -> bool
+    expand operator++ | any_of
+    replace IH[ys, p].
+  }
+end
+
+// `all_of(xs, p)` says that every element of `xs` satisfies `p`.
+theorem all_of_contains: all T:type, xs:List<T>, p:fn T -> bool.
+  all_of(xs, p) = (all x:T. if contains(xs, x) then p(x))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary p:fn T -> bool
+    expand all_of | contains.
+  }
+  case node(y, xs') assume IH {
+    arbitrary p:fn T -> bool
+    have fwd: if all_of(node(y, xs'), p)
+              then (all x:T. if contains(node(y, xs'), x) then p(x)) by {
+      assume h
+      have py: p(y) by expand all_of in h
+      have rest: all x:T. if contains(xs', x) then p(x)
+        by replace IH[p] in conjunct 1 of expand all_of in h
+      arbitrary x:T
+      assume c
+      cases expand contains in c
+      case e { replace symmetric e  py }
+      case c2 { apply rest[x] to c2 }
+    }
+    have bwd: if (all x:T. if contains(node(y, xs'), x) then p(x))
+              then all_of(node(y, xs'), p) by {
+      assume h
+      expand all_of
+      have py: p(y) by apply h[y] to expand contains.
+      have rest: all_of(xs', p) by {
+        replace IH[p]
+        arbitrary x:T
+        assume c
+        apply h[x] to (expand contains  c)
+      }
+      py, rest
+    }
+    apply iff_equal to fwd, bwd
+  }
+end
+
+// `any_of(xs, p)` says that some element of `xs` satisfies `p`.
+theorem any_of_contains: all T:type, xs:List<T>, p:fn T -> bool.
+  any_of(xs, p) = (some x:T. contains(xs, x) and p(x))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary p:fn T -> bool
+    expand any_of | contains.
+  }
+  case node(y, xs') assume IH {
+    arbitrary p:fn T -> bool
+    have fwd: if any_of(node(y, xs'), p)
+              then (some x:T. contains(node(y, xs'), x) and p(x)) by {
+      assume h
+      cases expand any_of in h
+      case py {
+        choose y
+        expand contains
+        py
+      }
+      case r {
+        obtain x where h2 from replace IH[p] in r
+        choose x
+        expand contains
+        h2
+      }
+    }
+    have bwd: if (some x:T. contains(node(y, xs'), x) and p(x))
+              then any_of(node(y, xs'), p) by {
+      assume h
+      obtain x where h2 from h
+      expand any_of
+      cases expand contains in conjunct 0 of h2
+      case e {
+        conclude p(y) or any_of(xs', p) by replace e  conjunct 1 of h2
+      }
+      case c {
+        have r: any_of(xs', p) by {
+          replace IH[p]
+          choose x
+          c, conjunct 1 of h2
+        }
+        conclude p(y) or any_of(xs', p) by r
+      }
+    }
+    apply iff_equal to fwd, bwd
+  }
+end
+
+// De Morgan: not every element satisfies `p` exactly when some
+// element fails `p`.
+theorem not_all_of: all T:type, xs:List<T>, p:fn T -> bool.
+  (not all_of(xs, p)) = any_of(xs, fun x:T { not p(x) })
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary p:fn T -> bool
+    expand all_of | any_of.
+  }
+  case node(y, xs') assume IH {
+    arbitrary p:fn T -> bool
+    expand all_of | any_of
+    replace not_and | IH[p].
+  }
+end
+
+/********************** count ************************************/
+
+// The occurrences in `xs ++ ys` are those in `xs` plus those in `ys`.
+theorem count_append: all T:type, xs:List<T>, ys:List<T>, x:T.
+  count(xs ++ ys, x) = count(xs, x) + count(ys, x)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>, x:T
+    expand operator++ | count.
+  }
+  case node(y, xs') assume IH {
+    arbitrary ys:List<T>, x:T
+    expand operator++ | count
+    replace IH[ys, x]
+    switch y = x {
+      case true { . }
+      case false { . }
+    }
+  }
+end
+
+// An element cannot occur more often than the length of the list.
+theorem count_less_equal_length: all T:type, xs:List<T>, x:T.
+  count(xs, x) ≤ length(xs)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T
+    expand count.
+  }
+  case node(y, xs') assume IH {
+    arbitrary x:T
+    expand count | length
+    switch y = x {
+      case true {
+        IH[x]
+      }
+      case false {
+        apply uint_less_equal_trans[count(xs', x), length(xs'), 1 + length(xs')]
+          to IH[x], uint_less_equal_add_left[1, length(xs')]
+      }
+    }
+  }
+end
+
+// `x` is in the list exactly when it occurs at least once.
+theorem contains_count: all T:type, xs:List<T>, x:T.
+  contains(xs, x) = (0 < count(xs, x))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T
+    expand contains | count.
+  }
+  case node(y, xs') assume IH {
+    arbitrary x:T
+    expand contains | count
+    replace IH[x]
+    switch y = x {
+      case true { . }
+      case false { . }
+    }
+  }
+end
+
+// `count(xs, x)` is the length of the list of the elements equal to `x`.
+theorem count_length_filter: all T:type, xs:List<T>, x:T.
+  count(xs, x) = length(filter(xs, fun y:T { y = x }))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T
+    expand count | filter | length.
+  }
+  case node(y, xs') assume IH {
+    arbitrary x:T
+    expand count | filter
+    switch y = x {
+      case true {
+        expand length
+        replace IH[x].
+      }
+      case false {
+        IH[x]
+      }
+    }
+  }
+end
+
+/********************** maximum **********************************/
+
+// The maximum of `xs ++ ys` is the larger of the two maximums.
+theorem maximum_append: all xs:List<UInt>, ys:List<UInt>.
+  maximum(xs ++ ys) = max(maximum(xs), maximum(ys))
+proof
+  induction List<UInt>
+  case empty {
+    arbitrary ys:List<UInt>
+    expand operator++ | maximum
+    replace uint_zero_max.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<UInt>
+    expand operator++ | maximum
+    replace IH[ys]
+    symmetric uint_max_assoc[x, maximum(xs'), maximum(ys)]
+  }
+end
+
+// Every element is at most the maximum.
+theorem maximum_upper_bound: all xs:List<UInt>, x:UInt.
+  if contains(xs, x) then x ≤ maximum(xs)
+proof
+  induction List<UInt>
+  case empty {
+    arbitrary x:UInt
+    assume c
+    conclude false by expand contains in c
+  }
+  case node(y, xs') assume IH {
+    arbitrary x:UInt
+    assume c
+    expand maximum
+    cases expand contains in c
+    case e {
+      replace e
+      uint_max_greater_left[x, maximum(xs')]
+    }
+    case c2 {
+      apply uint_less_equal_trans[x, maximum(xs'), max(y, maximum(xs'))]
+        to (apply IH[x] to c2), uint_max_greater_right[y, maximum(xs')]
+    }
+  }
+end
+
+// The maximum is at most any upper bound of the elements.
+theorem maximum_less_equal: all xs:List<UInt>, m:UInt.
+  if (all x:UInt. if contains(xs, x) then x ≤ m)
+  then maximum(xs) ≤ m
+proof
+  induction List<UInt>
+  case empty {
+    arbitrary m:UInt
+    assume _
+    expand maximum.
+  }
+  case node(y, xs') assume IH {
+    arbitrary m:UInt
+    assume bound
+    expand maximum
+    have ym: y ≤ m by apply bound[y] to expand contains.
+    have rest: maximum(xs') ≤ m by {
+      apply IH[m] to (arbitrary x:UInt
+                      assume c
+                      apply bound[x] to (expand contains  c))
+    }
+    apply uint_max_less_equal[y, maximum(xs'), m] to ym, rest
+  }
+end
+
+// A non-empty list contains its maximum.
+theorem contains_maximum: all xs:List<UInt>.
+  if not (xs = []) then contains(xs, maximum(xs))
+proof
+  induction List<UInt>
+  case empty {
+    assume ne
+    conclude false by ne
+  }
+  case node(y, xs') assume IH {
+    assume _
+    expand maximum
+    cases uint_max_is_left_or_right[y, maximum(xs')]
+    case my {
+      replace my
+      expand contains.
+    }
+    case mr {
+      replace mr
+      switch xs' {
+        case empty assume eq {
+          have y0: y = 0 by expand maximum in replace eq in mr
+          expand maximum | contains
+          y0
+        }
+        case node(z, zs) assume eq {
+          have c: contains(xs', maximum(xs')) by apply IH to (assume e { replace e in eq })
+          expand contains
+          replace eq in c
+        }
+      }
+    }
+  }
+end
+
+/********************** replicate ********************************/
+
+// `replicate(n, x)` has length `n`.
+theorem length_replicate: all T:type, n:UInt, x:T.
+  length(replicate(n, x)) = n
+proof
+  arbitrary T:type
+  induction UInt
+  case zero {
+    arbitrary x:T
+    expand replicate | length.
+  }
+  case suc(n') assume IH {
+    arbitrary x:T
+    expand replicate | length
+    replace IH[x].
+  }
+end
+
+// `m + n` copies are `m` copies followed by `n` copies.
+theorem replicate_add: all T:type, m:UInt, n:UInt, x:T.
+  replicate(m + n, x) = replicate(m, x) ++ replicate(n, x)
+proof
+  arbitrary T:type
+  induction UInt
+  case zero {
+    arbitrary n:UInt, x:T
+    expand replicate | operator++.
+  }
+  case suc(m') assume IH {
+    arbitrary n:UInt, x:T
+    equations
+      replicate((1 + m') + n, x)
+          = replicate(1 + (m' + n), x)                      by .
+      ... = node(x, replicate(m' + n, x))                   by expand replicate.
+      ... = node(x, replicate(m', x) ++ replicate(n, x))    by replace IH[n, x].
+      ... = #replicate(1 + m', x) ++ replicate(n, x)#       by expand replicate | operator++.
+  }
+end
+
+// The only element of `replicate(n, x)` is `x`, and only if `n` is
+// not zero.
+theorem contains_replicate: all T:type, n:UInt, x:T, y:T.
+  contains(replicate(n, x), y) = (0 < n and x = y)
+proof
+  arbitrary T:type
+  induction UInt
+  case zero {
+    arbitrary x:T, y:T
+    expand replicate | contains.
+  }
+  case suc(n') assume IH {
+    arbitrary x:T, y:T
+    expand replicate | contains
+    replace IH[x, y]
+    switch x = y {
+      case true { . }
+      case false { . }
+    }
+  }
+end
+
+// `x` occurs `n` times in `replicate(n, x)`.
+theorem count_replicate: all T:type, n:UInt, x:T.
+  count(replicate(n, x), x) = n
+proof
+  arbitrary T:type
+  induction UInt
+  case zero {
+    arbitrary x:T
+    expand replicate | count.
+  }
+  case suc(n') assume IH {
+    arbitrary x:T
+    expand replicate | count
+    replace IH[x].
+  }
+end
+
+/********************** interval and range ***********************/
+
+// `interval(n, a)` has `n` elements.
+theorem length_interval: all n:UInt, a:UInt.
+  length(interval(n, a)) = n
+proof
+  induction UInt
+  case zero {
+    arbitrary a:UInt
+    expand interval | length.
+  }
+  case suc(n') assume IH {
+    arbitrary a:UInt
+    expand interval | length
+    replace IH[1 + a].
+  }
+end
+
+// `x` is in `interval(n, a)` exactly when `a ≤ x` and `x < a + n`.
+theorem contains_interval: all n:UInt, a:UInt, x:UInt.
+  contains(interval(n, a), x) = (a ≤ x and x < a + n)
+proof
+  induction UInt
+  case zero {
+    arbitrary a:UInt, x:UInt
+    expand interval | contains
+    switch a ≤ x {
+      case true assume ax {
+        have nx: not (x < a) by {
+          assume xa
+          conclude false by apply (apply uint_not_less_equal_iff_greater[a, x] to xa) to ax
+        }
+        simplify with nx.
+      }
+      case false { . }
+    }
+  }
+  case suc(n') assume IH {
+    arbitrary a:UInt, x:UInt
+    expand interval | contains
+    replace IH[1 + a, x]
+    switch a = x {
+      case true assume ax {
+        replace ax
+        have lt: x < x + (1 + n') by {
+          replace uint_less_is_less_equal | uint_add_commute[x, 1]
+          uint_less_equal_add[1 + x, n']
+        }
+        simplify with lt.
+      }
+      case false assume ax {
+        have le: (a ≤ x) = (1 + a ≤ x) by {
+          replace symmetric uint_less_is_less_equal[a, x]
+          expand operator ≤
+          simplify with ax.
+        }
+        replace le | uint_add_commute[a, 1].
+      }
+    }
+  }
+end
+
+// `m + n` consecutive numbers are `m` of them followed by `n` more.
+theorem interval_add: all m:UInt, n:UInt, a:UInt.
+  interval(m + n, a) = interval(m, a) ++ interval(n, a + m)
+proof
+  induction UInt
+  case zero {
+    arbitrary n:UInt, a:UInt
+    expand interval | operator++.
+  }
+  case suc(m') assume IH {
+    arbitrary n:UInt, a:UInt
+    equations
+      interval((1 + m') + n, a)
+          = interval(1 + (m' + n), a)                        by .
+      ... = node(a, interval(m' + n, 1 + a))                 by expand interval.
+      ... = node(a, interval(m', 1 + a) ++ interval(n, 1 + a + m'))
+                                                             by replace IH[n, 1 + a].
+      ... = #interval(1 + m', a) ++ interval(n, a + (1 + m'))#
+                                                             by expand interval | operator++
+                                                                replace uint_add_commute[a, 1].
+  }
+end
+
+// `range(a, b)` has `b ∸ a` elements.
+theorem length_range: all a:UInt, b:UInt.
+  length(range(a, b)) = b ∸ a
+proof
+  arbitrary a:UInt, b:UInt
+  expand range
+  length_interval
+end
+
+// `x` is in `range(a, b)` exactly when `a ≤ x` and `x < b`.
+theorem contains_range: all a:UInt, b:UInt, x:UInt.
+  contains(range(a, b), x) = (a ≤ x and x < b)
+proof
+  arbitrary a:UInt, b:UInt, x:UInt
+  expand range
+  replace contains_interval
+  cases uint_dichotomy[a, b]
+  case ab {
+    replace apply uint_monus_add_identity[b, a] to ab.
+  }
+  case ba {
+    have z: b ∸ a = 0 by {
+      apply uint_monus_zero_iff_less_eq[b, a] to
+        apply uint_less_implies_less_equal to ba
+    }
+    replace z
+    switch a ≤ x {
+      case true assume ax {
+        have nx: not (x < a) by {
+          assume xa
+          conclude false by apply (apply uint_not_less_equal_iff_greater[a, x] to xa) to ax
+        }
+        have nb: not (x < b) by {
+          assume xb
+          conclude false by apply nx to (apply uint_less_trans[x, b, a] to xb, ba)
+        }
+        simplify with nx | nb.
+      }
+      case false { . }
+    }
+  }
+end
+
+/********************** no_dup and dedup *************************/
+
+// `x` is in `filter(xs, p)` exactly when it is in `xs` and satisfies `p`.
+theorem contains_filter: all T:type, xs:List<T>, p:fn T -> bool, x:T.
+  contains(filter(xs, p), x) = (contains(xs, x) and p(x))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary p:fn T -> bool, x:T
+    expand filter | contains.
+  }
+  case node(y, xs') assume IH {
+    arbitrary p:fn T -> bool, x:T
+    expand filter
+    switch p(y) {
+      case true assume py {
+        expand contains
+        replace IH[p, x]
+        switch y = x {
+          case true assume yx {
+            replace symmetric yx
+            simplify with py.
+          }
+          case false { . }
+        }
+      }
+      case false assume npy {
+        replace IH[p, x]
+        expand contains
+        switch y = x {
+          case true assume yx {
+            have npx: not p(x) by replace yx in npy
+            simplify with npx.
+          }
+          case false { . }
+        }
+      }
+    }
+  }
+end
+
+// `x` is in `remove_all(xs, y)` exactly when it is in `xs` and is not `y`.
+theorem contains_remove_all: all T:type, xs:List<T>, y:T, x:T.
+  contains(remove_all(xs, y), x) = (contains(xs, x) and not (x = y))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary y:T, x:T
+    expand remove_all | contains.
+  }
+  case node(z, xs') assume IH {
+    arbitrary y:T, x:T
+    expand remove_all
+    switch z = y {
+      case true assume zy {
+        replace IH[y, x]
+        expand contains
+        replace zy
+        switch x = y {
+          case true assume xy { replace xy. }
+          case false assume xy {
+            have yx: not (y = x) by assume e { apply xy to symmetric e }
+            simplify with yx.
+          }
+        }
+      }
+      case false assume zy {
+        expand contains
+        replace IH[y, x]
+        switch z = x {
+          case true assume zx {
+            have xy: not (x = y) by replace zx in zy
+            simplify with xy.
+          }
+          case false { . }
+        }
+      }
+    }
+  }
+end
+
+// Removing an element that is not there changes nothing.
+theorem remove_all_not_contains: all T:type, xs:List<T>, y:T.
+  if not contains(xs, y) then remove_all(xs, y) = xs
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary y:T
+    assume _
+    expand remove_all.
+  }
+  case node(z, xs') assume IH {
+    arbitrary y:T
+    assume nc
+    have zy: not (z = y) by assume e { apply nc to (expand contains  e) }
+    have rest: not contains(xs', y) by assume c { apply nc to (expand contains  c) }
+    expand remove_all
+    simplify with zy
+    replace apply IH[y] to rest.
+  }
+end
+
+// Removing every copy of an element keeps a list free of duplicates.
+theorem no_dup_remove_all: all T:type, xs:List<T>, y:T.
+  if no_dup(xs) then no_dup(remove_all(xs, y))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary y:T
+    assume _
+    expand remove_all | no_dup.
+  }
+  case node(z, xs') assume IH {
+    arbitrary y:T
+    assume nd
+    have nz: not contains(xs', z) by expand no_dup in nd
+    have nd': no_dup(xs') by expand no_dup in nd
+    have rest: no_dup(remove_all(xs', y)) by apply IH[y] to nd'
+    expand remove_all
+    switch z = y {
+      case true { rest }
+      case false {
+        expand no_dup
+        replace contains_remove_all
+        simplify with nz
+        rest
+      }
+    }
+  }
+end
+
+// `dedup` keeps every element.
+theorem contains_dedup: all T:type, xs:List<T>, x:T.
+  contains(dedup(xs), x) = contains(xs, x)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T
+    expand dedup.
+  }
+  case node(y, xs') assume IH {
+    arbitrary x:T
+    expand dedup | contains
+    replace contains_remove_all | IH[x]
+    switch y = x {
+      case true { . }
+      case false assume yx {
+        have xy: not (x = y) by assume e { apply yx to symmetric e }
+        simplify with xy.
+      }
+    }
+  }
+end
+
+// The result of `dedup` has no duplicates.
+theorem no_dup_dedup: all T:type, xs:List<T>.
+  no_dup(dedup(xs))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    expand dedup | no_dup.
+  }
+  case node(y, xs') assume IH {
+    expand dedup | no_dup
+    replace contains_remove_all
+    apply no_dup_remove_all<T>[dedup(xs'), y] to IH
+  }
+end
+
+// `dedup` leaves a list without duplicates unchanged.
+theorem dedup_no_dup: all T:type, xs:List<T>.
+  if no_dup(xs) then dedup(xs) = xs
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    assume _
+    expand dedup.
+  }
+  case node(y, xs') assume IH {
+    assume nd
+    have ny: not contains(xs', y) by expand no_dup in nd
+    have nd': no_dup(xs') by expand no_dup in nd
+    have eq: dedup(xs') = xs' by apply IH to nd'
+    expand dedup
+    replace eq
+    replace apply remove_all_not_contains<T>[xs', y] to ny.
+  }
+end
+
+// Two lists without duplicates and with no common element append to
+// a list without duplicates.
+theorem no_dup_append: all T:type, xs:List<T>, ys:List<T>.
+  if no_dup(xs) and no_dup(ys) and (all x:T. if contains(xs, x) then not contains(ys, x))
+  then no_dup(xs ++ ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    assume h
+    expand operator++
+    conjunct 1 of h
+  }
+  case node(z, xs') assume IH {
+    arbitrary ys:List<T>
+    assume h
+    have nd: no_dup(node(z, xs')) by conjunct 0 of h
+    have ndy: no_dup(ys) by conjunct 1 of h
+    have disj: all x:T. if contains(node(z, xs'), x) then not contains(ys, x)
+      by conjunct 2 of h
+    have nz: not contains(xs', z) by expand no_dup in nd
+    have nd': no_dup(xs') by expand no_dup in nd
+    have zy: not contains(ys, z) by apply disj[z] to expand contains.
+    have disj': all x:T. if contains(xs', x) then not contains(ys, x) by {
+      arbitrary x:T
+      assume c
+      apply disj[x] to (expand contains  c)
+    }
+    expand operator++ | no_dup
+    replace contains_append
+    simplify with nz | zy
+    apply IH[ys] to nd', ndy, disj'
+  }
+end
+
+// `filter` keeps a list free of duplicates.
+theorem no_dup_filter: all T:type, xs:List<T>, p:fn T -> bool.
+  if no_dup(xs) then no_dup(filter(xs, p))
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary p:fn T -> bool
+    assume _
+    expand filter | no_dup.
+  }
+  case node(y, xs') assume IH {
+    arbitrary p:fn T -> bool
+    assume nd
+    have ny: not contains(xs', y) by expand no_dup in nd
+    have nd': no_dup(xs') by expand no_dup in nd
+    have rest: no_dup(filter(xs', p)) by apply IH[p] to nd'
+    expand filter
+    switch p(y) {
+      case true {
+        expand no_dup
+        replace contains_filter
+        simplify with ny
+        rest
+      }
+      case false { rest }
+    }
+  }
+end
+
+// The numbers in an interval are all different.
+theorem no_dup_interval: all n:UInt, a:UInt.
+  no_dup(interval(n, a))
+proof
+  induction UInt
+  case zero {
+    arbitrary a:UInt
+    expand interval | no_dup.
+  }
+  case suc(n') assume IH {
+    arbitrary a:UInt
+    expand interval | no_dup
+    replace contains_interval
+    have na: not (1 + a ≤ a) by {
+      assume h
+      conclude false by apply (apply uint_not_less_equal_iff_greater[1 + a, a] to uint_less_plus1[a]) to h
+    }
+    simplify with na
+    IH[1 + a]
+  }
+end
+
+// The numbers in a range are all different.
+theorem no_dup_range: all a:UInt, b:UInt.
+  no_dup(range(a, b))
+proof
+  arbitrary a:UInt, b:UInt
+  expand range
+  no_dup_interval
+end
+
+/********************** pigeonhole *******************************/
+
+// Removing an element that is there shortens the list by one.
+theorem length_remove: all T:type, ys:List<T>, z:T.
+  if contains(ys, z) then 1 + length(remove(ys, z)) = length(ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary z:T
+    assume c
+    conclude false by expand contains in c
+  }
+  case node(w, ys') assume IH {
+    arbitrary z:T
+    assume c
+    expand remove
+    switch w = z {
+      case true { expand length. }
+      case false assume wz {
+        have c': contains(ys', z) by {
+          cases expand contains in c
+          case e { conclude false by apply wz to e }
+          case r { r }
+        }
+        expand length
+        replace apply IH[z] to c'.
+      }
+    }
+  }
+end
+
+// Removing `z` does not affect the other elements.
+theorem contains_remove: all T:type, ys:List<T>, z:T, x:T.
+  if not (x = z) then contains(remove(ys, z), x) = contains(ys, x)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary z:T, x:T
+    assume _
+    expand remove.
+  }
+  case node(w, ys') assume IH {
+    arbitrary z:T, x:T
+    assume xz
+    expand remove
+    switch w = z {
+      case true assume wz {
+        have wx: not (w = x) by {
+          assume e
+          apply xz to (replace e in wz)
+        }
+        expand contains
+        simplify with wx.
+      }
+      case false {
+        expand contains
+        replace apply IH[z, x] to xz.
+      }
+    }
+  }
+end
+
+// A list without duplicates whose elements are all in `ys` is no
+// longer than `ys`.
+theorem no_dup_length_less_equal: all T:type, xs:List<T>, ys:List<T>.
+  if no_dup(xs) and (all x:T. if contains(xs, x) then contains(ys, x))
+  then length(xs) ≤ length(ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    assume _
+    expand length.
+  }
+  case node(z, xs') assume IH {
+    arbitrary ys:List<T>
+    assume h
+    have nz: not contains(xs', z) by expand no_dup in conjunct 0 of h
+    have nd': no_dup(xs') by expand no_dup in conjunct 0 of h
+    have sub: all x:T. if contains(node(z, xs'), x) then contains(ys, x) by conjunct 1 of h
+    have zy: contains(ys, z) by apply sub[z] to expand contains.
+    have sub': all x:T. if contains(xs', x) then contains(remove(ys, z), x) by {
+      arbitrary x:T
+      assume c
+      have xz: not (x = z) by {
+        assume e
+        apply nz to (replace e in c)
+      }
+      replace apply contains_remove<T>[ys, z, x] to xz
+      apply sub[x] to (expand contains  c)
+    }
+    have le: length(xs') ≤ length(remove(ys, z)) by apply IH[remove(ys, z)] to nd', sub'
+    expand length
+    replace symmetric apply length_remove<T>[ys, z] to zy
+    le
+  }
+end
+
+// Two lists without duplicates that have the same elements have the
+// same length.
+theorem no_dup_length_equal: all T:type, xs:List<T>, ys:List<T>.
+  if no_dup(xs) and no_dup(ys) and (all x:T. contains(xs, x) = contains(ys, x))
+  then length(xs) = length(ys)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>
+  assume h
+  have same: all x:T. contains(xs, x) = contains(ys, x) by conjunct 2 of h
+  have le1: length(xs) ≤ length(ys) by {
+    apply no_dup_length_less_equal<T>[xs, ys] to conjunct 0 of h, {
+      arbitrary x:T
+      assume c
+      replace symmetric same[x]
+      c
+    }
+  }
+  have le2: length(ys) ≤ length(xs) by {
+    apply no_dup_length_less_equal<T>[ys, xs] to conjunct 1 of h, {
+      arbitrary x:T
+      assume c
+      replace same[x]
+      c
+    }
+  }
+  apply uint_less_equal_antisymmetric to le1, le2
+end
+
+// Pigeonhole principle: if every element of `xs` is in `ys` and `xs`
+// is longer than `ys`, then some element occurs twice in `xs`.
+theorem pigeonhole: all T:type, xs:List<T>, ys:List<T>.
+  if (all x:T. if contains(xs, x) then contains(ys, x)) and length(ys) < length(xs)
+  then not no_dup(xs)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>
+  assume h
+  assume nd
+  have le: length(xs) ≤ length(ys)
+    by apply no_dup_length_less_equal<T>[xs, ys] to nd, conjunct 0 of h
+  conclude false
+    by apply (apply uint_not_less_equal_iff_greater[length(xs), length(ys)] to conjunct 1 of h) to le
+end
+
+/********************** inclusion-exclusion **********************/
+
+// Inclusion-exclusion for two lists without duplicates: if `us` lists
+// the elements of `xs` or `ys` (their union) and `vs` lists the
+// elements of both (their intersection), each without duplicates, then
+// `length(us) + length(vs) = length(xs) + length(ys)`, that is,
+// |A ∪ B| = |A| + |B| - |A ∩ B|.
+theorem inclusion_exclusion: all T:type, xs:List<T>, ys:List<T>, us:List<T>, vs:List<T>.
+  if no_dup(xs) and no_dup(ys) and no_dup(us) and no_dup(vs)
+     and (all x:T. contains(us, x) = (contains(xs, x) or contains(ys, x)))
+     and (all x:T. contains(vs, x) = (contains(xs, x) and contains(ys, x)))
+  then length(us) + length(vs) = length(xs) + length(ys)
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>, us:List<T>, vs:List<T>
+  assume h
+  have ndx: no_dup(xs) by conjunct 0 of h
+  have ndy: no_dup(ys) by conjunct 1 of h
+  have ndu: no_dup(us) by conjunct 2 of h
+  have ndv: no_dup(vs) by conjunct 3 of h
+  have mu: all x:T. contains(us, x) = (contains(xs, x) or contains(ys, x)) by conjunct 4 of h
+  have mv: all x:T. contains(vs, x) = (contains(xs, x) and contains(ys, x)) by conjunct 5 of h
+  define p = fun y:T { contains(xs, y) }
+  define q = fun y:T { not contains(xs, y) }
+  // The union as `xs` followed by the elements of `ys` not in `xs`.
+  define A = xs ++ filter(ys, q)
+  // The intersection as the elements of `ys` in `xs`.
+  define B = filter(ys, p)
+  have split: length(filter(ys, p)) + length(filter(ys, q)) = length(ys) by {
+    expand p | q
+    length_filter_complement<T>[ys, fun y:T { contains(xs, y) }]
+  }
+  have ndA: no_dup(A) by {
+    expand A
+    apply no_dup_append<T>[xs, filter(ys, q)] to
+      ndx, (apply no_dup_filter<T>[ys, q] to ndy), {
+        arbitrary x:T
+        assume cx
+        replace contains_filter
+        expand q
+        simplify with cx.
+      }
+  }
+  have ndB: no_dup(B) by { expand B  apply no_dup_filter<T>[ys, p] to ndy }
+  have uA: length(us) = length(A) by {
+    apply no_dup_length_equal<T>[us, A] to ndu, ndA, {
+      arbitrary x:T
+      expand A
+      replace mu[x] | contains_append | contains_filter
+      expand q
+      switch contains(xs, x) {
+        case true { . }
+        case false { . }
+      }
+    }
+  }
+  have vB: length(vs) = length(B) by {
+    apply no_dup_length_equal<T>[vs, B] to ndv, ndB, {
+      arbitrary x:T
+      expand B
+      replace mv[x] | contains_filter
+      expand p
+      replace and_sym[contains(xs, x), contains(ys, x)].
+    }
+  }
+  replace uA | vB
+  expand A | B
+  replace length_append
+  equations
+        length(xs) + length(filter(ys, q)) + length(filter(ys, p))
+      = length(xs) + (length(filter(ys, p)) + length(filter(ys, q)))
+          by replace uint_add_commute[length(filter(ys, q)), length(filter(ys, p))].
+  ... = length(xs) + length(ys)   by replace split.
+end
+
+/********************** insertions and perms *********************/
+
+// There are `1 + length(ys)` places to insert an element into `ys`.
+theorem length_insertions: all T:type, ys:List<T>, x:T.
+  length(insertions(ys, x)) = 1 + length(ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T
+    expand insertions | length | length.
+  }
+  case node(y, ys') assume IH {
+    arbitrary x:T
+    expand insertions
+    expand length
+    replace length_map<List<T>, List<T>> | IH[x].
+  }
+end
+
+// Each list in `insertions(ys, x)` is `ys` with one more `x`, as a
+// multiset.
+theorem mset_of_insertions: all T:type, ys:List<T>, x:T, zs:List<T>.
+  if contains(insertions(ys, x), zs) then mset_of(zs) = m_one(x) ⨄ mset_of(ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T, zs:List<T>
+    assume c
+    have e: node(x, @empty<T>) = zs by expand insertions | contains | contains in c
+    replace symmetric e
+    expand mset_of | mset_of.
+  }
+  case node(y, ys') assume IH {
+    arbitrary x:T, zs:List<T>
+    assume c
+    cases expand insertions | contains in c
+    case e {
+      replace symmetric e
+      expand mset_of | mset_of.
+    }
+    case m {
+      obtain ws where h from replace contains_map<List<T>, List<T>> in m
+      have ew: node(y, ws) = zs by conjunct 1 of h
+      have mw: mset_of(ws) = m_one(x) ⨄ mset_of(ys') by apply IH[x, ws] to conjunct 0 of h
+      replace symmetric ew
+      expand mset_of
+      replace mw
+      replace symmetric m_sum_assoc<T>[m_one(y), m_one(x), mset_of(ys')]
+            | m_sum_commutes<T>[m_one(y), m_one(x)].
+    }
+  }
+end
+
+// Every list in `perms(xs)` is a permutation of `xs`: it has the same
+// elements, the same number of times each.
+theorem mset_of_perms: all T:type, xs:List<T>, ys:List<T>.
+  if contains(perms(xs), ys) then mset_of(ys) = mset_of(xs)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    assume c
+    have e: @empty<T> = ys by expand perms | contains | contains in c
+    replace symmetric e.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<T>
+    assume c
+    obtain ws where h from replace contains_concat_map<List<T>, List<T>> in expand perms in c
+    have mw: mset_of(ws) = mset_of(xs') by apply IH[ws] to conjunct 0 of h
+    have my: mset_of(ys) = m_one(x) ⨄ mset_of(ws)
+      by apply mset_of_insertions<T>[ws, x, ys] to conjunct 1 of h
+    replace my | mw
+    expand mset_of.
+  }
+end
+
+// Each list in `insertions(ys, x)` is one longer than `ys`.
+theorem length_insertions_member: all T:type, ys:List<T>, x:T, zs:List<T>.
+  if contains(insertions(ys, x), zs) then length(zs) = 1 + length(ys)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T, zs:List<T>
+    assume c
+    have e: node(x, @empty<T>) = zs by expand insertions | contains | contains in c
+    replace symmetric e
+    expand length | length.
+  }
+  case node(y, ys') assume IH {
+    arbitrary x:T, zs:List<T>
+    assume c
+    cases expand insertions | contains in c
+    case e {
+      replace symmetric e
+      expand length | length.
+    }
+    case m {
+      obtain ws where h from replace contains_map<List<T>, List<T>> in m
+      have ew: node(y, ws) = zs by conjunct 1 of h
+      have lw: length(ws) = 1 + length(ys') by apply IH[x, ws] to conjunct 0 of h
+      replace symmetric ew
+      expand length
+      replace lw.
+    }
+  }
+end
+
+// Every list in `perms(xs)` has the length of `xs`.
+theorem length_perms_member: all T:type, xs:List<T>, ys:List<T>.
+  if contains(perms(xs), ys) then length(ys) = length(xs)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary ys:List<T>
+    assume c
+    have e: @empty<T> = ys by expand perms | contains | contains in c
+    replace symmetric e.
+  }
+  case node(x, xs') assume IH {
+    arbitrary ys:List<T>
+    assume c
+    obtain ws where h from replace contains_concat_map<List<T>, List<T>> in expand perms in c
+    have lw: length(ws) = length(xs') by apply IH[ws] to conjunct 0 of h
+    have ly: length(ys) = 1 + length(ws)
+      by apply length_insertions_member<T>[ws, x, ys] to conjunct 1 of h
+    replace ly | lw
+    expand length.
+  }
+end
+
+// Counting permutations: a list `node(x, xs)` has `1 + length(xs)`
+// times as many permutations as `xs`, because `x` can go in any of the
+// `1 + length(xs)` places of each permutation of `xs`.
+theorem length_perms_node: all T:type, x:T, xs:List<T>.
+  length(perms(node(x, xs))) = (1 + length(xs)) * length(perms(xs))
+proof
+  arbitrary T:type, x:T, xs:List<T>
+  expand perms
+  replace apply length_concat_map<List<T>, List<T>>[fun ys:List<T> { insertions(ys, x) }, perms(xs), 1 + length(xs)] to {
+    arbitrary ys:List<T>
+    assume c
+    replace length_insertions | apply length_perms_member<T>[xs, ys] to c.
+  }
+  uint_mult_commute
+end

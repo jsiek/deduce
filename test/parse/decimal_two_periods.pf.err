@@ -1,0 +1,8 @@
+./test/parse/decimal_two_periods.pf:2.1-2.17: while parsing
+	proof_stmt ::= "define" identifier "=" term
+
+
+define v = 1.2.3
+           ^^^^^
+
+./test/parse/decimal_two_periods.pf:2.12-2.17: 1.2.3 is not a number: a decimal has one period, as in 0.25

@@ -1,0 +1,74 @@
+// concat and concat_map from the standard library (#1459, part B).
+import UInt
+import List
+
+assert concat([[1], [2, 3], @[]<UInt>, [4]]) = [1, 2, 3, 4]
+assert concat_map([1, 2], fun x:UInt { [x, x] }) = [1, 1, 2, 2]
+assert length(concat([[1, 2], [3, 4], [5, 6]])) = 6
+
+fun self_and_double(x:UInt) { [x, 2 * x] }
+
+// Each element contributes two elements.
+theorem two_each: all xs:List<UInt>.
+  length(concat_map(xs, self_and_double)) = length(xs) * 2
+proof
+  arbitrary xs:List<UInt>
+  apply length_concat_map<UInt, UInt>[self_and_double, xs, 2] to {
+    arbitrary x:UInt
+    assume _
+    evaluate
+  }
+end
+
+theorem in_concat_map: contains(concat_map([1, 2, 3], fun x:UInt { [x, 10 * x] }), 20)
+proof
+  replace contains_concat_map
+  choose 2
+  evaluate
+end
+
+theorem concat_three: all T:type, xs:List<T>, ys:List<T>, zs:List<T>.
+  concat([xs, ys, zs]) = xs ++ ys ++ zs
+proof
+  arbitrary T:type, xs:List<T>, ys:List<T>, zs:List<T>
+  expand 4*concat
+  replace append_empty.
+end
+
+theorem concat_map_as_concat: all xs:List<UInt>.
+  concat_map(xs, self_and_double) = concat(map(xs, self_and_double))
+proof
+  arbitrary xs:List<UInt>
+  concat_map_concat<UInt, UInt>[self_and_double, xs]
+end
+
+theorem concat_twice: all T:type, xss:List< List<T> >.
+  concat(xss ++ xss) = concat(xss) ++ concat(xss)
+proof
+  arbitrary T:type, xss:List< List<T> >
+  concat_append
+end
+
+theorem member_of_inner: all T:type, xss:List< List<T> >, xs:List<T>, x:T.
+  if contains(xss, xs) and contains(xs, x) then contains(concat(xss), x)
+proof
+  arbitrary T:type, xss:List< List<T> >, xs:List<T>, x:T
+  assume h
+  replace contains_concat
+  choose xs
+  h
+end
+
+theorem squares_same_length: all T:type, xss:List< List<T> >.
+  if (all xs:List<T>. if contains(xss, xs) then length(xs) = 3)
+  then length(concat(xss)) = length(xss) * 3
+proof
+  arbitrary T:type, xss:List< List<T> >
+  length_concat<T>[xss, 3]
+end
+
+theorem map_keeps_length: all xs:List<UInt>.
+  length(map(xs, fun x:UInt { [x] })) = length(xs)
+proof
+  length_map
+end

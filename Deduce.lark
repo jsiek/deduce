@@ -1,9 +1,12 @@
 DIGIT: /[0-9]/
 INT: DIGIT+
+// `2.1`, with no space around the period; in a proof it cites row 2.1 of
+// a two-column proof. A period followed by a space stays a period.
+DECIMAL.2: /[0-9]+(\.[0-9]+)+/
 // Higher priority than IDENT so that "ℕ0" stays a Nat literal even
 // though "ℕ" is now allowed as an identifier letter.
 NAT.2: /[ℕ]/DIGIT+
-OPERATOR: /[\-\+∸*%=≠<>≤≥&∘∪∩⊆∈⨄⊝\^≲≈≅∼∥⊥]/
+OPERATOR: /[\-\+∸*%=≠<>≤≥&∘∪∩⊆⊊∈⨄⊝\^≲≈≅∼∥⊥]/
 // Identifier characters: any Unicode letter (or `_`) to start; the same
 // set plus digits, the existing subscript digits, and `!?'` to continue.
 // Operators and punctuation are naturally excluded because they fall
@@ -62,6 +65,8 @@ _PARALLEL: "∥"
 _PARALLEL_ASCII: "||"
 _PERPENDICULAR: "⊥"
 _PERPENDICULAR_ASCII.2: "_|_"
+_PROPER_SUBSET: "⊊"
+_NOT_MEMBER: "∉"
 // `∠ABC`, `m∠ABC` and `△ABC` are one token each: the sigil followed by
 // point names, each one letter followed by any primes and subscript
 // digits. They stand for `angle(A, B, C)`, `m_angle(A, B, C)` and
@@ -75,7 +80,8 @@ DEGREES.2: /[0-9]+°/
 // The token also takes the whitespace before it, back to the end of the
 // previous token, so that it only matches at the start of a line (`x = 1.`
 // is still INT followed by DOT); `parser_common` trims that whitespace.
-ROW_NUMBER.2: /[ \t\f\r]*\n[ \t\f\r\n]*[0-9]+\./
+// A row inside the reason of row 2 is numbered `2.1.`, `2.2.`, and so on.
+ROW_NUMBER.2: /[ \t\f\r]*\n[ \t\f\r\n]*[0-9]+(\.[0-9]+)*\.(?![0-9])/
 // `'a'` stands for `char(97)` and `"ab"` for the list `['a', 'b']`. The
 // escapes are `\\`, `\'`, `\"`, `\n` and `\t`. An identifier may contain
 // `'` but not start with it, so `x'` is still one IDENT.
@@ -119,6 +125,7 @@ STRING: /"([^"\\\n]|\\[\\'"nt])*"/
     | comparison_term ">=" additive_term                       -> greater_equal
     | comparison_term "⊆" additive_term                       -> subset_equal
     | comparison_term "(=" additive_term                       -> subset_equal
+    | comparison_term _PROPER_SUBSET additive_term              -> proper_subset
     | comparison_term "∈" additive_term                       -> membership
     | comparison_term "≲" additive_term                       -> approx_less_equal
     | comparison_term _APPROXLE additive_term                   -> approx_less_equal
@@ -133,6 +140,8 @@ STRING: /"([^"\\\n]|\\[\\'"nt])*"/
     | comparison_term _PERPENDICULAR additive_term              -> perpendicular
     | comparison_term _PERPENDICULAR_ASCII additive_term        -> perpendicular
     | comparison_term "in" additive_term                       -> membership
+    | comparison_term _NOT_MEMBER additive_term                 -> not_membership
+    | comparison_term "notin" additive_term                    -> not_membership
     | additive_term
 
 ?additive_term: additive_term "+" multiplicative_term                   -> add
@@ -192,6 +201,7 @@ operator_name: OPERATOR -> identifier
 ?atomic_term: INT                                      -> int
     | NAT                                          -> nat
     | DEGREES                                      -> degrees
+    | DECIMAL                                      -> decimal
     | CHAR                                         -> char_literal
     | STRING                                       -> string_literal
     | ANGLE_FIGURE                                 -> geometry_figure
@@ -376,6 +386,7 @@ row: ROW_NUMBER term reason
 
 ?atomic_proof: IDENT                                              -> proof_var
     | INT                                                -> row_ref
+    | DECIMAL                                            -> row_ref
     | "."                                                -> true_proof
     | NAMED_HOLE                                      -> named_hole_proof
     | "?"                                                -> hole_proof
@@ -404,7 +415,7 @@ row: ROW_NUMBER term reason
     | "extensionality"                              -> extensionality_proof
     | "have" IDENT ":" term reason              -> let
     | "have" ":" term reason                    -> let_anon
-    | "injective" term                              -> injective_proof
+    | "injective" identifier                        -> injective_proof
     | "obtain" identifier_list "where" IDENT "from" proof          -> some_elim
     | "obtain" identifier_list "where" IDENT ":" term "from" proof -> some_elim_explicit
     | "suffices" term reason                    -> suffices

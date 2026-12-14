@@ -56,11 +56,11 @@ class PVar(Proof):
       return str(self)
   
   def __str__(self) -> str:
-      return name2str(self.name)
+      return row_number(self.name) if is_row_label(self.name) else name2str(self.name)
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> PVar:
     if self.name not in env.keys() and is_row_label(self.name):
-      user_error(self.location, "there is no row " + self.name + " before this point")
+      user_error(self.location, "there is no row " + row_number(self.name) + " before this point")
     if self.name not in env.keys():
       hits = find_private_lemma_definers(self.name)
       if hits:
@@ -101,7 +101,7 @@ class PLet(Proof):
 
   def _head(self) -> str:
       if is_row_label(self.label):
-        return name2str(self.label) + '. ' + self._proved_str()
+        return row_number(self.label) + '. ' + self._proved_str()
       return 'have ' + name2str(self.label) + ': ' + self._proved_str()
 
   def concludes(self) -> bool:
@@ -148,8 +148,13 @@ class PLet(Proof):
 ################ Two-column proofs (#1194) ###################
 
 def is_row_label(label: str) -> bool:
-  """Whether a `have` label is the number of a row of a two-column proof."""
-  return base_name(label).isdigit()
+  """Whether a `have` label is the number of a row of a two-column
+  proof: `2`, or `2_1` for row 2.1."""
+  return all(part.isdigit() for part in base_name(label).split('_'))
+
+def row_number(label: str) -> str:
+  """How the row with this label is written: `2.1` for label `2_1`."""
+  return base_name(label).replace('_', '.')
 
 @contextmanager
 def row_errors(label: str) -> Iterator[None]:
@@ -157,9 +162,11 @@ def row_errors(label: str) -> Iterator[None]:
   try:
     yield
   except UserError as e:
-    if not is_row_label(label):
+    # An error in row 2.1 already says "row 2.1: ", inside row 2.
+    if not is_row_label(label) \
+       or e.message_body.startswith('row ' + row_number(label) + '.'):
       raise
-    user_error(e.location, 'row ' + base_name(label) + ': ' + e.message_body)
+    user_error(e.location, 'row ' + row_number(label) + ': ' + e.message_body)
 
 def mkTwoColumn(given: Optional[Tuple[Meta, List[Formula]]],
                 prove: Optional[Tuple[Meta, Formula]],
@@ -1027,7 +1034,7 @@ DISCRETE_DEFS = ('dlin_holds', 'dlin_all_hold')
 ALGEBRA_NAMES = (
   'LinearArith', 'lin_prove', 'lin_disprove', 'lin_refute',
   'lvar', 'lconst', 'lzero', 'ladd', 'lsub', 'lneg', 'lscale',
-  'lin_fact', 'rle', 'rlt', 'req', 'node', 'empty',
+  'lin_fact', 'lin_le', 'lin_lt', 'lin_eq', 'node', 'empty',
   'DiscreteOrderedSemiring', 'dlin_refute', 'dlin_disprove', 'dlin_prove_le',
   'dlin_prove_lt', 'dlin_prove_eq', 'dlin_le', 'dlin_lt', 'dlin_eq',
   'dlin_eq_rev', 'uint_monus_add_identity',

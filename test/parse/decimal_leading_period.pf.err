@@ -1,0 +1,8 @@
+./test/parse/decimal_leading_period.pf:2.1-2.14: while parsing
+	proof_stmt ::= "define" identifier "=" term
+
+
+define half = .5
+              ^^
+
+./test/parse/decimal_leading_period.pf:2.15-2.17: a decimal starts with a digit: write 0.5, not .5

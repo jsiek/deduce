@@ -1,0 +1,54 @@
+// all_of and any_of from the standard library (#1459, part B).
+import UInt
+import List
+
+fun is_even(n:UInt) { n % 2 = 0 }
+
+assert all_of([2, 4, 6], is_even)
+assert not all_of([2, 3, 6], is_even)
+assert any_of([1, 3, 4], is_even)
+assert not any_of([1, 3, 5], is_even)
+assert all_of(@[]<UInt>, is_even)
+assert not any_of(@[]<UInt>, is_even)
+
+theorem evens_append: all xs:List<UInt>, ys:List<UInt>.
+  if all_of(xs, is_even) and all_of(ys, is_even)
+  then all_of(xs ++ ys, is_even)
+proof
+  arbitrary xs:List<UInt>, ys:List<UInt>
+  assume h
+  replace all_of_append
+  h
+end
+
+theorem some_even_append: all xs:List<UInt>, ys:List<UInt>.
+  if any_of(ys, is_even) then any_of(xs ++ ys, is_even)
+proof
+  arbitrary xs:List<UInt>, ys:List<UInt>
+  assume h
+  replace any_of_append
+  h
+end
+
+theorem member_even: all xs:List<UInt>, x:UInt.
+  if all_of(xs, is_even) and contains(xs, x) then is_even(x)
+proof
+  arbitrary xs:List<UInt>, x:UInt
+  assume h
+  have every: all y:UInt. if contains(xs, y) then is_even(y)
+    by replace all_of_contains in conjunct 0 of h
+  apply every[x] to conjunct 1 of h
+end
+
+theorem four_is_witness: any_of([1, 4, 7], is_even)
+proof
+  replace any_of_contains
+  choose 4
+  evaluate
+end
+
+theorem not_all_even: not all_of([2, 3], is_even)
+proof
+  replace not_all_of
+  evaluate
+end

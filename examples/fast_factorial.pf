@@ -1,13 +1,14 @@
 // fast_factorial.pf
 //
 // A classic introductory-functional-programming example: the
-// accumulator transformation. We define the naive recursive factorial
+// accumulator transformation. The standard library (Counting.pf) defines
+// the naive recursive factorial
 //
 //   factorial(0)      = 1
 //   factorial(1 + n)  = (1 + n) * factorial(n)
 //
-// and a tail-recursive version that threads a running product through an
-// accumulator
+// and we define a tail-recursive version that threads a running product
+// through an accumulator
 //
 //   fact_iter(0, acc)      = acc
 //   fact_iter(1 + n, acc)  = fact_iter(n, (1 + n) * acc)
@@ -27,11 +28,7 @@
 
 import UInt
 import Ring
-
-recursive factorial(UInt) -> UInt {
-  factorial(zero) = 1
-  factorial(suc(n)) = (1 + n) * factorial(n)
-}
+import Counting
 
 recursive fact_iter(UInt, UInt) -> UInt {
   fact_iter(zero, acc) = acc

@@ -5,6 +5,7 @@ import Int
 import Base
 import RatDefs
 import RatMult
+import RatLess
 
 /*
   Powers of rationals with a UInt exponent: `x ^ k`, defined by
@@ -58,5 +59,18 @@ proof
     replace rat_pow_one_add | IH[x, y]
     show x * y * (x ^ k' * y ^ k') = x * x ^ k' * (y * y ^ k')
     replace rat_mult_commute[y, x ^ k'].
+  }
+end
+
+// A power of a positive rational is positive: `rat(+0) < rat(+2) ^ k`.
+theorem rat_pow_pos: all x:Rat, k:UInt. if rat(+0) < x then rat(+0) < x ^ k
+proof
+  arbitrary x:Rat
+  induction UInt
+  case zero { assume _  evaluate }
+  case suc(k') assume IH {
+    assume x_pos
+    replace rat_pow_one_add
+    apply rat_mult_pos[x, x ^ k'] to x_pos, apply IH to x_pos
   }
 end

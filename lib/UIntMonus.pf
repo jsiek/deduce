@@ -372,3 +372,65 @@ proof
 end
 
   
+
+// ============================================================
+// Case split on a small range
+// ============================================================
+
+// `cases_below(k, x)` is `x = 0 or x = 1 or ... or x = k - 1`. For a
+// literal `k`, the auto rules write it out: `cases_below(3, x)` is
+// `x = 0 or x = 1 or x = 2`. See `uint_less_cases`.
+recursive cases_below(UInt, UInt) -> bool {
+  cases_below(zero, x) = false
+  cases_below(suc(k), x) = cases_below(k, x) or x = k
+}
+
+theorem cases_below_zero: all x:UInt. cases_below(0, x) = false
+proof
+  arbitrary x:UInt
+  expand cases_below.
+end
+
+auto cases_below_zero
+
+// Used only when `0 < k` reduces to `true`, that is, for a literal `k`.
+theorem cases_below_pos: all k:UInt, x:UInt. if 0 < k then
+  cases_below(k, x) = (cases_below(k ∸ 1, x) or x = k ∸ 1)
+proof
+  arbitrary k:UInt, x:UInt
+  assume kpos
+  obtain j where kj: k = 1 + j
+    from apply or_not to uint_zero_or_add_one[k], apply uint_pos_not_zero to kpos
+  replace kj
+  expand cases_below.
+end
+
+auto cases_below_pos
+
+// A number below a literal `k` is one of `0, ..., k - 1`: with
+// `h: x < 3`, `cases apply uint_less_cases to h` has the three cases
+// `x = 0`, `x = 1` and `x = 2`.
+theorem uint_less_cases: all k:UInt, x:UInt. if x < k then cases_below(k, x)
+proof
+  induction UInt by uint_induction
+  case 0 {
+    arbitrary x:UInt
+    assume h
+    conclude false by apply uint_not_less_zero[x] to h
+  }
+  case with k'. 1 + k' assume IH {
+    arbitrary x:UInt
+    assume h
+    have step: cases_below(1 + k', x) = (cases_below(k', x) or x = k')
+      by expand cases_below.
+    replace step
+    cases uint_trichotomy[x, k']
+    case lt { apply IH[x] to lt }
+    case eq { eq }
+    case gt: k' < x {
+      have le: 1 + k' ≤ x by replace uint_less_is_less_equal in gt
+      have ff: 1 + k' < 1 + k' by apply uint_less_trans_less_equal_left to le, h
+      conclude false by ff
+    }
+  }
+end

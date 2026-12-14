@@ -1,0 +1,2 @@
+// A decimal starts with a digit (#1459 B, decimal literals).
+define half = .5

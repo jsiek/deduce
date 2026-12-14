@@ -639,6 +639,9 @@ def _emit_term(t: ir.Term, ctx: EmitCtx, locals_in_scope: Set[str]) -> Tuple[Lis
             stmts = []
             stmts.extend(srhs)
             stmts.append(f"deduce_value {_local_id(name)} = {erhs};")
+            # The body may ignore the binding, as a recursive function on
+            # a view ignores an extra parameter: `replicate(zero, x) = []`.
+            stmts.append(f"(void){_local_id(name)};")
             sbody, ebody = _emit_term(body, ctx, locals_in_scope | {name})
             stmts.extend(sbody)
             return stmts, ebody

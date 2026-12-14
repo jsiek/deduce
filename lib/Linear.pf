@@ -118,7 +118,7 @@ recursive lin_all_zero(List<Rat>) -> bool {
 
 // Facts `a ≤ b`, `a < b`, and `a = b`.
 
-union LinRel { rle  rlt  req }
+union LinRel { lin_le  lin_lt  lin_eq }
 
 union LinFact { lin_fact(LinRel, Lin, Lin) }
 
@@ -126,9 +126,9 @@ fun lin_holds<T> where { LinearArith<T> } (f : LinFact, env : List<T>) {
   switch f {
     case lin_fact(r, a, b) {
       switch r {
-        case rle { lin_denote(a, env) ≤ lin_denote(b, env) }
-        case rlt { lin_denote(a, env) < lin_denote(b, env) }
-        case req { lin_denote(a, env) = lin_denote(b, env) }
+        case lin_le { lin_denote(a, env) ≤ lin_denote(b, env) }
+        case lin_lt { lin_denote(a, env) < lin_denote(b, env) }
+        case lin_eq { lin_denote(a, env) = lin_denote(b, env) }
       }
     }
   }
@@ -160,9 +160,9 @@ fun lin_sign_ok(f : LinFact, c : Rat) {
   switch f {
     case lin_fact(r, a, b) {
       switch r {
-        case rle { rat(+0) ≤ c }
-        case rlt { rat(+0) ≤ c }
-        case req { true }
+        case lin_le { rat(+0) ≤ c }
+        case lin_lt { rat(+0) ≤ c }
+        case lin_eq { true }
       }
     }
   }
@@ -172,9 +172,9 @@ fun lin_strict_pos(f : LinFact, c : Rat) {
   switch f {
     case lin_fact(r, a, b) {
       switch r {
-        case rle { false }
-        case rlt { rat(+0) < c }
-        case req { false }
+        case lin_le { false }
+        case lin_lt { rat(+0) < c }
+        case lin_eq { false }
       }
     }
   }
@@ -199,7 +199,7 @@ recursive lin_some_strict(List<LinFact>, List<Rat>) -> bool {
 }
 
 // `0 < unit`, which every certificate may use.
-define lin_unit_fact : LinFact = lin_fact(rlt, lzero, lconst(rat(+1)))
+define lin_unit_fact : LinFact = lin_fact(lin_lt, lzero, lconst(rat(+1)))
 
 fun lin_check(facts : List<LinFact>, cs : List<Rat>) {
   lin_all_zero(lin_coeffs(lin_combine(node(lin_unit_fact, facts), cs)))
@@ -213,10 +213,10 @@ fun lin_check_goal(g : LinFact, facts : List<LinFact>, cs1 : List<Rat>, cs2 : Li
   switch g {
     case lin_fact(r, a, b) {
       switch r {
-        case rle { lin_check(node(lin_fact(rlt, b, a), facts), cs1) }
-        case rlt { lin_check(node(lin_fact(rle, b, a), facts), cs1) }
-        case req { lin_check(node(lin_fact(rlt, a, b), facts), cs1)
-                   and lin_check(node(lin_fact(rlt, b, a), facts), cs2) }
+        case lin_le { lin_check(node(lin_fact(lin_lt, b, a), facts), cs1) }
+        case lin_lt { lin_check(node(lin_fact(lin_le, b, a), facts), cs1) }
+        case lin_eq { lin_check(node(lin_fact(lin_lt, a, b), facts), cs1)
+                   and lin_check(node(lin_fact(lin_lt, b, a), facts), cs2) }
       }
     }
   }
@@ -727,17 +727,17 @@ proof
   switch f {
     case lin_fact(r, a, b) {
       switch r {
-        case rle {
+        case lin_le {
           assume h
           expand lin_diff | 2 * lin_denote
           apply lin_le_scale<T> to (expand lin_holds | lin_sign_ok in h)
         }
-        case rlt {
+        case lin_lt {
           assume h
           expand lin_diff | 2 * lin_denote
           apply lin_lt_scale<T> to (expand lin_holds | lin_sign_ok in h)
         }
-        case req {
+        case lin_eq {
           assume h
           expand lin_diff | 2 * lin_denote
           apply lin_eq_scale<T>[c] to (conjunct 0 of (expand lin_holds in h))
@@ -758,16 +758,16 @@ proof
   switch f {
     case lin_fact(r, a, b) {
       switch r {
-        case rle {
+        case lin_le {
           assume h
           expand lin_strict_pos in h
         }
-        case rlt {
+        case lin_lt {
           assume h
           expand lin_diff | 2 * lin_denote
           apply lin_lt_scale_pos<T> to (expand lin_holds | lin_strict_pos in h)
         }
-        case req {
+        case lin_eq {
           assume h
           expand lin_strict_pos in h
         }
@@ -972,36 +972,36 @@ proof
   switch g {
     case lin_fact(r, a, b) {
       switch r {
-        case rle {
+        case lin_le {
           assume prem
           expand lin_holds
           apply lin_le_by_refute<T> to
             (expand lin_holds in
-              (apply lin_disprove<T>[env, lin_fact(rlt, b, a), facts, cs1]
+              (apply lin_disprove<T>[env, lin_fact(lin_lt, b, a), facts, cs1]
                to (expand lin_check_goal in (conjunct 0 of prem)), (conjunct 1 of prem)))
         }
-        case rlt {
+        case lin_lt {
           assume prem
           expand lin_holds
           apply lin_lt_by_refute<T> to
             (expand lin_holds in
-              (apply lin_disprove<T>[env, lin_fact(rle, b, a), facts, cs1]
+              (apply lin_disprove<T>[env, lin_fact(lin_le, b, a), facts, cs1]
                to (expand lin_check_goal in (conjunct 0 of prem)), (conjunct 1 of prem)))
         }
-        case req {
+        case lin_eq {
           assume prem
-          have chks: lin_check(node(lin_fact(rlt, a, b), facts), cs1)
-                     and lin_check(node(lin_fact(rlt, b, a), facts), cs2)
+          have chks: lin_check(node(lin_fact(lin_lt, a, b), facts), cs1)
+                     and lin_check(node(lin_fact(lin_lt, b, a), facts), cs2)
             by expand lin_check_goal in (conjunct 0 of prem)
           have no_ab: not (lin_denote(a, env)
                            < lin_denote(b, env))
             by expand lin_holds in
-              (apply lin_disprove<T>[env, lin_fact(rlt, a, b), facts, cs1]
+              (apply lin_disprove<T>[env, lin_fact(lin_lt, a, b), facts, cs1]
                to (conjunct 0 of chks), (conjunct 1 of prem))
           have no_ba: not (lin_denote(b, env)
                            < lin_denote(a, env))
             by expand lin_holds in
-              (apply lin_disprove<T>[env, lin_fact(rlt, b, a), facts, cs2]
+              (apply lin_disprove<T>[env, lin_fact(lin_lt, b, a), facts, cs2]
                to (conjunct 1 of chks), (conjunct 1 of prem))
           expand lin_holds
           apply lin_eq_by_refute<T> to no_ab, no_ba

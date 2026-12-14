@@ -92,7 +92,7 @@ def test_warm_check_of_another_file_reuses_the_prelude(mini_prelude, monkeypatch
 def test_file_named_like_a_prelude_module_still_gets_the_recursion_error(mini_prelude):
     for _ in range(2):
         result = library.check_file("Mini.pf", content=USER, prelude=("Mini",))
-        assert not result.ok and "recusive import" in result.error_message
+        assert not result.ok and "import cycle: Mini imports Mini" in result.error_message
 
 
 def test_rebuilding_the_prelude_clears_the_cache(mini_prelude):

@@ -12,19 +12,50 @@ Every public name in these files is also listed, with its documentation, in the 
 - ([`UInt.thm`](../lib/UInt.thm), [`UInt.pf`](../lib/UInt.pf)): Unsigned integers (natural numbers).
   Square roots and logarithms round down: `sqrt(17) = 4`, `log(1000) = 9`
   (base 2), and `log(7, 50) = 2` (base 7).
-- ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers
+  `uint_summation(k, s, f)` is the sum `f(s) + ... + f(s + k - 1)` and
+  `uint_product(k, s, f)` the product of the same terms, with
+  `uint_summation_zero`, `uint_summation_next`
+  (`uint_summation(1 + n, s, f) = uint_summation(n, s, f) + f(s + n)`),
+  `uint_product_zero` and `uint_product_next`.
+  For a case split on a small range, `uint_less_cases` says if `x < k`
+  then `cases_below(k, x)`, which for a literal `k` the auto rules write
+  out: with `h: x < 3`, `cases apply uint_less_cases to h` has the cases
+  `x = 0`, `x = 1` and `x = 2`.
+  `Even(n)` and `Odd(n)` are defined with `some` (`Even(n)` is
+  `some m:UInt. n = 2 * m`); `uint_even_mod` (`Even(n) = (n % 2 = 0)`) and
+  `uint_odd_mod` (`Odd(n) = (n % 2 = 1)`) are auto rules on literals, so
+  `assert Odd(7)` computes and `.` proves `Odd(7)`.
+  `prime(n)` says `2 ≤ n` and the only divisors of `n` are `1` and `n`;
+  `is_prime(n)` tests it by trial division, and `uint_prime_is_prime`
+  (`prime(n) = is_prime(n)`) is an auto rule on literals, so
+  `assert prime(7)` computes and `evaluate` proves `prime(7)`; pass
+  `is_prime` as a function, as in `filter(xs, is_prime)`.
+- ([`Int.thm`](../lib/Int.thm), [`Int.pf`](../lib/Int.pf)): Integers.
+  `Even` and `Odd` on literals compute too (`int_even_abs`, `int_odd_abs`):
+  `assert Odd(-7)`. `int_mult_div_cancel` (if `+0 < n` then
+  `(n * y) / n = y`) and `int_mult_div_cancel_right` are conditional auto
+  rules, so `.` proves `(+2 * y) / +2 = y`.
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
   Write `frac(n, d)` for the rational `n / d` (an `Int` over a `UInt`)
   and `rat(n)` for an integer, e.g. `frac(+3, 4) + rat(+1) = frac(+7, 4)`.
+  A decimal is an exact rational: `0.75` is `frac(+3, 4)`.
   The representation is canonical, so `=` is equality of rationals.
   Division by zero gives zero: `x / rat(+0) = rat(+0)`.
-  `x ^ k` is the power with a `UInt` exponent `k`.
+  `x ^ k` is the power with a `UInt` exponent `k`; `rat_pow_pos` says if
+  `rat(+0) < x` then `rat(+0) < x ^ k`.
+  A `UInt` embeds as `rat(n) = rat(pos(n))` (`rat_uint_int`, an auto rule
+  on literals, so `rat(0) = rat(+0)` by `.`), with
+  `rat_uint_add` (`rat(m + n) = rat(m) + rat(n)`) and `rat_uint_mult`.
+  `rat_summation(k, s, f)` is the sum `f(s) + ... + f(s + k - 1)` of
+  rationals, with `rat_summation_zero` and `rat_summation_next`
+  (`rat_summation(1 + n, s, f) = rat_summation(n, s, f) + f(s + n)`).
 - ([`Real.thm`](../lib/Real.thm), [`Real.pf`](../lib/Real.pf)): Real numbers,
   axiomatized as a real closed field. All assumptions are in
   [`RealAxioms.pf`](../lib/RealAxioms.pf). Write
   `real(n)` for an integer and `real(q)` for a rational, e.g.
   `real(frac(+1, 2))`; concrete arithmetic on these is computed
-  automatically. `x ^ k` is the power with a `UInt` exponent `k`. `python deduce.py --postulates file.pf` lists the
+  automatically, and a `UInt` literal is the `Int` one:
+  `real(2) = real(+2)` by `.` (`real_uint_int`). `x ^ k` is the power with a `UInt` exponent `k`. `python deduce.py --postulates file.pf` lists the
   axioms a file depends on.
 
 ## Lists, Sets, and Maps
@@ -33,6 +64,98 @@ Every public name in these files is also listed, with its documentation, in the 
   Higher-order list functions use collection-first order:
   `map(xs, f)`, `filter(xs, P)`, `foldr(xs, u, c)`, and
   `foldl(xs, u, c)`.
+  - `concat(xss)` flattens a list of lists and `concat_map(xs, f)`
+    concatenates `f(x)` for each `x`:
+    `concat([[1, 2], [3]]) = [1, 2, 3]`. Theorems: `concat_append`,
+    `contains_concat`, `concat_map_append`, `concat_map_concat`,
+    `contains_concat_map`
+    (`contains(concat_map(xs, f), y) = (some x:T. contains(xs, x) and contains(f(x), y))`),
+    and the product rule `length_concat_map`: if `length(f(x)) = k` for
+    every `x` in `xs`, then `length(concat_map(xs, f)) = length(xs) * k`
+    (likewise `length_concat`).
+  - `contains_map`:
+    `contains(map(xs, f), y) = (some x:T. contains(xs, x) and f(x) = y)`.
+  - `product(xs, ys)` is the Cartesian product, the list of all
+    `pair(x, y)` with `x` in `xs` and `y` in `ys`:
+    `product([1, 2], [3, 4]) = [pair(1, 3), pair(1, 4), pair(2, 3), pair(2, 4)]`.
+    Theorems: `length_product`
+    (`length(product(xs, ys)) = length(xs) * length(ys)`) and
+    `contains_product`
+    (`contains(product(xs, ys), pair(x, y)) = (contains(xs, x) and contains(ys, y))`).
+  - `all_of(xs, p)` and `any_of(xs, p)` test whether every (some)
+    element satisfies `p`: `all_of([2, 4], fun x:UInt { x % 2 = 0 })`.
+    Theorems: `all_of_append`, `any_of_append`, `all_of_contains`
+    (`all_of(xs, p) = (all x:T. if contains(xs, x) then p(x))`),
+    `any_of_contains`
+    (`any_of(xs, p) = (some x:T. contains(xs, x) and p(x))`), and
+    `not_all_of`
+    (`(not all_of(xs, p)) = any_of(xs, fun x:T { not p(x) })`).
+  - `count(xs, x)` is the number of occurrences of `x` in `xs`:
+    `count([1, 2, 1], 1) = 2`. Theorems: `count_append`,
+    `count_less_equal_length`, `contains_count`
+    (`contains(xs, x) = (0 < count(xs, x))`), and `count_length_filter`
+    (`count(xs, x) = length(filter(xs, fun y:T { y = x }))`). To count
+    the elements that satisfy a predicate `p`, write
+    `length(filter(xs, p))`.
+  - `maximum(xs)` is the largest element of a `List<UInt>`, and 0 for
+    the empty list: `maximum([3, 1, 4]) = 4`. Theorems:
+    `maximum_append`, `maximum_upper_bound`
+    (if `contains(xs, x)` then `x ≤ maximum(xs)`), `maximum_less_equal`
+    (if every element of `xs` is at most `m`, then `maximum(xs) ≤ m`),
+    and `contains_maximum`
+    (if `not (xs = [])` then `contains(xs, maximum(xs))`).
+  - `replicate(n, x)` is the list of `n` copies of `x`:
+    `replicate(3, 7) = [7, 7, 7]`. Theorems: `length_replicate`
+    (`length(replicate(n, x)) = n`), `replicate_add`, `contains_replicate`
+    (`contains(replicate(n, x), y) = (0 < n and x = y)`), and
+    `count_replicate` (`count(replicate(n, x), x) = n`).
+  - `perms(xs)` is the list of all permutations of `xs`, and
+    `insertions(ys, x)` the list of all ways to insert `x` into `ys`:
+    `perms([1, 2]) = [[1, 2], [2, 1]]`,
+    `insertions([1, 2], 0) = [[0, 1, 2], [1, 0, 2], [1, 2, 0]]`.
+    Theorems: `length_perms_node`
+    (`length(perms(node(x, xs))) = (1 + length(xs)) * length(perms(xs))`),
+    `length_perms_member` and `mset_of_perms` (each list in `perms(xs)`
+    has the length and the multiset of elements of `xs`),
+    `length_insertions` (`length(insertions(ys, x)) = 1 + length(ys)`),
+    `length_insertions_member`, and `mset_of_insertions`.
+  - `range(a, b)` is the list of numbers from `a` up to, but not
+    including, `b`: `range(2, 5) = [2, 3, 4]`, and `range(5, 2) = []`.
+    Theorems: `length_range` (`length(range(a, b)) = b ∸ a`) and
+    `contains_range` (`contains(range(a, b), x) = (a ≤ x and x < b)`).
+    `range(a, b)` is `interval(b ∸ a, a)`, where `interval(n, a)` lists
+    the `n` numbers `a`, `a + 1`, ... (`interval(3, 5) = [5, 6, 7]`);
+    for a proof by induction on `n`, use `length_interval`,
+    `contains_interval`
+    (`contains(interval(n, a), x) = (a ≤ x and x < a + n)`), and
+    `interval_add`
+    (`interval(m + n, a) = interval(m, a) ++ interval(n, a + m)`).
+  - `no_dup(xs)` says that no element occurs twice in `xs`, and
+    `dedup(xs)` removes the duplicates, keeping the first occurrence of
+    each element: `dedup([1, 2, 1, 3]) = [1, 2, 3]`. Theorems:
+    `contains_dedup` (`contains(dedup(xs), x) = contains(xs, x)`),
+    `no_dup_dedup`, `dedup_no_dup` (if `no_dup(xs)` then
+    `dedup(xs) = xs`), `no_dup_append`, `no_dup_filter`,
+    `no_dup_remove_all`, `no_dup_range`, and `no_dup_interval`. Also
+    `contains_filter`
+    (`contains(filter(xs, p), x) = (contains(xs, x) and p(x))`),
+    `contains_remove_all`
+    (`contains(remove_all(xs, y), x) = (contains(xs, x) and not (x = y))`),
+    and `remove_all_not_contains`.
+  - The pigeonhole principle, `pigeonhole`: if every element of `xs` is
+    in `ys` and `length(ys) < length(xs)`, then `not no_dup(xs)`. It
+    follows from `no_dup_length_less_equal`: if `no_dup(xs)` and every
+    element of `xs` is in `ys`, then `length(xs) ≤ length(ys)`. Also
+    `no_dup_length_equal` (two duplicate-free lists with the same
+    elements have the same length), `length_remove` (if
+    `contains(ys, z)` then `1 + length(remove(ys, z)) = length(ys)`),
+    and `contains_remove`.
+  - Inclusion-exclusion, `inclusion_exclusion`: if `xs`, `ys`, `us`,
+    and `vs` have no duplicates, `us` has the elements of `xs` or `ys`,
+    and `vs` has the elements of both, then
+    `length(us) + length(vs) = length(xs) + length(ys)`. For example,
+    `us` can be `dedup(xs ++ ys)` and `vs` can be
+    `filter(xs, fun x:T { contains(ys, x) })`.
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and
@@ -40,7 +163,12 @@ Every public name in these files is also listed, with its documentation, in the 
   Characters are ordered by code point and strings alphabetically
   (`<`, `≤`). Also `is_digit` and `digit_value` on characters, and
   `is_prefix`, `is_suffix`, and `is_substring` on lists of any type.
-- ([`Set.thm`](../lib/Set.thm), [`Set.pf`](../lib/Set.pf)): Sets
+- ([`Set.thm`](../lib/Set.thm), [`Set.pf`](../lib/Set.pf)): Sets, with
+  `∪`, `∩`, `-`, `complement(A)`, `⊆`, `⊊` (proper subset), `x ∉ A` (for
+  `not (x ∈ A)`) and the power set `𝒫(A)` (also `power_set(A)`); membership
+  in each simplifies automatically, so `4 ∉ {1, 2, 3}` and `{1} ∈ 𝒫({1, 2})`
+  are proved by `.`. Laws: `complement_union`, `complement_intersect`,
+  `diff_union`, `diff_intersect`, the distributive laws, `subset_trans`, ...
 - ([`MultiSet.thm`](../lib/MultiSet.thm), [`MultiSet.pf`](../lib/MultiSet.pf)): Multisets
 - ([`Maps.thm`](../lib/Maps.thm), [`Maps.pf`](../lib/Maps.pf)): Functional maps
 - ([`Relation.thm`](../lib/Relation.thm), [`Relation.pf`](../lib/Relation.pf)):
@@ -57,18 +185,43 @@ Every public name in these files is also listed, with its documentation, in the 
   `is_onto(f)`, `is_bijective(f)`, and `is_onto_on(f, A, B)` for sets
   `A` and `B`; with the laws of composition `g ∘ f`.
 - ([`Option.pf`](../lib/Option.pf)): Optional values
-- ([`Pair.pf`](../lib/Pair.pf)): Pairs
+- ([`Pair.pf`](../lib/Pair.pf)): Pairs. `first(pair(a, b))` simplifies
+  to `a` and `second(pair(a, b))` to `b` automatically.
 
 ## Logic and Algorithms
 
-- ([`Base.thm`](../lib/Base.thm), [`Base.pf`](../lib/Base.pf)): Base proofs about propositional and predicate logic
+- ([`Base.thm`](../lib/Base.thm), [`Base.pf`](../lib/Base.pf)): Base proofs about propositional and predicate logic,
+  among them disjunctive syllogism (`or_not` drops the left disjunct,
+  `or_not_right` the right one) and the classical quantifier negations
+  `not_all_some` and `not_some_all`, instantiated with the predicate:
+  `apply not_all_some[fun n:UInt { n < 5 }] to h`.
 - ([`BigO.thm`](../lib/BigO.thm), [`BigO.pf`](../lib/BigO.pf)): Big-O asymptotic analysis on `fn UInt -> UInt`,
   with the classes `O_1`, `O_log`, `O_sqrt`, `O_n`, `O_n_log_n`,
   `O_n_sqrt_n`, `O_n2`, `O_n3`, and `O_2pow_n`, and the change of base for
   logarithms (`bigo_log_base_change`).
 - ([`Counting.thm`](../lib/Counting.thm), [`Counting.pf`](../lib/Counting.pf)):
+  The factorial `factorial(n)`, e.g. `factorial(5) = 120`, with
+  `factorial_zero`, `factorial_suc` (`factorial(1 + n) = (1 + n) * factorial(n)`)
+  and `factorial_pos` (`0 < factorial(n)`).
+  The number of arrangements `perm(n, r)` of `r` out of `n` things,
+  n!/(n − r)! and `0` if `r > n`, e.g. `perm(5, 2) = 20`, with
+  `perm_zero`, `perm_suc` (`perm(1 + n, 1 + r) = (1 + n) * perm(n, r)`),
+  `perm_suc_right`, `perm_self` (`perm(n, n) = factorial(n)`), `perm_less`
+  and `perm_factorial` (if `r ≤ n` then `perm(n, r) * factorial(n ∸ r) = factorial(n)`).
   The binomial coefficient `binomial(n, k)`, "n choose k", e.g.
-  `binomial(5, 2) = 10`.
+  `binomial(5, 2) = 10`, computed as `perm(n, k) / factorial(k)`, so
+  `assert binomial(52, 5) = 2598960` is fast. Theorems: `binomial_zero`,
+  `binomial_pascal` (Pascal's rule
+  `binomial(1 + n, 1 + k) = binomial(n, k) + binomial(n, 1 + k)`),
+  `binomial_one`, `binomial_less`, `binomial_self`,
+  `binomial_factorial_perm` (`binomial(n, k) * factorial(k) = perm(n, k)`)
+  and `binomial_factorial` (if `k ≤ n` then
+  `binomial(n, k) * factorial(k) * factorial(n ∸ k) = factorial(n)`).
+  The Fibonacci numbers `fib(n)` (0, 1, 1, 2, 3, 5, ...) and the Lucas
+  numbers `lucas(n)` (2, 1, 3, 4, 7, ...), computed in `n` additions, with
+  `fib_zero`, `fib_one` and `fib_add_two` (`fib(2 + k) = fib(1 + k) + fib(k)`),
+  and likewise `lucas_zero`, `lucas_one` and `lucas_add_two`; prove
+  facts about them with these theorems, by (strong) induction.
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):
   The concept `WellFounded` of well-founded orders, whose `<` admits
   strong induction. A [`recfun`](./Reference.md#recfun)'s

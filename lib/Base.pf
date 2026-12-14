@@ -24,6 +24,23 @@ proof
   }
 end
 
+// Eliminate the right side of a disjunction when it is known false
+// (the mirror of `or_not`).
+theorem or_not_right: all P:bool, Q:bool.
+  if (P or Q) and not Q
+  then P
+proof
+  arbitrary P:bool, Q:bool
+  suppose prem
+  cases conjunct 0 of prem
+  case p {
+    p
+  }
+  case q {
+    conclude false  by apply (conjunct 1 of prem) to q
+  }
+end
+
 // Boolean excluded middle: every boolean is either true or false.
 theorem ex_mid: all b:bool. b or not b
 proof
@@ -324,6 +341,33 @@ proof
       evaluate
     }
   }
+end
+
+// If not everything satisfies `P`, then something does not.
+theorem not_all_some: all T:type, P:fn T -> bool.
+  if not (all x:T. P(x)) then some x:T. not P(x)
+proof
+  arbitrary T:type, P:fn T -> bool
+  assume not_all
+  suffices not (not (some x:T. not P(x))) by replace double_neg.
+  assume not_some
+  apply not_all to {
+    arbitrary x:T
+    suffices not (not P(x)) by replace double_neg.
+    assume not_px
+    apply not_some to { choose x  not_px }
+  }
+end
+
+// If nothing satisfies `P`, then everything satisfies `not P`.
+theorem not_some_all: all T:type, P:fn T -> bool.
+  if not (some x:T. P(x)) then all x:T. not P(x)
+proof
+  arbitrary T:type, P:fn T -> bool
+  assume not_some
+  arbitrary x:T
+  assume px
+  apply not_some to { choose x  px }
 end
 
 fun xor(x : bool, y : bool) {

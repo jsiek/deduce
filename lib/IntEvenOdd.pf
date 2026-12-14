@@ -593,3 +593,23 @@ proof
   }
   fwd, bkwd
 end
+
+
+// Parity of an integer is the parity of its absolute value. As auto
+// rules on literals, these let `.` prove `Odd(-7)` and
+// `assert Odd(-7)` compute.
+theorem int_even_abs: all n:Int. Even(n) = Even(abs(n))
+proof
+  arbitrary n:Int
+  apply iff_equal to conjunct 0 of int_Even_iff_abs_Even[n], conjunct 1 of int_Even_iff_abs_Even[n]
+end
+
+auto int_even_abs on literals
+
+theorem int_odd_abs: all n:Int. Odd(n) = Odd(abs(n))
+proof
+  arbitrary n:Int
+  apply iff_equal to conjunct 0 of int_Odd_iff_abs_Odd[n], conjunct 1 of int_Odd_iff_abs_Odd[n]
+end
+
+auto int_odd_abs on literals

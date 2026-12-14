@@ -583,6 +583,16 @@ end
 
 auto uint_one_add_zero_false
 
+// The mirror of `uint_one_add_zero_false`: `n + 1 = 0` rewrites to `false`.
+theorem uint_add_one_zero_false: all n:UInt.
+    (n + 1 = 0) = false
+proof
+  arbitrary n:UInt
+  replace uint_add_commute[n, 1].
+end
+
+auto uint_add_one_zero_false
+
 // ============================================================
 // Monotonicity in both arguments
 // ============================================================

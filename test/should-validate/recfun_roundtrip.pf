@@ -16,11 +16,11 @@ terminates {
   uint_monus_one_less[n]
 }
 
-recfun replicate<T>(n : UInt, x : T) -> List<T>
+recfun copies<T>(n : UInt, x : T) -> List<T>
   measure n of UInt
 {
   if n = 0 then empty
-  else node(x, replicate(n ∸ 1, x))
+  else node(x, copies(n ∸ 1, x))
 }
 terminates {
   arbitrary n:UInt
@@ -29,4 +29,4 @@ terminates {
 
 assert count_down(3) = 0
 assert count_down(0) = 0
-assert replicate(2, true) = node(true, node(true, empty))
+assert copies(2, true) = node(true, node(true, empty))

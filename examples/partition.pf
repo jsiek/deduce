@@ -52,7 +52,7 @@ proof
               = length(node(x, first(partition(xs', p)))) + length(second(partition(xs', p)))
                                                                   by expand partition
                                                                        simplify with px_true
-                                                                       expand first | second.
+                                                                       .
           ... = (1 + length(first(partition(xs', p)))) + length(second(partition(xs', p)))
                                                                   by expand length.
           ... = 1 + (length(first(partition(xs', p))) + length(second(partition(xs', p))))
@@ -66,7 +66,7 @@ proof
               = length(first(partition(xs', p))) + length(node(x, second(partition(xs', p))))
                                                                   by expand partition
                                                                        simplify with px_false
-                                                                       expand first | second.
+                                                                       .
           ... = length(first(partition(xs', p))) + (1 + length(second(partition(xs', p))))
                                                                   by expand length.
           ... = (length(first(partition(xs', p))) + 1) + length(second(partition(xs', p)))
@@ -101,7 +101,7 @@ proof
         equations
           first(partition(node(x, xs'), p))
               = node(x, first(partition(xs', p)))
-                  by expand partition simplify with px_true expand first.
+                  by expand partition simplify with px_true.
           ... = node(x, filter(xs', p))   by replace IH[p].
           ... = #filter(node(x, xs'), p)#
                   by expand filter simplify with px_true.
@@ -110,7 +110,7 @@ proof
         equations
           first(partition(node(x, xs'), p))
               = first(partition(xs', p))
-                  by expand partition simplify with px_false expand first.
+                  by expand partition simplify with px_false.
           ... = filter(xs', p)            by IH[p]
           ... = #filter(node(x, xs'), p)#
                   by expand filter simplify with px_false.
@@ -139,7 +139,7 @@ proof
         equations
           second(partition(node(x, xs'), p))
               = second(partition(xs', p))
-                  by expand partition simplify with px_true expand second.
+                  by expand partition simplify with px_true.
           ... = filter(xs', fun y:T { not p(y) })   by IH[p]
           ... = #filter(node(x, xs'), fun y:T { not p(y) })#
                   by expand filter simplify with px_true.
@@ -148,7 +148,7 @@ proof
         equations
           second(partition(node(x, xs'), p))
               = node(x, second(partition(xs', p)))
-                  by expand partition simplify with px_false expand second.
+                  by expand partition simplify with px_false.
           ... = node(x, filter(xs', fun y:T { not p(y) }))   by replace IH[p].
           ... = #filter(node(x, xs'), fun y:T { not p(y) })#
                   by expand filter simplify with px_false.

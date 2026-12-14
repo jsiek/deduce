@@ -1,10 +1,10 @@
 import UInt
 
-recfun fib(n : UInt) -> UInt
+recfun slow_fib(n : UInt) -> UInt
   measure n of UInt
 {
   if n < 2 then n
-  else fib(n ∸ 1) + fib(n ∸ 2)
+  else slow_fib(n ∸ 1) + slow_fib(n ∸ 2)
 }
 terminates {
   arbitrary n:UInt
@@ -27,5 +27,5 @@ terminates {
   }
   A, B
 }
-trace fib
-print fib(5)
+trace slow_fib
+print slow_fib(5)

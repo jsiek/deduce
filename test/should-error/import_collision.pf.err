@@ -1,0 +1,5 @@
+./test/should-error/import_collision.pf:3.1-3.21: two files could be imported as CollisionTwin:
+	./test/should-error/CollisionTwin.pf
+next to this file, and
+	./test/test-imports/CollisionTwin.pf
+Rename one of them.

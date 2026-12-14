@@ -1,0 +1,75 @@
+import Base
+import UInt
+import Set
+
+// Complement, ∉, ⊊, power set and set laws (#1459 A3, A4).
+
+theorem not_member: 4 ∉ {1, 2, 3}
+proof
+  .
+end
+
+theorem not_member_means: all x:UInt, A:Set<UInt>. (x ∉ A) = (not (x ∈ A))
+proof
+  arbitrary x:UInt, A:Set<UInt>
+  .
+end
+
+theorem member_complement: all A:Set<UInt>, x:UInt. if x ∉ A then x ∈ complement(A)
+proof
+  arbitrary A:Set<UInt>, x:UInt
+  assume h
+  h
+end
+
+theorem complement_twice: all A:Set<UInt>. complement(complement(A)) = A
+proof
+  complement_complement<UInt>
+end
+
+theorem de_morgan: all A:Set<UInt>, B:Set<UInt>.
+  complement(A ∪ B) = complement(A) ∩ complement(B)
+proof
+  complement_union<UInt>
+end
+
+theorem diff_law: all A:Set<UInt>, B:Set<UInt>, C:Set<UInt>.
+  A - (B ∪ C) = (A - B) ∩ (A - C)
+proof
+  diff_union<UInt>
+end
+
+theorem proper: {1} ⊊ {1, 2}
+proof
+  apply proper_subset_intro[{1}, {1, 2}, 2] to ., ., .
+end
+
+theorem proper_sub: all A:Set<UInt>, B:Set<UInt>. if A ⊊ B then A ⊆ B
+proof
+  arbitrary A:Set<UInt>, B:Set<UInt>
+  assume h
+  conjunct 0 of expand operator ⊊ in h
+end
+
+theorem in_power: {1} ∈ 𝒫({1, 2})
+proof
+  .
+end
+
+theorem empty_in_power: all A:Set<UInt>. (∅ : Set<UInt>) ∈ 𝒫(A)
+proof
+  arbitrary A:Set<UInt>
+  .
+end
+
+theorem self_in_power: all A:Set<UInt>. A ∈ power_set(A)
+proof
+  arbitrary A:Set<UInt>
+  replace member_power_set_equal
+  subset_refl
+end
+
+theorem not_member_ascii: 4 notin {1, 2, 3}
+proof
+  .
+end

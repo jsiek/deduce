@@ -1,9 +1,11 @@
 module UInt
 
+import Base
 import Nat
 public import UIntDefs
 import UIntAdd
 import UIntMult
+import UIntDiv
 
 /*
   UInt parity predicates.
@@ -264,3 +266,53 @@ proof
   }
   fwd, bkwd
 end
+
+
+// Parity by remainder. As auto rules on literals, these let `.` prove
+// `Odd(7)` and `assert Odd(7)` compute.
+theorem uint_even_mod: all n:UInt. Even(n) = (n % 2 = 0)
+proof
+  arbitrary n:UInt
+  have fwd: if Even(n) then n % 2 = 0 by {
+    assume e
+    obtain m where nm: n = 2 * m from expand Even in e
+    replace nm
+    apply uint_mult_mod_left_zero[m, 2] to .
+  }
+  have bwd: if n % 2 = 0 then Even(n) by {
+    assume r
+    have dm: (n / 2) * 2 + n % 2 = n by apply uint_div_mod[n, 2] to .
+    have e: (n / 2) * 2 = n by replace r in dm
+    expand Even
+    choose n / 2
+    replace uint_mult_commute[2, n / 2]
+    symmetric e
+  }
+  apply iff_equal to fwd, bwd
+end
+
+auto uint_even_mod on literals
+
+theorem uint_odd_mod: all n:UInt. Odd(n) = (n % 2 = 1)
+proof
+  arbitrary n:UInt
+  have fwd: if Odd(n) then n % 2 = 1 by {
+    assume o
+    obtain m where nm: n = 1 + 2 * m from expand Odd in o
+    replace nm | uint_mult_commute[2, m]
+    replace apply uint_add_mult_mod[1, m, 2] to .
+    evaluate
+  }
+  have bwd: if n % 2 = 1 then Odd(n) by {
+    assume r
+    have dm: (n / 2) * 2 + n % 2 = n by apply uint_div_mod[n, 2] to .
+    have e: (n / 2) * 2 + 1 = n by replace r in dm
+    expand Odd
+    choose n / 2
+    replace uint_mult_commute[2, n / 2] | uint_add_commute[1, (n / 2) * 2]
+    symmetric e
+  }
+  apply iff_equal to fwd, bwd
+end
+
+auto uint_odd_mod on literals

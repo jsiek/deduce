@@ -1,0 +1,14 @@
+// Row 3.1 is numbered as a step of row 3, but it is in the reason of
+// row 2 (#1459 C4).
+theorem t: all P:bool. if P then P and P
+proof
+  arbitrary P:bool
+  1. P            by {
+       assume p: P
+       ?
+     }
+  2. P and P      by {
+       3.1. P     by ?
+       3.2. P and P by (3.1, 3.1)
+     }
+end

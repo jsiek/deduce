@@ -686,6 +686,8 @@ class Var(VarRef):
         import_advice = "\n\tAdd `import UInt` to use unsigned integers."
       elif self.name == "empty" or self.name == "node":
         import_advice = "\n\tAdd `import List` to use lists."
+      elif self.name == "frac":
+        import_advice = "\n\tAdd `import Rat` to use fractions and decimals such as 0.5."
       if import_advice != '':
           static_error(self.location, import_advice)
 
@@ -1119,7 +1121,7 @@ def is_prefix_operator(trm: Term | RecFun | GenRecFun) -> bool:
 _IFF, _LOGIC, _SEP, _POINTS_TO, _EQUAL, _COMPARE, _ADD, _MULT, _EXPT, ATOM \
   = range(1, 11)
 _INFIX_LEVEL = {'=': _EQUAL, '^': _EXPT}
-_INFIX_LEVEL.update({op: _COMPARE for op in ('<', '>', '≤', '≥', '⊆', '∈', '≲', '≈',
+_INFIX_LEVEL.update({op: _COMPARE for op in ('<', '>', '≤', '≥', '⊆', '⊊', '∈', '≲', '≈',
                                              '≅', '∼', '∥', '⊥')})
 _INFIX_LEVEL.update({op: _ADD for op in ('+', '-', '∪', '∩', '⨄', '++', '∸', '⊝')})
 _INFIX_LEVEL.update({op: _MULT for op in ('*', '/', '%', '∘')})

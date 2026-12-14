@@ -62,6 +62,11 @@ opaque fun operator - <T>(P : Set<T>, Q : Set<T>) {
   char_fun(fun x:T { rep(P)(x) and not rep(Q)(x) })
 }
 
+// The complement of `A`: `x ∈ complement(A)` if and only if `x ∉ A`.
+opaque fun complement<T>(A : Set<T>) {
+  char_fun(fun x:T { not rep(A)(x) })
+}
+
 // The set `A` with the element `x` added. A set written by listing
 // its elements is a chain of `insert`: the set of 1, 2 and 3 is
 // `insert(1, insert(2, insert(3, ∅)))`. The auto rules at the end of
@@ -79,6 +84,18 @@ opaque fun operator ∈ <T>(x : T, S : Set<T>) {
 // `all x:T. if x ∈ A then x ∈ B`; prove it with `expand operator ⊆`.
 fun operator ⊆ <T>(P : Set<T>, Q : Set<T>) {
   all x:T. if x ∈ P then x ∈ Q
+}
+
+// Proper subset: `A ⊊ B` means `A ⊆ B and not (A = B)`; prove it with
+// `proper_subset_intro`.
+fun operator ⊊ <T>(P : Set<T>, Q : Set<T>) {
+  P ⊆ Q and not (P = Q)
+}
+
+// The power set of `A`, also written `𝒫(A)`: the set of the subsets of
+// `A`, so `B ∈ 𝒫(A)` is `B ⊆ A`.
+opaque fun power_set<T>(A : Set<T>) {
+  char_fun(fun B:Set<T> { B ⊆ A })
 }
 
 // ============================================================
@@ -783,3 +800,301 @@ proof
 end
 
 auto member_set_of_pred_equal
+
+// ============================================================
+// Complement, proper subset and power set
+// ============================================================
+
+// Membership in a complement. Registered `auto`.
+theorem member_complement_equal: all T:type. all x:T, A:Set<T>.
+  (x ∈ complement(A)) = (not (x ∈ A))
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>
+  expand operator∈ | complement | rep.
+end
+
+auto member_complement_equal
+
+// Membership in a power set: `B ∈ 𝒫(A)` is `B ⊆ A`. Registered `auto`.
+theorem member_power_set_equal: all T:type. all B:Set<T>, A:Set<T>.
+  (B ∈ power_set(A)) = (B ⊆ A)
+proof
+  arbitrary T:type
+  arbitrary B:Set<T>, A:Set<T>
+  expand operator∈ | power_set | rep.
+end
+
+auto member_power_set_equal
+
+theorem complement_complement: all T:type. all A:Set<T>.
+  complement(complement(A)) = A
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>
+  apply member_equal<T>[complement(complement(A)), A] to {
+    arbitrary x:T
+    switch x ∈ A {
+      case true assume a { simplify with a. }
+      case false assume a { simplify with a. }
+    }
+  }
+end
+
+// De Morgan's laws for sets.
+theorem complement_union: all T:type. all A:Set<T>, B:Set<T>.
+  complement(A ∪ B) = complement(A) ∩ complement(B)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  apply member_equal<T>[complement(A ∪ B), complement(A) ∩ complement(B)] to {
+    arbitrary x:T
+    switch x ∈ A {
+      case true assume a { simplify with a. }
+      case false assume a { simplify with a. }
+    }
+  }
+end
+
+theorem complement_intersect: all T:type. all A:Set<T>, B:Set<T>.
+  complement(A ∩ B) = complement(A) ∪ complement(B)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  apply member_equal<T>[complement(A ∩ B), complement(A) ∪ complement(B)] to {
+    arbitrary x:T
+    switch x ∈ A {
+      case true assume a { simplify with a. }
+      case false assume a { simplify with a. }
+    }
+  }
+end
+
+// A difference is an intersection with a complement.
+theorem diff_complement: all T:type. all A:Set<T>, B:Set<T>.
+  A - B = A ∩ complement(B)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  apply member_equal<T>[A - B, A ∩ complement(B)] to {
+    arbitrary x:T
+    .
+  }
+end
+
+// To show `A ⊊ B`, show `A ⊆ B` and give an element of `B` that is not
+// in `A`.
+theorem proper_subset_intro: all T:type. all A:Set<T>, B:Set<T>, x:T.
+  if A ⊆ B and x ∈ B and x ∉ A then A ⊊ B
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>, x:T
+  assume prem
+  expand operator ⊊
+  have ne: not (A = B) by {
+    assume eq
+    have xA: x ∈ A by replace eq conjunct 1 of prem
+    apply (conjunct 2 of prem) to xA
+  }
+  (conjunct 0 of prem, ne)
+end
+
+theorem proper_subset_subset: all T:type. all A:Set<T>, B:Set<T>.
+  if A ⊊ B then A ⊆ B
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  assume h
+  conjunct 0 of expand operator ⊊ in h
+end
+
+// ============================================================
+// Laws of union, intersection, difference and subset
+// ============================================================
+
+theorem diff_union: all T:type. all A:Set<T>, B:Set<T>, C:Set<T>.
+  A - (B ∪ C) = (A - B) ∩ (A - C)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>, C:Set<T>
+  apply member_equal<T>[A - (B ∪ C), (A - B) ∩ (A - C)] to {
+    arbitrary x:T
+    switch x ∈ A {
+      case true assume a {
+        switch x ∈ B {
+          case true assume b { simplify with a | b. }
+          case false assume b { simplify with a | b. }
+        }
+      }
+      case false assume a { simplify with a. }
+    }
+  }
+end
+
+theorem diff_intersect: all T:type. all A:Set<T>, B:Set<T>, C:Set<T>.
+  A - (B ∩ C) = (A - B) ∪ (A - C)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>, C:Set<T>
+  apply member_equal<T>[A - (B ∩ C), (A - B) ∪ (A - C)] to {
+    arbitrary x:T
+    switch x ∈ A {
+      case true assume a {
+        switch x ∈ B {
+          case true assume b { simplify with a | b. }
+          case false assume b { simplify with a | b. }
+        }
+      }
+      case false assume a { simplify with a. }
+    }
+  }
+end
+
+theorem intersect_sym: all T:type. all A:Set<T>, B:Set<T>.
+  A ∩ B = B ∩ A
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  apply member_equal<T>[A ∩ B, B ∩ A] to {
+    arbitrary x:T
+    switch x ∈ A {
+      case true assume a { simplify with a. }
+      case false assume a { simplify with a. }
+    }
+  }
+end
+
+theorem intersect_assoc: all T:type. all A:Set<T>, B:Set<T>, C:Set<T>.
+  (A ∩ B) ∩ C = A ∩ (B ∩ C)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>, C:Set<T>
+  apply member_equal<T>[(A ∩ B) ∩ C, A ∩ (B ∩ C)] to {
+    arbitrary x:T
+    .
+  }
+end
+
+theorem intersect_union_distrib: all T:type. all A:Set<T>, B:Set<T>, C:Set<T>.
+  A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>, C:Set<T>
+  apply member_equal<T>[A ∩ (B ∪ C), (A ∩ B) ∪ (A ∩ C)] to {
+    arbitrary x:T
+    switch x ∈ A {
+      case true assume a { simplify with a. }
+      case false assume a { simplify with a. }
+    }
+  }
+end
+
+theorem union_intersect_distrib: all T:type. all A:Set<T>, B:Set<T>, C:Set<T>.
+  A ∪ (B ∩ C) = (A ∪ B) ∩ (A ∪ C)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>, C:Set<T>
+  apply member_equal<T>[A ∪ (B ∩ C), (A ∪ B) ∩ (A ∪ C)] to {
+    arbitrary x:T
+    switch x ∈ A {
+      case true assume a { simplify with a. }
+      case false assume a { simplify with a. }
+    }
+  }
+end
+
+theorem union_idem: all T:type. all A:Set<T>. A ∪ A = A
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>
+  apply member_equal<T>[A ∪ A, A] to {
+    arbitrary x:T
+    switch x ∈ A {
+      case true assume a { simplify with a. }
+      case false assume a { simplify with a. }
+    }
+  }
+end
+
+theorem intersect_idem: all T:type. all A:Set<T>. A ∩ A = A
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>
+  apply member_equal<T>[A ∩ A, A] to {
+    arbitrary x:T
+    switch x ∈ A {
+      case true assume a { simplify with a. }
+      case false assume a { simplify with a. }
+    }
+  }
+end
+
+theorem subset_refl: all T:type. all A:Set<T>. A ⊆ A
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>
+  expand operator ⊆.
+end
+
+theorem subset_trans: all T:type. all A:Set<T>, B:Set<T>, C:Set<T>.
+  if A ⊆ B and B ⊆ C then A ⊆ C
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>, C:Set<T>
+  assume prem
+  expand operator ⊆
+  arbitrary x:T
+  assume xA
+  have xB: x ∈ B by apply (expand operator ⊆ in conjunct 0 of prem) to xA
+  apply (expand operator ⊆ in conjunct 1 of prem) to xB
+end
+
+theorem intersect_subset_left: all T:type. all A:Set<T>, B:Set<T>. A ∩ B ⊆ A
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  expand operator ⊆
+  arbitrary x:T
+  assume h
+  conjunct 0 of h
+end
+
+theorem intersect_subset_right: all T:type. all A:Set<T>, B:Set<T>. A ∩ B ⊆ B
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  expand operator ⊆
+  arbitrary x:T
+  assume h
+  conjunct 1 of h
+end
+
+theorem subset_union_left: all T:type. all A:Set<T>, B:Set<T>. A ⊆ A ∪ B
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  expand operator ⊆
+  arbitrary x:T
+  assume h
+  h
+end
+
+theorem subset_union_right: all T:type. all A:Set<T>, B:Set<T>. B ⊆ A ∪ B
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  expand operator ⊆
+  arbitrary x:T
+  assume h
+  h
+end
+
+theorem diff_subset: all T:type. all A:Set<T>, B:Set<T>. A - B ⊆ A
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>
+  expand operator ⊆
+  arbitrary x:T
+  assume h
+  conjunct 0 of h
+end

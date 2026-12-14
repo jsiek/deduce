@@ -22,10 +22,13 @@ known_tokens = {
     '_CONGRUENT_ASCII': 'operator', # ~= (ASCII synonym for ≅)
     'DEGREES': 'prim',          # 90°
     'ROW_NUMBER': 'prim',       # 4. numbers a row of a two-column proof (#1194)
+    'DECIMAL': 'prim',          # 0.2 is frac(+1, 5); in a proof, 2.1 cites row 2.1
     '_PARALLEL': 'operator',    # ∥
     '_PARALLEL_ASCII': 'operator', # || (ASCII synonym for ∥)
     '_PERPENDICULAR': 'operator', # ⊥
     '_PERPENDICULAR_ASCII': 'operator', # _|_ (ASCII synonym for ⊥)
+    '_PROPER_SUBSET': 'operator', # ⊊
+    '_NOT_MEMBER': 'operator',    # ∉ (ASCII notin)
     '_SIMILAR': 'operator',     # ∼
     '_SIMILAR_ASCII': 'operator', # ~ (ASCII synonym for ∼)
     'TRIANGLE_FIGURE': 'prim',  # △ABC
@@ -113,6 +116,7 @@ known_tokens = {
     'NAMED_HOLE': 'operator',
     'NEW': 'keyword',
     'NOT': 'keyword',
+    'NOTIN': 'keyword',     # x notin A is x ∉ A
     'NAT': 'keyword',
     'OBJECT': 'keyword',
     'OBSERVER': 'keyword',

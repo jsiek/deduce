@@ -1,0 +1,40 @@
+// maximum from the standard library (#1459, part B).
+import UInt
+import List
+
+assert maximum([3, 1, 4, 1, 5, 9, 2, 6]) = 9
+assert maximum(@[]<UInt>) = 0
+assert maximum([7]) = 7
+
+theorem maximum_both: all xs:List<UInt>, ys:List<UInt>.
+  maximum(xs) ≤ maximum(xs ++ ys)
+proof
+  arbitrary xs:List<UInt>, ys:List<UInt>
+  replace maximum_append
+  uint_max_greater_left
+end
+
+theorem score_bound: all scores:List<UInt>, s:UInt.
+  if contains(scores, s) then s ≤ maximum(scores)
+proof
+  maximum_upper_bound
+end
+
+theorem all_at_most_ten: all scores:List<UInt>.
+  if (all s:UInt. if contains(scores, s) then s ≤ 10)
+  then maximum(scores) ≤ 10
+proof
+  arbitrary scores:List<UInt>
+  maximum_less_equal[scores, 10]
+end
+
+theorem top_score_is_a_score: all scores:List<UInt>.
+  if 0 < length(scores) then contains(scores, maximum(scores))
+proof
+  arbitrary scores:List<UInt>
+  assume nonempty
+  apply contains_maximum[scores] to {
+    assume e
+    conclude false by expand length in replace e in nonempty
+  }
+end

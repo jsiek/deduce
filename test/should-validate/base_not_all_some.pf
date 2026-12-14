@@ -1,0 +1,15 @@
+import Base
+import UInt
+
+// Classical quantifier negation (#1459 D6).
+theorem not_all_small: if not (all n:UInt. n < 5) then some n:UInt. not (n < 5)
+proof
+  assume h
+  apply not_all_some[fun n:UInt { n < 5 }] to h
+end
+
+theorem no_root: if not (some n:UInt. n + n = 3) then all n:UInt. not (n + n = 3)
+proof
+  assume h
+  apply not_some_all[fun n:UInt { n + n = 3 }] to h
+end

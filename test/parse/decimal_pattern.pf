@@ -1,0 +1,7 @@
+// A decimal is not a pattern (#1459 B, decimal literals).
+fun f(x : Rat) {
+  switch x {
+    case 0.5 { true }
+    case y { false }
+  }
+}

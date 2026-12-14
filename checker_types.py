@@ -73,6 +73,7 @@ from abstract_syntax import (
     Union,
     Var,
     VarRef,
+    get_type_name,
     ViewDecl,
     base_name,
     bijective_view_for_source_type,
@@ -689,26 +690,53 @@ def reset_recursive_call_count() -> None:
     global recursive_call_count
     recursive_call_count = 0
 
+def _type_mentions(ty: Type | VarRef, name: str) -> bool:
+  """Whether the type ``ty`` mentions the type named ``name``."""
+  match ty:
+    case VarRef():
+      return bool(ty.get_name() == name)
+    case TypeInst(_, head, args):
+      return _type_mentions(head, name) or any(_type_mentions(a, name) for a in args)
+    case FunctionType(_, _, params, ret):
+      return any(_type_mentions(p, name) for p in params) or _type_mentions(ret, name)
+  return False
+
 def check_recursive_call(
-    call: Call, recfun: RecursiveName, subterms: SubtermNames
+    call: Call, recfun: RecursiveName, subterms: SubtermNames, env: Env
 ) -> None:
-  # print('check_recursive_call(' + repr(call) + ') in ' + str(recfun))
-  # print('callable_name = ' + str(callable_name(call.rator)))
   if recfun is None or callable_name(call.rator) != recfun:
       return
   increment_recursive_call_count()
-
-  if isinstance(call.args[0], VarRef):
-    if not (call.args[0].get_name() in subterms):
-      user_error(call.location, "ill-formed recursive call\n" \
-            + "expected first argument to be " \
-            + " or ".join([base_name(x) for x in subterms]) \
-            + ", not " + str(call.args[0]))
+  arg = call.args[0]
+  if isinstance(arg, VarRef) and arg.get_name() in subterms:
+    return
+  msg = "ill-formed recursive call\n" \
+      + "expected first argument to be " \
+      + " or ".join([base_name(x) for x in subterms]) + ", not " + str(arg)
+  # A part whose type has the function's type inside another type, as
+  # `ts : List<RTree>` in a case `leaves(rnode(ts))` (#1459).
+  fun_ty = call.rator.typeof
+  rec_ty = fun_ty.param_types[0] if isinstance(fun_ty, FunctionType) else None
+  rec_name = get_type_name(rec_ty).get_name() \
+      if isinstance(rec_ty, (VarRef, TypeInst)) else None
+  nested = [(x, ty) for x in subterms
+            if (ty := env.get_type_of_term_var(ResolvedVar(call.location, None, x)))
+               is not None and rec_name is not None
+               and ty != rec_ty and _type_mentions(ty, rec_name)]
+  if nested:
+    x, ty = nested[0]
+    rec = base_name(rec_name)
+    msg += '\n\nThe call is on an element of ' + base_name(x) + ' : ' + str(ty) \
+        + '. Recursion through ' + str(ty) + ' (values of type ' + rec \
+        + ' inside another type) is not supported yet. Change the union ' + rec \
+        + ' so that its constructors take arguments of type ' + rec \
+        + ' directly, for example in the first-child, next-sibling encoding, ' \
+        + 'where a node holds its first child and its next sibling:\n\tunion ' \
+        + rec + ' { leaf  node(' + rec + ', ' + rec + ') }'
   else:
-    user_error(call.location, "ill-formed recursive call\n" \
-          + "expected first argument to be " \
-          + " or ".join([base_name(x) for x in subterms]) \
-          + ", not " + str(call.args[0]))
+    msg += '\n\nA recursive function may call itself only on a part of the ' \
+        + 'value that its case takes apart, so that the recursion ends.'
+  user_error(call.location, msg)
 
 def _is_recfun_ref(node: Term, recfun: str) -> bool:
   if isinstance(node, ResolvedVar):
@@ -1193,7 +1221,7 @@ def type_synth_term(
       else:
         ret = type_check_call(loc, rator, [arg], env, recfun, subterms, None,
                               term)
-        check_recursive_call(ret, recfun, subterms)
+        check_recursive_call(ret, recfun, subterms, env)
           
     case Call(loc, _, (OverloadedVar(loc2, ty2, [op_name, *_])
                        | ResolvedVar(loc2, ty2, op_name)), args) \
@@ -1216,7 +1244,7 @@ def type_synth_term(
         
     case Call(loc, _, rator, args):
       ret = type_check_call(loc, rator, args, env, recfun, subterms, None, term)
-      check_recursive_call(ret, recfun, subterms)
+      check_recursive_call(ret, recfun, subterms, env)
       
     case Switch(loc, _, subject, cases):
       new_subject = type_synth_term(subject, env, recfun, subterms)
@@ -1475,12 +1503,12 @@ def type_check_term(
                      + str(length_term.typeof))
         return length_term
       ret = type_check_call(loc, rator, [arg], env, recfun, subterms, typ, term)
-      check_recursive_call(ret, recfun, subterms)
+      check_recursive_call(ret, recfun, subterms, env)
       return ret
 
     case Call(loc, _, rator, args):
       ret = type_check_call(loc, rator, args, env, recfun, subterms, typ, term)
-      check_recursive_call(ret, recfun, subterms)
+      check_recursive_call(ret, recfun, subterms, env)
       return ret
 
     case Switch(loc, _, subject, cases):

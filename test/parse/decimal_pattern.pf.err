@@ -1,0 +1,12 @@
+./test/parse/decimal_pattern.pf:2.1-4.9: while parsing
+	statement ::= "fun" identifier type_params_opt "(" variable_list ")" "{" term "}"
+
+./test/parse/decimal_pattern.pf:4.5-4.13: while parsing
+	switch_case ::= "case" pattern "{" term "}"
+
+    case 0.5 { true }
+         ^^^
+
+./test/parse/decimal_pattern.pf:4.10-4.13: expected a pattern, not
+	"0.5"
+A decimal is not a pattern: test it with `if x = 0.5 then ...`

@@ -1,0 +1,6 @@
+./test/should-error/CollisionTwin.pf:6.3-6.4: 
+You provided a proof of:
+	true
+but that is different from what you need to prove:
+	false
+see ref/period.html

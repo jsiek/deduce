@@ -1,0 +1,72 @@
+import UInt
+import Counting
+
+// Factorials (#1459 B).
+assert factorial(0) = 1
+assert factorial(4) = 24
+assert factorial(10) = 3628800
+
+theorem factorial_three: factorial(3) = 6
+proof
+  replace factorial_suc[2] | factorial_suc[1] | factorial_suc[0] | factorial_zero.
+end
+
+theorem factorial_two_add: all n:UInt.
+  factorial(2 + n) = (2 + n) * (1 + n) * factorial(n)
+proof
+  arbitrary n:UInt
+  replace factorial_suc[1 + n] | factorial_suc[n].
+end
+
+theorem factorial_not_zero: all n:UInt. not (factorial(n) = 0)
+proof
+  arbitrary n:UInt
+  apply uint_pos_not_zero to factorial_pos[n]
+end
+
+// Permutations: perm(n, r) = n! / (n - r)! (#1459 B).
+assert perm(10, 3) = 720
+assert perm(52, 5) = 311875200
+assert perm(4, 0) = 1
+assert perm(2, 3) = 0
+
+// The number of ways to put two of `n` people in first and second place.
+theorem perm_two: all n:UInt. perm(2 + n, 2) = (2 + n) * (1 + n)
+proof
+  arbitrary n:UInt
+  replace perm_suc[1 + n, 1] | perm_suc[n, 0] | perm_zero.
+end
+
+theorem perm_three_five: perm(3, 5) = 0
+proof
+  apply perm_less[3, 5] to .
+end
+
+theorem perm_four_four: perm(4, 4) = 24
+proof
+  replace perm_self
+  evaluate
+end
+
+// Binomial coefficients compute quickly (#1459 C12).
+assert binomial(52, 5) = 2598960
+assert binomial(30, 15) = 155117520
+assert binomial(100, 50) = 100891344545564193334812497256
+assert binomial(7, 0) = 1
+assert binomial(7, 8) = 0
+
+theorem binomial_two: all n:UInt. binomial(1 + n, 2) = n + binomial(n, 2)
+proof
+  arbitrary n:UInt
+  replace binomial_pascal[n, 1] | binomial_one.
+end
+
+theorem binomial_perm_factorial: binomial(5, 2) * factorial(2) = perm(5, 2)
+proof
+  binomial_factorial_perm[5, 2]
+end
+
+theorem binomial_four_two: binomial(4, 2) * factorial(2) * factorial(2) = factorial(4)
+proof
+  apply binomial_factorial[4, 2] to .
+end

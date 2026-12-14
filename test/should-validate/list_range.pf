@@ -1,0 +1,40 @@
+// range and interval from the standard library (#1459, part B).
+import UInt
+import List
+
+assert range(2, 6) = [2, 3, 4, 5]
+assert range(3, 3) = []
+assert interval(4, 10) = [10, 11, 12, 13]
+assert length(range(10, 20)) = 10
+
+theorem ten_numbers: length(range(5, 15)) = 10
+proof
+  replace length_range.
+end
+
+theorem seven_in_range: contains(range(1, 10), 7)
+proof
+  replace contains_range.
+end
+
+theorem range_bounds: all a:UInt, b:UInt, x:UInt.
+  if contains(range(a, b), x) then x < b
+proof
+  arbitrary a:UInt, b:UInt, x:UInt
+  assume c
+  conjunct 1 of (replace contains_range in c)
+end
+
+theorem interval_split: interval(5, 0) = interval(2, 0) ++ interval(3, 2)
+proof
+  interval_add[2, 3, 0]
+end
+
+theorem interval_member: all n:UInt, x:UInt.
+  if x < n then contains(interval(n, 0), x)
+proof
+  arbitrary n:UInt, x:UInt
+  assume h
+  replace contains_interval
+  h
+end

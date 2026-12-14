@@ -1,0 +1,50 @@
+import UInt
+import Int
+import Rat
+import Linear
+import Ring
+
+// Sums of rationals (#1459 B).
+assert rat_summation(4, 0, fun j { frac(pos(j), 1 + j) }) = frac(+23, 12)
+assert rat_summation(0, 3, fun j { rat(j) }) = rat(+0)
+assert rat_summation(3, 1, fun j { rat(j) }) = rat(+6)
+
+theorem rat_sum_empty: all f:fn UInt -> Rat. rat_summation(0, 5, f) = rat(+0)
+proof
+  arbitrary f:fn UInt -> Rat
+  .
+end
+
+// 1 + 1/2 + 1/4 + ... + 1/2^n = 2 - 1/2^n
+theorem geometric_half: all n:UInt.
+  rat_summation(1 + n, 0, fun i { rat(+1) / rat(+2) ^ i })
+  = rat(+2) - rat(+1) / rat(+2) ^ n
+proof
+  induction UInt
+  case zero {
+    replace rat_summation_next.
+  }
+  case suc(k) assume IH {
+    have p2: rat(+0) < rat(+2) ^ k by apply rat_pow_pos[rat(+2), k] to .
+    replace rat_summation_next[1 + k, 0, fun i { rat(+1) / rat(+2) ^ i }] | IH
+    simplify
+    replace rat_pow_one_add[rat(+2), k]
+    algebra with p2
+  }
+end
+
+// 1 + 2 + ... + n = n (n + 1) / 2, over Rat
+theorem gauss_rat: all n:UInt.
+  rat_summation(n, 1, fun i { rat(i) }) = rat(n) * (rat(n) + rat(+1)) / rat(+2)
+proof
+  induction UInt
+  case zero {
+    evaluate
+  }
+  case suc(k) assume IH {
+    replace rat_summation_next | IH
+    simplify
+    replace rat_uint_add
+    algebra
+  }
+end

@@ -1,0 +1,4 @@
+// No imports: it relies on the standard library being added
+// automatically, so with no standard library (`--no-stdlib`) it fails
+// (test/should-error/import_no_stdlib.pf, #1459 C1).
+fun evens(A : Set<UInt>) { set_of_pred(fun x:UInt { x ∈ A and x % 2 = 0 }) }

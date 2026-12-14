@@ -1,0 +1,12 @@
+// A row cites only rows before it: 2.2 is not yet proved at row 2.1
+// (#1459 C4).
+theorem t: all P:bool. if P then P and P
+proof
+  arbitrary P:bool
+  assume p: P
+  1. P              by p
+  2. P and P        by {
+       2.1. P and P by (1, 2.2)
+       2.2. P       by 1
+     }
+end

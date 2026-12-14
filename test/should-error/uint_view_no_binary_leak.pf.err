@@ -1,4 +1,4 @@
-./test/should-error/uint_view_no_binary_leak.pf:18.3-18.4: incomplete proof
+./test/should-error/uint_view_no_binary_leak.pf:13.3-13.4: incomplete proof
 Goal:
 	max(x, maximum(@[]<UInt>)) = x
 Advice:

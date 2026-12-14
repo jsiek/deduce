@@ -1,10 +1,10 @@
 import UInt
 
-recfun fib(n : UInt) -> UInt
+recfun slow_fib(n : UInt) -> UInt
   measure n of UInt
 {
   if n < 2 then n
-  else fib(n ∸ 1) + fib(n ∸ 2)
+  else slow_fib(n ∸ 1) + slow_fib(n ∸ 2)
 }
 terminates {
   arbitrary n:UInt
@@ -28,16 +28,16 @@ terminates {
   A, B
 }
 
-assert fib(0) = 0
-assert fib(1) = 1
-assert fib(2) = 1
-assert fib(3) = 2
-assert fib(4) = 3
-assert fib(5) = 5
-assert fib(6) = 8
+assert slow_fib(0) = 0
+assert slow_fib(1) = 1
+assert slow_fib(2) = 1
+assert slow_fib(3) = 2
+assert slow_fib(4) = 3
+assert slow_fib(5) = 5
+assert slow_fib(6) = 8
 
 
-// 2 + n is never below 2, so `fib(2 + n)` takes its recursive branch.
+// 2 + n is never below 2, so `slow_fib(2 + n)` takes its recursive branch.
 lemma not_less_two: all n:UInt. not (2 + n < 2)
 proof
   arbitrary n:UInt
@@ -47,25 +47,25 @@ proof
   apply nle to uint_less_equal_add[2, n]
 end
 
-theorem fib_2_n: all n:UInt. fib(2 + n) = fib(1 + n) + fib(n)
+theorem fib_2_n: all n:UInt. slow_fib(2 + n) = slow_fib(1 + n) + slow_fib(n)
 proof
   arbitrary n:UInt
   have m1: (2 + n) ∸ 1 = 1 + n by uint_add_monus_identity[1, 1 + n]
   equations
-        #fib(2 + n)#
-      = fib(1 + n) + fib(n)   by { expand fib  simplify with not_less_two[n]  replace m1. }
+        #slow_fib(2 + n)#
+      = slow_fib(1 + n) + slow_fib(n)   by { expand slow_fib  simplify with not_less_two[n]  replace m1. }
 end
 
-theorem fib_1_pos: all n:UInt. 0 < fib(1 + n)
+theorem fib_1_pos: all n:UInt. 0 < slow_fib(1 + n)
 proof
   induction UInt
   case zero {
-    expand fib.
+    expand slow_fib.
   }
-  case suc(n') assume IH: 0 < fib(1 + n') {
+  case suc(n') assume IH: 0 < slow_fib(1 + n') {
     simplify
     replace fib_2_n[n'] | uint_less_is_less_equal
-    have B: 1 ≤ fib(1 + n') by replace uint_less_is_less_equal in IH
-    apply uint_less_equal_trans to B, uint_less_equal_add[fib(1 + n'), fib(n')]
+    have B: 1 ≤ slow_fib(1 + n') by replace uint_less_is_less_equal in IH
+    apply uint_less_equal_trans to B, uint_less_equal_add[slow_fib(1 + n'), slow_fib(n')]
   }
 end

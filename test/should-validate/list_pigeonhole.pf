@@ -1,0 +1,70 @@
+// The pigeonhole principle on lists, from the standard library
+// (#1459, part B).
+import UInt
+import List
+
+assert length(remove([1, 2, 1], 1)) = 2
+
+// Among any four numbers below 3, two are equal.
+theorem four_below_three: all xs:List<UInt>.
+  if length(xs) = 4 and (all x:UInt. if contains(xs, x) then x < 3)
+  then not no_dup(xs)
+proof
+  arbitrary xs:List<UInt>
+  assume h
+  apply pigeonhole<UInt>[xs, range(0, 3)] to {
+    arbitrary x:UInt
+    assume c
+    replace contains_range
+    apply (conjunct 1 of h)[x] to c
+  }, {
+    replace length_range | conjunct 0 of h.
+  }
+end
+
+// A duplicate-free list of numbers below 10 has at most 10 elements.
+theorem at_most_ten: all xs:List<UInt>.
+  if no_dup(xs) and (all x:UInt. if contains(xs, x) then x < 10)
+  then length(xs) ≤ 10
+proof
+  arbitrary xs:List<UInt>
+  assume h
+  have le: length(xs) ≤ length(range(0, 10)) by {
+    apply no_dup_length_less_equal<UInt>[xs, range(0, 10)] to conjunct 0 of h, {
+      arbitrary x:UInt
+      assume c
+      replace contains_range
+      apply (conjunct 1 of h)[x] to c
+    }
+  }
+  replace length_range in le
+end
+
+theorem same_elements: all xs:List<UInt>.
+  if no_dup(xs) and (all x:UInt. contains(xs, x) = contains([1, 2, 3], x))
+  then length(xs) = 3
+proof
+  arbitrary xs:List<UInt>
+  assume h
+  have nd3: no_dup([1, 2, 3]) by evaluate
+  have eq: length(xs) = length([1, 2, 3]) by {
+    apply no_dup_length_equal<UInt>[xs, [1, 2, 3]] to
+      conjunct 0 of h, nd3, conjunct 1 of h
+  }
+  replace eq
+  evaluate
+end
+
+theorem remove_shorter: all ys:List<UInt>, z:UInt.
+  if contains(ys, z) then length(remove(ys, z)) < length(ys)
+proof
+  arbitrary ys:List<UInt>, z:UInt
+  assume c
+  replace symmetric apply length_remove<UInt>[ys, z] to c.
+end
+
+theorem remove_keeps_others: contains(remove([4, 5, 6], 5), 6)
+proof
+  replace apply contains_remove<UInt>[[4, 5, 6], 5, 6] to evaluate
+  evaluate
+end
