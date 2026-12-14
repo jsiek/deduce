@@ -155,3 +155,50 @@ opaque fun abs(x : Rat) {
     case rneg(p) { rpos(p) }
   }
 }
+
+// Mixing a Rat with a whole number
+
+// A `Rat` mixes with a `UInt` or an `Int`, and the answer is a `Rat`:
+// `x / 2`, `x + 1`, `2 * x`, `x < 1`, `max(x, 0)`. Each is the operation
+// on `Rat` after converting the whole number with `rat`, so `x / 2` is
+// `x / rat(2)` (the auto rules `rat_div_rat_uint` and so on in RatInt.pf).
+fun operator +(x : Rat, y : UInt) { x + rat(y) }
+fun operator +(x : UInt, y : Rat) { rat(x) + y }
+fun operator -(x : Rat, y : UInt) { x - rat(y) }
+fun operator -(x : UInt, y : Rat) { rat(x) - y }
+fun operator *(x : Rat, y : UInt) { x * rat(y) }
+fun operator *(x : UInt, y : Rat) { rat(x) * y }
+fun operator /(x : Rat, y : UInt) { x / rat(y) }
+fun operator /(x : UInt, y : Rat) { rat(x) / y }
+fun operator <(x : Rat, y : UInt) { x < rat(y) }
+fun operator <(x : UInt, y : Rat) { rat(x) < y }
+fun operator ≤(x : Rat, y : UInt) { x ≤ rat(y) }
+fun operator ≤(x : UInt, y : Rat) { rat(x) ≤ y }
+fun operator >(x : Rat, y : UInt) { x > rat(y) }
+fun operator >(x : UInt, y : Rat) { rat(x) > y }
+fun operator ≥(x : Rat, y : UInt) { x ≥ rat(y) }
+fun operator ≥(x : UInt, y : Rat) { rat(x) ≥ y }
+fun max(x : Rat, y : UInt) { max(x, rat(y)) }
+fun max(x : UInt, y : Rat) { max(rat(x), y) }
+fun min(x : Rat, y : UInt) { min(x, rat(y)) }
+fun min(x : UInt, y : Rat) { min(rat(x), y) }
+fun operator +(x : Rat, y : Int) { x + rat(y) }
+fun operator +(x : Int, y : Rat) { rat(x) + y }
+fun operator -(x : Rat, y : Int) { x - rat(y) }
+fun operator -(x : Int, y : Rat) { rat(x) - y }
+fun operator *(x : Rat, y : Int) { x * rat(y) }
+fun operator *(x : Int, y : Rat) { rat(x) * y }
+fun operator /(x : Rat, y : Int) { x / rat(y) }
+fun operator /(x : Int, y : Rat) { rat(x) / y }
+fun operator <(x : Rat, y : Int) { x < rat(y) }
+fun operator <(x : Int, y : Rat) { rat(x) < y }
+fun operator ≤(x : Rat, y : Int) { x ≤ rat(y) }
+fun operator ≤(x : Int, y : Rat) { rat(x) ≤ y }
+fun operator >(x : Rat, y : Int) { x > rat(y) }
+fun operator >(x : Int, y : Rat) { rat(x) > y }
+fun operator ≥(x : Rat, y : Int) { x ≥ rat(y) }
+fun operator ≥(x : Int, y : Rat) { rat(x) ≥ y }
+fun max(x : Rat, y : Int) { max(x, rat(y)) }
+fun max(x : Int, y : Rat) { max(rat(x), y) }
+fun min(x : Rat, y : Int) { min(x, rat(y)) }
+fun min(x : Int, y : Rat) { min(rat(x), y) }

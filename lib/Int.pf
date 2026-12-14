@@ -377,3 +377,182 @@ proof
 end
 
 auto lit_add_negsuc_negsuc on literals
+
+/*
+  A UInt mixes with an Int: `n + i`, `i - n`, `n < i`, `max(i, n)`, and
+  so on, each the operation on Int after writing the UInt `n` as
+  `pos(n)`. These auto rules make the conversion explicit, so the
+  theorems about Int apply and `.` computes `2 + -5 = -3`.
+*/
+
+theorem int_add_int_uint: all x:Int, y:UInt. x + y = x + pos(y)
+proof
+  arbitrary x:Int, y:UInt
+  show #x + y# = x + pos(y)
+  expand operator+.
+end
+
+theorem int_add_uint_int: all x:UInt, y:Int. x + y = pos(x) + y
+proof
+  arbitrary x:UInt, y:Int
+  show #x + y# = pos(x) + y
+  expand operator+.
+end
+
+theorem int_sub_int_uint: all x:Int, y:UInt. x - y = x - pos(y)
+proof
+  arbitrary x:Int, y:UInt
+  show #x - y# = x - pos(y)
+  expand operator-.
+end
+
+theorem int_sub_uint_int: all x:UInt, y:Int. x - y = pos(x) - y
+proof
+  arbitrary x:UInt, y:Int
+  show #x - y# = pos(x) - y
+  expand operator-.
+end
+
+theorem int_mult_int_uint: all x:Int, y:UInt. x * y = x * pos(y)
+proof
+  arbitrary x:Int, y:UInt
+  show #x * y# = x * pos(y)
+  expand operator*.
+end
+
+theorem int_mult_uint_int: all x:UInt, y:Int. x * y = pos(x) * y
+proof
+  arbitrary x:UInt, y:Int
+  show #x * y# = pos(x) * y
+  expand operator*.
+end
+
+theorem int_less_int_uint: all x:Int, y:UInt. (x < y) = (x < pos(y))
+proof
+  arbitrary x:Int, y:UInt
+  show (#x < y#) = (x < pos(y))
+  expand operator<.
+end
+
+theorem int_less_uint_int: all x:UInt, y:Int. (x < y) = (pos(x) < y)
+proof
+  arbitrary x:UInt, y:Int
+  show (#x < y#) = (pos(x) < y)
+  expand operator<.
+end
+
+theorem int_le_int_uint: all x:Int, y:UInt. (x ≤ y) = (x ≤ pos(y))
+proof
+  arbitrary x:Int, y:UInt
+  show (#x ≤ y#) = (x ≤ pos(y))
+  expand operator≤.
+end
+
+theorem int_le_uint_int: all x:UInt, y:Int. (x ≤ y) = (pos(x) ≤ y)
+proof
+  arbitrary x:UInt, y:Int
+  show (#x ≤ y#) = (pos(x) ≤ y)
+  expand operator≤.
+end
+
+theorem int_greater_int_uint: all x:Int, y:UInt. (x > y) = (x > pos(y))
+proof
+  arbitrary x:Int, y:UInt
+  show (#x > y#) = (x > pos(y))
+  expand operator>.
+end
+
+theorem int_greater_uint_int: all x:UInt, y:Int. (x > y) = (pos(x) > y)
+proof
+  arbitrary x:UInt, y:Int
+  show (#x > y#) = (pos(x) > y)
+  expand operator>.
+end
+
+theorem int_ge_int_uint: all x:Int, y:UInt. (x ≥ y) = (x ≥ pos(y))
+proof
+  arbitrary x:Int, y:UInt
+  show (#x ≥ y#) = (x ≥ pos(y))
+  expand operator≥.
+end
+
+theorem int_ge_uint_int: all x:UInt, y:Int. (x ≥ y) = (pos(x) ≥ y)
+proof
+  arbitrary x:UInt, y:Int
+  show (#x ≥ y#) = (pos(x) ≥ y)
+  expand operator≥.
+end
+
+theorem int_max_int_uint: all x:Int, y:UInt. max(x, y) = max(x, pos(y))
+proof
+  arbitrary x:Int, y:UInt
+  show #max(x, y)# = max(x, pos(y))
+  expand max.
+end
+
+theorem int_max_uint_int: all x:UInt, y:Int. max(x, y) = max(pos(x), y)
+proof
+  arbitrary x:UInt, y:Int
+  show #max(x, y)# = max(pos(x), y)
+  expand max.
+end
+
+theorem int_min_int_uint: all x:Int, y:UInt. min(x, y) = min(x, pos(y))
+proof
+  arbitrary x:Int, y:UInt
+  show #min(x, y)# = min(x, pos(y))
+  expand min.
+end
+
+theorem int_min_uint_int: all x:UInt, y:Int. min(x, y) = min(pos(x), y)
+proof
+  arbitrary x:UInt, y:Int
+  show #min(x, y)# = min(pos(x), y)
+  expand min.
+end
+
+auto int_add_int_uint
+auto int_add_uint_int
+auto int_sub_int_uint
+auto int_sub_uint_int
+auto int_mult_int_uint
+auto int_mult_uint_int
+auto int_less_int_uint
+auto int_less_uint_int
+auto int_le_int_uint
+auto int_le_uint_int
+auto int_greater_int_uint
+auto int_greater_uint_int
+auto int_ge_int_uint
+auto int_ge_uint_int
+auto int_max_int_uint
+auto int_max_uint_int
+auto int_min_int_uint
+auto int_min_uint_int
+
+theorem int_div_uint_int: all x:UInt, y:Int. x ÷ y = pos(x) ÷ y
+proof
+  arbitrary x:UInt, y:Int
+  show #x ÷ y# = pos(x) ÷ y
+  expand operator÷.
+end
+
+auto int_div_uint_int
+
+theorem int_mod_int_uint: all x:Int, y:UInt. x % y = x % pos(y)
+proof
+  arbitrary x:Int, y:UInt
+  show #x % y# = x % pos(y)
+  expand operator%.
+end
+
+auto int_mod_int_uint
+
+theorem int_mod_uint_int: all x:UInt, y:Int. x % y = pos(x) % y
+proof
+  arbitrary x:UInt, y:Int
+  show #x % y# = pos(x) % y
+  expand operator%.
+end
+
+auto int_mod_uint_int

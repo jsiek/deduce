@@ -233,3 +233,329 @@ proof
 end
 
 auto rat_div_uint_int
+
+// A `Rat` mixed with a whole number is the operation on `Rat` after
+// converting the whole number with `rat`: `x / 2 = x / rat(2)`. These
+// are auto rules, so the theorems about `Rat` and `algebra` apply to
+// `x / 2 + x / 2 = x` once it is simplified.
+
+theorem rat_add_rat_uint: all x:Rat, y:UInt. x + y = x + rat(y)
+proof
+  arbitrary x:Rat, y:UInt
+  show #x + y# = x + rat(y)
+  expand operator+.
+end
+
+theorem rat_add_uint_rat: all x:UInt, y:Rat. x + y = rat(x) + y
+proof
+  arbitrary x:UInt, y:Rat
+  show #x + y# = rat(x) + y
+  expand operator+.
+end
+
+theorem rat_sub_rat_uint: all x:Rat, y:UInt. x - y = x - rat(y)
+proof
+  arbitrary x:Rat, y:UInt
+  show #x - y# = x - rat(y)
+  expand operator-.
+end
+
+theorem rat_sub_uint_rat: all x:UInt, y:Rat. x - y = rat(x) - y
+proof
+  arbitrary x:UInt, y:Rat
+  show #x - y# = rat(x) - y
+  expand operator-.
+end
+
+theorem rat_mult_rat_uint: all x:Rat, y:UInt. x * y = x * rat(y)
+proof
+  arbitrary x:Rat, y:UInt
+  show #x * y# = x * rat(y)
+  expand operator*.
+end
+
+theorem rat_mult_uint_rat: all x:UInt, y:Rat. x * y = rat(x) * y
+proof
+  arbitrary x:UInt, y:Rat
+  show #x * y# = rat(x) * y
+  expand operator*.
+end
+
+theorem rat_div_rat_uint: all x:Rat, y:UInt. x / y = x / rat(y)
+proof
+  arbitrary x:Rat, y:UInt
+  show #x / y# = x / rat(y)
+  expand operator/.
+end
+
+theorem rat_div_uint_rat: all x:UInt, y:Rat. x / y = rat(x) / y
+proof
+  arbitrary x:UInt, y:Rat
+  show #x / y# = rat(x) / y
+  expand operator/.
+end
+
+theorem rat_less_rat_uint: all x:Rat, y:UInt. (x < y) = (x < rat(y))
+proof
+  arbitrary x:Rat, y:UInt
+  show (#x < y#) = (x < rat(y))
+  expand operator<.
+end
+
+theorem rat_less_uint_rat: all x:UInt, y:Rat. (x < y) = (rat(x) < y)
+proof
+  arbitrary x:UInt, y:Rat
+  show (#x < y#) = (rat(x) < y)
+  expand operator<.
+end
+
+theorem rat_le_rat_uint: all x:Rat, y:UInt. (x ≤ y) = (x ≤ rat(y))
+proof
+  arbitrary x:Rat, y:UInt
+  show (#x ≤ y#) = (x ≤ rat(y))
+  expand operator≤.
+end
+
+theorem rat_le_uint_rat: all x:UInt, y:Rat. (x ≤ y) = (rat(x) ≤ y)
+proof
+  arbitrary x:UInt, y:Rat
+  show (#x ≤ y#) = (rat(x) ≤ y)
+  expand operator≤.
+end
+
+theorem rat_greater_rat_uint: all x:Rat, y:UInt. (x > y) = (x > rat(y))
+proof
+  arbitrary x:Rat, y:UInt
+  show (#x > y#) = (x > rat(y))
+  expand operator>.
+end
+
+theorem rat_greater_uint_rat: all x:UInt, y:Rat. (x > y) = (rat(x) > y)
+proof
+  arbitrary x:UInt, y:Rat
+  show (#x > y#) = (rat(x) > y)
+  expand operator>.
+end
+
+theorem rat_ge_rat_uint: all x:Rat, y:UInt. (x ≥ y) = (x ≥ rat(y))
+proof
+  arbitrary x:Rat, y:UInt
+  show (#x ≥ y#) = (x ≥ rat(y))
+  expand operator≥.
+end
+
+theorem rat_ge_uint_rat: all x:UInt, y:Rat. (x ≥ y) = (rat(x) ≥ y)
+proof
+  arbitrary x:UInt, y:Rat
+  show (#x ≥ y#) = (rat(x) ≥ y)
+  expand operator≥.
+end
+
+theorem rat_max_rat_uint: all x:Rat, y:UInt. max(x, y) = max(x, rat(y))
+proof
+  arbitrary x:Rat, y:UInt
+  show #max(x, y)# = max(x, rat(y))
+  expand max.
+end
+
+theorem rat_max_uint_rat: all x:UInt, y:Rat. max(x, y) = max(rat(x), y)
+proof
+  arbitrary x:UInt, y:Rat
+  show #max(x, y)# = max(rat(x), y)
+  expand max.
+end
+
+theorem rat_min_rat_uint: all x:Rat, y:UInt. min(x, y) = min(x, rat(y))
+proof
+  arbitrary x:Rat, y:UInt
+  show #min(x, y)# = min(x, rat(y))
+  expand min.
+end
+
+theorem rat_min_uint_rat: all x:UInt, y:Rat. min(x, y) = min(rat(x), y)
+proof
+  arbitrary x:UInt, y:Rat
+  show #min(x, y)# = min(rat(x), y)
+  expand min.
+end
+
+theorem rat_add_rat_int: all x:Rat, y:Int. x + y = x + rat(y)
+proof
+  arbitrary x:Rat, y:Int
+  show #x + y# = x + rat(y)
+  expand operator+.
+end
+
+theorem rat_add_int_rat: all x:Int, y:Rat. x + y = rat(x) + y
+proof
+  arbitrary x:Int, y:Rat
+  show #x + y# = rat(x) + y
+  expand operator+.
+end
+
+theorem rat_sub_rat_int: all x:Rat, y:Int. x - y = x - rat(y)
+proof
+  arbitrary x:Rat, y:Int
+  show #x - y# = x - rat(y)
+  expand operator-.
+end
+
+theorem rat_sub_int_rat: all x:Int, y:Rat. x - y = rat(x) - y
+proof
+  arbitrary x:Int, y:Rat
+  show #x - y# = rat(x) - y
+  expand operator-.
+end
+
+theorem rat_mult_rat_int: all x:Rat, y:Int. x * y = x * rat(y)
+proof
+  arbitrary x:Rat, y:Int
+  show #x * y# = x * rat(y)
+  expand operator*.
+end
+
+theorem rat_mult_int_rat: all x:Int, y:Rat. x * y = rat(x) * y
+proof
+  arbitrary x:Int, y:Rat
+  show #x * y# = rat(x) * y
+  expand operator*.
+end
+
+theorem rat_div_rat_int: all x:Rat, y:Int. x / y = x / rat(y)
+proof
+  arbitrary x:Rat, y:Int
+  show #x / y# = x / rat(y)
+  expand operator/.
+end
+
+theorem rat_div_int_rat: all x:Int, y:Rat. x / y = rat(x) / y
+proof
+  arbitrary x:Int, y:Rat
+  show #x / y# = rat(x) / y
+  expand operator/.
+end
+
+theorem rat_less_rat_int: all x:Rat, y:Int. (x < y) = (x < rat(y))
+proof
+  arbitrary x:Rat, y:Int
+  show (#x < y#) = (x < rat(y))
+  expand operator<.
+end
+
+theorem rat_less_int_rat: all x:Int, y:Rat. (x < y) = (rat(x) < y)
+proof
+  arbitrary x:Int, y:Rat
+  show (#x < y#) = (rat(x) < y)
+  expand operator<.
+end
+
+theorem rat_le_rat_int: all x:Rat, y:Int. (x ≤ y) = (x ≤ rat(y))
+proof
+  arbitrary x:Rat, y:Int
+  show (#x ≤ y#) = (x ≤ rat(y))
+  expand operator≤.
+end
+
+theorem rat_le_int_rat: all x:Int, y:Rat. (x ≤ y) = (rat(x) ≤ y)
+proof
+  arbitrary x:Int, y:Rat
+  show (#x ≤ y#) = (rat(x) ≤ y)
+  expand operator≤.
+end
+
+theorem rat_greater_rat_int: all x:Rat, y:Int. (x > y) = (x > rat(y))
+proof
+  arbitrary x:Rat, y:Int
+  show (#x > y#) = (x > rat(y))
+  expand operator>.
+end
+
+theorem rat_greater_int_rat: all x:Int, y:Rat. (x > y) = (rat(x) > y)
+proof
+  arbitrary x:Int, y:Rat
+  show (#x > y#) = (rat(x) > y)
+  expand operator>.
+end
+
+theorem rat_ge_rat_int: all x:Rat, y:Int. (x ≥ y) = (x ≥ rat(y))
+proof
+  arbitrary x:Rat, y:Int
+  show (#x ≥ y#) = (x ≥ rat(y))
+  expand operator≥.
+end
+
+theorem rat_ge_int_rat: all x:Int, y:Rat. (x ≥ y) = (rat(x) ≥ y)
+proof
+  arbitrary x:Int, y:Rat
+  show (#x ≥ y#) = (rat(x) ≥ y)
+  expand operator≥.
+end
+
+theorem rat_max_rat_int: all x:Rat, y:Int. max(x, y) = max(x, rat(y))
+proof
+  arbitrary x:Rat, y:Int
+  show #max(x, y)# = max(x, rat(y))
+  expand max.
+end
+
+theorem rat_max_int_rat: all x:Int, y:Rat. max(x, y) = max(rat(x), y)
+proof
+  arbitrary x:Int, y:Rat
+  show #max(x, y)# = max(rat(x), y)
+  expand max.
+end
+
+theorem rat_min_rat_int: all x:Rat, y:Int. min(x, y) = min(x, rat(y))
+proof
+  arbitrary x:Rat, y:Int
+  show #min(x, y)# = min(x, rat(y))
+  expand min.
+end
+
+theorem rat_min_int_rat: all x:Int, y:Rat. min(x, y) = min(rat(x), y)
+proof
+  arbitrary x:Int, y:Rat
+  show #min(x, y)# = min(rat(x), y)
+  expand min.
+end
+
+auto rat_add_rat_uint
+auto rat_add_uint_rat
+auto rat_sub_rat_uint
+auto rat_sub_uint_rat
+auto rat_mult_rat_uint
+auto rat_mult_uint_rat
+auto rat_div_rat_uint
+auto rat_div_uint_rat
+auto rat_less_rat_uint
+auto rat_less_uint_rat
+auto rat_le_rat_uint
+auto rat_le_uint_rat
+auto rat_greater_rat_uint
+auto rat_greater_uint_rat
+auto rat_ge_rat_uint
+auto rat_ge_uint_rat
+auto rat_max_rat_uint
+auto rat_max_uint_rat
+auto rat_min_rat_uint
+auto rat_min_uint_rat
+auto rat_add_rat_int
+auto rat_add_int_rat
+auto rat_sub_rat_int
+auto rat_sub_int_rat
+auto rat_mult_rat_int
+auto rat_mult_int_rat
+auto rat_div_rat_int
+auto rat_div_int_rat
+auto rat_less_rat_int
+auto rat_less_int_rat
+auto rat_le_rat_int
+auto rat_le_int_rat
+auto rat_greater_rat_int
+auto rat_greater_int_rat
+auto rat_ge_rat_int
+auto rat_ge_int_rat
+auto rat_max_rat_int
+auto rat_max_int_rat
+auto rat_min_rat_int
+auto rat_min_int_rat

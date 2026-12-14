@@ -236,3 +236,24 @@ fun min(x : Int, y : Int) {
   if x < y then x
   else y
 }
+
+// Mixing a UInt with an Int
+
+// A `UInt` and an `Int` compare as two integers: `2 < +3` is `pos(2) < +3`
+// (the auto rules `int_less_uint_int` and so on in Int.pf), and `max` and
+// `min` likewise give an `Int`.
+fun operator <(x : Int, y : UInt) { x < pos(y) }
+fun operator <(x : UInt, y : Int) { pos(x) < y }
+fun operator ≤(x : Int, y : UInt) { x ≤ pos(y) }
+fun operator ≤(x : UInt, y : Int) { pos(x) ≤ y }
+fun operator >(x : Int, y : UInt) { x > pos(y) }
+fun operator >(x : UInt, y : Int) { pos(x) > y }
+fun operator ≥(x : Int, y : UInt) { x ≥ pos(y) }
+fun operator ≥(x : UInt, y : Int) { pos(x) ≥ y }
+fun max(x : Int, y : UInt) { max(x, pos(y)) }
+fun max(x : UInt, y : Int) { max(pos(x), y) }
+fun min(x : Int, y : UInt) { min(x, pos(y)) }
+fun min(x : UInt, y : Int) { min(pos(x), y) }
+
+// Divides a `UInt` by an `Int`, as `pos(n) ÷ m`.
+opaque fun operator ÷ (n:UInt, m:Int) { pos(n) ÷ m }
