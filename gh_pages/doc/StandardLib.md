@@ -41,7 +41,8 @@ Every public name in these files is also listed, with its documentation, in the 
   A decimal is an exact rational: `0.75` is `frac(+3, 4)`.
   The representation is canonical, so `=` is equality of rationals.
   Division by zero gives zero: `x / rat(+0) = rat(+0)`.
-  `x ^ k` is the power with a `UInt` exponent `k`.
+  `x ^ k` is the power with a `UInt` exponent `k`; `rat_pow_pos` says if
+  `rat(+0) < x` then `rat(+0) < x ^ k`.
   A `UInt` embeds as `rat(n) = rat(pos(n))` (`rat_uint_int`), with
   `rat_uint_add` (`rat(m + n) = rat(m) + rat(n)`) and `rat_uint_mult`.
 - ([`Real.thm`](../lib/Real.thm), [`Real.pf`](../lib/Real.pf)): Real numbers,

@@ -14,3 +14,16 @@ proof
   arbitrary k:UInt
   replace rat_uint_mult[2, k] | rat_uint_int[2].
 end
+
+// Powers of a positive rational are positive (#1459 B).
+theorem two_pow_pos: all k:UInt. rat(+0) < rat(+2) ^ k
+proof
+  arbitrary k:UInt
+  apply rat_pow_pos[rat(+2), k] to .
+end
+
+theorem half_pow_pos: all k:UInt. rat(+0) < frac(+1, 2) ^ k
+proof
+  arbitrary k:UInt
+  apply rat_pow_pos[frac(+1, 2), k] to .
+end
