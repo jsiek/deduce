@@ -283,6 +283,10 @@ operator_name: OPERATOR -> identifier
 ?induction_case_list:                                          -> empty
     | induction_case induction_case_list                       -> push
 
+// `induction T and U`: the further types of a joint induction.
+?induction_and_types: "and" type                               -> single
+    | "and" type induction_and_types                           -> push
+
 ?rule_induction_case: "case" IDENT "{" proof_or_hole "}" -> rule_induction_case
 ?rule_induction_case_list:                                     -> empty
     | rule_induction_case rule_induction_case_list             -> push
@@ -354,6 +358,7 @@ row: ROW_NUMBER term reason
     | "conjunct" INT "of" conclusion                     -> conjunct
     | "cases" proof case_list                            -> cases
     | "induction" type induction_case_list                     -> induction
+    | "induction" type induction_and_types induction_case_list -> induction_joint
     | "induction" type "by" atomic_proof induction_case_list   -> induction_by
     | "rule" "induction" IDENT rule_induction_case_list        -> rule_induction
     | "rule" "inversion" IDENT rule_induction_case_list        -> rule_inversion
@@ -604,8 +609,7 @@ imp_block: "{" imp_stmt_list "}"                   -> imp_block
  | visibility "object" IDENT type_params_opt object_body_opt -> object_declaration
  | visibility "predicate" identifier type_params_opt ":" type "{" predicate_rule_list "}" -> predicate_declaration
  | visibility "relation"  identifier type_params_opt ":" type "{" predicate_rule_list "}" -> relation_declaration
- | visibility "recursive" identifier type_params_opt "(" type_list ")" "->" type "{" fun_case_list "}" -> recursive_function
- | visibility "recursive" identifier "<" identifier_list ">" "where" "{" where_constraints "}" "(" type_list ")" "->" type "{" fun_case_list "}" -> recursive_function_where
+ | visibility "recursive" recursive_fun mutual_fun_list -> recursive_function
  | visibility "fun" identifier type_params_opt "(" variable_list ")" "{" term "}" -> fun
  | visibility "fun" identifier "<" identifier_list ">" "where" "{" where_constraints "}" "(" variable_list ")" "{" term "}" -> fun_where
  | visibility "recfun" identifier type_params_opt "(" variable_list ")" "->" type "measure" term "of" type "{" term "}" "terminates" proof -> general_recursive_function
@@ -629,6 +633,14 @@ imp_block: "{" imp_stmt_list "}"                   -> imp_block
  | "trace" identifier -> trace
  | "inductive" type "by" atomic_proof -> inductive_decl
  | "decreasing" type "by" atomic_proof -> decreasing_decl
+
+recursive_fun: identifier type_params_opt "(" type_list ")" "->" type "{" fun_case_list "}" -> recursive_fun
+ | identifier "<" identifier_list ">" "where" "{" where_constraints "}" "(" type_list ")" "->" type "{" fun_case_list "}" -> recursive_fun_where
+
+// `recursive f ... and g ...`: a group of mutually recursive functions.
+?mutual_fun_list:                                       -> empty
+    | mutual_fun mutual_fun_list                        -> push
+mutual_fun: "and" recursive_fun
 
 // Concepts, models, and where clauses (#1264).
 concept_ref: IDENT "<" type_list ">"

@@ -170,7 +170,7 @@ def parse(program_text: str,
         raise e
 
 
-      stmts.append(stmt)
+      stmts.extend(stmt if isinstance(stmt, list) else [stmt])
     return stmts
   finally:
     # check_closest_kwd is set to True when a first-pass parse error
@@ -1390,20 +1390,25 @@ def parse_finishing_proof() -> Proof:
 
 def parse_induction() -> Proof:
   while_parsing = 'while parsing\n' \
-      + '\tconclusion ::= "induction" type ("by" proof)? ind_case*\n'
+      + '\tconclusion ::= "induction" type ("and" type)* ("by" proof)? ind_case*\n'
   with parse_region(while_parsing) as start_token:
     token = start_token
     advance()
     typ = parse_type()
+    joint = []
+    while current_token().type == 'AND':
+      advance()
+      joint.append(parse_type())
     thm = None
-    if current_token().type == 'BY':
+    if not joint and current_token().type == 'BY':
       advance()
       thm = parse_proof_med()
     cases = []
     while current_token().type == 'CASE':
       c = parse_induction_case()
       cases.append(c)
-    return Induction(meta_from_tokens(token, previous_token()), typ, cases, thm)
+    return Induction(meta_from_tokens(token, previous_token()), typ, cases, thm,
+                     joint=joint)
 
 def parse_induction_case() -> IndCase:
   while_parsing = 'while parsing\n' \
@@ -1900,7 +1905,19 @@ def parse_view_decl(visibility: str) -> Statement:
                     roundtrip, inverse, visibility=visibility)
 
 
-def parse_recursive_function(visibility: str) -> Statement:
+def parse_recursive_functions(visibility: str) -> list[RecFun]:
+  """`recursive f ... { ... }`, perhaps followed by `and g ... { ... }`
+  for each further function of a mutually recursive group. Each function
+  is a statement of its own; `mutual` names the whole group."""
+  funs = [parse_recursive_function(visibility)]
+  while not end_of_file() and current_token().type == 'AND':
+    funs.append(parse_recursive_function(visibility))
+  if len(funs) > 1:
+    for f in funs:
+      f.mutual = [g.name for g in funs]
+  return funs
+
+def parse_recursive_function(visibility: str) -> RecFun:
   while_parsing = 'while parsing\n' \
       + '\tstatement ::= "recursive" identifier type_params_opt' \
       + ' "(" type_list ")"\n\t\t\t "->" type "{" fun_case* "}"\n'
@@ -2338,7 +2355,9 @@ statement_keywords = {'assert', 'decreasing', 'define', 'import', 'inductive', '
                       'concept', 'model',
                       'proc', 'resource'}
 
-def parse_statement() -> Statement:
+def parse_statement() -> Statement | list[Statement]:
+  """One statement, or the statements of a group of mutually recursive
+  functions."""
   if end_of_file():
       raise ParseError(meta_from_tokens(previous_token(),previous_token()),
             'expected a statement, not end of file')
@@ -2361,7 +2380,9 @@ def parse_statement() -> Statement:
     return with_visibility_location(parse_function(visibility), vis_token)
 
   elif token.type == 'RECURSIVE':
-    return with_visibility_location(parse_recursive_function(visibility), vis_token)
+    funs = parse_recursive_functions(visibility)
+    with_visibility_location(funs[0], vis_token)
+    return funs[0] if len(funs) == 1 else list[Statement](funs)
 
   elif token.value == 'proc':
     return with_visibility_location(parse_proc_decl(visibility), vis_token)

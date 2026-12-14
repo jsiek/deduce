@@ -1924,6 +1924,9 @@ the re-exports.
 ```deduce-grammar
 conclusion ::= "induction" type induction_case_list
 conclusion ::= "induction" type "by" atomic_proof induction_case_list
+conclusion ::= "induction" type induction_and_types induction_case_list
+induction_and_types ::= "and" type
+induction_and_types ::= "and" type induction_and_types
 induction_case_list ::= ε
 induction_case_list ::= induction_case induction_case_list
 induction_case ::= "case" pattern "{" proof_or_hole "}"
@@ -3253,8 +3256,12 @@ so the proof can use the concepts' operations and theorems.
 ## Recursive Function (Statement) {#recursive-function}
 
 ```deduce-grammar
-statement ::= visibility "recursive" identifier type_params_opt "(" type_list ")" "->" type "{" fun_case_list "}"
-statement ::= visibility "recursive" identifier "<" identifier_list ">" "where" "{" where_constraints "}" "(" type_list ")" "->" type "{" fun_case_list "}"
+statement ::= visibility "recursive" recursive_fun mutual_fun_list
+recursive_fun ::= identifier type_params_opt "(" type_list ")" "->" type "{" fun_case_list "}"
+recursive_fun ::= identifier "<" identifier_list ">" "where" "{" where_constraints "}" "(" type_list ")" "->" type "{" fun_case_list "}"
+mutual_fun_list ::= ε
+mutual_fun_list ::= mutual_fun mutual_fun_list
+mutual_fun ::= "and" recursive_fun
 fun_case ::= identifier "(" pattern_list ")" "=" term
 fun_case_list ::= fun_case
 fun_case_list ::= fun_case fun_case_list
