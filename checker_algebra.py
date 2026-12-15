@@ -174,10 +174,12 @@ class _Reifier:
   """Reads terms as ``Lin`` or ``RExpr`` expressions, numbering the
   atoms."""
 
-  def __init__(self, subtract: bool = False, divide: bool = False) -> None:
+  def __init__(self, subtract: bool = False, divide: bool = False,
+               embed: bool = False) -> None:
     # In ``ring``: whether differences and negations (in a ring), and
-    # inverses and quotients (in a field), are normalized.
-    self.subtract, self.divide = subtract, divide
+    # inverses and quotients (in a field), are normalized, and whether
+    # the embeddings `real` and `rat` are read through (``embedded``).
+    self.subtract, self.divide, self.embed = subtract, divide, embed
     self.atoms: list[Term] = []
 
   def atom(self, t: Term) -> Lin:
@@ -242,7 +244,38 @@ class _Reifier:
         e = ('pow', self.ring(a), uintToInt(k), k)
         if all(len(_poly(p, True)) <= _MAX_TERMS for p in _frac(e)):
           return e
+      case ('real' | 'rat', [x]) if self.embed and (through := self.embedded(t, x)) is not None:
+        return through
     return self.atom(t)
+
+  def embedded(self, t: Term, x: Term) -> Lin | None:
+    """``t``, the embedding ``real(x)`` or ``rat(x)`` of a sum, product,
+    or (from Int or Rat) difference or negation, or (from Rat) quotient
+    or inverse, as that operation on the embeddings of its operands:
+    `real(a * d + c * b)` is `real(a) * real(d) + real(c) * real(b)`
+    (#1453). Reducing the instance's conclusion folds the embeddings
+    back (by the auto rules of lib/RealLit.pf, such as
+    `real(n) * real(m) = real(n * m)`), so it still matches the goal.
+    Nothing folds a power, `real(x) ^ 2`, so a power stays an atom."""
+    def emb(y: Term) -> Lin:
+      return self.ring(Call(t.location, t.typeof, cast(Call, t).rator, [y]))
+    ty = _name(x.typeof) if x.typeof is not None else None
+    match _call(x):
+      case ("+" | "*" as op, [a, *bs]) if bs and all(y.typeof == x.typeof for y in [a, *bs]):
+        e = emb(a)
+        for b in bs:
+          e = ('add' if op == '+' else 'mul', e, emb(b))
+        return e
+      case ("-", [a, b]) if self.subtract and ty in ('Int', 'Rat') \
+          and a.typeof == b.typeof == x.typeof:
+        return ('sub', emb(a), emb(b))
+      case ("-", [a]) if self.subtract and ty in ('Int', 'Rat') and a.typeof == x.typeof:
+        return ('neg', emb(a))
+      case ("/", [a, b]) if self.divide and ty == 'Rat' and a.typeof == b.typeof == x.typeof:
+        return ('div', emb(a), emb(b))
+      case ("inv", [a]) if self.divide and ty == 'Rat' and a.typeof == x.typeof:
+        return ('inv', emb(a))
+    return None
 
 
 # lib/Ring.pf multiplies out a power one factor at a time, so a power
@@ -1148,7 +1181,43 @@ def _check_ring(proof: AlgebraGoal, goal: Formula, env: Env,
     return ''
   field = ring and 'field_prove' in proof.names \
       and _has_model(proof, env, 'Field', ty)
-  reifier = _Reifier(ring, field)
+  note: str | None = None
+  error: UserError | None = None
+  try:
+    note = _normalize(proof, goal, env, check_proof, merge, ty, ring, field,
+                      theorem, lhs, rhs, embed=False)
+    if note is None:
+      return None
+  except UserError as e:
+    error = e
+  # Only if that fails, and if it reads the sides differently: read the
+  # embeddings through (#1453).
+  plain, through = _Reifier(ring, field), _Reifier(ring, field, embed=True)
+  for side in (lhs, rhs):
+    plain.ring(side)
+    through.ring(side)
+  if through.atoms != plain.atoms:
+    try:
+      if _normalize(proof, goal, env, check_proof, merge, ty, ring, field,
+                    theorem, lhs, rhs, embed=True) is None:
+        return None
+    except UserError as e:
+      # The sides are equal read this way, but a step after failed, such
+      # as a side condition: that is the reason to report.
+      error = e
+  if error is not None:
+    raise error
+  return note
+
+
+def _normalize(proof: AlgebraGoal, goal: Formula, env: Env,
+               check_proof: Callable[[Proof, Env], Formula], merge: bool,
+               ty: Type, ring: bool, field: bool, theorem: str,
+               lhs: Term, rhs: Term, embed: bool) -> str | None:
+  """``_check_ring`` with the reading of the sides fixed: whether
+  differences (``ring``) and quotients (``field``) are normalized, and
+  whether embeddings are read through (``embed``)."""
+  reifier = _Reifier(ring, field, embed)
   a, b = reifier.ring(lhs), reifier.ring(rhs)
   if _divides(a) or _divides(b):
     return _check_field(proof, goal, env, check_proof, ty, reifier, a, b, merge)

@@ -1,0 +1,15 @@
+// #1453: reading `real(b * d)` through the product does not drop the
+// side condition that the denominators are nonzero.
+
+import Int
+import Real
+import Ring
+
+theorem real_frac_add: all a:Int, b:Int, c:Int, d:Int.
+  if not (real(b) = real(+0)) then
+  real(a) / real(b) + real(c) / real(d) = real(a * d + c * b) / real(b * d)
+proof
+  arbitrary a:Int, b:Int, c:Int, d:Int
+  assume prem
+  algebra
+end
