@@ -14,15 +14,26 @@ import UIntPowLog
   Finite sums and products over UInt ranges.
 
   `uint_summation(k, s, f)` sums `f(s), ..., f(s + k - 1)`. It is
-  defined by transporting through `toNat`/`fromNat`, so the theorems
-  below mirror those of the underlying Nat `summation`.
+  defined by recursion over the UInt view and computes in binary, so
+  `uint_summation(1, 0, fun i { 30000 })` is quick (#1456).
+  `toNat_uint_summation` relates it to the Nat `summation`, and the
+  theorems below are proved through that.
   `uint_product(k, s, f)` multiplies the same terms.
 */
 
-// Sum `f(s), f(s+1), ..., f(s+k-1)` over UInt.
-opaque fun uint_summation(k:UInt, begin:UInt, f:fn UInt->UInt) {
-  fromNat(summation(toNat(k), toNat(begin), λ i { toNat(f(fromNat(i))) }))
+// Sum `f(s), f(s+1), ..., f(s+k-1)` over UInt:
+// `uint_summation(3, 1, fun i { i }) = 6`.
+recursive uint_summation(UInt, UInt, fn UInt->UInt) -> UInt {
+  uint_summation(zero, begin, f) = 0
+  uint_summation(suc(k), begin, f) = f(begin) + uint_summation(k, 1 + begin, f)
 }
+
+lemma uint_summation_suc: all k:UInt, s:UInt, f:fn UInt->UInt.
+  uint_summation(1 + k, s, f) = f(s) + uint_summation(k, 1 + s, f)
+proof
+  arbitrary k:UInt, s:UInt, f:fn UInt->UInt
+  expand uint_summation.
+end
 
 // `fromNat` commutes with adding a Nat onto a UInt.
 lemma fromNat_toNat_add:
@@ -46,13 +57,23 @@ end
 
 // Specification: a UInt summation is the corresponding Nat summation.
 lemma toNat_uint_summation:
-  all k:UInt, begin:UInt, f:fn UInt->UInt.
+  all k:UInt. all begin:UInt, f:fn UInt->UInt.
   toNat(uint_summation(k, begin, f))
     = summation(toNat(k), toNat(begin), λ i { toNat(f(fromNat(i))) })
 proof
-  arbitrary k:UInt, begin:UInt, f:fn UInt->UInt
-  expand uint_summation
-  uint_toNat_fromNat
+  induction UInt by uint_induction
+  case 0 {
+    arbitrary begin:UInt, f:fn UInt->UInt
+    expand uint_summation
+    evaluate
+  }
+  case with n'. 1 + n' assume IH {
+    arbitrary begin:UInt, f:fn UInt->UInt
+    replace uint_summation_suc | symmetric inc_add_one | toNat_add
+          | IH[inc(begin), f] | toNat_inc
+    expand summation
+    replace uint_fromNat_toNat.
+  }
 end
 
 // The empty summation is zero (auto-rewrite).

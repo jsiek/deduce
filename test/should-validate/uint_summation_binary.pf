@@ -1,0 +1,21 @@
+// #1456: `uint_summation` computes in binary, so `assert` on a sum
+// with large summands does not build unary numbers.
+
+import UInt
+
+assert uint_summation(1, 0, fun i:UInt { 30000 }) = 30000
+assert uint_summation(5, 0, fun i:UInt { 10^i * (2*i) }) = 86420
+assert uint_summation(100, 1, fun i:UInt { i }) = 5050
+
+theorem sum_squares_four: uint_summation(4, 1, fun i:UInt { i * i }) = 30
+proof
+  evaluate
+end
+
+// The recursion peels off the first term.
+theorem sum_first: all k:UInt, s:UInt, f:fn UInt->UInt.
+  uint_summation(1 + k, s, f) = f(s) + uint_summation(k, 1 + s, f)
+proof
+  arbitrary k:UInt, s:UInt, f:fn UInt->UInt
+  expand uint_summation.
+end
