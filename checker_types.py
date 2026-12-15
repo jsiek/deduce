@@ -361,7 +361,18 @@ def type_check_call_funty(
             delayed_args.append((index, arg, param_ty))
             continue
           else:
-            new_arg = type_synth_term(arg, env, recfun, subterms)
+            try:
+              new_arg = type_synth_term(arg, env, recfun, subterms)
+            except UserError:
+              # A call with no arguments, such as `∅` in `∅ ⊆ single(1)`,
+              # may get its type only from the context: check it after
+              # the other arguments, which may fix the type parameters
+              # (#1457). If they do not, synthesizing it again reports
+              # the error.
+              if not (isinstance(arg, Call) and not arg.args):
+                raise
+              delayed_args.append((index, arg, param_ty))
+              continue
             if _has_overload_type(new_arg.typeof):
               # An overloaded constant such as `zero` (Nat or UInt view):
               # let the other arguments fix the type parameters first,
