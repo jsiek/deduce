@@ -1,0 +1,37 @@
+// A theorem `all f. ... f(n) ...` instantiated with a `fun` term is
+// beta-reduced, so `apply ... to` matches a given that writes the body out
+// (#1472). A named function such as O_n is not unfolded by `apply`:
+// `expand O_n` in the goal first.
+import UInt
+import BigO
+
+theorem strict:
+  some N:UInt, c:UInt. all n:UInt. if N < n then 3 * n + 5 ≤ c * n
+proof
+  choose 1, 8
+  arbitrary n:UInt
+  assume N_n
+  algebra
+end
+
+theorem fun_instance: (fun n:UInt { 3 * n + 5 }) ≲ (fun n:UInt { n })
+proof
+  apply bigo_iff_strict_threshold[fun n:UInt { 3 * n + 5 }, fun n:UInt { n }]
+  to strict
+end
+
+theorem named_after_expand: (fun n:UInt { 3 * n + 5 }) ≲ O_n
+proof
+  expand O_n
+  apply bigo_iff_strict_threshold[fun n:UInt { 3 * n + 5 }, fun n:UInt { n }]
+  to strict
+end
+
+theorem pointwise: (fun n:UInt { n }) ≲ (fun n:UInt { n + n })
+proof
+  have le: all n:UInt. n ≤ n + n by {
+    arbitrary n:UInt
+    algebra
+  }
+  apply bigo_pointwise_le[fun n:UInt { n }, fun n:UInt { n + n }] to le
+end
