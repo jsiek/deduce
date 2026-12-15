@@ -1,0 +1,7 @@
+// #1457: with nothing to fix its type, `∅` is still an error.
+import Set
+
+theorem t: ∅ ⊆ ∅
+proof
+  expand operator ⊆.
+end

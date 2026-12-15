@@ -1,0 +1,6 @@
+./test/should-error/empty_set_no_type.pf:4.12-4.13: in call empty_set()
+	could not deduce a type for T to instantiate empty_set
+	whose type is: (fn <T>  -> Set<T>)
+
+	in context of call empty_set() ⊆ empty_set()
+	function type: (fn <T> (Set<T>, Set<T>) -> bool)

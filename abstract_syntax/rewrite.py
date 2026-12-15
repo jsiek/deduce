@@ -761,6 +761,21 @@ def formula_match(
       new_goal_conc = goal_conc.substitute(matching)
       formula_match(loc, vars, new_goal_conc, conc, matching, env,
                     numeric_literals, outer_env=outer_env)
+    case (All(var=(x1, t1), body=body1, where=None),
+          All(var=(x2, t2), body=body2, where=None)):
+      # Match under the quantifier, so that `all x:T. x ∈ A ⇔ x ∈ B`
+      # binds `A` and `B` (#1457): rename the formula's variable to the
+      # pattern's, and refuse a binding that mentions it.
+      formula_match(loc, vars, t1, t2, matching, env,
+                    numeric_literals, outer_env=outer_env)
+      renamed = body2.substitute({x2: ResolvedVar(frm.location, t2, x1)})
+      formula_match(loc, vars, body1.substitute(matching), renamed, matching, env,
+                    numeric_literals, outer_env=outer_env)
+      if any(x1 in v.free_vars() for v in matching.values()):
+        match_failed(loc, lambda: "formula: " + str(frm) + "\n"
+                     + "does not match expected formula: " + str(pattern_frm)
+                     + "\nbecause a pattern variable would refer to the bound "
+                     + base_name(x1))
     # UNDER CONSTRUCTION
     case _:
       red_pattern = pattern_frm.reduce(env)

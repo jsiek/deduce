@@ -1252,8 +1252,17 @@ def _check_switch_via_view(loc: Meta, new_subject: Term,
   view_formula = All(loc, None, (view_value_name, target_ty), (0, 1),
                      view_formula_body)
 
+  # Each case body sees the goal with the subject replaced by the view
+  # out-pattern with `out` unfolded, `1 + m` rather than
+  # `uint_unview(suc(m))` for UInt, so that `expand` of a function
+  # defined on the view finds its `suc` clause (#1450).
+  unfold_out = new_subject.get_name() in formula.free_vars()
   ind_cases = [
-      IndCase(scase.location, scase.pattern, [], scase.body)
+      IndCase(scase.location, scase.pattern, [],
+              ApplyDefsGoal(scase.location,
+                            [ResolvedVar(scase.location, None, view.out)],
+                            scase.body)
+              if unfold_out else scase.body)
       for scase in cases
   ]
   prove_view_formula = PAnnot(loc, view_formula,

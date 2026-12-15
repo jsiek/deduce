@@ -834,12 +834,20 @@ class Lambda(Term):
   # `--eval-all` so the closure can be applied later. `None` for an
   # un-reduced lambda.
   env: Optional['Env'] = None
+  # The body as written, when `evaluate` has reduced ``body``: a call
+  # reduces this one with the arguments in place, so that an auto rule
+  # can apply to them. In `fun R { R ⊆ A }`, the reduced body has `⊆`
+  # unfolded, since no auto rule applies to the variable `R`, but
+  # applied to `{2, 3}`, `{2, 3} ⊆ A` is decided by `insert_subset`
+  # (#1479).
+  unreduced: Optional[Term] = None
 
   def substitute(self, sub: Mapping[str, Term | Type | RecFun | GenRecFun]) -> Term | RecFun | GenRecFun:
     return super().substitute(_unshadowed(sub, [x for x, _ in self.vars]))
 
   def free_vars(self) -> Set[str]:
-    return (self.body.free_vars() - {x for x, _ in self.vars}).union(
+    bodies = [self.body] + ([self.unreduced] if self.unreduced is not None else [])
+    return (set().union(*(b.free_vars() for b in bodies)) - {x for x, _ in self.vars}).union(
       *(t.free_vars() for _, t in self.vars if t is not None))
 
   def __str__(self) -> str:
@@ -870,10 +878,13 @@ class Lambda(Term):
   def reduce(self, env: Env) -> Lambda:
     if get_eval_all():
       return Lambda(self.location, self.typeof, self.vars, self.body,
-                    env=self.env if self.env is not None else env)
+                    env=self.env if self.env is not None else env,
+                    unreduced=self.unreduced)
     else:
       return Lambda(self.location, self.typeof, self.vars,
-                    self.body.reduce(env))
+                    self.body.reduce(env),
+                    unreduced=(self.body if self.unreduced is None else self.unreduced)
+                    if get_reduce_all() else None)
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> Lambda:
     body_env = {x:y for (x,y) in env.items()}
@@ -1624,7 +1635,8 @@ class Call(Term):
         # ``<lambda>``.
         call_env = fun.env if fun.env is not None else env
         display_name = callable_name(self.rator) or '<lambda>'
-        ret = self.do_call(loc, vars, body, args, call_env, name=display_name)
+        ret = self.do_call(loc, vars, body if fun.unreduced is None else fun.unreduced, args, call_env,
+                           name=display_name)
     
       case GenRecFun(loc, name, [], params, returns, _, _,
                    body, _):
