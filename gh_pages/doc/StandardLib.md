@@ -172,9 +172,11 @@ Every public name in these files is also listed, with its documentation, in the 
   `is_prefix`, `is_suffix`, and `is_substring` on lists of any type.
 - ([`Set.thm`](../lib/Set.thm), [`Set.pf`](../lib/Set.pf)): Sets, with
   `∪`, `∩`, `-`, `complement(A)`, `⊆`, `⊊` (proper subset), `x ∉ A` (for
-  `not (x ∈ A)`) and the power set `𝒫(A)` (also `power_set(A)`); membership
-  in each simplifies automatically, so `4 ∉ {1, 2, 3}` and `{1} ∈ 𝒫({1, 2})`
-  are proved by `.`. Laws: `complement_union`, `complement_intersect`,
+  `not (x ∈ A)`), the power set `𝒫(A)` (also `power_set(A)`), the image
+  `image(A, f)` and `filter(A, P)`; membership in each simplifies
+  automatically, so `4 ∉ {1, 2, 3}` and `{1} ∈ 𝒫({1, 2})` are proved by
+  `.`, and so are `image({1, 2, 3}, fun x:UInt { 2 * x }) = {2, 4, 6}`
+  and `𝒫({1, 2}) = {{}, {1}, {2}, {1, 2}}`. Laws: `complement_union`, `complement_intersect`,
   `diff_union`, `diff_intersect`, the distributive laws, `subset_trans`, ...
 - ([`MultiSet.thm`](../lib/MultiSet.thm), [`MultiSet.pf`](../lib/MultiSet.pf)): Multisets
 - ([`Maps.thm`](../lib/Maps.thm), [`Maps.pf`](../lib/Maps.pf)): Functional maps
