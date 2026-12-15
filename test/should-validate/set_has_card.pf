@@ -40,14 +40,3 @@ proof
   assume h
   symmetric apply has_card_unique<UInt>[A, 3, n] to h
 end
-
-// Adding a new element to a set of `n` elements gives `n + 1` elements.
-theorem card_insert_new: all A:Set<UInt>, n:UInt.
-  if has_card(A, n) and not (7 ∈ A) then has_card(insert(7, A), 1 + n)
-proof
-  arbitrary A:Set<UInt>, n:UInt
-  assume h
-  replace has_card_insert<UInt>[7, A, 1 + n]
-  simplify with conjunct 1 of h
-  conjunct 0 of h
-end

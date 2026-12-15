@@ -281,6 +281,17 @@ def _is_generic_unknown_argument(arg: Term, env: Env) -> bool:
     case _:
       return False
 
+def _annotate_lambda(arg: Term, param_type: Type, type_params: list[str]) -> Term:
+  """Give an untyped parameter of the lambda `arg` its type from `param_type`
+  once the other arguments have fixed it, so that its body's type can fix
+  the rest: in `image({1, 2}, fun x { 2 * x })`, `x : UInt` (#1462)."""
+  match arg, param_type:
+    case Lambda(loc, ty, params, body), FunctionType(_, [], ptys, _) \
+        if len(params) == len(ptys) \
+        and not any(p.free_vars() & set(type_params) for p in ptys):
+      return Lambda(loc, ty, [(x, t or p) for ((x, t), p) in zip(params, ptys)], body)
+  return arg
+
 def type_check_call_funty(
     loc: Meta,
     new_rator: Term,
@@ -361,7 +372,9 @@ def type_check_call_funty(
             delayed_args.append((index, arg, param_ty))
             continue
           else:
-            new_arg = type_synth_term(arg, env, recfun, subterms)
+            new_arg = type_synth_term(
+                _annotate_lambda(arg, param_type, [ty.name for ty in type_params]),
+                env, recfun, subterms)
             if _has_overload_type(new_arg.typeof):
               # An overloaded constant such as `zero` (Nat or UInt view):
               # let the other arguments fix the type parameters first,

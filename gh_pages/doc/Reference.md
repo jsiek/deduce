@@ -1816,7 +1816,7 @@ introduces a lambda expression. An identifier can also be an
 operator, which starts with the keyword `operator` and is then
 followed by one of the following operators: `+`, `-`, `*`, `/`, `%`,
 `=`, `≠`, `/=`, `<`, `≤`, `<=`, `≥`, `>=` `++`, `∩`, `&`, `∈`, `in`,
-`∪`, `|`, `⨄`, `.+.`, `⊆`, `(=`, `∘`, `.o.`.
+`∪`, `|`, `\`, `⨄`, `.+.`, `⊆`, `(=`, `∘`, `.o.`, `×`, `.x.`.
 
 
 ## Identifier List {#identifier-list}
@@ -2830,8 +2830,8 @@ tighter rule listed above it.
 |------:|------------------------|------------------------------------------------------------------------------------|--------------------------------------------------------------------|
 |     0 | `atomic_term`          | literals, identifiers, parentheses, `f(...)`, `a[i]`, `@f<T>`, `not P`, `-n`       | primary and prefix forms                                           |
 |     1 | `exponent_term`        | `^`                                                                                | exponent                                                           |
-|     2 | `multiplicative_term`  | `*`  `/`  `÷` (also `./.`)  `%`  `∘` (also `.o.`)                                  | multiply, exact division, whole-number division, remainder, function composition |
-|     3 | `additive_term`        | `+`  `-`  `∸` (also `.-.`)  `⊝` (also `~-`)  `++`  `∪`  `∩` (also `&`)  `⨄` (also `.+.`)  | add, subtract, monus, list append, set/multiset union/intersection |
+|     2 | `multiplicative_term`  | `*`  `/`  `÷` (also `./.`)  `%`  `∘` (also `.o.`)  `×` (also `.x.`)                | multiply, exact division, whole-number division, remainder, function composition, Cartesian product |
+|     3 | `additive_term`        | `+`  `-` (also `\`)  `∸` (also `.-.`)  `⊝` (also `~-`)  `++`  `∪`  `∩` (also `&`)  `⨄` (also `.+.`)  | add, subtract, monus, list append, set/multiset union/intersection |
 |     4 | `comparison_term`      | `<`  `>`  `≤` (also `<=`)  `≥` (also `>=`)  `⊆` (also `(=`)  `⊊`  `∈` (also `in`)  `∉` (also `notin`)  `≲` (also `<~`)  `≈` (also `~~`)  `≅` (also `~=`)  `∼` (also `~`)  `∥`  `⊥` | comparisons, subset, membership, geometry relations |
 |     5 | `equality_term`        | `=`  `≠` (also `/=`)                                                               | equality, inequality                                               |
 |     6 | `logical_term`         | `and`  `or`  `:`                                                                   | logical conjunction, disjunction, type annotation                  |
@@ -2865,6 +2865,7 @@ multiplicative_term ::= multiplicative_term "∘" exponent_term
 multiplicative_term ::= multiplicative_term ".o." exponent_term
 additive_term ::= additive_term "+" multiplicative_term
 additive_term ::= additive_term "-" multiplicative_term
+additive_term ::= additive_term "\\" multiplicative_term
 additive_term ::= additive_term "∸" multiplicative_term
 additive_term ::= additive_term ".-." multiplicative_term
 additive_term ::= additive_term "++" multiplicative_term
@@ -3979,14 +3980,22 @@ where `insert(x, A)` from `Set.pf` is the set `A` with the element `x`
 added. `{}` is the empty set `∅`.
 
 Auto rules compute membership `∈`, union `∪`, intersection `∩`,
-difference `-`, subset `⊆`, and equality on listed sets, as well as
+difference `-` (also written `\`), subset `⊆`, and equality on listed
+sets, as well as
 `image(A, f)` (the set of the `f(x)` for `x ∈ A`), `filter(A, P)` (the
-members of `A` that satisfy `P`) and the power set `𝒫(A)`. Neither the
+members of `A` that satisfy `P`), the power set `𝒫(A)` and the
+Cartesian product `A × B` (also written `A .x. B`), the set of the pairs
+`pair(x, y)` with `x ∈ A` and `y ∈ B`. Neither the
 order of the elements nor repetition matters, so
 `image({1, 2, 3}, fun x:UInt { x % 2 })` is `{0, 1}` and `𝒫({1, 2})` is
 `{{}, {1}, {2}, {1, 2}}`. The number of elements is computed too:
 `has_card(A, n)` from `List.pf` says that `A` has `n` elements, so
 `has_card({1, 2, 3, 2}, 3)` is proved by `.`.
+
+The rules for `∩`, `-`, `filter` and `has_card` on a listed set check
+each listed element, and they apply only when that check reduces to
+`true` or `false`. So `{1, 2} ∩ C` stays as it is when nothing is known
+about `C`.
 
 ```{.deduce^#set_term_example}
 define Evens : Set<UInt> = {0, 2, 4, 6, 8}
@@ -3999,6 +4008,50 @@ end
 theorem set_term_subset: {2, 4} ⊆ {1, 2, 3, 4, 5} ∩ Evens
 proof
   expand Evens.
+end
+```
+
+A set can also be written in set-builder notation:
+
+* `{x ∈ A | P}` is the set of the members `x` of `A` that satisfy `P`,
+  that is, `filter(A, fun x { P })`;
+* `{e | x ∈ A}` is the set of the values of `e` for the members `x` of
+  `A`, that is, `image(A, fun x { e })`;
+* `{e | x ∈ X, y ∈ Y}` is the set of the values of `e` for every choice
+  of `x ∈ X` and `y ∈ Y`, that is, `union_of(X, fun x { {e | y ∈ Y} })`,
+  where `union_of(X, F)` is the union of the sets `F(x)` for `x ∈ X`.
+  The same goes for more variables.
+
+`in` may be written for `∈`. Inside the braces, a `|` that is not in
+brackets is the bar of set-builder notation, not a union: the set whose
+one element is `A ∪ B` is written `{A ∪ B}` or `{(A | B)}`. When the term
+before the `|` has the form `x ∈ A`, it is the first kind, so
+`{x ∈ A | x ∈ B}` is the members of `A` that are also in `B`. Goals print
+these sets in set-builder notation.
+
+Membership in each kind is simplified automatically:
+`y ∈ {x ∈ A | P}` becomes `y ∈ A` and `P` with `y` for `x`,
+`y ∈ {e | x ∈ A}` becomes `some x. x ∈ A and e = y`, and each further
+variable adds a `some`. On a listed set the result is computed.
+
+```{.deduce^#set_builder_example}
+theorem set_builder_example: {x ∈ {1, 2, 3, 4} | x % 2 = 0} = {2, 4}
+proof
+  .
+end
+
+theorem set_builder_sums: {x + y | x ∈ {1, 2}, y ∈ {10, 20}} = {11, 12, 21, 22}
+proof
+  .
+end
+
+theorem set_builder_doubles: all A:Set<UInt>, y:UInt.
+  if y ∈ A then 2 * y ∈ {2 * x | x ∈ A}
+proof
+  arbitrary A:Set<UInt>, y:UInt
+  assume yA
+  choose y
+  yA
 end
 ```
 
@@ -5182,6 +5235,7 @@ import Linear
 <<replace_as_written_example>>
 <<replace_in_example>>
 <<set_term_example>>
+<<set_builder_example>>
 <<simplify_arith_if>>
 <<simplify_with_if>>
 <<simplify_auto>>

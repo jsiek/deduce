@@ -1,0 +1,45 @@
+import UInt
+import Set
+import List
+
+// A listed set combined with an unknown set stays as written: the rules
+// for `∩`, `-`, `filter` and `has_card` on a listed set apply only when
+// the membership test reduces to `true` or `false` (#1462).
+
+theorem inter_unknown: all C:Set<UInt>. {1, 2} ∩ C ⊆ C
+proof
+  arbitrary C:Set<UInt>
+  intersect_subset_right
+end
+
+theorem diff_unknown: all C:Set<UInt>. {1, 2} - C ⊆ {1, 2}
+proof
+  arbitrary C:Set<UInt>
+  diff_subset
+end
+
+// When the membership test does reduce, the rules still apply.
+theorem inter_known: all C:Set<UInt>. if 1 ∈ C then 1 ∈ {1, 2} ∩ C
+proof
+  arbitrary C:Set<UInt>
+  assume h
+  h
+end
+
+theorem filter_unknown: all P:fn UInt -> bool.
+  if P(1) and not P(2) then filter({1, 2}, P) = {1}
+proof
+  arbitrary P:fn UInt -> bool
+  assume h
+  replace apply filter_insert_true<UInt>[1, {2}, P] to conjunct 0 of h
+  replace apply filter_insert_false<UInt>[2, ∅, P] to conjunct 1 of h.
+end
+
+theorem card_insert_new: all A:Set<UInt>, n:UInt.
+  if has_card(A, n) and not (7 ∈ A) then has_card(insert(7, A), 1 + n)
+proof
+  arbitrary A:Set<UInt>, n:UInt
+  assume h
+  replace apply has_card_insert_not_member<UInt>[7, A, 1 + n] to conjunct 1 of h
+  conjunct 0 of h
+end

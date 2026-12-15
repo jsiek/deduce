@@ -1,0 +1,23 @@
+import UInt
+import Set
+
+// `A \ B` is another way to write the set difference `A - B` (#1462).
+
+assert {1, 2, 3} \ {2} = {1, 3}
+
+theorem backslash_listed: {1, 2, 3, 4} \ {2, 4} = {1, 3}
+proof
+  .
+end
+
+theorem backslash_is_minus: all A:Set<UInt>, B:Set<UInt>. A \ B = A - B
+proof
+  arbitrary A:Set<UInt>, B:Set<UInt>
+  .
+end
+
+theorem backslash_subset: all A:Set<UInt>, B:Set<UInt>. A \ B ⊆ A
+proof
+  arbitrary A:Set<UInt>, B:Set<UInt>
+  diff_subset
+end

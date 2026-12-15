@@ -1,0 +1,55 @@
+import UInt
+import Set
+import List
+
+// Set-builder notation (#1462): `{x ∈ A | P}` keeps the members of `A`
+// that satisfy `P`, and `{e | x ∈ A, y ∈ B}` collects `e` for every
+// choice of `x` and `y`.
+
+assert {x ∈ {1, 2, 3, 4} | x % 2 = 0} = {2, 4}
+assert {2 * x | x ∈ {1, 2, 3}} = {2, 4, 6}
+assert {x + y | x ∈ {1, 2}, y ∈ {10, 20}} = {11, 12, 21, 22}
+assert {x * y * z | x ∈ {1, 2}, y ∈ {1, 3}, z ∈ {5}} = {5, 10, 15, 30}
+assert {x in {1, 2, 3} | 1 < x} = {2, 3}
+assert has_card({x % 3 | x ∈ {1, 2, 3, 4, 5, 6}}, 3)
+
+// A `|` in brackets is still a union.
+assert {({1} | {2})} = {{1, 2}}
+assert {x ∈ ({1} | {2, 3}) | x ≠ 2} = {1, 3}
+define f = fun y:UInt { [y] }
+assert {f(x) | x ∈ {1, 2}} = {[1], [2]}
+
+theorem evens: {x ∈ {1, 2, 3, 4} | x % 2 = 0} = {4, 2}
+proof
+  .
+end
+
+theorem filter_subset: all A:Set<UInt>. {x ∈ A | 2 < x} ⊆ A
+proof
+  arbitrary A:Set<UInt>
+  expand operator⊆
+  arbitrary y:UInt
+  assume h
+  conjunct 0 of h
+end
+
+theorem doubled: all A:Set<UInt>, y:UInt. if y ∈ A then 2 * y ∈ {2 * x | x ∈ A}
+proof
+  arbitrary A:Set<UInt>, y:UInt
+  assume yA
+  choose y
+  yA
+end
+
+theorem sums: all X:Set<UInt>, Y:Set<UInt>, a:UInt, b:UInt.
+  if a ∈ X and b ∈ Y then a + b ∈ {x + y | x ∈ X, y ∈ Y}
+proof
+  arbitrary X:Set<UInt>, Y:Set<UInt>, a:UInt, b:UInt
+  assume h
+  choose a
+  have ab: some y:UInt. y ∈ Y and a + y = a + b by {
+    choose b
+    conjunct 1 of h
+  }
+  conjunct 0 of h, ab
+end

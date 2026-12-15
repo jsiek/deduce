@@ -8,6 +8,7 @@
 */
 
 import Base
+import Pair
 
 // ============================================================
 // Representation
@@ -108,6 +109,20 @@ opaque fun image<T, U>(A : Set<T>, f : fn T -> U) {
 // `filter({1, 2, 3, 4}, fun x { x % 2 = 0 })` is `{2, 4}`.
 opaque fun filter<T>(A : Set<T>, P : fn T -> bool) {
   char_fun(fun x:T { x ∈ A and P(x) })
+}
+
+// The union of the sets `F(x)` for `x ∈ A`. The set-builder term
+// `{x / y | x ∈ X, y ∈ Y}` stands for
+// `union_of(X, fun x { {x / y | y ∈ Y} })`.
+opaque fun union_of<T, U>(A : Set<T>, F : fn T -> Set<U>) {
+  char_fun(fun y:U { some x:T. x ∈ A and y ∈ F(x) })
+}
+
+// The Cartesian product (ASCII `.x.`): the set of the pairs `pair(x, y)`
+// with `x ∈ A` and `y ∈ B`, so `{1, 2} × {true}` is
+// `{pair(1, true), pair(2, true)}`.
+opaque fun operator × <T, U>(A : Set<T>, B : Set<U>) {
+  char_fun(fun p:Pair<T, U> { first(p) ∈ A and second(p) ∈ B })
 }
 
 // ============================================================
@@ -567,8 +582,9 @@ end
 
 auto empty_intersect
 
-// Intersection keeps a listed element if it is in the other set.
-// Registered `auto`.
+// Intersection keeps a listed element if it is in the other set. The
+// auto rules are the two cases, `insert_intersect_member` and
+// `insert_intersect_not_member`.
 theorem insert_intersect: all T:type. all x:T, A:Set<T>, B:Set<T>.
   insert(x, A) ∩ B = (if x ∈ B then insert(x, A ∩ B) else A ∩ B)
 proof
@@ -623,7 +639,31 @@ proof
   }
 end
 
-auto insert_intersect
+// Registered `auto`: used when `x ∈ B` reduces to `true`.
+theorem insert_intersect_member: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  if x ∈ B then insert(x, A) ∩ B = insert(x, A ∩ B)
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  assume xB
+  replace insert_intersect<T>[x, A, B]
+  simplify with xB.
+end
+
+auto insert_intersect_member
+
+// Registered `auto`: used when `x ∈ B` reduces to `false`.
+theorem insert_intersect_not_member: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  if not (x ∈ B) then insert(x, A) ∩ B = A ∩ B
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  assume nxB
+  replace insert_intersect<T>[x, A, B]
+  simplify with nxB.
+end
+
+auto insert_intersect_not_member
 
 // The empty set minus any set is empty. Registered `auto`.
 theorem empty_diff: all T:type. all B:Set<T>.
@@ -638,8 +678,9 @@ end
 
 auto empty_diff
 
-// Difference drops a listed element if it is in the other set.
-// Registered `auto`.
+// Difference drops a listed element if it is in the other set. The auto
+// rules are the two cases, `insert_diff_member` and
+// `insert_diff_not_member`.
 theorem insert_diff: all T:type. all x:T, A:Set<T>, B:Set<T>.
   insert(x, A) - B = (if x ∈ B then A - B else insert(x, A - B))
 proof
@@ -696,7 +737,31 @@ proof
   }
 end
 
-auto insert_diff
+// Registered `auto`: used when `x ∈ B` reduces to `true`.
+theorem insert_diff_member: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  if x ∈ B then insert(x, A) - B = A - B
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  assume xB
+  replace insert_diff<T>[x, A, B]
+  simplify with xB.
+end
+
+auto insert_diff_member
+
+// Registered `auto`: used when `x ∈ B` reduces to `false`.
+theorem insert_diff_not_member: all T:type. all x:T, A:Set<T>, B:Set<T>.
+  if not (x ∈ B) then insert(x, A) - B = insert(x, A - B)
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, B:Set<T>
+  assume nxB
+  replace insert_diff<T>[x, A, B]
+  simplify with nxB.
+end
+
+auto insert_diff_not_member
 
 // The empty set is a subset of every set. Registered `auto`.
 theorem empty_subset: all T:type. all B:Set<T>.
@@ -1191,6 +1256,81 @@ end
 
 auto image_insert
 
+// Membership in a union of sets. Registered `auto`.
+theorem member_union_of_equal: all T:type, U:type. all y:U, A:Set<T>, F:fn T -> Set<U>.
+  (y ∈ union_of(A, F)) = (some x:T. x ∈ A and y ∈ F(x))
+proof
+  arbitrary T:type, U:type
+  arbitrary y:U, A:Set<T>, F:(fn T -> Set<U>)
+  expand operator∈ | union_of | operator∈ | rep.
+end
+
+auto member_union_of_equal
+
+// The union over the empty set is empty. Registered `auto`.
+theorem union_of_empty: all T:type, U:type. all F:fn T -> Set<U>.
+  union_of(@empty_set<T>(), F) = ∅
+proof
+  arbitrary T:type, U:type
+  arbitrary F:(fn T -> Set<U>)
+  apply member_equal<U>[union_of(@empty_set<T>(), F), ∅] to {
+    arbitrary y:U
+    have fwd: if (some x:T. x ∈ @empty_set<T>() and y ∈ F(x)) then false by {
+      assume h
+      obtain x where hx: x ∈ @empty_set<T>() and y ∈ F(x) from h
+      conjunct 0 of hx
+    }
+    fwd
+  }
+end
+
+auto union_of_empty
+
+// The union over a listed set. Registered `auto`.
+theorem union_of_insert: all T:type, U:type. all x:T, A:Set<T>, F:fn T -> Set<U>.
+  union_of(insert(x, A), F) = F(x) ∪ union_of(A, F)
+proof
+  arbitrary T:type, U:type
+  arbitrary x:T, A:Set<T>, F:(fn T -> Set<U>)
+  apply member_equal<U>[union_of(insert(x, A), F), F(x) ∪ union_of(A, F)] to {
+    arbitrary y:U
+    have fwd: if (some w:T. (x = w or w ∈ A) and y ∈ F(w))
+              then y ∈ F(x) or (some w:T. w ∈ A and y ∈ F(w)) by {
+      assume h
+      obtain w where hw: (x = w or w ∈ A) and y ∈ F(w) from h
+      cases conjunct 0 of hw
+      case xw: x = w {
+        conclude y ∈ F(x) by replace xw conjunct 1 of hw
+      }
+      case wA: w ∈ A {
+        have ex: some z:T. z ∈ A and y ∈ F(z) by {
+          choose w
+          wA, conjunct 1 of hw
+        }
+        ex
+      }
+    }
+    have bkwd: if y ∈ F(x) or (some w:T. w ∈ A and y ∈ F(w))
+               then (some w:T. (x = w or w ∈ A) and y ∈ F(w)) by {
+      assume h
+      cases h
+      case yFx: y ∈ F(x) {
+        choose x
+        yFx
+      }
+      case ex: some w:T. w ∈ A and y ∈ F(w) {
+        obtain w where hw: w ∈ A and y ∈ F(w) from ex
+        have xwA: x = w or w ∈ A by conjunct 0 of hw
+        choose w
+        xwA, conjunct 1 of hw
+      }
+    }
+    fwd, bkwd
+  }
+end
+
+auto union_of_insert
+
 // Membership in a filtered set. Registered `auto`.
 theorem member_filter_equal: all T:type. all x:T, A:Set<T>, P:fn T -> bool.
   (x ∈ filter(A, P)) = (x ∈ A and P(x))
@@ -1217,7 +1357,8 @@ end
 auto filter_empty
 
 // Filtering a listed set keeps the listed elements that satisfy `P`.
-// Registered `auto`.
+// The auto rules are the two cases, `filter_insert_true` and
+// `filter_insert_false`.
 theorem filter_insert: all T:type. all x:T, A:Set<T>, P:fn T -> bool.
   filter(insert(x, A), P) = (if P(x) then insert(x, filter(A, P)) else filter(A, P))
 proof
@@ -1272,7 +1413,114 @@ proof
   }
 end
 
-auto filter_insert
+// Registered `auto`: used when `P(x)` reduces to `true`.
+theorem filter_insert_true: all T:type. all x:T, A:Set<T>, P:fn T -> bool.
+  if P(x) then filter(insert(x, A), P) = insert(x, filter(A, P))
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, P:(fn T -> bool)
+  assume px
+  replace filter_insert<T>[x, A, P]
+  simplify with px.
+end
+
+auto filter_insert_true
+
+// Registered `auto`: used when `P(x)` reduces to `false`.
+theorem filter_insert_false: all T:type. all x:T, A:Set<T>, P:fn T -> bool.
+  if not P(x) then filter(insert(x, A), P) = filter(A, P)
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, P:(fn T -> bool)
+  assume npx
+  replace filter_insert<T>[x, A, P]
+  simplify with npx.
+end
+
+auto filter_insert_false
+
+// ============================================================
+// Cartesian product
+// ============================================================
+
+// Membership in a Cartesian product. Registered `auto`.
+theorem member_product_equal: all T:type, U:type. all p:Pair<T, U>, A:Set<T>, B:Set<U>.
+  (p ∈ A × B) = (first(p) ∈ A and second(p) ∈ B)
+proof
+  arbitrary T:type, U:type
+  arbitrary p:Pair<T, U>, A:Set<T>, B:Set<U>
+  expand operator∈ | operator× | operator∈ | rep.
+end
+
+auto member_product_equal
+
+// The product of the empty set with any set is empty. Registered `auto`.
+theorem empty_product: all T:type, U:type. all B:Set<U>.
+  @empty_set<T>() × B = ∅
+proof
+  arbitrary T:type, U:type
+  arbitrary B:Set<U>
+  apply member_equal<Pair<T, U>>[@empty_set<T>() × B, ∅] to {
+    arbitrary p:Pair<T, U>
+    .
+  }
+end
+
+auto empty_product
+
+// The product of a listed set pairs each listed element with every
+// member of `B`. Registered `auto`.
+theorem insert_product: all T:type, U:type. all x:T, A:Set<T>, B:Set<U>.
+  insert(x, A) × B = image(B, fun y:U { pair(x, y) }) ∪ (A × B)
+proof
+  arbitrary T:type, U:type
+  arbitrary x:T, A:Set<T>, B:Set<U>
+  apply member_equal<Pair<T, U>>[insert(x, A) × B,
+                                 image(B, fun y:U { pair(x, y) }) ∪ (A × B)] to {
+    arbitrary p:Pair<T, U>
+    switch p {
+      case pair(a, b) {
+        have fwd: if (x = a or a ∈ A) and b ∈ B
+                  then (some y:U. y ∈ B and pair(x, y) = pair(a, b)) or (a ∈ A and b ∈ B) by {
+          assume h
+          cases conjunct 0 of h
+          case xa: x = a {
+            have ex: some y:U. y ∈ B and pair(x, y) = pair(a, b) by {
+              choose b
+              have bB: b ∈ B by conjunct 1 of h
+              have eq: pair(x, b) = pair(a, b) by replace xa.
+              bB, eq
+            }
+            ex
+          }
+          case aA: a ∈ A {
+            have both: a ∈ A and b ∈ B by aA, conjunct 1 of h
+            both
+          }
+        }
+        have bkwd: if (some y:U. y ∈ B and pair(x, y) = pair(a, b)) or (a ∈ A and b ∈ B)
+                   then (x = a or a ∈ A) and b ∈ B by {
+          assume h
+          cases h
+          case ex: some y:U. y ∈ B and pair(x, y) = pair(a, b) {
+            obtain y where hy: y ∈ B and pair(x, y) = pair(a, b) from ex
+            have xy_ab: x = a and y = b by injective pair conjunct 1 of hy
+            have xa: x = a or a ∈ A by conjunct 0 of xy_ab
+            have bB: b ∈ B by replace conjunct 1 of xy_ab in conjunct 0 of hy
+            xa, bB
+          }
+          case ab: a ∈ A and b ∈ B {
+            have aA: x = a or a ∈ A by conjunct 0 of ab
+            aA, conjunct 1 of ab
+          }
+        }
+        fwd, bkwd
+      }
+    }
+  }
+end
+
+auto insert_product
 
 // ============================================================
 // Power sets of listed sets

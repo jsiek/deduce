@@ -125,6 +125,8 @@ known_tokens = {
     '_OMINUS': 'operator', # ~- (ASCII synonym for ⊝)
     '_INTDIV': 'operator',       # ÷ (whole-number division)
     '_INTDIV_ASCII': 'operator', # ./. (ASCII synonym for ÷)
+    '_TIMES': 'operator',        # × (Cartesian product)
+    '_TIMES_ASCII': 'operator',  # .x. (ASCII synonym for ×)
     'OPAQUE': 'keyword',
     'OPERATOR': 'keyword',
     'OR': 'keyword',
@@ -189,6 +191,7 @@ known_tokens = {
     'USING': 'keyword',
     'VAR': 'keyword',
     'VBAR': 'operator',
+    'BACKSLASH': 'operator',
     'WHERE': 'keyword',
     'WHILE': 'keyword',
     'WITH': 'keyword',
