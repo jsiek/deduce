@@ -413,6 +413,14 @@ proof
   expand operator-.
 end
 
+// Subtracting two UInts gives an Int: `5 - 7 = -2` (#1449).
+theorem int_sub_uint_uint: all x:UInt, y:UInt. x - y = pos(x) - pos(y)
+proof
+  arbitrary x:UInt, y:UInt
+  show #x - y# = pos(x) - pos(y)
+  expand operator-.
+end
+
 theorem int_mult_int_uint: all x:Int, y:UInt. x * y = x * pos(y)
 proof
   arbitrary x:Int, y:UInt
@@ -515,6 +523,7 @@ auto int_add_int_uint
 auto int_add_uint_int
 auto int_sub_int_uint
 auto int_sub_uint_int
+auto int_sub_uint_uint
 auto int_mult_int_uint
 auto int_mult_uint_int
 auto int_less_int_uint
