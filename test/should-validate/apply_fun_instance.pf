@@ -4,6 +4,8 @@
 // `expand O_n` in the goal first.
 import UInt
 import BigO
+import Linear
+import Ring
 
 theorem strict:
   some N:UInt, c:UInt. all n:UInt. if N < n then 3 * n + 5 ≤ c * n
