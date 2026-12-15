@@ -1070,56 +1070,19 @@ def process_declaration_visibility(decl: Declaration, env: Env,
       return checked_object, env.define_type(loc, name, checked_object,
                                              decl.visibility)
   
-    case Union(loc, name, typarams, alts):
+    case Union(loc, name, _, _):
       env = env.define_type(loc, name, decl, decl.visibility)
-      # ResolvedVar is a VarRef in the class hierarchy but acts as a
-      # Type wherever a Deduce type is named by an identifier (e.g.
-      # `T<X>` parses to `TypeInst(typ=ResolvedVar("T"), ...)`).
-      # Cast at the construction sites rather than widening every
-      # `typ: Type` annotation across abstract_syntax.
-      union_type = cast(Type, ResolvedVar(loc, None, name))
-      body_env = env.declare_type_vars(loc, typarams)
-      body_union_type = union_type
-      infer_param_polarities(decl, body_env)
-      new_alts = []
-      for constr in alts:
-        constr_type: Type
-        if len(constr.parameters) > 0:
-          if len(typarams) > 0:
-            tyvars = [cast(Type, ResolvedVar(loc, None, p)) for p in typarams]
-            return_type: Type = TypeInst(loc, body_union_type, tyvars)
-          else:
-            return_type = body_union_type
-          # Narrow each constructor parameter's type. The check_type
-          # return goes back into the new Constructor so the union's
-          # AST has ResolvedVars in place of single-candidate
-          # OverloadedVars.
-          new_params = []
-          for ty in constr.parameters:
-            new_ty = check_type(ty, body_env)
-            check_strict_positivity(new_ty, name, body_env)
-            new_params.append(new_ty)
-          constr_type = FunctionType(constr.location, typarams,
-                                     new_params, return_type)
-          new_constr = Constructor(constr.location, constr.name, new_params)
-        elif len(typarams) > 0:
-          constr_type = GenericUnknownInst(loc, union_type)
-          new_constr = constr
-        else:
-          constr_type = union_type
-          new_constr = constr
-
-        env = env.declare_term_var(loc, constr.name, constr_type,
-                                   visibility=decl.visibility)
-        register_library_name(env.get_current_module(), constr.name, constr_type)
-        new_alts.append(new_constr)
-      checked_union = Union(loc, name, typarams, new_alts,
-                            visibility=decl.visibility)
-      register_library_name(env.get_current_module(), name)
-      if decl.param_polarities is not None:
-        checked_union.param_polarities = decl.param_polarities
-      env = env.define_type(loc, name, checked_union, decl.visibility)
-      return checked_union, env
+      if decl.mutual and decl.mutual[-1] != name:
+        # The last union of the group checks them all, once each
+        # member is declared (`type_check_stmt` then takes the checked
+        # union from the env).
+        return decl, env
+      group = [env.get_def_of_type_var(ResolvedVar(loc, None, u))
+               for u in decl.mutual[:-1]] + [decl]
+      checked = _process_union_group(group, env)
+      for u in checked:
+        env = _declare_union(u, env)
+      return checked[-1], env
 
     case Import(loc, name, ast, visibility=vis):
       old_verbose = get_verbose()
@@ -1367,6 +1330,80 @@ def _process_declaration(stmt: Statement, env: Env,
   
     case _:
       internal_error(stmt.location, "in process_declaration, unrecognized statement:\n" + str(stmt))
+
+def _process_union_group(group: list[Union], env: Env) -> list[Union]:
+  """Check a union, or the unions of a group (`union A ... and B ...`),
+  each declared in `env`: distinct constructor names, the types of the
+  constructors' parameters, and strict positivity in every union of the
+  group (#1489)."""
+  owner: dict[str, Union] = {}
+  for u in group:
+    seen: set[str] = set()
+    for c in u.alternatives:
+      name = base_name(c.name)
+      if name in seen:
+        user_error(c.location, 'the union ' + base_name(u.name)
+                   + ' has two constructors named ' + name)
+      seen.add(name)
+      other = owner.setdefault(name, u)
+      if other is not u:
+        user_error(c.location, 'the unions ' + base_name(other.name) + ' and '
+                   + base_name(u.name) + ' of a group both have a constructor'
+                   ' named ' + name)
+  # The polarity of a type parameter may depend on those of the other
+  # unions of the group: iterate to a joint fixpoint.
+  while True:
+    before = [u.param_polarities for u in group]
+    for u in group:
+      infer_param_polarities(u, env.declare_type_vars(u.location, u.type_params))
+    if before == [u.param_polarities for u in group]:
+      break
+  names = [u.name for u in group]
+  checked = []
+  for u in group:
+    body_env = env.declare_type_vars(u.location, u.type_params)
+    # The check_type return goes back into the new Constructor so the
+    # union's AST has ResolvedVars in place of single-candidate
+    # OverloadedVars.
+    new_alts = []
+    for constr in u.alternatives:
+      new_params = []
+      for ty in constr.parameters:
+        new_ty = check_type(ty, body_env)
+        check_strict_positivity(new_ty, names, body_env)
+        new_params.append(new_ty)
+      new_alts.append(Constructor(constr.location, constr.name, new_params))
+    checked.append(Union(u.location, u.name, u.type_params, new_alts,
+                         u.param_polarities, visibility=u.visibility,
+                         mutual=u.mutual))
+  return checked
+
+def _declare_union(union: Union, env: Env) -> Env:
+  """Declare the constructors of a checked union, then the union."""
+  loc, name, typarams = union.location, union.name, union.type_params
+  # ResolvedVar is a VarRef in the class hierarchy but acts as a Type
+  # wherever a Deduce type is named by an identifier (e.g. `T<X>`
+  # parses to `TypeInst(typ=ResolvedVar("T"), ...)`). Cast at the
+  # construction sites rather than widening every `typ: Type`
+  # annotation across abstract_syntax.
+  union_type = cast(Type, ResolvedVar(loc, None, name))
+  for constr in union.alternatives:
+    constr_type: Type
+    if constr.parameters:
+      return_type: Type = TypeInst(
+        loc, union_type, [cast(Type, ResolvedVar(loc, None, p)) for p in typarams]) \
+        if typarams else union_type
+      constr_type = FunctionType(constr.location, typarams,
+                                 constr.parameters, return_type)
+    elif typarams:
+      constr_type = GenericUnknownInst(loc, union_type)
+    else:
+      constr_type = union_type
+    env = env.declare_term_var(loc, constr.name, constr_type,
+                               visibility=union.visibility)
+    register_library_name(env.get_current_module(), constr.name, constr_type)
+  register_library_name(env.get_current_module(), name)
+  return env.define_type(loc, name, union, union.visibility)
 
 def type_check_fun_case(fun_case: FunCase, group: tuple[str, ...],
                         params: list[Type], returns: Type, body_env: Env,
@@ -1791,8 +1828,10 @@ def _type_check_stmt(stmt: Statement, env: Env,
           user_error(var.location, 'trace expects an identifer of type function, but instead got type ' + str(var_ty))
       return stmt
   
-    case Union(loc, name, typarams, _):
-      return stmt
+    case Union(loc, name, _, _):
+      # A union of a group was checked with its last member.
+      return env.get_def_of_type_var(ResolvedVar(loc, None, name)) \
+        if stmt.mutual else stmt
 
     case TypeAlias():
       return stmt

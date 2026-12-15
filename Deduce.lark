@@ -625,7 +625,7 @@ imp_block: "{" imp_stmt_list "}"                   -> imp_block
 ?view_inverse_opt:                                 -> no_view_inverse
     | "inverse" identifier                         -> view_inverse
 
-?statement: visibility "union" IDENT type_params_opt "{" constructor_list "}" -> union
+?statement: visibility "union" union_member mutual_union_list -> union
  | visibility "type" IDENT type_params_opt "=" type -> type_alias
  | visibility "object" IDENT type_params_opt object_body_opt -> object_declaration
  | visibility "predicate" identifier type_params_opt ":" type "{" predicate_rule_list "}" -> predicate_declaration
@@ -662,6 +662,13 @@ recursive_fun: identifier type_params_opt "(" type_list ")" "->" type "{" fun_ca
 ?mutual_fun_list:                                       -> empty
     | mutual_fun mutual_fun_list                        -> push
 mutual_fun: "and" recursive_fun
+
+union_member: IDENT type_params_opt "{" constructor_list "}"
+
+// `union A { ... } and B { ... }`: a group of unions that mention each other.
+?mutual_union_list:                                     -> empty
+    | mutual_union mutual_union_list                    -> push
+mutual_union: "and" union_member
 
 // Concepts, models, and where clauses (#1264).
 concept_ref: IDENT "<" type_list ">"

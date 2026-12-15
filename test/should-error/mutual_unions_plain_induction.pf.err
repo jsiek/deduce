@@ -1,0 +1,7 @@
+./test/should-error/mutual_unions_plain_induction.pf:26.3-28.22: block has a part of type Stmt, which is declared together with Expr,
+so plain induction gives no hypothesis for it.
+State a formula for each type:
+	(all e:Expr. ...) and (all s:Stmt. ...)
+and prove both with
+	induction Expr and Stmt
+see ref/induction.html

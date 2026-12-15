@@ -1,0 +1,20 @@
+./test/should-error/mutual_unions_advice.pf:14.3-14.4: incomplete proof
+Goal:
+	all e:Expr. e = e
+Advice:
+	This goal simplifies to
+		true
+	Consider using
+		simplify
+
+	Prove this "all" formula with:
+		arbitrary e:Expr
+	followed by a proof of:
+		e = e
+
+	Induction on Expr alone does not work here: block has a part of type Stmt, which is declared together with Expr,
+	so plain induction gives no hypothesis for it.
+	State a formula for each type:
+		(all e:Expr. ...) and (all s:Stmt. ...)
+	and prove both with
+		induction Expr and Stmt

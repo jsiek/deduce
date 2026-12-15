@@ -1,0 +1,32 @@
+// A union whose constructor holds the same union at other type
+// arguments (a non-uniform, or nested, data type): no induction can list
+// every instance, so such a part needs no listing (#1489). Plain
+// induction is accepted, as before.
+import UInt
+import Pair
+
+union Nest<T> { nil_  cons(T, Nest<Pair<T,T>>) }
+
+theorem nest_refl: all T:type. all n:Nest<T>. n = n
+proof
+  arbitrary T:type
+  induction Nest<T>
+  case nil_ { . }
+  case cons(x, rest) { . }
+end
+
+// The same in a group: the part of type N<Pair<T,T>> needs no listing,
+// while the one of type B<T> does.
+union N<T> { n0  n1(T, N<Pair<T,T>>)  nb(B<T>) }
+and B<T> { b(N<T>) }
+
+theorem n_and_b: all T:type.
+  (all n:N<T>. n = n) and (all x:B<T>. x = x)
+proof
+  arbitrary T:type
+  induction N<T> and B<T>
+  case n0 { . }
+  case n1(x, rest) { . }
+  case nb(y) assume IH: y = y { . }
+  case b(n) assume IH: n = n { . }
+end

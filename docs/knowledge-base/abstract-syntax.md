@@ -336,3 +336,20 @@ suffices __ by evaluate
 Wraps another term. Marks are used to specify where to use rewrites and definitions when chaining equations.
 
 ## Formulas
+
+## Statements
+
+### Union
+`Union(location, name, type_params, alternatives, param_polarities, visibility=..., mutual=[...])`
+
+```
+union Expr { num(UInt)  block(Stmt) }
+and Stmt { skip  eval(Expr) }
+```
+
+Each union of a group `union A ... and B ...` is a `Union` statement of its own; `mutual` names the whole group, the first union first, and is empty for a union on its own. Uniquify declares every name of the group with the first union, and `process_declaration` checks the group with the last one (constructor types, strict positivity across the group, distinct constructor names); `type_check_stmt` then takes the checked union of each member from the env. The pretty-printer writes `and` in place of `union` for every member after the first.
+
+### RecFun
+`RecFun(location, name, type_params, params, returns, cases, visibility=..., where=..., mutual=[...])`
+
+A group of mutually recursive functions `recursive f ... and g ...` is one `RecFun` per function, with `mutual` naming the group, as for unions.

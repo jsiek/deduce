@@ -22,6 +22,7 @@ If a name on this page is unfamiliar, follow the link in the Reference column fo
 | `view V { source S target T into f out g roundtrip thm inverse inv }` | Declare a checked pattern-matching view. `thm` must prove `f(g(v)) = v`; optional `inv` names `g(f(x)) = x`. |
 | `recursive f(V, A) -> R { f(C(args), y) = ... }` | If `V` is a view, define a terminating recursive function by matching on `V`'s target constructors. |
 | `recursive f(T) -> R { ... } and g(U) -> S { ... }` | Mutually recursive functions: each body may call `f` and `g` on a part of its pattern, as `leaves(rnode(ts)) = leaves_all(ts)` for a tree whose children are a `List<RTree>`. |
+| `union A { ... } and B { ... }` | Unions that mention each other (a union may otherwise mention only itself and the types above it), as `union Expr { num(UInt)  block(Stmt) } and Stmt { skip  eval(Expr) }`. Functions on them form a group (`recursive f(A) ... and g(B) ...`); proofs use `induction A and B`. |
 
 ## Proof structure
 
@@ -74,7 +75,7 @@ If a name on this page is unfamiliar, follow the link in the Reference column fo
 | `switch x { case ctor(args) assume eq { ... } }` | Same, with `eq : x = ctor(args)` available in the branch. |
 | `cases p case name: Pi { ... } ...` | Disjunction elimination on `p : P1 or P2 or ...`. |
 | `induction T case ctor(args) assume IH { ... }` | Structural induction over the union type `T`. |
-| `induction T and U case ...` | Proves `(all x:T. P) and (all y:U. Q)`: the cases for `T`'s constructors, then `U`'s; a part of type `T` gets `P` for it, one of type `U` gets `Q`. For mutually recursive functions, such as on `RTree` and `List<RTree>`; take `conjunct 0 of` the theorem for `T` alone. |
+| `induction T and U case ...` | Proves `(all x:T. P) and (all y:U. Q)`: the cases for `T`'s constructors, then `U`'s; a part of type `T` gets `P` for it, one of type `U` gets `Q`. For mutually recursive functions, such as on `RTree` and `List<RTree>`; take `conjunct 0 of` the theorem for `T` alone. The list must be complete: plain `induction Expr` is an error when `Expr` is declared together with `Stmt` (`union Expr ... and Stmt ...`), and plain `induction RTree` is an error when a constructor holds a `List<RTree>`; the error shows the joint induction to write. Use `switch` for case analysis alone. |
 | `induction T by thm[args] case with xs. t assume H, IH { ... }` | Induction by the theorem `thm`, one case per premise: `induction UInt by uint_k_induction[2]` starts at 2 (goal `all n:UInt. if 2 ≤ n then ...`, cases `case 2` and `case with k. 1 + k assume k2, IH`), and `induction UInt by uint_strong_induction` has the single case `case with n. n assume IH`, where `IH : all i:UInt. if i < n then ...`. The assumptions are already stated in terms of the goal: no `define P` or `expand P`. |
 | `obtain x where eq: P from p` | Existential elimination: `p : ∃x. P` introduces a fresh `x` together with `eq : P`. |
 
@@ -129,6 +130,8 @@ Use these when `apply lemma to p` doesn't typecheck because `p` is a wider conju
 13. **Parentheses around a nested `and` / `or` count.** `P or (Q or R)` has two alternatives as written: `cases h` takes two cases (`P`, `Q or R`) or three (`P`, `Q`, `R`), and a case that states its formula may cover several alternatives in a row (`case qr: Q or R { ... }` for `h: P or Q or R`). More cases than alternatives is an error. Likewise `conjunct 1 of h` for `h: P and (Q and R)` is `Q and R` (`conjunct 2 of h` is `R`), and `pq, r` proves `(P and Q) and R`. So with `prem: (A and B) and (C and D)`, name the halves (`have ab: A and B by conjunct 0 of prem`) instead of counting to 3.
 
 14. **`/` is exact division; whole-number division is `÷` (typed `./.`).** `7 / 2` is the `Rat` `7/2`, while `7 ÷ 2 = 3` and `7 % 2 = 1`. So `n / 2` in a function that returns a `UInt` is a type error, which says to write `n ÷ 2`. Numbers mix, and the answer is the wider kind (`UInt` inside `Int` inside `Rat` inside `Real`): with `x : Rat`, write `x / 2`, `x + 1`, `x < 1`, `x = 0`, not `x / rat(2)`. A mixed operation simplifies to the conversion (`x / 2` to `x / rat(2)`, `n + i` to `pos(n) + i`) so the `Rat` theorems and `algebra` apply, and a whole-number `x / y` simplifies to `rat(x) / rat(y)`. A literal keeps one type, so a definition, a function argument, a list element, or an `if` branch of type `Rat` needs `rat(2)`, not `2`. A concrete rational prints as `1/2`, `-1/2`, or `rat(+3)` for a whole value standing alone, and as a plain `3` next to a variable (`x - y = 0`); the printed goal can be pasted back: `x * (1/2)` and `-1/2` (that is, `(-1) / 2`) are the same values.
+
+15. **A theorem about one union of a group needs one about each.** For `union Expr { ... block(Stmt) } and Stmt { ... eval(Expr) }`, plain `induction Expr` is an error, since `block(s)` would get no hypothesis for `s`. State `(all e:Expr. P) and (all s:Stmt. Q)`, prove it by `induction Expr and Stmt`, and take `conjunct 0 of` it for `Expr` alone. The same holds for a union nested in another type, as `rnode(List<RTree>)`: `induction RTree and List<RTree>`. The error message shows the formula and the induction to write.
 
 ## Working tips
 

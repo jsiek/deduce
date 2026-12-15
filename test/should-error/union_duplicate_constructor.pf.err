@@ -1,0 +1,1 @@
+./test/should-error/union_duplicate_constructor.pf:2.14-2.15: the union A has two constructors named a

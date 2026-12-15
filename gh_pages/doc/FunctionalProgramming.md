@@ -311,6 +311,48 @@ Deduce approves of the call `size_all(ts)` because `ts` is part of
 reference manual says more, including how to prove theorems about such
 functions.
 
+### Unions that mention each other
+
+A union may mention only itself and the types declared above it. When
+two unions mention each other, such as the expressions and statements
+of a small programming language, declare them together: the first with
+`union` and the second with `and`.
+
+```{.deduce^#expr_stmt}
+union Expr {
+  num(UInt)
+  plus(Expr, Expr)
+  block(Stmt, Expr)
+}
+and Stmt {
+  skip
+  print_(Expr)
+}
+```
+
+A function on expressions that looks inside the statements of a block
+needs a function on statements, and the other way around, so the two
+functions are defined together too.
+
+```{.deduce^#expr_stmt_count}
+recursive count_e(Expr) -> UInt {
+  count_e(num(n)) = 0
+  count_e(plus(a, b)) = count_e(a) + count_e(b)
+  count_e(block(s, e)) = count_s(s) + count_e(e)
+}
+and count_s(Stmt) -> UInt {
+  count_s(skip) = 0
+  count_s(print_(e)) = 1 + count_e(e)
+}
+
+assert count_e(block(print_(num(1)), block(print_(num(2)), num(3)))) = 2
+```
+
+The function `count_e` counts the `print_` statements inside an
+expression. Deduce approves of the call `count_s(s)` because `s` is part
+of `block(s, e)`, and of `count_e(e)` because `e` is part of
+`print_(e)`.
+
 ## Views
 
 A recursive function normally recurses by matching directly on the
@@ -644,6 +686,8 @@ in `UInt.pf`; `/` gives the exact average as a fraction (a `Rat`, as in
 <<zip_example>>
 <<rose_tree>>
 <<rose_tree_size>>
+<<expr_stmt>>
+<<expr_stmt_count>>
 
 /* Unchecked on purpose: broken_front shows an error, and the
    test_* blocks need the reader's answers to the exercises.

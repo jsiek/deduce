@@ -117,6 +117,11 @@ MODELS_KEY = ' models'
 # that name (#1264). A use of such a name is resolved by the checker.
 OVERLOADED_PROOFS_KEY = ' overloaded proofs'
 
+# The uniquify-environment key, while a union is uniquified, for the
+# unions declared below it in the same file: a reference to one of them
+# gets the advice to join the two with `and` (#1489).
+LATER_UNIONS_KEY = ' later unions'
+
 # The uniquify-environment key for the associated types of the instances
 # of the where clause being bound, as (instance, associated type, proxy):
 # in the clause's later constraints, `@C<τ>.Elem` on one of its instances

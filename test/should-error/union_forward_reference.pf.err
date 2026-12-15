@@ -1,0 +1,8 @@
+./test/should-error/union_forward_reference.pf:6.9-6.13: undefined variable: Stmt
+Stmt is a union declared further down. A union may mention only itself and the types declared above it. To declare unions that mention each other, join them with `and`:
+	union Expr {
+	  ...
+	}
+	and Stmt {
+	  ...
+	}

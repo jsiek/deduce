@@ -1607,9 +1607,22 @@ def parse_theorem(visibility: str) -> Statement:
                    name, what, proof, is_lemma, visibility=visibility)
 
 
-def parse_union(visibility: str) -> Statement:
+def parse_unions(visibility: str) -> list[Union]:
+  """`union A ... { ... }`, perhaps followed by `and B ... { ... }` for
+  each further union of a group of unions that mention each other. Each
+  union is a statement of its own; `mutual` names the whole group."""
+  unions = [parse_union(visibility)]
+  while not end_of_file() and current_token().type == 'AND':
+    unions.append(parse_union(visibility))
+  if len(unions) > 1:
+    for u in unions:
+      u.mutual = [v.name for v in unions]
+  return unions
+
+def parse_union(visibility: str) -> Union:
   while_parsing = 'while parsing\n' \
-      + '\tstatement ::= "union" identifier type_params_opt "{" constructor* "}"\n'
+      + '\tstatement ::= "union" identifier type_params_opt "{" constructor* "}"' \
+      + ' ("and" identifier type_params_opt "{" constructor* "}")*\n'
   with parse_region(while_parsing) as start_token:
     advance()
     name = parse_identifier()
@@ -2407,7 +2420,9 @@ def parse_statement() -> Statement | list[Statement]:
     return with_visibility_location(parse_proc_decl(visibility), vis_token)
 
   elif token.type == 'UNION':
-    return with_visibility_location(parse_union(visibility), vis_token)
+    unions = parse_unions(visibility)
+    with_visibility_location(unions[0], vis_token)
+    return unions[0] if len(unions) == 1 else list[Statement](unions)
 
   elif token.type == 'TYPE':
     return with_visibility_location(parse_type_alias(visibility), vis_token)

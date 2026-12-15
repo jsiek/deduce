@@ -2792,93 +2792,117 @@ def _leading_alls(formula: "Formula") -> Iterator["All"]:
 
 
 def _induction_template(formula: "Formula", env: "Env") -> Optional[str]:
-    """Render an ``induction T`` skeleton if ``formula`` is
-    ``all x:T. P(x)`` with T a multi-alternative union."""
-    from abstract_syntax import (
-        All, TypeBinding, Union, VarRef, get_type_name,
-    )
+    """Render an induction skeleton for ``formula``: ``induction T`` if
+    it is ``all x:T. P(x)`` with T a multi-alternative union, and
+    ``induction T1 and ... and Tn`` if it is ``(all x1:T1. P1) and ...``
+    with each Ti a union. When plain induction on T gives no hypothesis
+    for some part, as for ``Expr`` declared together with ``Stmt`` or a
+    union nested in ``List<RTree>``, the skeleton proves the formula with
+    one for each of the other types, ``?`` for now, then takes its first
+    conjunct (#1489)."""
+    from abstract_syntax import All, And, base_name
+    from proof_checker import induction_types, union_of
 
-    if not isinstance(formula, All):
+    alls = formula.args if isinstance(formula, And) else [formula]
+    if not all(isinstance(a, All) for a in alls):
         return None
-    var_x, var_ty = formula.var
-    body = formula.body
+    typs = [a.var[1] for a in alls]
+    unions = [union_of(t, env) for t in typs]
+    if any(u is None for u in unions):
+        return None
+    listed, missing = induction_types(typs, env)
+    if missing is None:
+        if len(alls) == 1 and len(unions[0].alternatives) < 2:
+            # `induction' on a union with one alternative would just be
+            # a no-op / direct proof.
+            return None
+        return _render_induction(alls, listed, env)
+    if len(alls) > 1:
+        return None
+    env_used = {base_name(k) for k in env.dict.keys()}
+    goals = [str(alls[0])] + [
+        f"all {_fresh(_type_first_letter(t), env_used)}:{t}. ?" for t in listed[1:]]
+    label = _fresh("joint", env_used)
+    induction = _render_induction(alls, listed, env).replace("\n", "\n  ")
+    return (f"have {label}: " + " and ".join(f"({g})" for g in goals)
+            + f" by {{\n  {induction}\n}}\nconjunct 0 of {label}")
 
-    try:
-        type_var = get_type_name(var_ty)
-    except Exception:
-        return None
-    if not isinstance(type_var, VarRef):
-        return None
-    type_binding = env.dict.get(type_var.get_name())
-    if not isinstance(type_binding, TypeBinding):
-        return None
-    union_def = type_binding.defn
-    if not isinstance(union_def, Union):
-        return None
-    if len(union_def.alternatives) < 2:
-        # `induction' requires at least two alternatives -- otherwise
-        # it'd just be a no-op / direct proof.
-        return None
 
-    return _render_induction(var_x, var_ty, body, union_def, env)
+def _fresh(stem: str, used: set[str]) -> str:
+    """``stem``, or ``stem`` with a number, not in ``used`` (then added)."""
+    name, n = stem, 1
+    while name in used:
+        n += 1
+        name = f"{stem}{n}"
+    used.add(name)
+    return name
 
 
-def _render_induction(
-    var_x: str, var_ty: "Type", body: "Formula", union_def: "UnionDecl", env: "Env"
-) -> str:
-    """Build the ``induction T\\n  case ... { ? }\\n  ...`` text."""
-    from abstract_syntax import ResolvedVar, base_name
-    # `is_recursive' and `update_all_head' live in proof_checker;
-    # they're pipeline-side helpers, not protocol-specific, so the
+def _render_induction(alls: list["All"], typs: list["Type"], env: "Env") -> str:
+    """Build the ``induction T1 and ...\\n  case ... { ? }\\n  ...`` text
+    for the types ``typs``, of which the first are those of the ``all``
+    formulas ``alls``: a part whose type is one of those gets the
+    induction hypothesis with its formula, one whose type is another of
+    ``typs`` a bare label."""
+    from abstract_syntax import ResolvedVar, TypeInst, base_name
+    # `update_all_head' and `union_of' live in proof_checker; they're
+    # pipeline-side helpers, not protocol-specific, so the
     # protocol-neutrality guard in this module's docstring isn't
     # broken by importing them.
-    from proof_checker import is_recursive, update_all_head
+    from proof_checker import union_of, update_all_head
 
-    union_name = union_def.name  # uniquified, e.g. ``N.0''
     env_used = {base_name(k) for k in env.dict.keys()}
 
     case_lines: list[str] = []
-    for alt in union_def.alternatives:
-        cons_name = base_name(alt.name)
-        used = set(env_used)
-        params: list[tuple[str, Type]] = []  # (name, type) pairs for this case
-        for i, p_ty in enumerate(alt.parameters):
-            stem = _type_first_letter(p_ty)
-            candidate = f"{stem}{i + 1}"
-            n = 0
-            while candidate in used:
-                n += 1
-                candidate = f"{stem}{i + 1}_{n}"
-            used.add(candidate)
-            params.append((candidate, p_ty))
+    for typ in typs:
+        union_def = union_of(typ, env)
+        args = typ.arg_types if isinstance(typ, TypeInst) else []
+        for alt in union_def.alternatives:
+            cons_name = base_name(alt.name)
+            used = set(env_used)
+            params: list[tuple[str, Type]] = []  # (name, type) pairs for this case
+            for i, (p_ty, inst_ty) in enumerate(zip(
+                    alt.parameters,
+                    alt.instantiate_parameters(union_def.type_params, args))):
+                stem = _type_first_letter(p_ty)
+                candidate = f"{stem}{i + 1}"
+                n = 0
+                while candidate in used:
+                    n += 1
+                    candidate = f"{stem}{i + 1}_{n}"
+                used.add(candidate)
+                params.append((candidate, inst_ty))
 
-        if params:
-            line = (
-                f"  case {cons_name}("
-                + ", ".join(p for p, _ in params)
-                + ")"
-            )
-        else:
-            line = f"  case {cons_name}"
+            if params:
+                line = (
+                    f"  case {cons_name}("
+                    + ", ".join(p for p, _ in params)
+                    + ")"
+                )
+            else:
+                line = f"  case {cons_name}"
 
-        # Recursive params -> IH bindings.
-        rec_params = [
-            (p, ty)
-            for (p, ty) in params
-            if is_recursive(union_name, ty)
-        ]
-        if rec_params:
-            ih_clauses = []
-            for i, (p, p_ty) in enumerate(rec_params):
+            # Parts of a listed type -> IH bindings.
+            ih_clauses: list[str] = []
+            for (p, p_ty) in params:
+                if p_ty not in typs:
+                    continue
+                label = f"IH{len(ih_clauses) + 1}"
+                goal = next((a for a in alls if a.var[1] == p_ty), None)
+                if goal is None:
+                    ih_clauses.append(label)
+                    continue
                 ih_var = ResolvedVar(p_ty.location, p_ty, p)
-                ih_body = update_all_head(body.substitute({var_x: ih_var}))
-                ih_clauses.append(f"IH{i + 1}: {ih_body}")
-            line += " assume " + ", ".join(ih_clauses)
+                ih_body = update_all_head(goal.body.substitute({goal.var[0]: ih_var}))
+                ih_clauses.append(f"{label}: {ih_body}")
+            if ih_clauses:
+                line += " assume " + ", ".join(ih_clauses)
 
-        line += " { ? }"
-        case_lines.append(line)
+            line += " { ? }"
+            case_lines.append(line)
 
-    return f"induction {var_ty}\n" + "\n".join(case_lines)
+    return "induction " + " and ".join(str(t) for t in typs) + "\n" \
+        + "\n".join(case_lines)
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,38 @@
+// Unions that mention each other (#1489), with mutually recursive
+// functions on them: the compiled program prints what the interpreter
+// prints.
+
+union Expr {
+  lit(bool)
+  neg(Expr)
+  block(Stmt, Expr)
+}
+and Stmt {
+  skip
+  seq(Stmt, Stmt)
+  output(Expr)
+}
+
+recursive eval(Expr) -> bool {
+  eval(lit(b)) = b
+  eval(neg(e)) = not eval(e)
+  eval(block(s, e)) = eval(e)
+}
+
+recursive simp_e(Expr) -> Expr {
+  simp_e(lit(b)) = lit(b)
+  simp_e(neg(e)) = lit(not eval(e))
+  simp_e(block(s, e)) = block(simp_s(s), simp_e(e))
+}
+and simp_s(Stmt) -> Stmt {
+  simp_s(skip) = skip
+  simp_s(seq(s1, s2)) = seq(simp_s(s1), simp_s(s2))
+  simp_s(output(e)) = output(simp_e(e))
+}
+
+define prog = block(seq(output(neg(lit(true))), skip), neg(neg(lit(false))))
+
+print prog
+print simp_e(prog)
+print eval(simp_e(prog))
+print simp_s(output(neg(lit(false))))

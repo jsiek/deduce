@@ -695,6 +695,15 @@ class Var(VarRef):
       if import_advice != '':
           static_error(self.location, import_advice)
 
+      later_unions = env.get(LATER_UNIONS_KEY, {})
+      if self.name in later_unions:
+        static_error(self.location, 'undefined variable: ' + self.name
+                     + '\n' + self.name + ' is a union declared further down.'
+                     ' A union may mention only itself and the types declared'
+                     ' above it. To declare unions that mention each other,'
+                     ' join them with `and`:\n'
+                     '\tunion ' + later_unions[self.name] + ' {\n\t  ...\n\t}\n'
+                     '\tand ' + self.name + ' {\n\t  ...\n\t}')
       hint = did_you_mean_hint(self.name, env.keys())
       mispell_advice = hint + '\n' if hint else ''
       static_error(self.location, 'undefined variable: ' + self.name

@@ -1,0 +1,1 @@
+./test/should-error/mutual_unions_non_positive.pf:4.14-4.15: the union 'A' must not occur in a negative position (to the left of '->') of its group's constructor parameters; this would make the logic inconsistent (Russell's paradox)

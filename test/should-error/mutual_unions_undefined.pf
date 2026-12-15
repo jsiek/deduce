@@ -1,0 +1,3 @@
+// A union of a group that mentions an undefined type (#1489).
+union Expr { num  block(Stmt) }
+and Stmt { skip  eval(Exp) }

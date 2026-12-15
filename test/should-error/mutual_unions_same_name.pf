@@ -1,0 +1,2 @@
+// The unions of a group need different names (#1489).
+union A { a(A) } and A { b }

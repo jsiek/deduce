@@ -1,0 +1,15 @@
+// The advice for an `all` over a union declared in a group suggests the
+// joint induction, since plain induction is an error there (#1489).
+union Expr {
+  num
+  block(Stmt)
+}
+and Stmt {
+  skip
+  eval(Expr)
+}
+
+theorem t: all e:Expr. e = e
+proof
+  ?
+end

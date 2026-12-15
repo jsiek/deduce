@@ -1,0 +1,27 @@
+// A group of unions that mention each other (#1489), imported by
+// test/should-validate/mutual_unions_import.pf.
+import UInt
+
+union Expr {
+  num(UInt)
+  block(Stmt)
+}
+and Stmt {
+  skip
+  eval(Expr)
+}
+
+recursive eval_e(Expr) -> UInt {
+  eval_e(num(n)) = n
+  eval_e(block(s)) = exec(s)
+}
+and exec(Stmt) -> UInt {
+  exec(skip) = 0
+  exec(eval(e)) = 1 + eval_e(e)
+}
+
+// An opaque group: importers see the types, not the constructors.
+opaque union Secret { hide(Box) }
+and Box { vacant  wrap(Secret) }
+
+fun secret() { hide(wrap(hide(vacant))) }

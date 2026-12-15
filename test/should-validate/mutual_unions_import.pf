@@ -1,0 +1,21 @@
+// Importing a group of unions (#1489) from test/test-imports/MutualUnions.pf,
+// with `using` naming the members of the group and the functions on them.
+import UInt
+import MutualUnions using Stmt | Expr | exec | eval_e
+
+assert exec(eval(block(eval(num(2))))) = 4
+
+theorem exec_pos_both: (all e:Expr. 0 ≤ eval_e(e)) and (all s:Stmt. 0 ≤ exec(s))
+proof
+  induction Expr and Stmt
+  case num(n) { . }
+  case block(s) { . }
+  case skip { . }
+  case eval(e) { . }
+end
+
+theorem exec_eval: all e:Expr. exec(eval(e)) = 1 + eval_e(e)
+proof
+  arbitrary e:Expr
+  expand exec.
+end

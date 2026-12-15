@@ -871,10 +871,10 @@ def check_recursive_call(
          or '\n\nA recursive call must be on a part of the value that its '
             'case takes apart, so that the recursion ends.'))
 
-def _occurs_in(ty: Type, outer: Type) -> bool:
+def occurs_in(ty: Type, outer: Type) -> bool:
   """Whether the type `ty` is a type argument of `outer`, at any depth."""
   return isinstance(outer, TypeInst) \
-    and any(t == ty or _occurs_in(ty, t) for t in outer.arg_types)
+    and any(t == ty or occurs_in(ty, t) for t in outer.arg_types)
 
 def _nested_recursion_hint(call: Call, recfun: tuple[str, ...],
                            subterms: SubtermNames, env: Env) -> str:
@@ -885,7 +885,7 @@ def _nested_recursion_hint(call: Call, recfun: tuple[str, ...],
   ty = call.args[0].typeof
   for x in subterms:
     x_ty = env.get_type_of_term_var(ResolvedVar(call.location, None, x))
-    if ty is not None and isinstance(x_ty, Type) and _occurs_in(ty, x_ty):
+    if ty is not None and isinstance(x_ty, Type) and occurs_in(ty, x_ty):
       return '\n\nThe part ' + str(base_name(x)) + ' : ' + str(x_ty) \
         + ' holds values of type ' + str(ty) + '. To recurse into it,' \
         + ' define a function on ' + str(x_ty) + ' together with ' \
@@ -1878,8 +1878,8 @@ def is_modified(filename: str) -> bool:
           
 # Strict-positivity check for inductive (union) types.
 #
-# A constructor parameter type is strictly positive in the union being defined
-# (`union_name`) if `union_name` does not appear in any "negative position",
+# A constructor parameter type is strictly positive in the unions being defined
+# (`union_names`) if none of them appears in any "negative position",
 # i.e. to the left of an arrow in a `FunctionType`. Without this restriction
 # the type theory is inconsistent: `union Bad { Wrap(fn Bad -> bool) }` admits
 # Russell's paradox via `R = Wrap(fun x { not unwrap(x)(x) })`.
@@ -1892,8 +1892,9 @@ def is_modified(filename: str) -> bool:
 # `union B { Mk(Set<B>) }`, where `Set<X>` is `char_fun(fn X -> bool)` — `Set`'s
 # parameter `X` is negative, so `B` ends up in a negative position.
 #
-# Deduce does not allow forward references between unions, so polarities can be
-# computed in source order.
+# A union mentions only itself, the unions of its group (`union A ... and
+# B ...`), and the types declared above it, so polarities are computed in
+# source order, by a joint fixpoint for the unions of a group.
 def _flip_polarity(pol: str) -> str:
   return '-' if pol == '+' else '+'
 
@@ -1911,20 +1912,23 @@ def _lookup_param_polarities(head: TypeExpr, env: Env) -> list[str] | None:
   return None
 
 def check_strict_positivity(
-    ty: TypeExpr, union_name: str, env: Env, forbidden: bool = False
+    ty: TypeExpr, union_names: Sequence[str], env: Env, forbidden: bool = False
 ) -> None:
+  """`union_names` are the union being declared, or every union of its
+  group (`union A ... and B ...`)."""
   if isinstance(ty, VarRef):
     ref_name = ty.get_name()
-    if forbidden and ref_name == union_name:
+    if forbidden and ref_name in union_names:
+      whose = 'its own' if len(union_names) == 1 else 'its group\'s'
       user_error(ty.location,
-            f"the union '{base_name(union_name)}' must not occur in a "
-            f"negative position (to the left of '->') of its own "
+            f"the union '{base_name(ref_name)}' must not occur in a "
+            f"negative position (to the left of '->') of {whose} "
             f"constructor parameters; this would make the logic "
             f"inconsistent (Russell's paradox)")
     return
   match ty:
     case TypeInst(_, head, type_args):
-      check_strict_positivity(head, union_name, env, forbidden)
+      check_strict_positivity(head, union_names, env, forbidden)
       head_pols = _lookup_param_polarities(head, env)
       for i, t in enumerate(type_args):
         if head_pols is not None and i < len(head_pols) and head_pols[i] == '-':
@@ -1933,15 +1937,15 @@ def check_strict_positivity(
           eff_forbidden = True
         else:
           eff_forbidden = forbidden
-        check_strict_positivity(t, union_name, env, eff_forbidden)
+        check_strict_positivity(t, union_names, env, eff_forbidden)
     case FunctionType(_, _, param_types, return_type):
       for t in param_types:
-        check_strict_positivity(t, union_name, env, forbidden=True)
-      check_strict_positivity(return_type, union_name, env, forbidden)
+        check_strict_positivity(t, union_names, env, forbidden=True)
+      check_strict_positivity(return_type, union_names, env, forbidden)
     case ArrayType(_, elt_ty):
-      check_strict_positivity(elt_ty, union_name, env, forbidden)
+      check_strict_positivity(elt_ty, union_names, env, forbidden)
     case MutableArrayType(_, elt_ty):
-      check_strict_positivity(elt_ty, union_name, env, forbidden)
+      check_strict_positivity(elt_ty, union_names, env, forbidden)
     case _:
       pass
 

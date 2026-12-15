@@ -1,0 +1,23 @@
+// Plain induction on a union whose constructor holds it inside another
+// type, as rnode holds trees in a List<RTree>, gives no induction
+// hypothesis for that part: the error shows the joint induction (#1489).
+import UInt
+import List
+
+union RTree { leaf  rnode(List<RTree>) }
+
+recursive size(RTree) -> UInt {
+  size(leaf) = 1
+  size(rnode(ts)) = 1 + size_all(ts)
+}
+and size_all(List<RTree>) -> UInt {
+  size_all([]) = 0
+  size_all(node(t, ts)) = size(t) + size_all(ts)
+}
+
+theorem size_pos: all t:RTree. 0 < size(t)
+proof
+  induction RTree
+  case leaf { evaluate }
+  case rnode(ts) { expand size. }
+end

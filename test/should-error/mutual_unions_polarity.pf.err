@@ -1,0 +1,1 @@
+./test/should-error/mutual_unions_polarity.pf:7.17-7.18: the union 'W' must not occur in a negative position (to the left of '->') of its own constructor parameters; this would make the logic inconsistent (Russell's paradox)
