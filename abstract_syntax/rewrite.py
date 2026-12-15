@@ -679,6 +679,24 @@ def formula_match(
         if get_verbose():
             print("formula_match, " + base_name(tyvar_name) + ' := ' + str(frm))
         matching[tyvar_name] = cast(Term, frm)
+        # The type variables in the type of a term variable are bound by
+        # the type of its match: `a:T` matched with `n:UInt` gives
+        # `T := UInt`, so that a `some x:T` on the right-hand side is
+        # instantiated too (#1477). A mismatch here leaves them unbound;
+        # the match itself decides.
+        declared = next((v.typeof for v in vars
+                         if isinstance(v, VarRef) and v.get_name() == tyvar_name), None)
+        names = {v.get_name() for v in vars if isinstance(v, VarRef)}
+        # (A type is a `Type`, or a `VarRef` such as `T` or `UInt`.)
+        if isinstance(frm, Term) and isinstance(declared, (Type, VarRef)) \
+           and frm.typeof is not None and declared.free_vars() & names:
+          by_type = dict(matching)
+          try:
+            formula_match(loc, vars, declared.substitute(matching), frm.typeof,
+                          by_type, env, numeric_literals, outer_env=outer_env)
+            matching.update(by_type)
+          except MatchFailed:
+            pass
         
     case (Call(_, _, goal_rator, goal_rands),
           Call(loc3, tyof3, rator, rands)):
@@ -753,6 +771,17 @@ def formula_match(
                      + "does not match expected formula: " + str(pattern_frm)
                      + "\nbecause a pattern variable would refer to the bound "
                      + base_name(x1))
+    case (TypeInst(typ=head1, arg_types=args1), TypeInst(typ=head2, arg_types=args2)) \
+        if len(args1) == len(args2):
+      for (t1, t2) in zip([head1] + args1, [head2] + args2):
+        formula_match(loc, vars, t1.substitute(matching), t2, matching, env,
+                      numeric_literals, outer_env=outer_env)
+    case (FunctionType(type_params=[], param_types=ps1, return_type=r1, where=None),
+          FunctionType(type_params=[], param_types=ps2, return_type=r2, where=None)) \
+        if len(ps1) == len(ps2):
+      for (t1, t2) in zip(ps1 + [r1], ps2 + [r2]):
+        formula_match(loc, vars, t1.substitute(matching), t2, matching, env,
+                      numeric_literals, outer_env=outer_env)
     # UNDER CONSTRUCTION
     case _:
       red_pattern = pattern_frm.reduce(env)

@@ -1,0 +1,100 @@
+// Instantiating type-generic theorems and terms with lambdas:
+// #1445, #1477, #1482, #1497.
+
+import UInt
+import List
+import Set
+
+// #1445: a lambda's parameter type is the same however the lambda was
+// checked, so a formula with a lambda matches one that prints alike.
+
+theorem member_equal_lambda: set_of_pred(fun y:UInt { y = 7 and y = 8 }) = ∅
+proof
+  suffices all x:UInt. x ∈ set_of_pred(fun y:UInt { y = 7 and y = 8 }) ⇔ x ∈ ∅
+    by member_equal<UInt>[set_of_pred(fun y:UInt { y = 7 and y = 8 }), ∅]
+  arbitrary x:UInt
+  suffices not (x = 7 and x = 8) by .
+  assume both
+  have x7: x = 7 by both
+  have x8: x = 8 by both
+  conclude false by replace x7 in x8
+end
+
+fun twice_same<T, U>(f : fn T -> U) { all x:T. f(x) = f(x) }
+
+theorem twice_same_all: all T:type, U:type. all f:fn T -> U. twice_same(f)
+proof
+  arbitrary T:type, U:type
+  arbitrary f:fn T -> U
+  expand twice_same.
+end
+
+theorem twice_same_mod: twice_same(fun x:UInt { x % 3 })
+proof
+  twice_same_all<UInt, UInt>[fun x:UInt { x % 3 }]
+end
+
+recursive inserts(List<UInt>, UInt) -> List<List<UInt>> {
+  inserts([], x) = [[x]]
+  inserts(node(y, ys), x) = node(node(x, node(y, ys)), map(inserts(ys, x), fun zs:List<UInt> { node(y, zs) }))
+}
+
+recursive perms(List<UInt>) -> List<List<UInt>> {
+  perms([]) = [[]]
+  perms(node(x, xs)) = concat(map(perms(xs), fun p:List<UInt> { inserts(p, x) }))
+}
+
+theorem show_after_expand: all x:UInt, xs:List<UInt>.
+  length(perms(node(x, xs))) = length(concat(map(perms(xs), fun p:List<UInt> { inserts(p, x) })))
+proof
+  arbitrary x:UInt, xs:List<UInt>
+  expand perms
+  show length(concat(map(perms(xs), fun p:List<UInt> { inserts(p, x) })))
+     = length(concat(map(perms(xs), fun p:List<UInt> { inserts(p, x) })))
+  .
+end
+
+// #1477: `replace` with a type-generic theorem instantiates the types of
+// its bound variables.
+
+postulate eq_some: all T:type, a:T. (a = a) = (some x:T. x = a)
+
+theorem replace_some: all n:UInt. (n = n) = (some x:UInt. x = n)
+proof
+  arbitrary n:UInt
+  replace eq_some.
+end
+
+postulate map_lam: all T:type, xs:List<T>. map(xs, fun x:T { x }) = xs
+
+theorem replace_lambda: all xs:List<bool>. map(xs, fun x:bool { x }) = xs
+proof
+  arbitrary xs:List<bool>
+  replace map_lam.
+end
+
+// #1482: a type-generic theorem proves its instance.
+
+theorem length_append_uint: all xs:List<UInt>, ys:List<UInt>.
+  length(xs ++ ys) = length(xs) + length(ys)
+proof
+  length_append
+end
+
+// #1497: each `replace` instantiates the theorem's type variables.
+
+theorem length_product3: all A:type, B:type, C:type, xs:List<A>, ys:List<B>, zs:List<C>.
+  length(product(xs, product(ys, zs))) = length(xs) * length(ys) * length(zs)
+proof
+  arbitrary A:type, B:type, C:type, xs:List<A>, ys:List<B>, zs:List<C>
+  replace length_product | length_product
+  .
+end
+
+theorem length_product3_algebra: all A:type, B:type, C:type, xs:List<A>, ys:List<B>, zs:List<C>.
+  length(product(xs, product(ys, zs))) = length(xs) * length(ys) * length(zs)
+proof
+  arbitrary A:type, B:type, C:type, xs:List<A>, ys:List<B>, zs:List<C>
+  replace length_product | length_product
+  algebra
+end

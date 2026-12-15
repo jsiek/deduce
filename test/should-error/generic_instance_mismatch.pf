@@ -1,0 +1,10 @@
+// #1482: a type-generic theorem proves an instance of it, but not a
+// different formula; the error names where they differ.
+
+import UInt
+import List
+
+theorem bad: all xs:List<UInt>, ys:List<UInt>. length(xs ++ ys) = length(ys) + length(ys)
+proof
+  length_append
+end

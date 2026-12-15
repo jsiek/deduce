@@ -1,0 +1,9 @@
+./test/should-error/generic_instance_mismatch.pf:9.3-9.16: 
+Could not prove that
+	all U:type, xs:List<U>, ys:List<U>. length(xs ++ ys) = length(xs) + length(ys)
+instantiates to
+	all xs:List<UInt>, ys:List<UInt>. length(xs ++ ys) = length(ys) + length(ys)
+because
+./test/should-error/generic_instance_mismatch.pf:9.3-9.16: formula: ys
+does not match expected formula: xs
+Did you mean `replace length_append`?
