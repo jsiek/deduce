@@ -1,0 +1,26 @@
+// #1449: subtracting two UInts gives an Int, and the auto rule
+// `int_sub_uint_uint` unfolds it to `pos(x) - pos(y)`, so `evaluate`
+// computes it, as `print` and `assert` do.
+
+import UInt
+import Int
+
+define n : UInt = 5
+
+assert n - 7 = -2
+
+theorem zero_sub_zero: (0:UInt) - (0:UInt) = +0
+proof
+  evaluate
+end
+
+theorem five_sub_seven: (5:UInt) - (7:UInt) = -2
+proof
+  evaluate
+end
+
+// The unfolding, for proofs about a UInt variable.
+theorem uint_sub_pos: all x:UInt, y:UInt. x - y = pos(x) - pos(y)
+proof
+  int_sub_uint_uint
+end
