@@ -1,0 +1,38 @@
+// #1450: in `switch n` on a UInt, each case sees the goal with `n`
+// replaced by `0` or `1 + n'` (not `uint_unview(suc(n'))`), so `expand`
+// of a recursive function defined on the view finds its `suc` clause.
+
+import UInt
+
+recursive binom(UInt, UInt) -> UInt {
+  binom(zero, k) = if k = 0 then 1 else 0
+  binom(suc(n), k) = if k = 0 then 1 else binom(n, k ∸ 1) + binom(n, k)
+}
+
+lemma binom_zero: all n:UInt. binom(n, 0) = 1
+proof
+  arbitrary n:UInt
+  switch n {
+    case zero { evaluate }
+    case suc(n') { expand binom. }
+  }
+end
+
+lemma binom_case_goals: all n:UInt. binom(n, 0) = 1
+proof
+  arbitrary n:UInt
+  switch n {
+    case zero { show binom(0, 0) = 1  evaluate }
+    case suc(n') { show binom(1 + n', 0) = 1  expand binom. }
+  }
+end
+
+// A goal that does not mention the subject.
+lemma switch_unused: all n:UInt. binom(0, 0) = 1
+proof
+  arbitrary n:UInt
+  switch n {
+    case zero { evaluate }
+    case suc(n') { evaluate }
+  }
+end
