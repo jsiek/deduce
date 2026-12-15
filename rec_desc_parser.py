@@ -34,7 +34,7 @@ from abstract_syntax import (
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
-from error import ParseError, error_header, lark_unexpected_chars_to_parse_error
+from error import BACKSLASH_LAMBDA_HINT, ParseError, error_header, lark_unexpected_chars_to_parse_error
 from flags import VerboseLevel, get_experimental_imperative
 from edit_distance import closest_keyword, edit_distance
 from parser_common import (
@@ -550,6 +550,9 @@ def parse_term_hi() -> Term:
       meta = meta_from_tokens(token, token)
       return Var(meta, None, term_name_alias.get(name, name))
     except ParseError:
+      if current_token().value == '\\':
+        raise ParseError(meta_from_tokens(current_token(), current_token()),
+                         BACKSLASH_LAMBDA_HINT)
       raise ParseError(meta_from_tokens(token, current_token()),
             'expected a term, not\n\t' + quote(current_token().value)
             + keyword_hint(current_token().value))

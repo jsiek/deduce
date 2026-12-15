@@ -1,8 +1,14 @@
+./test/parse/backslash_lambda.pf:4.1-4.9: while parsing assert
+	statement ::= "assert" formula
+
+./test/parse/backslash_lambda.pf:4.8-4.10: while parsing parenthesized term
+	term ::= "(" term ")"
 
 
 assert (\x. x = x)(0)
         ^
-./test/parse/backslash_lambda.pf:4.9-4.10: '\' is not a valid character in Deduce. Anonymous functions are written
+
+./test/parse/backslash_lambda.pf:4.9-4.10: '\' is set difference in Deduce, as in `A \ B`. Anonymous functions are written
 	fun x { ... }
 or, equivalently,
 	λx{ ... }

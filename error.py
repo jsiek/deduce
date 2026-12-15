@@ -462,6 +462,16 @@ class ParseError(Exception):
     # return  self.error_str() #+ '\n\n' + error_program_text(self.loc)
 
 
+# Where a term should start, a `\` is likely a Haskell-style lambda.
+BACKSLASH_LAMBDA_HINT = (
+    "'\\' is set difference in Deduce, as in `A \\ B`. "
+    "Anonymous functions are written\n"
+    "\tfun x { ... }\n"
+    "or, equivalently,\n"
+    "\tλx{ ... }\n"
+    "e.g. `filter(xs, fun x { x % 2 = 0 })`.")
+
+
 def lark_unexpected_chars_to_parse_error(exc: object, filename: str) -> 'ParseError':
   """Turn a lark ``UnexpectedCharacters`` into a Deduce ``ParseError``.
 
@@ -485,14 +495,7 @@ def lark_unexpected_chars_to_parse_error(exc: object, filename: str) -> 'ParseEr
   meta.end_line = line
   meta.end_column = column + 1
   meta.end_pos = pos_in_stream + 1
-  if char == '\\':
-    msg = ("'\\' is not a valid character in Deduce. "
-           "Anonymous functions are written\n"
-           "\tfun x { ... }\n"
-           "or, equivalently,\n"
-           "\tλx{ ... }\n"
-           "e.g. `filter(xs, fun x { x % 2 = 0 })`.")
-  elif char == '°':
+  if char == '°':
     msg = ("'°' goes right after a number, as in `90°`, which means `deg(+90)`.\n"
            "For any other number of degrees, write `deg(x)`.")
   elif char in ('"', "'"):
