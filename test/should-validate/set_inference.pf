@@ -1,0 +1,34 @@
+// #1457: `∅` takes its type from the other argument, and `member_equal`
+// binds its sets by matching under the `all` of its premise.
+
+import UInt
+import Set
+import List
+
+theorem empty_subset_single: ∅ ⊆ single(1)
+proof
+  expand operator ⊆.
+end
+
+theorem single_union_empty: single(1) ∪ ∅ = single(1)
+proof
+  union_empty
+end
+
+assert ∅ ⊆ {1, 2}
+
+define C : Set<UInt> = set_of([1])
+
+theorem member_equal_type_arg: C = set_of([1])
+proof
+  suffices all x:UInt. x ∈ C ⇔ x ∈ set_of([1]) by member_equal<UInt>
+  arbitrary x:UInt
+  expand C.
+end
+
+theorem member_equal_inferred: C = set_of([1])
+proof
+  suffices all x:UInt. x ∈ C ⇔ x ∈ set_of([1]) by member_equal
+  arbitrary x:UInt
+  expand C.
+end
