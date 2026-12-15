@@ -1,0 +1,23 @@
+// #1479: `evaluate` and `assert` decide a subset test reached through
+// a lambda, as in membership in `set_of_pred(fun R { R ⊆ A })`. The
+// lambda's body is reduced with the argument in place, so the auto
+// rules for listed sets (`insert_subset`, `empty_subset`) apply.
+
+import UInt
+import Set
+
+define A : Set<UInt> = {1, 2, 3}
+
+theorem subset_through_set_of_pred: {2, 3} ∈ set_of_pred(fun R:Set<UInt> { R ⊆ A })
+proof
+  evaluate
+end
+
+theorem not_subset_through_set_of_pred: not ({2, 4} ∈ set_of_pred(fun R:Set<UInt> { R ⊆ A }))
+proof
+  evaluate
+end
+
+assert (fun R:Set<UInt> { R ⊆ A })({2, 3})
+assert {2, 3} ∈ set_of_pred(fun R:Set<UInt> { R ⊆ A })
+assert not ({2, 4} ∈ set_of_pred(fun R:Set<UInt> { R ⊆ A }))
