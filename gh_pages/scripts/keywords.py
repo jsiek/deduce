@@ -255,7 +255,7 @@ def get_known_tokens():
 
 def get_pattern_types():
     terminals = get_terminals()
-    token_values = set(known_tokens.values())
+    token_values = sorted(set(known_tokens.values()))
     return { token_value : [terminal.pattern for terminal in terminals if known_tokens[terminal.name] == token_value]
              for token_value in token_values }
 
