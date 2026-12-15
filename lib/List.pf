@@ -2702,6 +2702,228 @@ proof
     by apply (apply uint_not_less_equal_iff_greater[length(xs), length(ys)] to conjunct 1 of h) to le
 end
 
+/********************** cardinality of sets **********************/
+
+// `has_card(A, n)`: the set `A` has `n` elements, that is, some list
+// without duplicates has the members of `A` and has length `n`. On a set
+// written by listing its elements it computes, so `has_card({1, 2, 3, 2}, 3)`
+// is proved by `.`. An infinite set has no `n`.
+opaque fun has_card<T>(A : Set<T>, n : UInt) {
+  some xs:List<T>. no_dup(xs) and set_of(xs) = A and length(xs) = n
+}
+
+// The members of `set_of(xs)` are the elements of `xs`.
+theorem member_set_of_contains: all T:type. all xs:List<T>, y:T.
+  (y ∈ set_of(xs)) = contains(xs, y)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary y:T
+    expand set_of | contains.
+  }
+  case node(x, xs') assume IH {
+    arbitrary y:T
+    expand set_of | contains
+    simplify
+    replace IH[y].
+  }
+end
+
+// In a list without duplicates, removing every copy of `y` removes the
+// first one.
+theorem remove_all_no_dup: all T:type. all xs:List<T>, y:T.
+  if no_dup(xs) then remove_all(xs, y) = remove(xs, y)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary y:T
+    assume _
+    expand remove_all | remove.
+  }
+  case node(z, xs') assume IH {
+    arbitrary y:T
+    assume nd
+    have nz: not contains(xs', z) by expand no_dup in nd
+    have nd': no_dup(xs') by expand no_dup in nd
+    expand remove_all | remove
+    switch z = y {
+      case true assume zy {
+        have ny: not contains(xs', y) by replace zy in nz
+        apply remove_all_not_contains<T>[xs', y] to ny
+      }
+      case false {
+        replace apply IH[y] to nd'.
+      }
+    }
+  }
+end
+
+// The empty set has 0 elements. Registered `auto`.
+theorem has_card_empty: all T:type. all n:UInt.
+  has_card(@empty_set<T>(), n) = (n = 0)
+proof
+  arbitrary T:type
+  arbitrary n:UInt
+  suffices has_card(@empty_set<T>(), n) ⇔ n = 0
+    by iff_equal[has_card(@empty_set<T>(), n), n = 0]
+  have fwd: if has_card(@empty_set<T>(), n) then n = 0 by {
+    assume h
+    obtain xs where hxs: no_dup(xs) and set_of(xs) = @empty_set<T>() and length(xs) = n
+      from expand has_card in h
+    have xs_mt: xs = empty by apply set_of_empty<T>[xs] to conjunct 1 of hxs
+    replace symmetric (conjunct 2 of hxs) | xs_mt
+    expand length.
+  }
+  have bkwd: if n = 0 then has_card(@empty_set<T>(), n) by {
+    assume n0
+    expand has_card
+    choose @empty<T>
+    replace n0
+    expand no_dup | set_of | length.
+  }
+  fwd, bkwd
+end
+
+auto has_card_empty
+
+// Adding an element that is already there leaves the number of
+// elements unchanged; adding a new one adds one. Registered `auto`.
+theorem has_card_insert: all T:type. all x:T, A:Set<T>, n:UInt.
+  has_card(insert(x, A), n)
+  = (if x ∈ A then has_card(A, n) else (0 < n and has_card(A, n ∸ 1)))
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, n:UInt
+  switch x ∈ A {
+    case true assume xA {
+      have eq: insert(x, A) = A by
+        apply member_equal<T>[insert(x, A), A] to {
+          arbitrary y:T
+          have fwd: if x = y or y ∈ A then y ∈ A by {
+            assume h
+            cases h
+            case xy: x = y { replace xy in xA }
+            case yA: y ∈ A { yA }
+          }
+          have bkwd: if y ∈ A then x = y or y ∈ A by {
+            assume yA
+            yA
+          }
+          fwd, bkwd
+        }
+      replace eq.
+    }
+    case false assume nxA {
+      suffices has_card(insert(x, A), n) ⇔ (0 < n and has_card(A, n ∸ 1))
+        by iff_equal[has_card(insert(x, A), n), 0 < n and has_card(A, n ∸ 1)]
+      have fwd: if has_card(insert(x, A), n) then 0 < n and has_card(A, n ∸ 1) by {
+        assume h
+        obtain xs where hxs: no_dup(xs) and set_of(xs) = insert(x, A) and length(xs) = n
+          from expand has_card in h
+        have nd: no_dup(xs) by conjunct 0 of hxs
+        have sxs: set_of(xs) = insert(x, A) by conjunct 1 of hxs
+        have cx: contains(xs, x) by {
+          replace symmetric member_set_of_contains<T>[xs, x] | sxs.
+        }
+        have len: 1 + length(remove(xs, x)) = n by {
+          replace symmetric (conjunct 2 of hxs)
+          apply length_remove<T>[xs, x] to cx
+        }
+        have same: remove_all(xs, x) = remove(xs, x) by apply remove_all_no_dup<T>[xs, x] to nd
+        have nd_ys: no_dup(remove_all(xs, x)) by apply no_dup_remove_all<T>[xs, x] to nd
+        have set_ys: set_of(remove_all(xs, x)) = A by
+          apply member_equal<T>[set_of(remove_all(xs, x)), A] to {
+            arbitrary y:T
+            replace member_set_of_contains<T>[remove_all(xs, x), y]
+                  | contains_remove_all<T>[xs, x, y]
+                  | symmetric member_set_of_contains<T>[xs, y] | sxs
+            have fwd2: if (x = y or y ∈ A) and not (y = x) then y ∈ A by {
+              assume h2
+              cases conjunct 0 of h2
+              case xy: x = y { conclude false by apply (conjunct 1 of h2) to symmetric xy }
+              case yA: y ∈ A { yA }
+            }
+            have bkwd2: if y ∈ A then (x = y or y ∈ A) and not (y = x) by {
+              assume yA
+              have ny: not (y = x) by {
+                assume yx
+                have xA: x ∈ A by replace yx in yA
+                conclude false by apply nxA to xA
+              }
+              have xyA: x = y or y ∈ A by yA
+              xyA, ny
+            }
+            fwd2, bkwd2
+          }
+        have pos: 0 < n by {
+          replace symmetric len.
+        }
+        have card: has_card(A, n ∸ 1) by {
+          have l: length(remove_all(xs, x)) = n ∸ 1 by {
+            replace symmetric len | same
+            symmetric uint_add_monus_identity[1, length(remove(xs, x))]
+          }
+          expand has_card
+          choose remove_all(xs, x)
+          nd_ys, set_ys, l
+        }
+        pos, card
+      }
+      have bkwd: if 0 < n and has_card(A, n ∸ 1) then has_card(insert(x, A), n) by {
+        assume h
+        obtain ys where hys: no_dup(ys) and set_of(ys) = A and length(ys) = n ∸ 1
+          from expand has_card in conjunct 1 of h
+        have nc: not contains(ys, x) by {
+          replace symmetric member_set_of_contains<T>[ys, x] | conjunct 1 of hys
+          nxA
+        }
+        have one: 1 ≤ n by apply uint_pos_implies_one_le[n] to conjunct 0 of h
+        expand has_card
+        choose node(x, ys)
+        have nd: no_dup(node(x, ys)) by {
+          expand no_dup
+          nc, conjunct 0 of hys
+        }
+        have s: set_of(node(x, ys)) = insert(x, A) by {
+          replace set_of_insert<T>[x, ys] | conjunct 1 of hys.
+        }
+        have l: length(node(x, ys)) = n by {
+          expand length
+          replace conjunct 2 of hys
+          apply uint_monus_add_identity[n][1] to one
+        }
+        nd, s, l
+      }
+      fwd, bkwd
+    }
+  }
+end
+
+auto has_card_insert
+
+// A set has at most one number of elements.
+theorem has_card_unique: all T:type. all A:Set<T>, n:UInt, m:UInt.
+  if has_card(A, n) and has_card(A, m) then n = m
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, n:UInt, m:UInt
+  assume h
+  obtain xs where hxs: no_dup(xs) and set_of(xs) = A and length(xs) = n
+    from expand has_card in conjunct 0 of h
+  obtain ys where hys: no_dup(ys) and set_of(ys) = A and length(ys) = m
+    from expand has_card in conjunct 1 of h
+  have same: all x:T. contains(xs, x) = contains(ys, x) by {
+    arbitrary x:T
+    replace symmetric member_set_of_contains<T>[xs, x]
+          | symmetric member_set_of_contains<T>[ys, x]
+          | conjunct 1 of hxs | conjunct 1 of hys.
+  }
+  replace symmetric (conjunct 2 of hxs) | symmetric (conjunct 2 of hys)
+  apply no_dup_length_equal<T>[xs, ys] to conjunct 0 of hxs, conjunct 0 of hys, same
+end
+
 /********************** inclusion-exclusion **********************/
 
 // Inclusion-exclusion for two lists without duplicates: if `us` lists

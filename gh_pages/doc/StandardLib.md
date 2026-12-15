@@ -163,6 +163,13 @@ Every public name in these files is also listed, with its documentation, in the 
     `length(us) + length(vs) = length(xs) + length(ys)`. For example,
     `us` can be `dedup(xs ++ ys)` and `vs` can be
     `filter(xs, fun x:T { contains(ys, x) })`.
+  - The number of elements of a set, `has_card(A, n)`: some list without
+    duplicates has the members of `A` and has length `n`. It computes on
+    listed sets, so `has_card({1, 2} ∪ {2, 3}, 3)` and
+    `has_card(𝒫({1, 2, 3}), 8)` are proved by `.`. Also
+    `has_card_unique` (if `has_card(A, n)` and `has_card(A, m)` then
+    `n = m`), `has_card_empty`, `has_card_insert`, and
+    `member_set_of_contains` (`(y ∈ set_of(xs)) = contains(xs, y)`).
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and
