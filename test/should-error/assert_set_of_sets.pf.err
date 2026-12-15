@@ -1,0 +1,4 @@
+./test/should-error/assert_set_of_sets.pf:9.1-9.23: assert can only compare data built from constructors, such as Booleans, numbers, and lists, but
+	set_of([7]) ∈ X
+compares values that contain functions (such as sets), which assert cannot handle.
+To reason about it, prove a theorem instead.

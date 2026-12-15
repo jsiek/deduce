@@ -859,7 +859,10 @@ class Lambda(Term):
         + indent*' ' + '}'
 
   def __eq__(self, other: object) -> bool:
-      if not isinstance(other, Lambda):
+      # Two closures with the same code but different captured
+      # environments, such as `set_of([1,2])` and `set_of([1,3])`, are
+      # different functions (#1446).
+      if not isinstance(other, Lambda) or self.env is not other.env:
         return False
       return _alpha_equiv_binders(self, other, {}, {})
 
