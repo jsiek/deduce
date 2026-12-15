@@ -2201,6 +2201,9 @@ def _non_value_message(command: str, verb: str, written: Term,
     reason = ('is a function' if is_function_value(result, env)
               else 'evaluates to something that contains a function')
     reason += ', which ' + command + ' cannot handle'
+  elif _compares_functions(result, env):
+    reason = ('compares values that contain functions (such as sets), '
+              + 'which ' + command + ' cannot handle')
   else:
     reason = ('could not be evaluated: it uses something with no '
               + 'definition (such as a `postulate fun`, or an opaque '
@@ -2211,6 +2214,20 @@ def _non_value_message(command: str, verb: str, written: Term,
           + 'constructors, such as Booleans, numbers, and lists, but\n\t'
           + str(written) + '\n' + reason + '.'
           + '\nTo reason about it, prove a theorem instead.')
+
+def _compares_functions(result: Term, env: Env) -> bool:
+  """Whether the reduced ``result`` is stuck on an equation between
+  values that contain functions, such as `set_of([1]) = set_of([2])`:
+  evaluation cannot decide whether two functions are equal (#1446)."""
+  match result:
+    case Call(_, _, VarRef() as rator, args) if rator.get_name() == '=':
+      return any((bad := first_non_value(a, env)) is not None
+                 and is_function_value(bad, env) for a in args)
+    case And(_, _, args) | Or(_, _, args):
+      return any(_compares_functions(a, env) for a in args)
+    case IfThen(_, _, premise, conclusion):
+      return _compares_functions(premise, env) or _compares_functions(conclusion, env)
+  return False
 
 def _assert_by_evaluation(loc: Meta, frm: Term, env: Env) -> str | None:
   # Reports a failed assertion. Returns None if the assertion holds, or
@@ -2237,6 +2254,8 @@ def _assert_by_evaluation(loc: Meta, frm: Term, env: Env) -> str | None:
       return None
     case Bool(_, _, False):
       user_error(loc, 'assertion failed: ' + str(frm))
+  if _compares_functions(result, env):
+    return _non_value_message('assert', 'compare', frm, result, env)
   return ('assert could not evaluate this to true or '
           + 'false; it evaluated to:\n\t' + str(result) + '\n'
           + 'It uses a function, something with no definition '

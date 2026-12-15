@@ -1,0 +1,9 @@
+// assert cannot compare two sets, so membership in a set of sets is
+// refused rather than evaluated: this one used to pass (#1446).
+import UInt
+import Set
+import List
+
+define X : Set<Set<UInt>> = set_of([set_of([1]), set_of([1, 2])])
+
+assert set_of([7]) ∈ X
