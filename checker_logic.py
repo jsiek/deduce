@@ -18,6 +18,7 @@ from lark.tree import Meta
 
 from abstract_syntax import (
     All,
+    TypeType,
     And,
     AST,
     AutoRewriteRule,
@@ -239,6 +240,12 @@ def _prove(loc: Meta, hyps: list[Formula], goal: Formula) -> None:
 def _closes(loc: Meta, hyp: Formula, goal: Formula) -> bool:
   """Whether ``hyp`` proves ``goal`` directly."""
   match (hyp, goal):
+    case _ if (prefix := _type_prefix(hyp, goal)) is not None:
+      try:
+        formula_match(loc, prefix[0], prefix[1], prefix[2], {}, Env(), numeric_literals=True)
+        return True
+      except MatchFailed:
+        return False
     case (IfThen() | All(), IfThen() | All()) if type(hyp) is type(goal):
       try:
         for (h, g) in _parts(hyp, goal):
@@ -255,9 +262,24 @@ def _closes(loc: Meta, hyp: Formula, goal: Formula) -> bool:
         return False
   return bool(formulas_equal_modulo_numeric_literals(hyp, goal))
 
+def _type_prefix(hyp: Formula, goal: Formula) -> tuple[list[Term], Formula, Formula] | None:
+  """If ``hyp`` begins with type quantifiers and ``goal`` with a term
+  quantifier, as `all U:type, xs:List<U>. P` and `all xs:List<UInt>. Q`:
+  the variables of ``hyp``, its body, and the body of ``goal``. ``hyp``
+  proves ``goal`` when its body matches the goal's, the goal's variables
+  standing for themselves (#1482). The variables of ``hyp`` need not
+  correspond one for one: in `length_map`, `f` is found by matching."""
+  if not (isinstance(hyp, All) and isinstance(hyp.var[1], TypeType)
+          and isinstance(goal, All) and not isinstance(goal.var[1], TypeType)):
+    return None
+  vars, body = collect_all(hyp)
+  return vars, body, collect_all(goal)[1]
+
 def _parts(hyp: Formula, goal: Formula) -> list[tuple[Formula, Formula]]:
   """For two implications or two `all`s, the pairs of parts where the
   first must prove the second."""
+  if _type_prefix(hyp, goal) is not None:
+    return []
   match (hyp, goal):
     case (IfThen(_, _, prem1, conc1), IfThen(_, _, prem2, conc2)):
       return [(prem2, prem1), (conc1, conc2)]
@@ -279,8 +301,8 @@ def _mismatch_shown(loc: Meta, hyp: Formula, goal: Formula) -> UserError:
       return wrap_user_error(e.error(), _implies_context(hyp, goal))
   if isinstance(hyp, All):
     try:
-      vars, body = collect_all(hyp)
-      formula_match(loc, vars, body, goal, {}, Env(), numeric_literals=True)
+      vars, body, target = _type_prefix(hyp, goal) or (*collect_all(hyp), goal)
+      formula_match(loc, vars, body, target, {}, Env(), numeric_literals=True)
     except MatchFailed as e:
       return _error(loc, '\nCould not prove that\n\t' + str(hyp) \
                     + '\ninstantiates to\n\t' + str(goal) \

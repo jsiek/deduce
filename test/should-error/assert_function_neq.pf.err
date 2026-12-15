@@ -1,4 +1,1 @@
-./test/should-error/assert_function_neq.pf:12.1-12.57: assert can only compare data built from constructors, such as Booleans, numbers, and lists, but
-	fun x:UInt { x + 0 }
-is a function, which assert cannot handle.
-To reason about it, prove a theorem instead.
+./test/should-error/assert_function_neq.pf:12.1-12.57: assertion failed: fun x:UInt { x + 0 } ≠ fun x:UInt { x }

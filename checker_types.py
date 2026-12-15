@@ -1648,11 +1648,26 @@ def type_check_term(
     case Lambda(loc, _, params, body):
       match typ:
         case FunctionType(loc2, [], param_types, return_type):
-          vars = [n for (n,t) in params]
-          body_env = env.declare_term_vars(loc, zip(vars, param_types))
+          if len(params) != len(param_types):
+            user_error(loc, 'expected a function of ' + str(len(param_types))
+                       + ' parameters, of type ' + str(typ)
+                       + '\nbut the lambda has ' + str(len(params)))
+          # The parameters' types as checked, so that `fun x:UInt {...}`
+          # is the same term however it was checked (#1445): `check_type`
+          # resolves `UInt` to its representation.
+          checked_params: list[tuple[str, Type | None]] = []
+          for ((n, t), pt) in zip(params, param_types):
+            if t is not None:
+              ct = check_type(t, env)
+              if ct != pt:
+                user_error(loc, 'expected a parameter ' + base_name(n)
+                           + ' of type ' + str(pt) + '\nbut it is annotated '
+                           + str(t))
+            checked_params.append((n, pt))
+          body_env = env.declare_term_vars(loc, checked_params)
           new_body = type_check_term(body, return_type, body_env,
                                      recfun, subterms)
-          return Lambda(loc, typ, params, new_body)
+          return Lambda(loc, typ, checked_params, new_body)
         case FunctionType(loc2, ty_params, _, _):
           pretty_params = ", ".join([base_name(x) for x in ty_params])
           plural = 's' if len(ty_params) > 1 else ''
