@@ -83,7 +83,7 @@ if __name__ == '__main__':
             patterns = '[' + ', '.join(repr(escape_pattern(p.to_regexp())) for p in ps) + ']'
             f.write(f'const {pt}s = {patterns}\n\n')
 
-        libs = [lib.split('.pf')[0] for lib in os.listdir('./lib') if lib.endswith('.pf')]
+        libs = [lib.split('.pf')[0] for lib in sorted(os.listdir('./lib')) if lib.endswith('.pf')]
         f.write(f'const libs = {libs}\n\n')
 
         exports = ', '.join(map(lambda k: k + 's', pattern_types.keys()))
