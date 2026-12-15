@@ -2,8 +2,9 @@
 	1 + 2
 argument types: UInt, UInt
 expected return type: Int
-overloads:
-	(fn (UInt, UInt) -> UInt)   <-- argument types match, but result type UInt doesn't match expected Int
-	(fn (Int, Int) -> Int)   <-- result type matches, but argument types don't
-	(fn (UInt, Int) -> Int)   <-- result type matches, but argument types don't
-	(fn (Int, UInt) -> Int)   <-- result type matches, but argument types don't
+`1 + 2` is a UInt, but an Int is expected here
+closest overloads:
+	(fn (UInt, UInt) -> UInt)
+	(fn (UInt, Int) -> Int)
+	(fn (Int, UInt) -> Int)
+	(fn (Int, Int) -> Int)

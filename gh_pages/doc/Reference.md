@@ -1396,7 +1396,15 @@ equality_term ::= equality_term "=" comparison_term
 ```
 
 The formula `a = b` is true when the left-hand side and right-hand are
-the same. 
+the same. The two sides must have the same type, except that numbers of
+two types may be compared: the narrower side is converted to the wider
+type (see [Mixing Numbers](#numbers-mix)), so with `x : Rat` and
+`n : UInt`, `x = 0` means `x = rat(0)` and `x = n` means `x = rat(n)`.
+
+```{.deduce^#equal_mixed_example}
+assert 1/2 + 1/2 = 1
+assert 4/2 = 2
+```
 
 (In Deduce, there is no distinction between identity and deep equality
 as there is in Java because there is no concept of identity in
@@ -2322,15 +2330,18 @@ atomic_term ::= "-" atomic_term
 The type `Int` of integers is defined in the standard library module
 `Int` (`Int.pf`). An `Int` literal needs a sign: `+3` and `-3` are
 integers, while a bare `3` is an [unsigned integer](#unsigned-integer).
-Subtracting two `UInt`s produces an `Int`, as in `2 - 3 = -1`,
-and `UInt` and `Int` may be mixed in `+`, `-`, and `*`.
+Subtracting two `UInt`s produces an `Int`, as in `2 - 3 = -1`.
+A `UInt` and an `Int` mix, and the answer is an `Int`: `2 + -5 = -3`,
+`n < i`, `max(i, 0)`, and `i = 0` (see [Numbers mix](#numbers-mix)).
 
 ```{.deduce^#int_example}
 assert +3 + -5 = -2
+assert 2 + -5 = -3
 assert -2 * -3 = +6
 assert -(+4) = -4
 assert abs(-7) = 7
 assert 2 - 3 = -1
+assert -1 < 2 and max(-1, 2) = +2
 ```
 
 The operations on `Int` are `+`, `-` (binary and negation), `*`, `÷`
@@ -2433,6 +2444,75 @@ proof
             ... = 1 + #x# + 1 by replace recall x = 1.
             ... = 1 + 1 + 1   by replace recall x = 1.
             ... = 3           by .
+end
+```
+
+## Mixing Numbers {#numbers-mix}
+
+Numbers mix, and the answer is the wider kind. The four kinds of
+number nest: an [unsigned integer](#unsigned-integer) (`UInt`) is also
+an [integer](#integer) (`Int`), which is also a
+[rational number](#rational-number) (`Rat`), which is also a
+[real number](#real-number) (`Real`). Any two of them can be combined
+with `+`, `-`, `*`, `/`, `<`, `≤`, `>`, `≥`, `max`, `min`, `=`, and
+`≠`, and the result has the wider of the two types. With `n : UInt`,
+`i : Int`, `x : Rat`, and `r : Real`:
+
+| Written      | Means              | Type   |
+|--------------|--------------------|--------|
+| `n + i`      | `pos(n) + i`       | `Int`  |
+| `x / 2`      | `x / rat(2)`       | `Rat`  |
+| `2 * x`      | `rat(2) * x`       | `Rat`  |
+| `x < n`      | `x < rat(n)`       | `bool` |
+| `r + 1/2`    | `r + real(1/2)`    | `Real` |
+| `r + 0.5`    | `r + real(0.5)`    | `Real` |
+| `x = 0`      | `x = rat(0)`       | `bool` |
+
+A mixed operation stays as written in a goal and simplifies on demand
+(with `.` or `simplify`) to the conversion in the middle column, by
+`auto` rules such as `rat_div_rat_uint` (`x / n = x / rat(n)`), so the
+theorems about the wider type and [`algebra`](#algebra) apply. A whole
+`Rat` or `Real` constant next to a variable is printed as a plain
+number, as in `x / 2 + x / 2 = x` and `x - y = 0`, and what is printed
+pastes back with the same meaning.
+
+`÷` and `%` work on whole numbers only (`UInt` and `Int`): `x ÷ 2` with
+`x : Rat` is an error that says to write `x / 2`. `^` takes any base
+with a `UInt` exponent, and `abs` is unchanged.
+
+A number literal has one type: `2` is a `UInt`, `+2` and `-2` are
+`Int`s, and `1/2` and `0.5` are `Rat`s. So outside an operator a
+number does not change its type, and these need an explicit conversion:
+
+* a definition with a declared type: `define two : Rat = rat(2)`,
+* a function argument: `g(rat(2))` for `g : fn Rat -> Rat`,
+* a list element: `[1/2, rat(1)]`,
+* a branch of `if`: `if b then x else rat(0)`.
+
+The error message in these places says which conversion to write.
+
+```{.deduce^#numbers_mix_example}
+assert 1/2 + 1/2 = 1
+assert 2 + -5 = -3
+assert 1/2 < 1 and max(1/2, 0) = 1/2
+
+theorem halves: all x:Rat. x / 2 + x / 2 = x
+proof
+  arbitrary x:Rat
+  algebra
+end
+
+theorem real_halves: all r:Real. r / 2 + r / 2 = r
+proof
+  arbitrary r:Real
+  algebra
+end
+
+theorem div_cancel: all x:Rat, y:Rat. if not (y = 0) then x / y * y = x
+proof
+  arbitrary x:Rat, y:Rat
+  assume: not (y = 0)
+  algebra
 end
 ```
 
@@ -2647,7 +2727,9 @@ equality_term ::= equality_term "≠" comparison_term
 equality_term ::= equality_term "/=" comparison_term
 ```
 
-Deduce treats `x ≠ y` as syntactic sugar for `not (x = y)`.
+Deduce treats `x ≠ y` as syntactic sugar for `not (x = y)`. As for `=`,
+numbers of two types may be compared, so `x ≠ 0` with `x : Rat` means
+`not (x = rat(0))`.
 
 ## Obtain (Proof) {#obtain}
 
@@ -2725,7 +2807,10 @@ appear in the table above because `|` is the Markdown column separator.
 
 The language fixes only the syntax of these operators; the standard
 library defines what each one means for each type, such as `+` on
-`UInt`, `Int`, `Rat`, and `Real`. Look up an operator under
+`UInt`, `Int`, `Rat`, and `Real`. These four kinds of number mix in
+`+`, `-`, `*`, `/`, `<`, `≤`, `>`, `≥`, `=`, and `≠`, and the answer is
+the wider kind (see [Mixing Numbers](#numbers-mix)); `÷` and `%` are on
+whole numbers only. Look up an operator under
 Functions and operators on the [Reference's front page](./Reference.md)
 to find its definitions.
 The grammar of the arithmetic, list, and set operators is
@@ -3201,15 +3286,20 @@ module `Rat` (`Rat.pf`). Dividing two whole numbers with `/` gives a
 `Rat`: `1/2` is one half, and `1/2 + 1/3 = 5/6`. Either side may be a
 `UInt` or an `Int`, so `-1/2` (that is, `(-1) / 2`) is minus one half.
 For whole-number division, which rounds, write `÷` (typed `./.`):
-`7 ÷ 2 = 3` while `7 / 2` is `7/2`. Write `rat(n)` for an integer `n`
-(an `Int` or a `UInt`) as a rational, and `frac(n, d)` for the rational
-`n / d` with an `Int` `n` and a `UInt` `d`.
+`7 ÷ 2 = 3` while `7 / 2` is `7/2`. A `Rat` mixes with a whole number,
+and the answer is a `Rat`: `x / 2`, `x + 1`, `2 * x`, `x < 1`, and
+`x = 0` (see [Mixing Numbers](#numbers-mix)). Where no operator mixes
+them, as in a definition `define two : Rat = rat(2)`, write `rat(n)`
+for an integer `n` (an `Int` or a `UInt`) as a rational, and
+`frac(n, d)` for the rational `n / d` with an `Int` `n` and a `UInt`
+`d`.
 
 A whole-number `x / y` is `rat(x) / rat(y)` (the auto rules
 `rat_div_uint`, `rat_div_int`, `rat_div_int_uint`, and
-`rat_div_uint_int`), so the theorems about `Rat` apply to it once it is
-simplified. A `/` where a whole number is expected is an error that
-says to write `÷`.
+`rat_div_uint_int`), and a `Rat` mixed with a whole number `n` is the
+operation on `rat(n)` (`rat_div_rat_uint` says `x / n = x / rat(n)`), so
+the theorems about `Rat` apply once it is simplified. A `/` where a
+whole number is expected is an error that says to write `÷`.
 
 A decimal such as `0.2` or `1.50` is an exact `Rat`: digits, a period,
 and digits, with no spaces. It stands for the `frac` in lowest terms,
@@ -3221,8 +3311,10 @@ unchanged. A decimal cannot be a pattern of `switch`.
 
 A concrete rational is printed as a fraction in lowest terms, in
 `print`, goals, and error messages: `print 0.2 + 0.3` prints `1/2`, and
-`print frac(-6, 4)` prints `-3/2`. A whole value is printed as
-`rat(+2)`, `rat(-3)`, or `rat(+0)`, since `2` alone is a `UInt`. What is
+`print frac(-6, 4)` prints `-3/2`. A whole value standing alone is
+printed as `rat(+2)`, `rat(-3)`, or `rat(+0)`, since `2` alone is a
+`UInt`; next to a variable in a mixing operator or an equation it is
+printed as a plain number, as in `x - y = 0` and `x + -2`. What is
 printed can be pasted back into a proof: inside a larger term a fraction
 is printed in parentheses where they are needed, as in `x * (1/2)` and
 `(1/2) ^ n`.
@@ -3233,8 +3325,8 @@ rational back as a fraction in lowest terms with a positive denominator.
 
 The operations are `+`, `-` (unary and binary), `*`, `inv` (reciprocal),
 `/`, `≤`, `<`, `>`, `≥`, `max`, `min`, and `abs`. Dividing by zero gives
-zero: `1/0 = rat(+0)`, `frac(n, 0) = rat(+0)`, `inv(rat(+0)) = rat(+0)`,
-and `x / rat(+0) = rat(+0)`. Most operations are `opaque`; unfold them with
+zero: `1/0 = 0`, `frac(n, 0) = 0`, `inv(rat(+0)) = rat(+0)`,
+and `x / 0 = 0`. Most operations are `opaque`; unfold them with
 their `_def` theorems, such as `rat_sub_def`, `rat_div_def`, `rat_le_def`.
 
 Arithmetic and comparisons on concrete rationals are computed by `auto`
@@ -3250,9 +3342,10 @@ assert -6/4 = - (3/2)
 assert num(-6/4) = -3 and den(-6/4) = 2
 assert 1/3 < 1/2
 assert 0.2 + 0.3 = 0.5 and 1.5 = 3/2
-assert 1/0 = rat(+0)
+assert 1/0 = 0
+assert 1/2 + 1 = 3/2 and 1/2 < 1
 
-theorem concrete_rat: 1/2 * rat(+2) = rat(+1)
+theorem concrete_rat: 1/2 * 2 = 1
 proof
   .
 end
@@ -3267,19 +3360,22 @@ and they are collected in `RealAxioms.pf`. Everything else about `Real`
 is proved from them. Run `python deduce.py --postulates file.pf` to list
 the axioms a file depends on (see [Postulate](#postulate)).
 
-Write reals with the embeddings `real(n)` for an `Int` or `UInt` `n` and
+A `Real` mixes with a `UInt`, an `Int`, or a `Rat`, and the answer is a
+`Real`: `r / 2`, `r + 1/2`, `r + 0.5`, `r * x`, `r < 1`, and `r = 0`
+(see [Mixing Numbers](#numbers-mix)). Where no operator mixes them,
+write the embeddings `real(n)` for an `Int` or `UInt` `n` and
 `real(q)` for a `Rat` `q`, for example `real(+3)`, `real(1/2)`,
 or, with a decimal, `real(0.5)`.
 The operations are `+`, `-` (unary and binary), `*`, `inv`, `/`, `≤`,
 `<`, `>`, `≥`, `max`, `min`, `abs`, and `sqrt`. As for `Rat`,
-`inv(real(+0)) = real(+0)`, so `x / real(+0) = real(+0)`. `sqrt(x)` is
+`inv(real(+0)) = real(+0)`, so `x / 0 = 0`. `sqrt(x)` is
 the nonnegative square root when `x` is nonnegative (`real_sqrt`).
 (`sqrt` is overloaded: at a `UInt` it is the integer square root, see
 [Unsigned Integer](#unsigned-integer).)
 
 Arithmetic and comparisons on embedded rationals are computed by `auto`
 rules, so a proof of a concrete fact such as
-`real(1/2) + real(1/2) = real(+1)` is just `.`, and
+`real(1/2) + real(1/2) = 1` is just `.`, and
 `assert` checks such a fact with the same rules. Unlike for `Rat`,
 `print` cannot compute with `Real`: the embeddings unfold into the
 module's internal primitives, which have no values. The theorems about `Real` are in
@@ -3287,19 +3383,25 @@ module's internal primitives, which have no values. The theorems about `Real` ar
 `real_mult_inv`, `real_sqrt_unique`, ...).
 
 ```{.deduce^#real_example}
-theorem concrete_real: real(+3) * real(1/3) = real(+1)
-  and real(1/3) < real(1/2)
+theorem concrete_real: real(+3) * (1/3) = 1
+  and real(1/3) < 1/2
 proof
   .
 end
 
-theorem sqrt_four: sqrt(real(+4)) = real(+2)
+theorem sqrt_four: sqrt(real(+4)) = 2
 proof
   apply real_sqrt_unique[real(+4), real(+2)] to ., .
 end
 
-assert real(1/2) + real(1/2) = real(+1)
-assert real(0.2) + real(0.3) = real(0.5)
+theorem real_mixed: all r:Real. r / 2 + r / 2 + 0.5 = r + 1/2
+proof
+  arbitrary r:Real
+  algebra
+end
+
+assert real(1/2) + real(1/2) = 1
+assert real(0.2) + real(0.3) = 0.5
 ```
 
 ## Reason {#reason}
@@ -4473,7 +4575,10 @@ operations on unsigned integers and theorems about them are in
 Whole-number division `÷`, typed `./.`, rounds down, and `%` is the
 remainder: `7 ÷ 2 = 3` and `7 % 2 = 1`. Dividing by zero gives zero. The
 operator `/` is exact division: `7 / 2` is the
-[rational number](#rational-number) `7/2`.
+[rational number](#rational-number) `7/2`. A `UInt` mixes with the other
+kinds of number, and the answer is the wider kind: `n + -5` is an `Int`,
+and `n / 2 + x` with `x : Rat` is a `Rat` (see
+[Mixing Numbers](#numbers-mix)). The literal `2` is always a `UInt`.
 
 ```{.deduce^#uint_division_example}
 assert 7 ÷ 2 = 3
@@ -5003,6 +5108,8 @@ import Linear
 <<postulate_example>>
 <<rational_example>>
 <<real_example>>
+<<equal_mixed_example>>
+<<numbers_mix_example>>
 <<recfun_replicate_example>>
 <<suffices_omitted_example>>
 <<trace_example>>

@@ -12,7 +12,7 @@ The other modules of the standard library are listed in
   distance, `sqrt(dist2(A, B))`, and `dist2(A, B)` the squared
   distance, `midpoint(A, B)` the midpoint, `dot(O, A, B)` and
   `cross(O, A, B)` the dot and cross products of OA and OB,
-  `collinear(A, B, C)` means `cross(A, B, C) = real(+0)`,
+  `collinear(A, B, C)` means `cross(A, B, C) = 0`,
   `seg(A, B) ≅ seg(C, D)` means `dist2(A, B) = dist2(C, D)` (with
   the Reflexive, Symmetric, and Transitive Properties of Segment
   Congruence, `reflexive_property_of_segment_congruence`,
@@ -83,7 +83,7 @@ The other modules of the standard library are listed in
   [`algebra`](./Reference.md#algebra) tactic proves linear facts
   about angles, such as that supplements of the same angle are equal.
   `degrees(a)` is the number of degrees in `a`, a `Real`
-  (`degrees(deg(+90)) = real(+90)` automatically), for formulas that mix
+  (`degrees(deg(+90)) = 90` automatically), for formulas that mix
   angles with lengths.
 - ([`AngleMeasure.thm`](../lib/AngleMeasure.thm), [`AngleMeasure.pf`](../lib/AngleMeasure.pf)):
   Angle measure, for coordinate geometry. `m∠ABC` is the

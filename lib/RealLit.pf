@@ -261,3 +261,490 @@ auto real_neg_int
 auto real_neg_rat
 auto real_inv_int
 auto real_inv_rat
+
+// A `Real` mixed with a `UInt`, an `Int`, or a `Rat` is the operation on
+// `Real` after converting the other number with `real`:
+// `r / 2 = r / real(2)`. These are auto rules, so the theorems about
+// `Real` and `algebra` apply to `r / 2 + r / 2 = r` once it is
+// simplified.
+
+theorem real_add_real_uint: all x:Real, y:UInt. x + y = x + real(y)
+proof
+  arbitrary x:Real, y:UInt
+  show #x + y# = x + real(y)
+  expand operator+.
+end
+
+theorem real_add_uint_real: all x:UInt, y:Real. x + y = real(x) + y
+proof
+  arbitrary x:UInt, y:Real
+  show #x + y# = real(x) + y
+  expand operator+.
+end
+
+theorem real_sub_real_uint: all x:Real, y:UInt. x - y = x - real(y)
+proof
+  arbitrary x:Real, y:UInt
+  show #x - y# = x - real(y)
+  expand operator-.
+end
+
+theorem real_sub_uint_real: all x:UInt, y:Real. x - y = real(x) - y
+proof
+  arbitrary x:UInt, y:Real
+  show #x - y# = real(x) - y
+  expand operator-.
+end
+
+theorem real_mult_real_uint: all x:Real, y:UInt. x * y = x * real(y)
+proof
+  arbitrary x:Real, y:UInt
+  show #x * y# = x * real(y)
+  expand operator*.
+end
+
+theorem real_mult_uint_real: all x:UInt, y:Real. x * y = real(x) * y
+proof
+  arbitrary x:UInt, y:Real
+  show #x * y# = real(x) * y
+  expand operator*.
+end
+
+theorem real_div_real_uint: all x:Real, y:UInt. x / y = x / real(y)
+proof
+  arbitrary x:Real, y:UInt
+  show #x / y# = x / real(y)
+  expand operator/.
+end
+
+theorem real_div_uint_real: all x:UInt, y:Real. x / y = real(x) / y
+proof
+  arbitrary x:UInt, y:Real
+  show #x / y# = real(x) / y
+  expand operator/.
+end
+
+theorem real_less_real_uint: all x:Real, y:UInt. (x < y) = (x < real(y))
+proof
+  arbitrary x:Real, y:UInt
+  show (#x < y#) = (x < real(y))
+  expand operator<.
+end
+
+theorem real_less_uint_real: all x:UInt, y:Real. (x < y) = (real(x) < y)
+proof
+  arbitrary x:UInt, y:Real
+  show (#x < y#) = (real(x) < y)
+  expand operator<.
+end
+
+theorem real_le_real_uint: all x:Real, y:UInt. (x ≤ y) = (x ≤ real(y))
+proof
+  arbitrary x:Real, y:UInt
+  show (#x ≤ y#) = (x ≤ real(y))
+  expand operator≤.
+end
+
+theorem real_le_uint_real: all x:UInt, y:Real. (x ≤ y) = (real(x) ≤ y)
+proof
+  arbitrary x:UInt, y:Real
+  show (#x ≤ y#) = (real(x) ≤ y)
+  expand operator≤.
+end
+
+theorem real_greater_real_uint: all x:Real, y:UInt. (x > y) = (x > real(y))
+proof
+  arbitrary x:Real, y:UInt
+  show (#x > y#) = (x > real(y))
+  expand operator>.
+end
+
+theorem real_greater_uint_real: all x:UInt, y:Real. (x > y) = (real(x) > y)
+proof
+  arbitrary x:UInt, y:Real
+  show (#x > y#) = (real(x) > y)
+  expand operator>.
+end
+
+theorem real_ge_real_uint: all x:Real, y:UInt. (x ≥ y) = (x ≥ real(y))
+proof
+  arbitrary x:Real, y:UInt
+  show (#x ≥ y#) = (x ≥ real(y))
+  expand operator≥.
+end
+
+theorem real_ge_uint_real: all x:UInt, y:Real. (x ≥ y) = (real(x) ≥ y)
+proof
+  arbitrary x:UInt, y:Real
+  show (#x ≥ y#) = (real(x) ≥ y)
+  expand operator≥.
+end
+
+theorem real_max_real_uint: all x:Real, y:UInt. max(x, y) = max(x, real(y))
+proof
+  arbitrary x:Real, y:UInt
+  show #max(x, y)# = max(x, real(y))
+  expand max.
+end
+
+theorem real_max_uint_real: all x:UInt, y:Real. max(x, y) = max(real(x), y)
+proof
+  arbitrary x:UInt, y:Real
+  show #max(x, y)# = max(real(x), y)
+  expand max.
+end
+
+theorem real_min_real_uint: all x:Real, y:UInt. min(x, y) = min(x, real(y))
+proof
+  arbitrary x:Real, y:UInt
+  show #min(x, y)# = min(x, real(y))
+  expand min.
+end
+
+theorem real_min_uint_real: all x:UInt, y:Real. min(x, y) = min(real(x), y)
+proof
+  arbitrary x:UInt, y:Real
+  show #min(x, y)# = min(real(x), y)
+  expand min.
+end
+
+theorem real_add_real_int: all x:Real, y:Int. x + y = x + real(y)
+proof
+  arbitrary x:Real, y:Int
+  show #x + y# = x + real(y)
+  expand operator+.
+end
+
+theorem real_add_int_real: all x:Int, y:Real. x + y = real(x) + y
+proof
+  arbitrary x:Int, y:Real
+  show #x + y# = real(x) + y
+  expand operator+.
+end
+
+theorem real_sub_real_int: all x:Real, y:Int. x - y = x - real(y)
+proof
+  arbitrary x:Real, y:Int
+  show #x - y# = x - real(y)
+  expand operator-.
+end
+
+theorem real_sub_int_real: all x:Int, y:Real. x - y = real(x) - y
+proof
+  arbitrary x:Int, y:Real
+  show #x - y# = real(x) - y
+  expand operator-.
+end
+
+theorem real_mult_real_int: all x:Real, y:Int. x * y = x * real(y)
+proof
+  arbitrary x:Real, y:Int
+  show #x * y# = x * real(y)
+  expand operator*.
+end
+
+theorem real_mult_int_real: all x:Int, y:Real. x * y = real(x) * y
+proof
+  arbitrary x:Int, y:Real
+  show #x * y# = real(x) * y
+  expand operator*.
+end
+
+theorem real_div_real_int: all x:Real, y:Int. x / y = x / real(y)
+proof
+  arbitrary x:Real, y:Int
+  show #x / y# = x / real(y)
+  expand operator/.
+end
+
+theorem real_div_int_real: all x:Int, y:Real. x / y = real(x) / y
+proof
+  arbitrary x:Int, y:Real
+  show #x / y# = real(x) / y
+  expand operator/.
+end
+
+theorem real_less_real_int: all x:Real, y:Int. (x < y) = (x < real(y))
+proof
+  arbitrary x:Real, y:Int
+  show (#x < y#) = (x < real(y))
+  expand operator<.
+end
+
+theorem real_less_int_real: all x:Int, y:Real. (x < y) = (real(x) < y)
+proof
+  arbitrary x:Int, y:Real
+  show (#x < y#) = (real(x) < y)
+  expand operator<.
+end
+
+theorem real_le_real_int: all x:Real, y:Int. (x ≤ y) = (x ≤ real(y))
+proof
+  arbitrary x:Real, y:Int
+  show (#x ≤ y#) = (x ≤ real(y))
+  expand operator≤.
+end
+
+theorem real_le_int_real: all x:Int, y:Real. (x ≤ y) = (real(x) ≤ y)
+proof
+  arbitrary x:Int, y:Real
+  show (#x ≤ y#) = (real(x) ≤ y)
+  expand operator≤.
+end
+
+theorem real_greater_real_int: all x:Real, y:Int. (x > y) = (x > real(y))
+proof
+  arbitrary x:Real, y:Int
+  show (#x > y#) = (x > real(y))
+  expand operator>.
+end
+
+theorem real_greater_int_real: all x:Int, y:Real. (x > y) = (real(x) > y)
+proof
+  arbitrary x:Int, y:Real
+  show (#x > y#) = (real(x) > y)
+  expand operator>.
+end
+
+theorem real_ge_real_int: all x:Real, y:Int. (x ≥ y) = (x ≥ real(y))
+proof
+  arbitrary x:Real, y:Int
+  show (#x ≥ y#) = (x ≥ real(y))
+  expand operator≥.
+end
+
+theorem real_ge_int_real: all x:Int, y:Real. (x ≥ y) = (real(x) ≥ y)
+proof
+  arbitrary x:Int, y:Real
+  show (#x ≥ y#) = (real(x) ≥ y)
+  expand operator≥.
+end
+
+theorem real_max_real_int: all x:Real, y:Int. max(x, y) = max(x, real(y))
+proof
+  arbitrary x:Real, y:Int
+  show #max(x, y)# = max(x, real(y))
+  expand max.
+end
+
+theorem real_max_int_real: all x:Int, y:Real. max(x, y) = max(real(x), y)
+proof
+  arbitrary x:Int, y:Real
+  show #max(x, y)# = max(real(x), y)
+  expand max.
+end
+
+theorem real_min_real_int: all x:Real, y:Int. min(x, y) = min(x, real(y))
+proof
+  arbitrary x:Real, y:Int
+  show #min(x, y)# = min(x, real(y))
+  expand min.
+end
+
+theorem real_min_int_real: all x:Int, y:Real. min(x, y) = min(real(x), y)
+proof
+  arbitrary x:Int, y:Real
+  show #min(x, y)# = min(real(x), y)
+  expand min.
+end
+
+theorem real_add_real_rat: all x:Real, y:Rat. x + y = x + real(y)
+proof
+  arbitrary x:Real, y:Rat
+  show #x + y# = x + real(y)
+  expand operator+.
+end
+
+theorem real_add_rat_real: all x:Rat, y:Real. x + y = real(x) + y
+proof
+  arbitrary x:Rat, y:Real
+  show #x + y# = real(x) + y
+  expand operator+.
+end
+
+theorem real_sub_real_rat: all x:Real, y:Rat. x - y = x - real(y)
+proof
+  arbitrary x:Real, y:Rat
+  show #x - y# = x - real(y)
+  expand operator-.
+end
+
+theorem real_sub_rat_real: all x:Rat, y:Real. x - y = real(x) - y
+proof
+  arbitrary x:Rat, y:Real
+  show #x - y# = real(x) - y
+  expand operator-.
+end
+
+theorem real_mult_real_rat: all x:Real, y:Rat. x * y = x * real(y)
+proof
+  arbitrary x:Real, y:Rat
+  show #x * y# = x * real(y)
+  expand operator*.
+end
+
+theorem real_mult_rat_real: all x:Rat, y:Real. x * y = real(x) * y
+proof
+  arbitrary x:Rat, y:Real
+  show #x * y# = real(x) * y
+  expand operator*.
+end
+
+theorem real_div_real_rat: all x:Real, y:Rat. x / y = x / real(y)
+proof
+  arbitrary x:Real, y:Rat
+  show #x / y# = x / real(y)
+  expand operator/.
+end
+
+theorem real_div_rat_real: all x:Rat, y:Real. x / y = real(x) / y
+proof
+  arbitrary x:Rat, y:Real
+  show #x / y# = real(x) / y
+  expand operator/.
+end
+
+theorem real_less_real_rat: all x:Real, y:Rat. (x < y) = (x < real(y))
+proof
+  arbitrary x:Real, y:Rat
+  show (#x < y#) = (x < real(y))
+  expand operator<.
+end
+
+theorem real_less_rat_real: all x:Rat, y:Real. (x < y) = (real(x) < y)
+proof
+  arbitrary x:Rat, y:Real
+  show (#x < y#) = (real(x) < y)
+  expand operator<.
+end
+
+theorem real_le_real_rat: all x:Real, y:Rat. (x ≤ y) = (x ≤ real(y))
+proof
+  arbitrary x:Real, y:Rat
+  show (#x ≤ y#) = (x ≤ real(y))
+  expand operator≤.
+end
+
+theorem real_le_rat_real: all x:Rat, y:Real. (x ≤ y) = (real(x) ≤ y)
+proof
+  arbitrary x:Rat, y:Real
+  show (#x ≤ y#) = (real(x) ≤ y)
+  expand operator≤.
+end
+
+theorem real_greater_real_rat: all x:Real, y:Rat. (x > y) = (x > real(y))
+proof
+  arbitrary x:Real, y:Rat
+  show (#x > y#) = (x > real(y))
+  expand operator>.
+end
+
+theorem real_greater_rat_real: all x:Rat, y:Real. (x > y) = (real(x) > y)
+proof
+  arbitrary x:Rat, y:Real
+  show (#x > y#) = (real(x) > y)
+  expand operator>.
+end
+
+theorem real_ge_real_rat: all x:Real, y:Rat. (x ≥ y) = (x ≥ real(y))
+proof
+  arbitrary x:Real, y:Rat
+  show (#x ≥ y#) = (x ≥ real(y))
+  expand operator≥.
+end
+
+theorem real_ge_rat_real: all x:Rat, y:Real. (x ≥ y) = (real(x) ≥ y)
+proof
+  arbitrary x:Rat, y:Real
+  show (#x ≥ y#) = (real(x) ≥ y)
+  expand operator≥.
+end
+
+theorem real_max_real_rat: all x:Real, y:Rat. max(x, y) = max(x, real(y))
+proof
+  arbitrary x:Real, y:Rat
+  show #max(x, y)# = max(x, real(y))
+  expand max.
+end
+
+theorem real_max_rat_real: all x:Rat, y:Real. max(x, y) = max(real(x), y)
+proof
+  arbitrary x:Rat, y:Real
+  show #max(x, y)# = max(real(x), y)
+  expand max.
+end
+
+theorem real_min_real_rat: all x:Real, y:Rat. min(x, y) = min(x, real(y))
+proof
+  arbitrary x:Real, y:Rat
+  show #min(x, y)# = min(x, real(y))
+  expand min.
+end
+
+theorem real_min_rat_real: all x:Rat, y:Real. min(x, y) = min(real(x), y)
+proof
+  arbitrary x:Rat, y:Real
+  show #min(x, y)# = min(real(x), y)
+  expand min.
+end
+
+auto real_add_real_uint
+auto real_add_uint_real
+auto real_sub_real_uint
+auto real_sub_uint_real
+auto real_mult_real_uint
+auto real_mult_uint_real
+auto real_div_real_uint
+auto real_div_uint_real
+auto real_less_real_uint
+auto real_less_uint_real
+auto real_le_real_uint
+auto real_le_uint_real
+auto real_greater_real_uint
+auto real_greater_uint_real
+auto real_ge_real_uint
+auto real_ge_uint_real
+auto real_max_real_uint
+auto real_max_uint_real
+auto real_min_real_uint
+auto real_min_uint_real
+auto real_add_real_int
+auto real_add_int_real
+auto real_sub_real_int
+auto real_sub_int_real
+auto real_mult_real_int
+auto real_mult_int_real
+auto real_div_real_int
+auto real_div_int_real
+auto real_less_real_int
+auto real_less_int_real
+auto real_le_real_int
+auto real_le_int_real
+auto real_greater_real_int
+auto real_greater_int_real
+auto real_ge_real_int
+auto real_ge_int_real
+auto real_max_real_int
+auto real_max_int_real
+auto real_min_real_int
+auto real_min_int_real
+auto real_add_real_rat
+auto real_add_rat_real
+auto real_sub_real_rat
+auto real_sub_rat_real
+auto real_mult_real_rat
+auto real_mult_rat_real
+auto real_div_real_rat
+auto real_div_rat_real
+auto real_less_real_rat
+auto real_less_rat_real
+auto real_le_real_rat
+auto real_le_rat_real
+auto real_greater_real_rat
+auto real_greater_rat_real
+auto real_ge_real_rat
+auto real_ge_rat_real
+auto real_max_real_rat
+auto real_max_rat_real
+auto real_min_real_rat
+auto real_min_rat_real

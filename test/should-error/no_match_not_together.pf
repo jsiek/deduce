@@ -1,0 +1,9 @@
+// Each argument fits some overload, but not one together (#1487).
+import UInt
+import Int
+import Rat
+import Angle
+
+define a : Angle = deg(+30)
+define x : Rat = 1/2
+define y = a + x

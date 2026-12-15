@@ -1,0 +1,9 @@
+./test/should-error/no_match_named_function.pf:8.12-8.23: could not find a match for function call:
+	max(1 / 2, b)
+argument types: Rat, bool
+with a Rat as the first argument, `max` needs a UInt, Int or Rat as the second argument, but b is a bool
+closest overloads:
+	(fn (Rat, Rat) -> Rat)
+	(fn (Rat, UInt) -> Rat)
+	(fn (Rat, Int) -> Rat)
+	… and 6 more

@@ -2,6 +2,7 @@
 	f(c)
 argument types: C
 expected return type: bool
-overloads:
-	(fn A -> bool)   <-- result type matches, but argument types don't
-	(fn B -> bool)   <-- result type matches, but argument types don't
+`f` takes an A or B, but c is a C
+closest overloads:
+	(fn A -> bool)
+	(fn B -> bool)

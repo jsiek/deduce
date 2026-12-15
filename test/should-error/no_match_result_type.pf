@@ -1,0 +1,7 @@
+// The arguments fit, but the result has the wrong type (#1487).
+import UInt
+import Int
+import Rat
+
+define x : Rat = 1/2
+define k : UInt = x + 1

@@ -1,8 +1,0 @@
-// `/` on one side of an equation whose other side is a UInt (#1478).
-import UInt
-import Rat
-
-theorem t: all n:UInt, m:UInt. if n / 2 = m then m ≤ n
-proof
-  ?
-end

@@ -78,3 +78,71 @@ proof
   arbitrary x:Real
   expand abs.
 end
+
+// Mixing a Real with a UInt, an Int, or a Rat
+
+// A `Real` mixes with a `UInt`, an `Int`, or a `Rat`, and the answer is a
+// `Real`: `r / 2`, `r + 1/2`, `r + 0.5`, `r * x`, `r < 1`. Each is the
+// operation on `Real` after converting the other number with `real`, so
+// `r / 2` is `r / real(2)` (the auto rules `real_div_real_uint` and so
+// on in RealLit.pf).
+fun operator +(x : Real, y : UInt) { x + real(y) }
+fun operator +(x : UInt, y : Real) { real(x) + y }
+fun operator -(x : Real, y : UInt) { x - real(y) }
+fun operator -(x : UInt, y : Real) { real(x) - y }
+fun operator *(x : Real, y : UInt) { x * real(y) }
+fun operator *(x : UInt, y : Real) { real(x) * y }
+fun operator /(x : Real, y : UInt) { x / real(y) }
+fun operator /(x : UInt, y : Real) { real(x) / y }
+fun operator <(x : Real, y : UInt) { x < real(y) }
+fun operator <(x : UInt, y : Real) { real(x) < y }
+fun operator ≤(x : Real, y : UInt) { x ≤ real(y) }
+fun operator ≤(x : UInt, y : Real) { real(x) ≤ y }
+fun operator >(x : Real, y : UInt) { x > real(y) }
+fun operator >(x : UInt, y : Real) { real(x) > y }
+fun operator ≥(x : Real, y : UInt) { x ≥ real(y) }
+fun operator ≥(x : UInt, y : Real) { real(x) ≥ y }
+fun max(x : Real, y : UInt) { max(x, real(y)) }
+fun max(x : UInt, y : Real) { max(real(x), y) }
+fun min(x : Real, y : UInt) { min(x, real(y)) }
+fun min(x : UInt, y : Real) { min(real(x), y) }
+fun operator +(x : Real, y : Int) { x + real(y) }
+fun operator +(x : Int, y : Real) { real(x) + y }
+fun operator -(x : Real, y : Int) { x - real(y) }
+fun operator -(x : Int, y : Real) { real(x) - y }
+fun operator *(x : Real, y : Int) { x * real(y) }
+fun operator *(x : Int, y : Real) { real(x) * y }
+fun operator /(x : Real, y : Int) { x / real(y) }
+fun operator /(x : Int, y : Real) { real(x) / y }
+fun operator <(x : Real, y : Int) { x < real(y) }
+fun operator <(x : Int, y : Real) { real(x) < y }
+fun operator ≤(x : Real, y : Int) { x ≤ real(y) }
+fun operator ≤(x : Int, y : Real) { real(x) ≤ y }
+fun operator >(x : Real, y : Int) { x > real(y) }
+fun operator >(x : Int, y : Real) { real(x) > y }
+fun operator ≥(x : Real, y : Int) { x ≥ real(y) }
+fun operator ≥(x : Int, y : Real) { real(x) ≥ y }
+fun max(x : Real, y : Int) { max(x, real(y)) }
+fun max(x : Int, y : Real) { max(real(x), y) }
+fun min(x : Real, y : Int) { min(x, real(y)) }
+fun min(x : Int, y : Real) { min(real(x), y) }
+fun operator +(x : Real, y : Rat) { x + real(y) }
+fun operator +(x : Rat, y : Real) { real(x) + y }
+fun operator -(x : Real, y : Rat) { x - real(y) }
+fun operator -(x : Rat, y : Real) { real(x) - y }
+fun operator *(x : Real, y : Rat) { x * real(y) }
+fun operator *(x : Rat, y : Real) { real(x) * y }
+fun operator /(x : Real, y : Rat) { x / real(y) }
+fun operator /(x : Rat, y : Real) { real(x) / y }
+fun operator <(x : Real, y : Rat) { x < real(y) }
+fun operator <(x : Rat, y : Real) { real(x) < y }
+fun operator ≤(x : Real, y : Rat) { x ≤ real(y) }
+fun operator ≤(x : Rat, y : Real) { real(x) ≤ y }
+fun operator >(x : Real, y : Rat) { x > real(y) }
+fun operator >(x : Rat, y : Real) { real(x) > y }
+fun operator ≥(x : Real, y : Rat) { x ≥ real(y) }
+fun operator ≥(x : Rat, y : Real) { real(x) ≥ y }
+fun max(x : Real, y : Rat) { max(x, real(y)) }
+fun max(x : Rat, y : Real) { max(real(x), y) }
+fun min(x : Real, y : Rat) { min(x, real(y)) }
+fun min(x : Rat, y : Real) { min(real(x), y) }

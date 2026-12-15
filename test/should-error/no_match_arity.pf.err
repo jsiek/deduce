@@ -1,0 +1,9 @@
+./test/should-error/no_match_arity.pf:6.12-6.24: could not find a match for function call:
+	max(1, 2, 3)
+argument types: UInt, UInt, UInt
+`max` takes 2 arguments, but 3 were given
+closest overloads:
+	(fn (UInt, UInt) -> UInt)
+	(fn (Int, Int) -> Int)
+	(fn (Int, UInt) -> Int)
+	… and 6 more
