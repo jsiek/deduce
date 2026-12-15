@@ -1,0 +1,39 @@
+// #1453: when the sides are not equal with `real(...)` and `rat(...)`
+// of compound terms as atoms, `algebra` reads the embedding through the
+// sum, product, difference, negation, or (from Rat) quotient:
+// `real(a * d + c * b)` is `real(a) * real(d) + real(c) * real(b)`.
+
+import Int
+import Rat
+import Real
+import Ring
+
+// The sum of two fractions with Int numerators and denominators.
+theorem real_frac_add: all a:Int, b:Int, c:Int, d:Int.
+  if not (real(b) = real(+0)) and not (real(d) = real(+0)) then
+  real(a) / real(b) + real(c) / real(d) = real(a * d + c * b) / real(b * d)
+proof
+  arbitrary a:Int, b:Int, c:Int, d:Int
+  assume prem
+  algebra
+end
+
+// The same at Rat.
+theorem rat_frac_add: all a:Int, b:Int, c:Int, d:Int.
+  if not (rat(b) = rat(+0)) and not (rat(d) = rat(+0)) then
+  rat(a) / rat(b) + rat(c) / rat(d) = rat(a * d + c * b) / rat(b * d)
+proof
+  arbitrary a:Int, b:Int, c:Int, d:Int
+  assume prem
+  algebra
+end
+
+// A difference and a negation inside the embedding.
+theorem real_diff: all a:Int, b:Int, c:Int, x:Real.
+  if not (x = real(+0)) then
+  real(a * (b - c) + - c) / x = (real(a) * real(b) - real(a * c) - real(c)) / x
+proof
+  arbitrary a:Int, b:Int, c:Int, x:Real
+  assume h
+  algebra
+end
