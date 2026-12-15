@@ -98,6 +98,18 @@ opaque fun power_set<T>(A : Set<T>) {
   char_fun(fun B:Set<T> { B ⊆ A })
 }
 
+// The image of `A` under `f`: the set of the `f(x)` for `x ∈ A`, so
+// `image({1, 2, 3}, fun x { 2 * x })` is `{2, 4, 6}`.
+opaque fun image<T, U>(A : Set<T>, f : fn T -> U) {
+  char_fun(fun y:U { some x:T. x ∈ A and f(x) = y })
+}
+
+// The members of `A` that satisfy `P`, so
+// `filter({1, 2, 3, 4}, fun x { x % 2 = 0 })` is `{2, 4}`.
+opaque fun filter<T>(A : Set<T>, P : fn T -> bool) {
+  char_fun(fun x:T { x ∈ A and P(x) })
+}
+
 // ============================================================
 // Singleton membership
 // ============================================================
@@ -1098,3 +1110,300 @@ proof
   assume h
   conjunct 0 of h
 end
+
+// ============================================================
+// Image and filter
+// ============================================================
+
+// Membership in an image. Registered `auto`.
+theorem member_image_equal: all T:type, U:type. all y:U, A:Set<T>, f:fn T -> U.
+  (y ∈ image(A, f)) = (some x:T. x ∈ A and f(x) = y)
+proof
+  arbitrary T:type, U:type
+  arbitrary y:U, A:Set<T>, f:(fn T -> U)
+  expand operator∈ | image | operator∈ | rep.
+end
+
+auto member_image_equal
+
+// The image of the empty set is empty. Registered `auto`.
+theorem image_empty: all T:type, U:type. all f:fn T -> U.
+  image(@empty_set<T>(), f) = ∅
+proof
+  arbitrary T:type, U:type
+  arbitrary f:(fn T -> U)
+  apply member_equal<U>[image(@empty_set<T>(), f), ∅] to {
+    arbitrary y:U
+    have fwd: if (some x:T. x ∈ @empty_set<T>() and f(x) = y) then false by {
+      assume h
+      obtain x where hx: x ∈ @empty_set<T>() and f(x) = y from h
+      conjunct 0 of hx
+    }
+    fwd
+  }
+end
+
+auto image_empty
+
+// The image of a listed set is the listed set of the images.
+// Registered `auto`.
+theorem image_insert: all T:type, U:type. all x:T, A:Set<T>, f:fn T -> U.
+  image(insert(x, A), f) = insert(f(x), image(A, f))
+proof
+  arbitrary T:type, U:type
+  arbitrary x:T, A:Set<T>, f:(fn T -> U)
+  apply member_equal<U>[image(insert(x, A), f), insert(f(x), image(A, f))] to {
+    arbitrary y:U
+    have fwd: if (some w:T. (x = w or w ∈ A) and f(w) = y)
+              then f(x) = y or (some w:T. w ∈ A and f(w) = y) by {
+      assume h
+      obtain w where hw: (x = w or w ∈ A) and f(w) = y from h
+      cases conjunct 0 of hw
+      case xw: x = w {
+        conclude f(x) = y by replace xw conjunct 1 of hw
+      }
+      case wA: w ∈ A {
+        have ex: some z:T. z ∈ A and f(z) = y by {
+          choose w
+          wA, conjunct 1 of hw
+        }
+        ex
+      }
+    }
+    have bkwd: if f(x) = y or (some w:T. w ∈ A and f(w) = y)
+               then (some w:T. (x = w or w ∈ A) and f(w) = y) by {
+      assume h
+      cases h
+      case fxy: f(x) = y {
+        choose x
+        fxy
+      }
+      case ex: some w:T. w ∈ A and f(w) = y {
+        obtain w where hw: w ∈ A and f(w) = y from ex
+        have xwA: x = w or w ∈ A by conjunct 0 of hw
+        choose w
+        xwA, conjunct 1 of hw
+      }
+    }
+    fwd, bkwd
+  }
+end
+
+auto image_insert
+
+// Membership in a filtered set. Registered `auto`.
+theorem member_filter_equal: all T:type. all x:T, A:Set<T>, P:fn T -> bool.
+  (x ∈ filter(A, P)) = (x ∈ A and P(x))
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, P:(fn T -> bool)
+  expand operator∈ | filter | operator∈ | rep.
+end
+
+auto member_filter_equal
+
+// Filtering the empty set gives the empty set. Registered `auto`.
+theorem filter_empty: all T:type. all P:fn T -> bool.
+  filter(@empty_set<T>(), P) = ∅
+proof
+  arbitrary T:type
+  arbitrary P:(fn T -> bool)
+  apply member_equal<T>[filter(@empty_set<T>(), P), ∅] to {
+    arbitrary x:T
+    .
+  }
+end
+
+auto filter_empty
+
+// Filtering a listed set keeps the listed elements that satisfy `P`.
+// Registered `auto`.
+theorem filter_insert: all T:type. all x:T, A:Set<T>, P:fn T -> bool.
+  filter(insert(x, A), P) = (if P(x) then insert(x, filter(A, P)) else filter(A, P))
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, P:(fn T -> bool)
+  switch P(x) {
+    case true assume px {
+      apply member_equal<T>[filter(insert(x, A), P), insert(x, filter(A, P))] to {
+        arbitrary y:T
+        have fwd: if (x = y or y ∈ A) and P(y) then x = y or (y ∈ A and P(y)) by {
+          assume h
+          cases conjunct 0 of h
+          case xy: x = y { xy }
+          case yA: y ∈ A { yA, conjunct 1 of h }
+        }
+        have bkwd: if x = y or (y ∈ A and P(y)) then (x = y or y ∈ A) and P(y) by {
+          assume h
+          cases h
+          case xy: x = y {
+            have py: P(y) by replace xy in px
+            have xyA: x = y or y ∈ A by xy
+            xyA, py
+          }
+          case yAP: y ∈ A and P(y) {
+            have xyA: x = y or y ∈ A by conjunct 0 of yAP
+            xyA, conjunct 1 of yAP
+          }
+        }
+        fwd, bkwd
+      }
+    }
+    case false assume npx {
+      apply member_equal<T>[filter(insert(x, A), P), filter(A, P)] to {
+        arbitrary y:T
+        have fwd: if (x = y or y ∈ A) and P(y) then y ∈ A and P(y) by {
+          assume h
+          cases conjunct 0 of h
+          case xy: x = y {
+            have px: P(x) by replace symmetric xy in conjunct 1 of h
+            conclude false by apply npx to px
+          }
+          case yA: y ∈ A { yA, conjunct 1 of h }
+        }
+        have bkwd: if y ∈ A and P(y) then (x = y or y ∈ A) and P(y) by {
+          assume h
+          have xyA: x = y or y ∈ A by conjunct 0 of h
+          xyA, conjunct 1 of h
+        }
+        fwd, bkwd
+      }
+    }
+  }
+end
+
+auto filter_insert
+
+// ============================================================
+// Power sets of listed sets
+// ============================================================
+
+// The only subset of `∅` is `∅`. Registered `auto`.
+theorem power_set_empty: all T:type.
+  power_set(@empty_set<T>()) = insert(@empty_set<T>(), ∅)
+proof
+  arbitrary T:type
+  apply member_equal<Set<T>>[power_set(@empty_set<T>()), insert(@empty_set<T>(), ∅)] to {
+    arbitrary B:Set<T>
+    have fwd: if B ⊆ @empty_set<T>() then @empty_set<T>() = B by {
+      assume h
+      have Bmt: B = @empty_set<T>() by
+        apply member_equal<T>[B, @empty_set<T>()] to {
+          arbitrary x:T
+          have xB: if x ∈ B then false by {
+            assume xB
+            apply (expand operator ⊆ in h)[x] to xB
+          }
+          xB
+        }
+      symmetric Bmt
+    }
+    have bkwd: if @empty_set<T>() = B then B ⊆ @empty_set<T>() by {
+      assume h
+      replace symmetric h
+      expand operator ⊆.
+    }
+    fwd, bkwd
+  }
+end
+
+auto power_set_empty
+
+// The subsets of `insert(x, A)` are the subsets of `A` and those
+// subsets with `x` added. Registered `auto`.
+theorem power_set_insert: all T:type. all x:T, A:Set<T>.
+  power_set(insert(x, A))
+  = power_set(A) ∪ image(power_set(A), fun S:Set<T> { insert(x, S) })
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>
+  apply member_equal<Set<T>>[power_set(insert(x, A)),
+                             power_set(A) ∪ image(power_set(A), fun S:Set<T> { insert(x, S) })] to {
+    arbitrary B:Set<T>
+    have fwd: if B ⊆ insert(x, A)
+              then B ⊆ A or (some S:Set<T>. S ⊆ A and insert(x, S) = B) by {
+      assume h
+      have hB: all y:T. if y ∈ B then x = y or y ∈ A by expand operator ⊆ in h
+      switch x ∈ B {
+        case true assume xB {
+          define C = B - single(x)
+          have SA: C ⊆ A by {
+            expand C | operator ⊆
+            arbitrary y:T
+            assume yS: y ∈ B and not (x = y)
+            cases apply hB[y] to conjunct 0 of yS
+            case xy: x = y { conclude false by apply (conjunct 1 of yS) to xy }
+            case yA: y ∈ A { yA }
+          }
+          have xSB: insert(x, C) = B by {
+            apply member_equal<T>[insert(x, C), B] to {
+              arbitrary y:T
+              expand C
+              have fwd2: if x = y or (y ∈ B and not (x = y)) then y ∈ B by {
+                assume h2
+                cases h2
+                case xy: x = y { replace xy in xB }
+                case yB: y ∈ B and not (x = y) { conjunct 0 of yB }
+              }
+              have bkwd2: if y ∈ B then x = y or (y ∈ B and not (x = y)) by {
+                assume yB
+                switch x = y {
+                  case true { . }
+                  case false assume nxy { yB }
+                }
+              }
+              fwd2, bkwd2
+            }
+          }
+          have ex: some S:Set<T>. S ⊆ A and insert(x, S) = B by {
+            choose C
+            SA, xSB
+          }
+          ex
+        }
+        case false assume nxB {
+          have BA: B ⊆ A by {
+            expand operator ⊆
+            arbitrary y:T
+            assume yB
+            cases apply hB[y] to yB
+            case xy: x = y {
+              have xB: x ∈ B by replace symmetric xy in yB
+              conclude false by apply nxB to xB
+            }
+            case yA: y ∈ A { yA }
+          }
+          BA
+        }
+      }
+    }
+    have bkwd: if B ⊆ A or (some S:Set<T>. S ⊆ A and insert(x, S) = B)
+               then B ⊆ insert(x, A) by {
+      assume h
+      cases h
+      case BA: B ⊆ A {
+        expand operator ⊆
+        arbitrary y:T
+        assume yB
+        have yA: y ∈ A by apply (expand operator ⊆ in BA)[y] to yB
+        yA
+      }
+      case ex: some S:Set<T>. S ⊆ A and insert(x, S) = B {
+        obtain S where hS: S ⊆ A and insert(x, S) = B from ex
+        replace symmetric (conjunct 1 of hS)
+        expand operator ⊆
+        arbitrary y:T
+        assume yxS: x = y or y ∈ S
+        cases yxS
+        case xy: x = y { xy }
+        case yS: y ∈ S {
+          have yA: y ∈ A by apply (expand operator ⊆ in conjunct 0 of hS)[y] to yS
+          yA
+        }
+      }
+    }
+    fwd, bkwd
+  }
+end
+
+auto power_set_insert

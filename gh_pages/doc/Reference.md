@@ -3979,8 +3979,14 @@ where `insert(x, A)` from `Set.pf` is the set `A` with the element `x`
 added. `{}` is the empty set `∅`.
 
 Auto rules compute membership `∈`, union `∪`, intersection `∩`,
-difference `-`, subset `⊆`, and equality on listed sets. Neither the
-order of the elements nor repetition matters.
+difference `-`, subset `⊆`, and equality on listed sets, as well as
+`image(A, f)` (the set of the `f(x)` for `x ∈ A`), `filter(A, P)` (the
+members of `A` that satisfy `P`) and the power set `𝒫(A)`. Neither the
+order of the elements nor repetition matters, so
+`image({1, 2, 3}, fun x:UInt { x % 2 })` is `{0, 1}` and `𝒫({1, 2})` is
+`{{}, {1}, {2}, {1, 2}}`. The number of elements is computed too:
+`has_card(A, n)` from `List.pf` says that `A` has `n` elements, so
+`has_card({1, 2, 3, 2}, 3)` is proved by `.`.
 
 ```{.deduce^#set_term_example}
 define Evens : Set<UInt> = {0, 2, 4, 6, 8}

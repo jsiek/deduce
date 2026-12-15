@@ -672,12 +672,13 @@ def formula_match(
         formula_match(loc, vars, matching[tyvar_name], frm, matching, env,
                       numeric_literals, outer_env=outer_env)
       else:
-        if not isinstance(frm, Term):
+        # A type variable is bound to a type argument, such as `Set<UInt>`.
+        if not isinstance(frm, (Term, Type)):
           match_failed(loc, lambda: "formula: " + str(frm) + "\n"
                        + "does not match expected term: " + str(pattern_frm))
         if get_verbose():
             print("formula_match, " + base_name(tyvar_name) + ' := ' + str(frm))
-        matching[tyvar_name] = frm
+        matching[tyvar_name] = cast(Term, frm)
         
     case (Call(_, _, goal_rator, goal_rands),
           Call(loc3, tyof3, rator, rands)):

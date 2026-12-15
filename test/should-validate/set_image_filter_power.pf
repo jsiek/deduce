@@ -1,0 +1,62 @@
+import UInt
+import Set
+
+// Image, filter and power sets of listed sets compute with auto rules (#1462).
+
+assert image({1, 2, 3}, fun x:UInt { 2 * x }) = {2, 4, 6}
+assert filter({1, 2, 3, 4}, fun x:UInt { x % 2 = 0 }) = {2, 4}
+assert 𝒫({1, 2}) = {{}, {1}, {2}, {1, 2}}
+assert not (𝒫({1, 2}) = {{}, {1}, {1, 2}})
+
+theorem image_listed: image({1, 2, 3}, fun x:UInt { x + 1 }) = {4, 3, 2}
+proof
+  .
+end
+
+// An image can have fewer elements than the set it comes from.
+theorem image_collapse: image({1, 2, 3}, fun x:UInt { x % 2 }) = {0, 1}
+proof
+  .
+end
+
+theorem filter_listed: filter({1, 2, 3, 4, 5}, fun x:UInt { 2 < x }) = {3, 4, 5}
+proof
+  .
+end
+
+theorem in_power: {1} ∈ 𝒫({1, 2})
+proof
+  .
+end
+
+theorem power_listed: 𝒫({1, 2}) = {{1, 2}, {}, {2}, {1}}
+proof
+  .
+end
+
+// Membership in an image or a filter of an unknown set.
+theorem member_image: all A:Set<UInt>, y:UInt.
+  if y ∈ image(A, fun x:UInt { 2 * x }) then some x:UInt. x ∈ A and 2 * x = y
+proof
+  arbitrary A:Set<UInt>, y:UInt
+  assume h
+  h
+end
+
+theorem member_filter: all A:Set<UInt>, x:UInt.
+  if x ∈ filter(A, fun y:UInt { 2 < y }) then x ∈ A
+proof
+  arbitrary A:Set<UInt>, x:UInt
+  assume h
+  conjunct 0 of h
+end
+
+// A type argument that is not a type variable, here `Set<UInt>`, is
+// matched when an auto rule applies.
+theorem image_of_sets: all a:UInt, A:Set<Set<UInt>>, B:Set<UInt>.
+  (B ∈ image(A, fun S:Set<UInt> { insert(a, S) }))
+  = (some S:Set<UInt>. S ∈ A and insert(a, S) = B)
+proof
+  arbitrary a:UInt, A:Set<Set<UInt>>, B:Set<UInt>
+  .
+end

@@ -1,0 +1,53 @@
+import UInt
+import Set
+import List
+
+// The number of elements of a set (#1462): `has_card(A, n)` says `A`
+// has `n` elements, and it computes on listed sets.
+
+assert has_card({1, 2, 3, 2}, 3)
+assert not has_card({1, 2, 3, 2}, 4)
+assert has_card({1, 2} ∪ {2, 3}, 3)
+assert has_card({} : Set<UInt>, 0)
+assert has_card(𝒫({1, 2, 3}), 8)
+assert has_card(image({1, 2, 3}, fun x:UInt { x % 2 }), 2)
+
+theorem card_union: has_card({1, 2} ∪ {2, 3}, 3)
+proof
+  .
+end
+
+theorem card_diff: has_card({1, 2, 3, 4} - {2, 4, 6}, 2)
+proof
+  .
+end
+
+theorem card_power: has_card(𝒫({1, 2}), 4)
+proof
+  .
+end
+
+// A set has only one number of elements.
+theorem card_not_two: not has_card({1, 2, 3}, 2)
+proof
+  .
+end
+
+theorem card_same: all A:Set<UInt>, n:UInt.
+  if has_card(A, 3) and has_card(A, n) then n = 3
+proof
+  arbitrary A:Set<UInt>, n:UInt
+  assume h
+  symmetric apply has_card_unique<UInt>[A, 3, n] to h
+end
+
+// Adding a new element to a set of `n` elements gives `n + 1` elements.
+theorem card_insert_new: all A:Set<UInt>, n:UInt.
+  if has_card(A, n) and not (7 ∈ A) then has_card(insert(7, A), 1 + n)
+proof
+  arbitrary A:Set<UInt>, n:UInt
+  assume h
+  replace has_card_insert<UInt>[7, A, 1 + n]
+  simplify with conjunct 1 of h
+  conjunct 0 of h
+end
