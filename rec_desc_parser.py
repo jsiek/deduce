@@ -30,11 +30,11 @@ from abstract_syntax import (
     TAnnote, TLet, Term, TermInst,
     Theorem, Trace, Type, TypeAlias, TypeInst, TypeType, Union, Var, ViewDecl, AssocType, ConceptDecl, ConceptMember, ConceptMemberProof, ConceptRef, ModelDecl, PModel, WhereClause,
     build_equations_proof, extract_tuple,
-    listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDecimal, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
+    listToNodeList, mkSetLiteral, mkSetBuilder, SECOND_BAR_MESSAGE, mkCharLiteral, mkStringLiteral, mkDecimal, mkDegrees, mkGeometryFigure, mkIntLit, mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
-from error import ParseError, error_header, lark_unexpected_chars_to_parse_error
+from error import BACKSLASH_LAMBDA_HINT, ParseError, error_header, lark_unexpected_chars_to_parse_error
 from flags import VerboseLevel, get_experimental_imperative
 from edit_distance import closest_keyword, edit_distance
 from parser_common import (
@@ -51,8 +51,8 @@ from parser_common import set_deduce_directory as set_deduce_directory
 from parser_common import set_filename as set_filename
 
 expt_operators = { '^' }
-mult_operators = {'*', '/', '÷', './.', '%', '∘', '.o.'}
-add_operators = {'+', '-', '∸', '.-.', '∪', '|', '∩', '&', '⨄', '.+.', '++', '⊝', '~-' }
+mult_operators = {'*', '/', '÷', './.', '%', '∘', '.o.', '×', '.x.'}
+add_operators = {'+', '-', '\\', '∸', '.-.', '∪', '|', '∩', '&', '⨄', '.+.', '++', '⊝', '~-' }
 compare_operators = {'<', '>', '≤', '<=', '≥', '>=', '⊆', '(=', '⊊', '∈', 'in', '≲', '<~', '≈', '~~',
                      '≅', '~=', '∼', '~', '∥', '||', '⊥', '_|_'}
 # `x ∉ A` (ASCII `x notin A`) stands for `not (x ∈ A)`.
@@ -67,7 +67,7 @@ iff_operators = {'iff', "<=>", "⇔"}
 operator_names = (expt_operators | mult_operators | add_operators
                   | compare_operators | equal_operators)
 
-to_unicode = {'.o.': '∘', './.': '÷', '|': '∪', '&': '∩', '.+.': '⨄', '.-.': '∸',
+to_unicode = {'.o.': '∘', './.': '÷', '.x.': '×', '|': '∪', '\\': '-', '&': '∩', '.+.': '⨄', '.-.': '∸',
               '<=': '≤', '>=': '≥', '/=': '≠',
               '~~': '≈', '<~': '≲', '~-': '⊝',
               '~=': '≅', '~': '∼', '||': '∥', '_|_': '⊥',
@@ -518,13 +518,28 @@ def parse_term_hi() -> Term:
 
   elif token.type == 'LBRACE':
     advance()
+    global set_builder_depth
+    saved_depth = set_builder_depth
+    set_builder_depth = term_depth + 1
     elements: list[Term] = []
-    while current_token().type != 'RBRACE':
-      if elements:
-        consume_token('COMMA', '"," or closing brace "}"', context='in set literal')
-      elements.append(parse_term())
+    head: Term | None = None
+    try:
+      while current_token().type != 'RBRACE':
+        if elements:
+          consume_token('COMMA', '"," or closing brace "}"', context='in set literal')
+        elements.append(parse_term())
+        if current_token().value == '|':
+          if head is not None or len(elements) > 1:
+            raise ParseError(meta_from_tokens(token, current_token()), SECOND_BAR_MESSAGE)
+          advance()
+          head = elements.pop()
+    finally:
+      set_builder_depth = saved_depth
     advance()
-    return mkSetLiteral(meta_from_tokens(token, previous_token()), elements)
+    meta = meta_from_tokens(token, previous_token())
+    if head is not None:
+      return mkSetBuilder(meta, head, elements)
+    return mkSetLiteral(meta, elements)
 
   elif token.type == 'DEFINE':
     return parse_define_term()
@@ -535,6 +550,9 @@ def parse_term_hi() -> Term:
       meta = meta_from_tokens(token, token)
       return Var(meta, None, term_name_alias.get(name, name))
     except ParseError:
+      if current_token().value == '\\':
+        raise ParseError(meta_from_tokens(current_token(), current_token()),
+                         BACKSLASH_LAMBDA_HINT)
       raise ParseError(meta_from_tokens(token, current_token()),
             'expected a term, not\n\t' + quote(current_token().value)
             + keyword_hint(current_token().value))
@@ -638,6 +656,8 @@ def parse_left_assoc_binop(next_level: Callable[[], Term],
   negated = not_member_operators if operators is compare_operators else set()
   while (not end_of_file()) and current_token().value in operators | negated:
     op = current_token().value
+    if op == '|' and term_depth == set_builder_depth:
+      break
     rator = Var(meta_from_tokens(current_token(), current_token()),
                 None, '∈' if op in negated else to_unicode.get(op, op))
     advance()
@@ -762,11 +782,23 @@ def parse_iff_chain(next_level: Callable[[], Term]) -> Term:
 def parse_term_iff() -> Term:
   return parse_iff_chain(parse_term_logic)
 
+# Inside `{...}`, a `|` outside any brackets is the bar of set-builder
+# notation, `{x ∈ A | P}`, not `∪` (#1462). `term_depth` counts the nested
+# `parse_term` calls; an element of the braces is parsed at depth
+# `set_builder_depth`, and anything in brackets, a lambda or an `if` deeper.
+term_depth = 0
+set_builder_depth = -1
+
 def parse_term() -> Term:
+  global term_depth
   if end_of_file():
       raise ParseError(meta_from_tokens(previous_token(),previous_token()),
             'expected a term, not end of file')
-  return parse_term_iff()
+  term_depth += 1
+  try:
+    return parse_term_iff()
+  finally:
+    term_depth -= 1
 
 def parse_define_term() -> Term:
   while_parsing = 'while parsing\n' \

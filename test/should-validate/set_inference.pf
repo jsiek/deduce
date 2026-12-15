@@ -17,18 +17,20 @@ end
 
 assert ∅ ⊆ {1, 2}
 
-define C : Set<UInt> = set_of([1])
+// `set_of(L)` stays as written: `set_of([1])` would reduce to `{1}`.
+define L : List<UInt> = [1]
+define C : Set<UInt> = set_of(L)
 
-theorem member_equal_type_arg: C = set_of([1])
+theorem member_equal_type_arg: C = set_of(L)
 proof
-  suffices all x:UInt. x ∈ C ⇔ x ∈ set_of([1]) by member_equal<UInt>
+  suffices all x:UInt. x ∈ C ⇔ x ∈ set_of(L) by member_equal<UInt>
   arbitrary x:UInt
   expand C.
 end
 
-theorem member_equal_inferred: C = set_of([1])
+theorem member_equal_inferred: C = set_of(L)
 proof
-  suffices all x:UInt. x ∈ C ⇔ x ∈ set_of([1]) by member_equal
+  suffices all x:UInt. x ∈ C ⇔ x ∈ set_of(L) by member_equal
   arbitrary x:UInt
   expand C.
 end

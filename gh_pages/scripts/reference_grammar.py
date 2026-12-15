@@ -301,7 +301,8 @@ def rule_operators(
     plus every referenced literal terminal, resolved to its spelling."""
     operators: set[str] = set()
     for rhs in rhs_list:
-        operators.update(LITERAL_RE.findall(rhs))
+        # A Lark literal escapes a backslash: `"\\"` is the operator `\`.
+        operators.update(lit.replace("\\\\", "\\") for lit in LITERAL_RE.findall(rhs))
         for term_name in TERM_REF_RE.findall(rhs):
             if term_name in terminals:
                 operators.add(terminals[term_name])

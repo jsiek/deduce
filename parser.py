@@ -21,7 +21,7 @@ from abstract_syntax import (
     SwitchCase, SwitchProof, SwitchProofCase, TAnnote, TLet, TermInst,
     Theorem, Trace, TypeAlias, TypeInst, TypeType, Union, Var,
     ViewDecl, build_equations_proof,
-    extract_tuple, listToNodeList, mkSetLiteral, mkCharLiteral, mkStringLiteral, mkDecimal, mkDegrees, mkGeometryFigure, mkIntLit,
+    extract_tuple, listToNodeList, mkSetLiteral, mkSetBuilder, SECOND_BAR_MESSAGE, mkCharLiteral, mkStringLiteral, mkDecimal, mkDegrees, mkGeometryFigure, mkIntLit,
     mkLitNat, mkTwoColumn, mkNumeral, remove_mark,
 )
 import copy
@@ -229,10 +229,10 @@ def parse_tree_to_optional_identifier(e: ParseNode) -> str | None:
         return cast(str, parse_tree_to_ast(e.children[0], e))
     raise Exception('parse_tree_to_optional_identifier, unexpected ' + str(e))
     
-infix_ops = {'add', 'sub', 'nat_sub', 'o_sub', 'mul', 'div', 'int_div', 'mod', 'circ', 'pow',
+infix_ops = {'add', 'sub', 'nat_sub', 'o_sub', 'mul', 'div', 'int_div', 'mod', 'circ', 'cross', 'pow',
              'and', 'or','equal', 'not_equal',
              'less', 'greater', 'less_equal', 'greater_equal',
-             'subset_equal', 'proper_subset', 'union_op', 'intersect', 'membership',
+             'subset_equal', 'proper_subset', 'union_op', 'bar_union', 'intersect', 'membership',
              'approx_equal', 'approx_less_equal',
              'congruent', 'similar', 'parallel', 'perpendicular',
              'multiset_sum',
@@ -240,7 +240,51 @@ infix_ops = {'add', 'sub', 'nat_sub', 'o_sub', 'mul', 'div', 'int_div', 'mod', '
 
 prefix_ops = {'neg', 'not'}
 
+# The binary operators of terms: a `|` of set-builder notation is one that
+# sits only under these, outside any brackets (#1462).
+_binary_trees = infix_ops | {'iff_formula', 'and_formula', 'or_formula', 'annote_type',
+                             'sep_conj', 'points_to', 'not_membership'}
+
+def _split_bar(t: ParseNode) -> tuple[ParseNode, ParseNode] | None:
+  """The trees of the terms left and right of the first `|` of `t` that is
+  outside brackets, as if that `|` ended a term: `x ∈ A | x = 0` splits
+  into `x ∈ A` and `x = 0` (#1462)."""
+  if not (isinstance(t, Tree) and t.data in _binary_trees and len(t.children) == 2):
+    return None
+  (left, right) = t.children
+  split = _split_bar(left)
+  if split:
+    return (split[0], Tree(t.data, [split[1], right], t.meta))
+  if t.data == 'bar_union':
+    return (left, right)
+  split = _split_bar(right)
+  if split:
+    return (Tree(t.data, [left, split[0]], t.meta), split[1])
+  return None
+
+def _term_trees(e: ParseNode) -> list[ParseNode]:
+  e = _expect_tree(e)
+  if e.data == 'empty':
+    return []
+  if e.data == 'single':
+    return [e.children[0]]
+  return [e.children[0]] + _term_trees(e.children[1])
+
+def _set_literal(e: Tree[Token]) -> Any:
+  trees = _term_trees(e.children[0])
+  split = _split_bar(trees[0]) if trees else None
+  if split:
+    trees = [split[1]] + trees[1:]
+  for t in trees:
+    if _split_bar(t):
+      raise ParseError(e.meta, SECOND_BAR_MESSAGE)
+  elements = [parse_tree_to_ast(t, e) for t in trees]
+  if split:
+    return mkSetBuilder(e.meta, parse_tree_to_ast(split[0], e), elements)
+  return mkSetLiteral(e.meta, elements)
+
 operator_symbol = {'add': '+', 'sub': '-', 'mul': '*', 'div': '/', 'int_div': '÷', 'circ': '∘',
+                   'cross': '×',
                    'nat_sub': '∸',
                    'o_sub': '⊝',
                    'mod': '%', 'neg':'-', 
@@ -252,7 +296,8 @@ operator_symbol = {'add': '+', 'sub': '-', 'mul': '*', 'div': '/', 'int_div': '�
                    'approx_less_equal': '≲', 'approx_equal': '≈',
                    'congruent': '≅', 'similar': '∼',
                    'parallel': '∥', 'perpendicular': '⊥',
-                   'subset_equal': '⊆', 'proper_subset': '⊊', 'union_op': '∪', 'intersect': '∩',
+                   'subset_equal': '⊆', 'proper_subset': '⊊', 'union_op': '∪', 'bar_union': '∪',
+                   'intersect': '∩',
                    'membership': '∈', 'multiset_sum': '⨄', 'append': '++'}
 
 impl_num = 0
@@ -719,7 +764,7 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
     elif e.data == 'list_literal':
         return listToNodeList(e.meta, parse_tree_to_list(e.children[0], e))
     elif e.data == 'set_literal':
-        return mkSetLiteral(e.meta, parse_tree_to_list(e.children[0], e))
+        return _set_literal(e)
     elif e.data == 'term_var':
         name = parse_tree_to_ast(e.children[0], e)
         return Var(e.meta, None, term_name_alias.get(name, name))
@@ -750,10 +795,14 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         return '/'
     elif e.data == 'identifier_int_div':
         return '÷'
+    elif e.data == 'identifier_cross':
+        return '×'
     elif e.data == 'identifier_append':
         return '++'
     elif e.data == 'identifier_union':
         return '∪'
+    elif e.data == 'identifier_backslash':
+        return '-'
     elif e.data == 'identifier_intersect':
         return '∩'
     elif e.data == 'identifier_member':

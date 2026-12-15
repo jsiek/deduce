@@ -311,6 +311,9 @@ def build_equations_proof(loc: Meta, eqs: list[tuple[Term, Term, Proof]]) -> Pro
 
 num_rewrites = 0
 rewrite_debug: bool = False
+# True while the premise of a conditional auto rule is checked: only the
+# unconditional rules are used then.
+checking_premise: bool = False
 
 def reset_num_rewrites() -> None:
     global num_rewrites
@@ -580,10 +583,30 @@ def _report_loop(cycle: tuple[tuple[Term | SwitchCase, AutoRewriteRule], ...]) -
                + ' and use `replace` where you need the equation.')
 
 def premise_holds(premise: Formula, env: Env) -> bool:
-    with reducing_as_written(False):
-        normalized = full_reduce(premise, env)
-        rewritten = auto_rewrites(normalized, env, include_conditionals=False)
-    return is_true(cast(Formula, rewritten))
+    # Rewriting the premise is not a rewrite of the term: without restoring
+    # the count, a premise that fails after a few rewrites would look like
+    # progress to the fixed-point loop of `auto_rewrites`, which never ends.
+    global num_rewrites, checking_premise
+    saved = (num_rewrites, checking_premise, get_reduce_all(), get_eval_all(),
+             get_dont_reduce_opaque())
+    checking_premise = True
+    try:
+        with reducing_as_written(False):
+            result = full_reduce(premise, env)
+            if not isinstance(result, Bool):
+                # Evaluation is stuck, as on a membership in a set, which is
+                # a function: the auto rules may decide it, with the opaque
+                # definitions they are about kept folded.
+                set_reduce_all(True)
+                set_eval_all(False)
+                set_dont_reduce_opaque(True)
+                result = premise.reduce(env)
+    finally:
+        num_rewrites, checking_premise = saved[0], saved[1]
+        set_reduce_all(saved[2])
+        set_eval_all(saved[3])
+        set_dont_reduce_opaque(saved[4])
+    return is_true(result)
 
 def head_step(term: Term, env: Env) -> Term | None:
     """One step of normalization at the top of ``term``, with its parts
@@ -809,7 +832,7 @@ def call_head_name(term: Term) -> str | None:
       case _:
           return None
     
-def auto_rewrites(term: Term, env: Env, include_conditionals: bool = True) -> Term:
+def auto_rewrites(term: Term, env: Env) -> Term:
     # Iterate until we can't rewrite anymore (to a fixed point)
     while not get_as_written():
         current = get_num_rewrites()
@@ -817,7 +840,7 @@ def auto_rewrites(term: Term, env: Env, include_conditionals: bool = True) -> Te
         equations = env.get_auto_rewrites(call_head_name(term))
         # Rewrite using the first equation that matches 
         for eq in equations:
-            if eq.premises and not include_conditionals:
+            if eq.premises and checking_premise:
                 continue
             current_eq = get_num_rewrites()
             term = rewrite_aux(term.location, term, eq, env, 1)

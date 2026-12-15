@@ -1159,6 +1159,66 @@ def mkSetLiteral(loc: Meta, elements: Sequence[Term]) -> Term:
     result = Call(loc, None, Var(loc, None, 'insert'), [element, result])
   return result
 
+SECOND_BAR_MESSAGE = ('inside braces, `|` belongs to set-builder notation and comes '
+                      'once, after the first term, as in `{x ∈ A | x > 2}`; for a '
+                      'union write `∪`, or put the `|` in parentheses')
+
+def _generator(t: Term) -> tuple[str, Term] | None:
+  """`x ∈ A`, with `x` a variable, as `(x, A)`."""
+  match t:
+    case Call(_, _, Var(_, _, '∈'), [Var(_, _, x), A]):
+      return (x, A)
+  return None
+
+def mkSetBuilder(loc: Meta, head: Term, rest: Sequence[Term]) -> Term:
+  """Set-builder notation (#1462): `{x ∈ A | P}` is `filter(A, fun x { P })`,
+  `{e | x ∈ A}` is `image(A, fun x { e })`, and each earlier variable in
+  `{e | x ∈ X, y ∈ Y}` adds a `union_of(X, fun x { ... })`."""
+  def call(f: str, A: Term, x: str, body: Term) -> Term:
+    return Call(loc, None, Var(loc, None, f), [A, Lambda(loc, None, [(x, None)], body)])
+  if not rest:
+    raise ParseError(loc, 'expected a condition or `x ∈ A` after `|`')
+  member = _generator(head)
+  if member and len(rest) == 1:
+    return call('filter', member[1], member[0], rest[0])
+  if member:
+    raise ParseError(loc, 'expected one condition after `|` in '
+                     + '`{x ∈ A | condition}`; join several with `and`')
+  gens = [_generator(t) for t in rest]
+  for (g, t) in zip(gens, rest):
+    if g is None:
+      raise ParseError(t.location, 'expected a variable and its set, as in '
+                       + '`{2 * x | x ∈ A}`, not ' + str(t))
+  (x, A) = cast(tuple[str, Term], gens[-1])
+  result = call('image', A, x, head)
+  for (x, A) in cast(list[tuple[str, Term]], reversed(gens[:-1])):
+    result = call('union_of', A, x, result)
+  return result
+
+def setBuilderParts(t: Term) -> tuple[list[tuple[str, Term]], Term, bool] | None:
+  """For a set that prints in set-builder notation (#1462), its variables
+  with their sets, the condition or the term, and whether it is a filter:
+  `filter(A, fun x { P })` is `{x ∈ A | P}`, and
+  `union_of(X, fun x { image(Y, fun y { e }) })` is `{e | x ∈ X, y ∈ Y}`."""
+  def bound(t: Term, name: str) -> tuple[tuple[str, Term], Term] | None:
+    if _calls(t, name, 2):
+      f = cast(Call, t).args[1]
+      # A typed `fun x:T` stays a call, which keeps the type.
+      if isinstance(f, Lambda) and len(f.vars) == 1 and f.vars[0][1] is None:
+        return ((f.vars[0][0], cast(Call, t).args[0]), f.body)
+    return None
+  if (b := bound(t, 'filter')):
+    return ([b[0]], b[1], True)
+  gens = []
+  while (b := bound(t, 'union_of')):
+    gens.append(b[0])
+    t = b[1]
+  # `{x ∈ B | x ∈ A}` would be a filter, so a set of `x ∈ B` stays a call.
+  if (b := bound(t, 'image')) and not (_calls(b[1], '∈', 2)
+                                       and isinstance(cast(Call, b[1]).args[0], VarRef)):
+    return (gens + [b[0]], b[1], False)
+  return None
+
 def _names(node: object, name: str) -> bool:
   return _is_named(node, name) or (isinstance(node, Var) and node.name == name)
 

@@ -1,5 +1,6 @@
-// assert cannot compare two sets, so membership in a set of sets is
-// refused rather than evaluated: this one used to pass (#1446).
+// Membership in a set of sets is decided by the auto rules, since
+// `set_of` of a list is a listed set (#1462): {7} is not in X, so this
+// fails. It used to pass (#1446).
 import UInt
 import Set
 import List

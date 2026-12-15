@@ -613,6 +613,7 @@ _SCOPED_STATE: tuple[_TrackedAttr, ...] = (
     (_abstract_syntax.terms, "shown_operations"),
     (_abstract_syntax.rewrite, "default_mark_LHS"),
     (_abstract_syntax.rewrite, "rewriting"),
+    (_abstract_syntax.rewrite, "checking_premise"),
     (_error, "_active_sink"),
     (_error, "_active_warning_sink"),
     (_error, "_speculative_depth"),

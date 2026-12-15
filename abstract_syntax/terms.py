@@ -63,6 +63,7 @@ if TYPE_CHECKING:
         nodeListToString,
         ratFraction,
         ratToStr,
+        setBuilderParts,
         setLiteralElements,
         stringLiteralBody,
         towerConstant,
@@ -1151,7 +1152,7 @@ _INFIX_LEVEL = {'=': _EQUAL, '^': _EXPT}
 _INFIX_LEVEL.update({op: _COMPARE for op in ('<', '>', '≤', '≥', '⊆', '⊊', '∈', '≲', '≈',
                                              '≅', '∼', '∥', '⊥')})
 _INFIX_LEVEL.update({op: _ADD for op in ('+', '-', '∪', '∩', '⨄', '++', '∸', '⊝')})
-_INFIX_LEVEL.update({op: _MULT for op in ('*', '/', '÷', '%', '∘')})
+_INFIX_LEVEL.update({op: _MULT for op in ('*', '/', '÷', '%', '∘', '×')})
 
 def _infix_level(trm: Call) -> int | None:
   if len(trm.args) >= 2 and is_infix_operator(trm.rator):
@@ -1519,6 +1520,13 @@ class Call(Term):
       return '[' + node_list[:-2] + ']'
     elif (elements := setLiteralElements(self)) is not None:
       return '{' + ', '.join(str(e) for e in elements) + '}'
+    elif (builder := setBuilderParts(self)) is not None:
+      (gens, body, is_filter) = builder
+      members = [(x if get_unique_names() else base_name(x)) + ' ∈ '
+                 + show(A, _ADD, False) for (x, A) in gens]
+      if is_filter:
+        return '{' + members[0] + ' | ' + show(body) + '}'
+      return '{' + show(body, _ADD, False) + ' | ' + ', '.join(members) + '}'
     else:
       rator_str = applied_head_str(self.rator) or str(self.rator)
       # The parser parses a Call's rator at the `parse_array_get` level,

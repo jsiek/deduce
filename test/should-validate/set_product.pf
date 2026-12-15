@@ -1,0 +1,37 @@
+import UInt
+import Set
+import List
+import Pair
+
+// The Cartesian product `A × B` (ASCII `A .x. B`) computes on listed
+// sets (#1462).
+
+assert {1, 2} × {true, false}
+       = {pair(1, true), pair(1, false), pair(2, true), pair(2, false)}
+assert has_card({1, 2, 3} × {4, 5}, 6)
+assert pair(2, 5) ∈ {1, 2, 3} .x. {4, 5}
+assert not (pair(5, 2) ∈ {1, 2, 3} × {4, 5})
+
+theorem product_listed: {1, 2} × {3} = {pair(2, 3), pair(1, 3)}
+proof
+  .
+end
+
+theorem product_empty: ({} : Set<UInt>) × {1, 2} = {}
+proof
+  .
+end
+
+// `×` binds tighter than `∪`.
+theorem product_union: {1} × {2} ∪ {3} × {4} = {pair(1, 2), pair(3, 4)}
+proof
+  .
+end
+
+theorem member_product: all A:Set<UInt>, B:Set<UInt>, x:UInt, y:UInt.
+  if x ∈ A and y ∈ B then pair(x, y) ∈ A × B
+proof
+  arbitrary A:Set<UInt>, B:Set<UInt>, x:UInt, y:UInt
+  assume h
+  h
+end

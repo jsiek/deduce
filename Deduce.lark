@@ -22,10 +22,11 @@ IDENT: /[^\W\dλ₀₁₂₃₄₅₆₇₈₉]/ /([^\Wλ]|[₀₁₂₃₄₅�
 // the proof-terminating `.`: `show F .` keeps `.` as DOT, while `p.f` is one
 // FIELDACCESS token. Used by frame fields, imperative lvalues/postcondition
 // refs, points-to addresses (#854), and concept members (`@C<τ>.m`,
-// `@C<τ>.Elem`). The `(?!o\.)` keeps the ASCII circ operator `.o.` from
-// being mis-lexed as the field access `.o` + `.`; any other field access may
-// be followed by `.`, as in `all x:@C<τ>.Elem. P` (#1321).
-FIELDACCESS.2: "." /(?!o\.)/ /[^\W\dλ₀₁₂₃₄₅₆₇₈₉]/ /([^\Wλ]|[₀₁₂₃₄₅₆₇₈₉!?'])*/
+// `@C<τ>.Elem`). The `(?!o\.|x\.)` keeps the ASCII operators `.o.` (∘) and
+// `.x.` (×) from being mis-lexed as the field access `.o` or `.x` + `.`; any
+// other field access may be followed by `.`, as in `all x:@C<τ>.Elem. P`
+// (#1321).
+FIELDACCESS.2: "." /(?!o\.|x\.)/ /[^\W\dλ₀₁₂₃₄₅₆₇₈₉]/ /([^\Wλ]|[₀₁₂₃₄₅₆₇₈₉!?'])*/
 // `.operator` names an operator member, as in `@Monoid<T>.operator+` (#1317).
 // It outranks FIELDACCESS, which would otherwise read it as a field named
 // `operator`.
@@ -57,6 +58,9 @@ _OMINUS: "~-"
 // (`2.1.`), or `.o.`, `.-.`, `.+.`, `.0.`.
 _INTDIV: "÷"
 _INTDIV_ASCII: "./."
+// The Cartesian product of two sets, `A × B`, typed `A .x. B` (#1462).
+_TIMES: "×"
+_TIMES_ASCII: ".x."
 // Geometry notation (#1193). The relations ≅ (congruent), ∼ (similar),
 // ∥ (parallel) and ⊥ (perpendicular) are ordinary overloadable operators
 // at the comparison level, each with an ASCII spelling. Named for the same
@@ -152,13 +156,14 @@ STRING: /"([^"\\\n]|\\[\\'"nt])*"/
 
 ?additive_term: additive_term "+" multiplicative_term                   -> add
     | additive_term "∪" multiplicative_term                        -> union_op
-    | additive_term "|" multiplicative_term                        -> union_op
+    | additive_term "|" multiplicative_term                        -> bar_union
     | additive_term "∩" multiplicative_term                        -> intersect
     | additive_term "&" multiplicative_term                        -> intersect
     | additive_term "⨄" multiplicative_term                        -> multiset_sum
     | additive_term ".+." multiplicative_term                      -> multiset_sum
     | additive_term "++" multiplicative_term                       -> append
     | additive_term "-" multiplicative_term                        -> sub
+    | additive_term "\\" multiplicative_term                       -> sub
     | additive_term "∸" multiplicative_term                        -> nat_sub
     | additive_term ".-." multiplicative_term                      -> nat_sub
     | additive_term "⊝" multiplicative_term                        -> o_sub
@@ -172,6 +177,8 @@ STRING: /"([^"\\\n]|\\[\\'"nt])*"/
     | multiplicative_term "*" exponent_term                         -> mul
     | multiplicative_term "∘" exponent_term                         -> circ
     | multiplicative_term ".o." exponent_term                       -> circ
+    | multiplicative_term _TIMES exponent_term                      -> cross
+    | multiplicative_term _TIMES_ASCII exponent_term                -> cross
     | exponent_term
 
 ?exponent_term : exponent_term "^" atomic_term                    -> pow
@@ -189,6 +196,7 @@ operator_name: OPERATOR -> identifier
     | "++"     -> identifier_append
     | "/"      -> identifier_div
     | "|"      -> identifier_union
+    | "\\"     -> identifier_backslash
     | "&"      -> identifier_intersect
     | "in"      -> identifier_member
     | ".+."      -> identifier_multiset_sum
@@ -203,6 +211,8 @@ operator_name: OPERATOR -> identifier
     | _OMINUS    -> identifier_o_sub
     | _INTDIV       -> identifier_int_div
     | _INTDIV_ASCII -> identifier_int_div
+    | _TIMES        -> identifier_cross
+    | _TIMES_ASCII  -> identifier_cross
     | _CONGRUENT_ASCII     -> identifier_congruent
     | _SIMILAR_ASCII       -> identifier_similar
     | _PARALLEL_ASCII      -> identifier_parallel

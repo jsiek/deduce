@@ -1244,6 +1244,17 @@ PERCENT_TYPE_REJECTION_CASES = (
     "define d = %U<bool>",              # instantiated type
 )
 
+# Inside braces, `|` outside brackets is the one bar of set-builder notation,
+# after the first term (#1462).
+SET_BUILDER_REJECTION_CASES = (
+    "define t = {x / y | x ∈ X, y ∈ Y | Z}",
+    "define t = {x ∈ A | P | Q}",
+    "define t = {A, B | C}",
+    "define t = {x ∈ A | P, Q}",
+    "define t = {2 * x | x + 1}",
+    "define t = {x |}",
+)
+
 
 def _expect_both_parsers_reject(
     cases: tuple[str, ...], marker: str, why: str,
@@ -1300,6 +1311,18 @@ OPERATOR_GROUPING_EQUIV_CASES = (
     "define t = f .o. g ./. h .-. k",
     "define t = .0. ./. a",
     "theorem t: 7 ÷ 2 = 3 proof\n  1. 3 =\n7./.2 by .\n  2. 7 ./. 2 = 3 by 1\nend",
+    # `×`, typed `.x.`, groups like `*`, tighter than `∪` and `\` (#1462).
+    "define t = A × B ∪ C × D \\ E",
+    "define t = A .x. B .o. f * c",
+    # Set-builder notation: inside braces, a `|` outside brackets ends the
+    # first term (#1462).
+    "define t = {x ∈ A | x % 2 = 0 and x < n or P(x) : bool}",
+    "define t = {x in A ∪ B | not x ∈ C}",
+    "define t = {2 * x + 1 | x ∈ A}",
+    "define t = {x / y | x ∈ X, y ∈ Y ∪ Z}",
+    "define t = {(A | B), {C | x ∈ (D | E)}}",
+    "define t = {f(A | B) | x ∈ [C | D], y ∈ if p then E | F else G}",
+    "define t = {fun x { A | x } | x ∈ A}",
     # A chain of `and` or `or` is one node; parentheses around a nested
     # one stay (#1458).
     "define t = a or b or c",
@@ -1372,12 +1395,23 @@ ASCII_OPERATOR_SYNONYM_PAIRS = (
     ("define f = operator ~", "define f = operator ∼"),
     ("define f = operator ||", "define f = operator ∥"),
     ("define f = operator _|_", "define f = operator ⊥"),
+    # `\` is set difference as the course writes it, another way to write `-`.
+    ("define t = A \\ B", "define t = A - B"),
+    ("define f = operator \\", "define f = operator -"),
+    # The Cartesian product `×`, typed `.x.` (#1462).
+    ("define t = A .x. B", "define t = A × B"),
+    ("define f = operator .x.", "define f = operator ×"),
     # The geometry figures and degree literals (#1193) mean the calls
     # they stand for.
     ("define t = angle(A, B, C)", "define t = ∠ABC"),
     ("define t = m_angle(A', B₁, C)", "define t = m∠A'B₁C"),
     ("define t = tri(A, B, C)", "define t = △ABC"),
     ("define t = deg(+90)", "define t = 90°"),
+    # So does set-builder notation (#1462).
+    ("define t = {x ∈ A | x > 2}", "define t = filter(A, fun x { x > 2 })"),
+    ("define t = {2 * x | x ∈ A}", "define t = image(A, fun x { 2 * x })"),
+    ("define t = {x / y | x ∈ X, y ∈ Y}",
+     "define t = union_of(X, fun x { image(Y, fun y { x / y }) })"),
 )
 
 
@@ -1464,7 +1498,10 @@ def run_parser_equivalence(workers: int) -> list[tuple[str, str, str]]:
         failures.extend(_check_operator_grouping_equivalence())
         failures.extend(_check_ascii_operator_synonyms())
         failures.extend(_check_percent_type_rejection())
-        stale = (PARSER_EQUIV_EXPECTED_DIVERGENCES
+        failures.extend(_expect_both_parsers_reject(
+            SET_BUILDER_REJECTION_CASES, "<set-builder-rejection>",
+            "a misplaced `|` in set-builder notation"))
+        stale =(PARSER_EQUIV_EXPECTED_DIVERGENCES
                  - seen_divergences - set(all_files))
         for path in sorted(stale):
             failures.append((path, "parser-equivalence",

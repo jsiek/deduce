@@ -170,6 +170,9 @@ Every public name in these files is also listed, with its documentation, in the 
     `has_card_unique` (if `has_card(A, n)` and `has_card(A, m)` then
     `n = m`), `has_card_empty`, `has_card_insert`, and
     `member_set_of_contains` (`(y ∈ set_of(xs)) = contains(xs, y)`).
+    `set_of` of a list is the set listing the same elements, so
+    `set_of([1, 2, 2]) = {2, 1}` is proved by `.` (auto rules `set_of_nil`
+    and `set_of_insert`).
 - ([`String.thm`](../lib/String.thm), [`String.pf`](../lib/String.pf)): Characters and strings.
   A `Char` wraps its code point (`'a'` is `char(97)`) and a `String` is
   a `List<Char>` (`"ab"` is `['a', 'b']`), so the list functions and
@@ -179,8 +182,12 @@ Every public name in these files is also listed, with its documentation, in the 
   `is_prefix`, `is_suffix`, and `is_substring` on lists of any type.
 - ([`Set.thm`](../lib/Set.thm), [`Set.pf`](../lib/Set.pf)): Sets, with
   `∪`, `∩`, `-`, `complement(A)`, `⊆`, `⊊` (proper subset), `x ∉ A` (for
-  `not (x ∈ A)`), the power set `𝒫(A)` (also `power_set(A)`), the image
-  `image(A, f)` and `filter(A, P)`; membership in each simplifies
+  `not (x ∈ A)`), `A \ B` (another way to write `A - B`), the power set
+  `𝒫(A)` (also `power_set(A)`), the image `image(A, f)`, `filter(A, P)`,
+  `union_of(A, F)` (the union of the sets `F(x)` for `x ∈ A`), the
+  set-builder forms `{x ∈ A | P}`, `{f(x) | x ∈ A}` and
+  `{x / y | x ∈ X, y ∈ Y}` that stand for them, and the Cartesian product
+  `A × B` (ASCII `A .x. B`); membership in each simplifies
   automatically, so `4 ∉ {1, 2, 3}` and `{1} ∈ 𝒫({1, 2})` are proved by
   `.`, and so are `image({1, 2, 3}, fun x:UInt { 2 * x }) = {2, 4, 6}`
   and `𝒫({1, 2}) = {{}, {1}, {2}, {1, 2}}`. Laws: `complement_union`, `complement_intersect`,
