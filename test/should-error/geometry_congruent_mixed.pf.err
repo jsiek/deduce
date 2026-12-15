@@ -2,7 +2,8 @@
 	seg(A, B) ≅ ∠ABC
 argument types: Segment, AngleFigure
 expected return type: bool
-overloads:
-	(fn (Segment, Segment) -> bool)   <-- result type matches, but argument types don't
-	(fn (AngleFigure, AngleFigure) -> bool)   <-- result type matches, but argument types don't
-	(fn (Triangle, Triangle) -> bool)   <-- result type matches, but argument types don't
+`≅` is defined for a Segment on the left and for an AngleFigure on the right, but not for these together
+closest overloads:
+	(fn (Segment, Segment) -> bool)
+	(fn (AngleFigure, AngleFigure) -> bool)
+	(fn (Triangle, Triangle) -> bool)

@@ -2,6 +2,7 @@
 	m∠ABC ≅ m∠CBA
 argument types: Angle, Angle
 expected return type: bool
-overloads:
-	(fn (Segment, Segment) -> bool)   <-- result type matches, but argument types don't
-	(fn (AngleFigure, AngleFigure) -> bool)   <-- result type matches, but argument types don't
+`≅` is not defined for an Angle; it is defined for Segment and AngleFigure
+closest overloads:
+	(fn (Segment, Segment) -> bool)
+	(fn (AngleFigure, AngleFigure) -> bool)

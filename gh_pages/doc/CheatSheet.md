@@ -55,6 +55,10 @@ replace uint_add_commute[a, 1].
 
 The commute lemmas to reach for, by type: [`uint_add_commute`](https://github.com/jsiek/deduce/blob/main/lib/UIntAdd.pf) (`UInt`), [`int_add_commute`](https://github.com/jsiek/deduce/blob/main/lib/IntAddSub.pf) (`Int`). The same trap applies to `*`: it is associative but not registered commutative, so look for `uint_mult_commute` / `int_mult_commute` when a multiplicative equation refuses to close.
 
+## Goals that mix kinds of numbers
+
+Numbers mix, and the answer is the wider kind: with `x : Rat`, `x / 2` is a `Rat` and `x = 0` means `x = rat(0)` (see [Mixing Numbers](./Reference.md#numbers-mix)). A goal keeps the form you wrote, such as `x / 2 + x / 2 = x`; `algebra` proves it directly. Auto rules make the conversions explicit when the goal is simplified (`x / 2` becomes `x / rat(2)`), so after `replace` or `expand` the goal may show `rat(n)` for a variable `n : UInt`, and the `rat_*` theorems apply to it. A literal on its own keeps its one type: write `rat(2)` for a `Rat` argument or definition.
+
 ## Inequality goals (`≤`, `<`)
 
 Inequality goals come up constantly in stdlib and algorithm proofs (e.g. `count_if(xs', p) ≤ length(xs')`, `1 + a ≤ 1 + b`). The tactics for `=` rarely close them directly — reach for one of these moves instead, picking the type-specific lemma by prefix (`uint_*` / `int_*`):

@@ -2,12 +2,12 @@
 	7 / 2
 argument types: UInt, UInt
 expected return type: UInt
-overloads:
-	(fn (Rat, Rat) -> Rat)
-	(fn (UInt, UInt) -> Rat)   <-- argument types match, but result type Rat doesn't match expected UInt
-	(fn (Int, Int) -> Rat)
+`7 / 2` is a Rat, but a UInt is expected here
+closest overloads:
+	(fn (UInt, UInt) -> Rat)
 	(fn (Int, UInt) -> Rat)
 	(fn (UInt, Int) -> Rat)
+	… and 6 more
 
 `/` gives a fraction (a Rat); for whole-number division write
 	7 ÷ 2

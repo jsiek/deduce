@@ -1,6 +1,0 @@
-// A Rat from a function that uses `/`, added to a UInt (#1478).
-import UInt
-import Rat
-
-fun mid(lo : UInt, hi : UInt) { (lo + hi) / 2 }
-define y = mid(1, 4) + 1

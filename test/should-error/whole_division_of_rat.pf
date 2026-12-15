@@ -1,0 +1,7 @@
+// `÷` divides whole numbers; for a Rat it says to write `/` (#1487).
+import UInt
+import Int
+import Rat
+
+define x : Rat = 1/2
+define y = x ÷ 2

@@ -1,0 +1,10 @@
+./test/should-error/no_match_result_type.pf:7.19-7.24: could not find a match for function call:
+	x + 1
+argument types: Rat, UInt
+expected return type: UInt
+`x + 1` is a Rat, but a UInt is expected here
+closest overloads:
+	(fn (Rat, UInt) -> Rat)
+	(fn (UInt, UInt) -> UInt)
+	(fn (Int, UInt) -> Int)
+	… and 6 more

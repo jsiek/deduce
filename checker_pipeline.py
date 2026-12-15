@@ -977,7 +977,7 @@ def process_declaration_visibility(decl: Declaration, env: Env,
                 + ' ' + orig_name + ' : ' + str(binding) + '\n' \
                 + 'Only functions may have multiple definitions with the same name.')
       decl.typ = new_ty
-      register_library_name(env.get_current_module(), name)
+      register_library_name(env.get_current_module(), name, new_ty)
       return Define(loc, name, new_ty, new_body,
                     visibility=decl.visibility), \
               env.declare_term_var(loc, name, new_ty,
@@ -998,7 +998,7 @@ def process_declaration_visibility(decl: Declaration, env: Env,
                                        for t in params[1:]]
       fun_type = where_fun_type(loc, typarams, checked_params, checked_returns,
                                 where)
-      register_library_name(env.get_current_module(), name)
+      register_library_name(env.get_current_module(), name, fun_type)
       return decl, env.declare_term_var(loc, name, fun_type,
                                         visibility=decl.visibility)
 
@@ -1018,6 +1018,7 @@ def process_declaration_visibility(decl: Declaration, env: Env,
       fun_type = where_fun_type(loc, typarams, checked_param_types,
                                 checked_returns, where)
       check_type(measure_ty, body_env)
+      register_library_name(env.get_current_module(), name, fun_type)
       return (decl, env.declare_term_var(loc, name, fun_type,
                                          visibility=decl.visibility))
 
@@ -1400,8 +1401,8 @@ def _declare_union(union: Union, env: Env) -> Env:
       constr_type = union_type
     env = env.declare_term_var(loc, constr.name, constr_type,
                                visibility=union.visibility)
-  for n in [name] + [c.name for c in union.alternatives]:
-    register_library_name(env.get_current_module(), n)
+    register_library_name(env.get_current_module(), constr.name, constr_type)
+  register_library_name(env.get_current_module(), name)
   return env.define_type(loc, name, union, union.visibility)
 
 def type_check_fun_case(fun_case: FunCase, group: tuple[str, ...],

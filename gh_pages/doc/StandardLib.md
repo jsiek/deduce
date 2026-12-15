@@ -34,15 +34,20 @@ Every public name in these files is also listed, with its documentation, in the 
   `Even` and `Odd` on literals compute too (`int_even_abs`, `int_odd_abs`):
   `assert Odd(-7)`. `int_mult_div_cancel` (if `+0 < n` then
   `(n * y) ÷ n = y`) and `int_mult_div_cancel_right` are conditional auto
-  rules, so `.` proves `(+2 * y) ÷ +2 = y`.
+  rules, so `.` proves `(+2 * y) ÷ +2 = y`. A `UInt` mixes with an `Int`
+  (`2 + -5 = -3`, `n < i`, `max(i, n)`); the auto rules `int_add_uint_int`,
+  `int_less_int_uint`, and so on write the `UInt` as `pos(n)`.
 - ([`Rat.thm`](../lib/Rat.thm), [`Rat.pf`](../lib/Rat.pf)): Rational numbers.
-  Dividing whole numbers with `/` gives a rational: `3/4 + rat(+1) = 7/4`,
-  where `rat(n)` is an integer as a rational (whole-number division is
-  `÷`, typed `./.`). A decimal is an exact rational: `0.75` is `3/4`.
+  Dividing whole numbers with `/` gives a rational: `3/4 + 1 = 7/4`
+  (whole-number division is `÷`, typed `./.`). A decimal is an exact
+  rational: `0.75` is `3/4`. A rational mixes with a whole number, and the
+  answer is a rational: `x / 2`, `x + 1`, `x < 1`, `x = 0`; the auto rules
+  `rat_div_rat_uint` (`x / n = x / rat(n)`) and so on write the whole
+  number with `rat(n)`, an integer as a rational.
   The representation is canonical, so `=` is equality of rationals.
-  Division by zero gives zero: `1/0 = rat(+0)` and `x / rat(+0) = rat(+0)`.
+  Division by zero gives zero: `1/0 = 0` and `x / 0 = 0`.
   `x ^ k` is the power with a `UInt` exponent `k`; `rat_pow_pos` says if
-  `rat(+0) < x` then `rat(+0) < x ^ k`.
+  `0 < x` then `0 < x ^ k`.
   A `UInt` embeds as `rat(n) = rat(pos(n))` (`rat_uint_int`, an auto rule
   on literals, so `rat(0) = rat(+0)` by `.`), with
   `rat_uint_add` (`rat(m + n) = rat(m) + rat(n)`) and `rat_uint_mult`.
@@ -51,8 +56,10 @@ Every public name in these files is also listed, with its documentation, in the 
   (`rat_summation(1 + n, s, f) = rat_summation(n, s, f) + f(s + n)`).
 - ([`Real.thm`](../lib/Real.thm), [`Real.pf`](../lib/Real.pf)): Real numbers,
   axiomatized as a real closed field. All assumptions are in
-  [`RealAxioms.pf`](../lib/RealAxioms.pf). Write
-  `real(n)` for an integer and `real(q)` for a rational, e.g.
+  [`RealAxioms.pf`](../lib/RealAxioms.pf). A real mixes with a `UInt`,
+  an `Int`, or a `Rat`, and the answer is a real: `r / 2`, `r + 1/2`,
+  `r + 0.5` (the auto rules `real_div_real_uint` and so on). Elsewhere
+  write `real(n)` for an integer and `real(q)` for a rational, e.g.
   `real(1/2)`; concrete arithmetic on these is computed
   automatically, and a `UInt` literal is the `Int` one:
   `real(2) = real(+2)` by `.` (`real_uint_int`). `x ^ k` is the power with a `UInt` exponent `k`. `python deduce.py --postulates file.pf` lists the
@@ -241,7 +248,7 @@ Every public name in these files is also listed, with its documentation, in the 
   normalization for the [`algebra`](./Reference.md#algebra)
   tactic: it proves an equation whose sides are equal as polynomials
   over any type that models `CommSemiring`, such as
-  `(x + y) * (x + y) = x * x + real(+2) * x * y + y * y`, and, over
+  `(x + y) * (x + y) = x * x + 2 * x * y + y * y`, and, over
   any type that models `Field`, whose sides are equal as fractions when
   the denominators are nonzero, such as `x / y * y = x`.
 - ([`Linear.thm`](../lib/Linear.thm), [`Linear.pf`](../lib/Linear.pf)): The

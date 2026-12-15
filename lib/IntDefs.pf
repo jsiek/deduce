@@ -118,12 +118,11 @@ opaque fun operator +(x : Int, m :Int) {
     }
   }
 }
-// Adds a `UInt` to an `Int`, as `pos(n) + m`. `.` does not compute it on
-// literals: for `(2:UInt) + -5`, write `+2 + -5`. `add_commute_uint_int`
+// Adds a `UInt` to an `Int`, as `pos(n) + m`: `2 + -5 = -3`. The auto
+// rule `int_add_uint_int` (in Int.pf) unfolds it. `add_commute_uint_int`
 // swaps the arguments.
 opaque fun operator + (n:UInt, m:Int) { pos(n) + m }
-// Adds an `Int` and a `UInt`, as `n + pos(m)`. `.` does not compute it
-// on literals: for `-5 + (2:UInt)`, write `-5 + +2`.
+// Adds an `Int` and a `UInt`, as `n + pos(m)`: `-5 + 2 = -3`.
 opaque fun operator + (n:Int, m:UInt) { n + pos(m) }
 
 // Subtraction
@@ -133,10 +132,9 @@ opaque fun operator + (n:Int, m:UInt) { n + pos(m) }
 // (`(x - y) + y = x`).
 fun operator - (n:Int, m:Int) { n + (- m) }
 // Subtracts an `Int` from a `UInt`, as `pos(n) - m`; the result is an
-// `Int`. `.` does not compute it on literals.
+// `Int`.
 opaque fun operator - (n:UInt, m:Int) { pos(n) - m }
-// Subtracts a `UInt` from an `Int`, as `n - pos(m)`. `.` does not
-// compute it on literals.
+// Subtracts a `UInt` from an `Int`, as `n - pos(m)`.
 opaque fun operator - (n:Int, m:UInt) { n - pos(m) }
 // Subtracting unsigned integers gives an integer: `3 - 2 = +1` and
 // `2 - 3 = -1`. For subtraction that stays in `UInt`, use `∸`.
@@ -152,12 +150,10 @@ opaque fun operator *(x : Int, y : Int) {
   (sign(x) * sign(y)) * (abs(x) * abs(y))
 }
 
-// Multiplies a `UInt` by an `Int`, as `pos(n) * m`. `.` does not
-// compute it on literals.
+// Multiplies a `UInt` by an `Int`, as `pos(n) * m`.
 opaque fun operator * (n:UInt, m:Int) { pos(n) * m }
 
-// Multiplies an `Int` by a `UInt`, as `n * pos(m)`. `.` does not
-// compute it on literals.
+// Multiplies an `Int` by a `UInt`, as `n * pos(m)`.
 opaque fun operator * (n:Int, m:UInt) { n * pos(m) }
 
 // Division
@@ -236,3 +232,24 @@ fun min(x : Int, y : Int) {
   if x < y then x
   else y
 }
+
+// Mixing a UInt with an Int
+
+// A `UInt` and an `Int` compare as two integers: `2 < +3` is `pos(2) < +3`
+// (the auto rules `int_less_uint_int` and so on in Int.pf), and `max` and
+// `min` likewise give an `Int`.
+fun operator <(x : Int, y : UInt) { x < pos(y) }
+fun operator <(x : UInt, y : Int) { pos(x) < y }
+fun operator ≤(x : Int, y : UInt) { x ≤ pos(y) }
+fun operator ≤(x : UInt, y : Int) { pos(x) ≤ y }
+fun operator >(x : Int, y : UInt) { x > pos(y) }
+fun operator >(x : UInt, y : Int) { pos(x) > y }
+fun operator ≥(x : Int, y : UInt) { x ≥ pos(y) }
+fun operator ≥(x : UInt, y : Int) { pos(x) ≥ y }
+fun max(x : Int, y : UInt) { max(x, pos(y)) }
+fun max(x : UInt, y : Int) { max(pos(x), y) }
+fun min(x : Int, y : UInt) { min(x, pos(y)) }
+fun min(x : UInt, y : Int) { min(pos(x), y) }
+
+// Divides a `UInt` by an `Int`, as `pos(n) ÷ m`.
+opaque fun operator ÷ (n:UInt, m:Int) { pos(n) ÷ m }

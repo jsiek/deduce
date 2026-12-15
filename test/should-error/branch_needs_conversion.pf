@@ -1,0 +1,8 @@
+// The branches of `if` must have the same type: write rat(0) (#1487).
+import UInt
+import Int
+import Rat
+
+define x : Rat = 1/2
+define b : bool = true
+define y = if b then x else 0

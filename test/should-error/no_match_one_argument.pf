@@ -1,0 +1,8 @@
+// One argument fits no overload, given the other (#1487).
+import UInt
+import Int
+import Rat
+
+define x : Rat = 1/2
+define b : bool = true
+define y = x + b

@@ -36,6 +36,11 @@ opaque fun operator %(n : Int, m : Int) {
   sign(n) * (abs(n) % abs(m))
 }
 
+// Remainder of an `Int` by a `UInt`, and of a `UInt` by an `Int`, as on
+// two integers: `-7 % 2 = -1`.
+opaque fun operator %(n : Int, m : UInt) { n % pos(m) }
+opaque fun operator %(n : UInt, m : Int) { pos(n) % m }
+
 // Both operands nonnegative: take the remainder as UInts.
 theorem mod_pos_pos: all au:UInt, bu:UInt.
   pos(au) % pos(bu) = pos(au % bu)

@@ -1,0 +1,2 @@
+./test/should-error/literal_needs_conversion.pf:7.20-7.21: expected term of type Rat but got UInt
+To use a UInt as a Rat, write rat(2)

@@ -1,0 +1,2 @@
+./test/should-error/branch_needs_conversion.pf:8.12-8.30: conditional expects same type for the two branches but Rat ≠ UInt
+To use a UInt as a Rat, write rat(0)

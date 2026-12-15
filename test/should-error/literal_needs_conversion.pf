@@ -1,0 +1,7 @@
+// A literal keeps its one type: a definition of type Rat needs rat(2)
+// (#1487).
+import UInt
+import Int
+import Rat
+
+define two : Rat = 2
