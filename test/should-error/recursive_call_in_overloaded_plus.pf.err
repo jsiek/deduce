@@ -1,0 +1,4 @@
+./test/should-error/recursive_call_in_overloaded_plus.pf:8.69-8.76: ill-formed recursive call
+expected first argument to be n, not m
+
+A recursive call must be on a part of the value that its case takes apart, so that the recursion ends.

@@ -783,10 +783,11 @@ def _resolve_overload(
         # Inside the trial of an overload of an enclosing call, whose
         # failure discards this error: skip the explanation.
         user_error(loc, 'could not find a match for function call:\n\t' + str(call))
-      # Synthesize the arguments afresh, explaining their own errors.
+      # Synthesize the arguments afresh, explaining their own errors, such
+      # as an ill-formed recursive call (#1454).
       outer_memo, _call_memo = _call_memo, None
       try:
-        checked = [type_synth_term(arg, env, None, []) for arg in args]
+        checked = [type_synth_term(arg, env, recfun, subterms) for arg in args]
       finally:
         _call_memo = outer_memo
       arg_types = [arg.typeof for arg in checked]

@@ -1,0 +1,9 @@
+// An ill-formed recursive call inside an overloaded `+` is reported as
+// such, not as "could not find a match" for `+` (#1454).
+import UInt
+import Int
+
+recursive fib2(UInt) -> UInt {
+  fib2(zero) = 0
+  fib2(suc(n)) = switch n { case zero { 1 } case suc(m) { fib2(n) + fib2(m) } }
+}
