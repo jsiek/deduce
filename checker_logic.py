@@ -18,6 +18,7 @@ from lark.tree import Meta
 
 from abstract_syntax import (
     All,
+    assoc_splits,
     TypeType,
     And,
     AST,
@@ -963,6 +964,12 @@ def apply_rewrites(loc: Meta, formula: Formula, eqns: Sequence[Formula],
         # The equation is often an instance of a theorem, which nobody
         # wrote: `thm[n, 1]` says `f(1 + 1)` where the goal says `f(2)`.
         result = rewritten(new_formula, normal_eq)
+    if result is None:
+        # Only now group the arguments of an associative operator in
+        # other ways, so that a rewrite that matched before is unchanged:
+        # `sqrt(n * n)` in `sqrt(m * m * (m * m))` (#1480).
+        with assoc_splits():
+          result = rewritten(new_formula)
     if result is None:
         (lhs, rhs) = split_equation(loc, eq, env)
         shown = new_formula if num_marks == 0 \

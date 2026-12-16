@@ -23,6 +23,8 @@ Does NOT go here:
 from __future__ import annotations
 
 import copy
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from .core import *
@@ -628,6 +630,23 @@ def head_step(term: Term, env: Env) -> Term | None:
         return rhs
     return None
 
+# Whether `formula_match` tries every way of grouping the arguments of
+# an associative operator, not only the first (see `assoc_splits`).
+_assoc_splits_on = False
+
+@contextmanager
+def assoc_splits() -> Iterator[None]:
+  """Match the arguments of an associative operator in every grouping.
+  `replace` retries with this only when no match was found otherwise,
+  so a rewrite that matched before rewrites the same subterm (#1480)."""
+  global _assoc_splits_on
+  old = _assoc_splits_on
+  _assoc_splits_on = True
+  try:
+    yield
+  finally:
+    _assoc_splits_on = old
+
 def formula_match(
     loc: Meta,
     vars: list[Term],
@@ -739,23 +758,38 @@ def formula_match(
           goal_rands = flatten_assoc_list(op_name, goal_rands)
           rands = flatten_assoc_list(op_name, rands)
       if len(rands) >= len(goal_rands):
-        while len(rands) > 0:
-          # What is the following for? -Jeremy
-          rand: Term
-          if len(goal_rands) == 1 and len(rands) > 1:
-              rand = Call(loc3, tyof3, rator, rands)
-              rands = []
-          else:
-              rand = rands[0]
-              rands = rands[1:]
-
-          goal_rand = goal_rands[0]
-          goal_rands = goal_rands[1:]
-
-          new_goal_rand = goal_rand.substitute(matching)
-          formula_match(loc, vars, new_goal_rand, rand, matching, env,
-                        numeric_literals, outer_env=outer_env)
-          
+        # With an associative operator, more arguments than the pattern
+        # has are grouped: each pattern argument matches a run of them.
+        # By default each takes one and the last the rest. Under
+        # `assoc_splits()` the other runs are tried too, in order, so that
+        # `n * n` matches `m * m * (m * m)`, flattened to four factors,
+        # with `n := m * m` (#1480).
+        def match_runs(goal_rands: list[Term], rands: list[Term],
+                       matching: dict[str, Term]) -> None:
+          if len(goal_rands) == 1:
+            rand = rands[0] if len(rands) == 1 else Call(loc3, tyof3, rator, rands)
+            formula_match(loc, vars, goal_rands[0].substitute(matching), rand,
+                          matching, env, numeric_literals, outer_env=outer_env)
+            return
+          error: MatchFailed | None = None
+          longest = len(rands) - len(goal_rands) + 1 if _assoc_splits_on else 1
+          for i in range(1, longest + 1):
+            rand = rands[0] if i == 1 else Call(loc3, tyof3, rator, rands[:i])
+            trial = dict(matching)
+            try:
+              formula_match(loc, vars, goal_rands[0].substitute(trial), rand,
+                            trial, env, numeric_literals, outer_env=outer_env)
+              match_runs(goal_rands[1:], rands[i:], trial)
+            except MatchFailed as e:
+              error = error or e
+              continue
+            matching.clear()
+            matching.update(trial)
+            return
+          assert error is not None
+          raise error
+        if goal_rands:
+          match_runs(goal_rands, rands, matching)
       else:
         match_failed(loc, lambda: "formula: " + str(frm) + "\n"
                      + "does not match expected formula: " + str(pattern_frm))
