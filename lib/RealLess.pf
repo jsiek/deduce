@@ -741,3 +741,20 @@ proof
   }
   lo, (apply real_add_mono_less_equal[x, y, abs(x), abs(y)] to real_le_abs[x], real_le_abs[y])
 end
+
+// `x > y` is `y < x`, and `x ≥ y` is `y ≤ x`. As auto rules, the rules
+// for `<` and `≤` decide `>` and `≥` too: `.` proves `200 > 100` (#1455).
+theorem real_greater_less: all x:Real, y:Real. (x > y) = (y < x)
+proof
+  arbitrary x:Real, y:Real
+  expand operator>.
+end
+
+theorem real_ge_le: all x:Real, y:Real. (x ≥ y) = (y ≤ x)
+proof
+  arbitrary x:Real, y:Real
+  expand operator≥.
+end
+
+auto real_greater_less
+auto real_ge_le

@@ -1084,3 +1084,20 @@ proof
   replace uint_max_symmetric[min(x, y), x]
   uint_max_min_absorb_left[x,y]
 end
+
+// `x > y` is `y < x`, and `x ≥ y` is `y ≤ x`. As auto rules, the rules
+// for `<` and `≤` decide `>` and `≥` too: `.` proves `200 > 100` (#1455).
+theorem uint_greater_less: all x:UInt, y:UInt. (x > y) = (y < x)
+proof
+  arbitrary x:UInt, y:UInt
+  expand operator>.
+end
+
+theorem uint_ge_le: all x:UInt, y:UInt. (x ≥ y) = (y ≤ x)
+proof
+  arbitrary x:UInt, y:UInt
+  expand operator≥.
+end
+
+auto uint_greater_less
+auto uint_ge_le

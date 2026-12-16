@@ -1,0 +1,19 @@
+// #1480: `replace` matches a pattern such as `n * n` against a flattened
+// product `m * m * (m * m)` by grouping its factors, `n := m * m`, when
+// no match is found otherwise.
+
+import UInt
+
+theorem sqrt_of_fourth_power: all m:UInt, c:UInt.
+  if sqrt((m * m) * (m * m)) ≤ c then m * m ≤ c
+proof
+  arbitrary m:UInt, c:UInt
+  assume h
+  replace uint_sqrt_square in h
+end
+
+theorem sqrt_of_fourth_power_goal: all m:UInt. sqrt((m * m) * (m * m)) = m * m
+proof
+  arbitrary m:UInt
+  replace uint_sqrt_square.
+end

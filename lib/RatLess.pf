@@ -902,3 +902,20 @@ proof
   }
   lo, (apply rat_add_mono_less_equal[x, y, abs(x), abs(y)] to rat_le_abs[x], rat_le_abs[y])
 end
+
+// `x > y` is `y < x`, and `x ≥ y` is `y ≤ x`. As auto rules, the rules
+// for `<` and `≤` decide `>` and `≥` too: `.` proves `200 > 100` (#1455).
+theorem rat_greater_less: all x:Rat, y:Rat. (x > y) = (y < x)
+proof
+  arbitrary x:Rat, y:Rat
+  expand operator>.
+end
+
+theorem rat_ge_le: all x:Rat, y:Rat. (x ≥ y) = (y ≤ x)
+proof
+  arbitrary x:Rat, y:Rat
+  expand operator≥.
+end
+
+auto rat_greater_less
+auto rat_ge_le

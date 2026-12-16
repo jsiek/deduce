@@ -1,0 +1,53 @@
+// #1455: `.` decides `>` and `≥` on literals, as it does `<` and `≤`:
+// the auto rules `x > y = y < x` and `x ≥ y = y ≤ x` hand them to the
+// rules for `<` and `≤`.
+
+import UInt
+import Int
+import Rat
+import Real
+
+theorem uint_gt: (200 : UInt) > 100
+proof
+  .
+end
+
+theorem uint_ge: (200 : UInt) ≥ 100
+proof
+  .
+end
+
+theorem int_gt: +200 > +100
+proof
+  .
+end
+
+theorem int_ge: -1 ≥ -2
+proof
+  .
+end
+
+theorem rat_gt: rat(+200) > rat(+100)
+proof
+  .
+end
+
+theorem rat_ge: frac(+1, 2) ≥ frac(+1, 3)
+proof
+  .
+end
+
+theorem real_gt: real(+200) > real(+100)
+proof
+  .
+end
+
+theorem real_ge: real(+200) ≥ real(+100)
+proof
+  .
+end
+
+theorem real_not_gt: not (real(+100) > real(+200))
+proof
+  .
+end
