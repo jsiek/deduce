@@ -235,11 +235,11 @@ operator_name: OPERATOR -> identifier
     | ".0."                                        -> emptyset_literal
     | "emp"                                        -> emp_resource
     | "not" atomic_term                                -> logical_not
-    | "new" IDENT new_type_args "(" term_list ")"      -> rejected_new_object
+    | "new" IDENT new_type_args ("(" | _NL_LPAR) term_list ")"      -> rejected_new_object
     | "new"                                            -> rejected_new_term
     | identifier                                   -> term_var
     | "@" atomic_term "<" type_list ">"                -> term_inst
-    | "array" "(" term ")"                         -> make_array
+    | "array" ("(" | _NL_LPAR) term ")"                         -> make_array
     | atomic_term "(" term_list ")"                    -> call
     | atomic_term "[" term "]"                         -> array_get
     | atomic_term FIELDACCESS                          -> field_access
@@ -258,7 +258,7 @@ operator_name: OPERATOR -> identifier
     | "?"                                          -> hole_term
     | "─"                                          -> omitted_term
     | "__"                                         -> omitted_term
-    | "(" term ")"                                 -> paren
+    | ("(" | _NL_LPAR) term ")"                                 -> paren
     | "[" term_list "]"                            -> list_literal
     | "{" term_list "}"                            -> set_literal
     | "#" term "#"                                 -> mark
@@ -415,7 +415,7 @@ row: ROW_NUMBER term reason
     | "."                                                -> true_proof
     | NAMED_HOLE                                      -> named_hole_proof
     | "?"                                                -> hole_proof
-    | "(" proof ")"                                      -> paren
+    | ("(" | _NL_LPAR) proof ")"                                      -> paren
     | atomic_proof "[" term_list "]"                         -> all_elim
     | atomic_proof "<" type_list ">"                         -> all_elim_types
     | "sorry"                                            -> sorry_proof
@@ -462,16 +462,16 @@ row: ROW_NUMBER term reason
  | visibility "postulate" "fun" identifier ":" type    -> postulate_fun
 
 ?type: "fn" type_params_opt type_list "->" type        -> function_type
- | "fn" type_params_opt "(" type "," type_list ")" "->" type   -> function_type_paren
+ | "fn" type_params_opt ("(" | _NL_LPAR) type "," type_list ")" "->" type   -> function_type_paren
  | "fn" "<" identifier_list ">" "where" "{" where_constraints "}" type_list "->" type -> function_type_where
- | "fn" "<" identifier_list ">" "where" "{" where_constraints "}" "(" type "," type_list ")" "->" type -> function_type_where_paren
+ | "fn" "<" identifier_list ">" "where" "{" where_constraints "}" ("(" | _NL_LPAR) type "," type_list ")" "->" type -> function_type_where_paren
  | IDENT "<" type_list ">"                             -> type_inst
  | atomic_type
 
 ?atomic_type: IDENT   -> type_name
  | "bool"         -> bool_type
  | "type"         -> type_type
- | "(" type ")"   -> paren
+ | ("(" | _NL_LPAR) type ")"   -> paren
  | "[" type "]" "!" -> mutable_array_type
  | "[" type "]"   -> array_type
  | "@" IDENT "<" type_list ">" FIELDACCESS -> assoc_type
@@ -489,7 +489,7 @@ row: ROW_NUMBER term reason
    | "<" type_list ">"
 
 ?constructor: IDENT                                   -> constructor_id
-    | IDENT "(" type_list ")"                    -> constructor_apply
+    | IDENT ("(" | _NL_LPAR) type_list ")"                    -> constructor_apply
 
 ?constructor_list:                                         -> empty
     | constructor constructor_list                         -> push
@@ -519,14 +519,14 @@ row: ROW_NUMBER term reason
     | "true"                                     -> pattern_true
     | "false"                                    -> pattern_false
     | "[" "]"                                    -> pattern_empty_list
-    | IDENT "(" identifier_list ")"                   -> pattern_apply
+    | IDENT ("(" | _NL_LPAR) identifier_list ")"                   -> pattern_apply
     | "with" identifier_list "." term                 -> pattern_term
 
 ?pattern_list:                                      -> empty
     | pattern                                       -> single
     | pattern "," identifier_list                        -> push
     
-?fun_case: identifier "(" pattern_list ")" "=" term      -> fun_case
+?fun_case: identifier ("(" | _NL_LPAR) pattern_list ")" "=" term      -> fun_case
 
 ?fun_case_list: fun_case                               -> single
     | fun_case fun_case_list                           -> push
@@ -540,7 +540,7 @@ row: ROW_NUMBER term reason
 ?import_filter_list: identifier ("|" identifier)*            -> import_filter_list
 
 ?frame_expr: "{" "}"                               -> frame_empty
-    | "footprint" "(" term ")"                     -> frame_footprint
+    | "footprint" ("(" | _NL_LPAR) term ")"                     -> frame_footprint
     | term                                         -> frame_term
 
 ?frame_list: frame_expr                            -> single
@@ -641,13 +641,13 @@ imp_block: "{" imp_stmt_list "}"                   -> imp_block
  | visibility "predicate" identifier type_params_opt ":" type "{" predicate_rule_list "}" -> predicate_declaration
  | visibility "relation"  identifier type_params_opt ":" type "{" predicate_rule_list "}" -> relation_declaration
  | visibility "recursive" recursive_fun mutual_fun_list -> recursive_function
- | visibility "fun" identifier type_params_opt "(" variable_list ")" "{" term "}" -> fun
- | visibility "fun" identifier "<" identifier_list ">" "where" "{" where_constraints "}" "(" variable_list ")" "{" term "}" -> fun_where
- | visibility "recfun" identifier type_params_opt "(" variable_list ")" "->" type "measure" term "of" type "{" term "}" "terminates" proof -> general_recursive_function
- | visibility "recfun" identifier "<" identifier_list ">" "where" "{" where_constraints "}" "(" variable_list ")" "->" type "measure" term "of" type "{" term "}" "terminates" proof -> general_recursive_function_where
- | visibility "proc" identifier type_params_opt "(" proc_param_list ")" proc_return_opt proc_spec_list imp_block proc_proof_opt -> proc_decl
- | visibility "observer" identifier type_params_opt "(" proc_param_list ")" "->" type observer_reads_list observer_body_opt -> observer_decl
- | visibility "resource" identifier type_params_opt "(" proc_param_list ")" resource_body_opt -> resource_decl
+ | visibility "fun" identifier type_params_opt ("(" | _NL_LPAR) variable_list ")" "{" term "}" -> fun
+ | visibility "fun" identifier "<" identifier_list ">" "where" "{" where_constraints "}" ("(" | _NL_LPAR) variable_list ")" "{" term "}" -> fun_where
+ | visibility "recfun" identifier type_params_opt ("(" | _NL_LPAR) variable_list ")" "->" type "measure" term "of" type "{" term "}" "terminates" proof -> general_recursive_function
+ | visibility "recfun" identifier "<" identifier_list ">" "where" "{" where_constraints "}" ("(" | _NL_LPAR) variable_list ")" "->" type "measure" term "of" type "{" term "}" "terminates" proof -> general_recursive_function_where
+ | visibility "proc" identifier type_params_opt ("(" | _NL_LPAR) proc_param_list ")" proc_return_opt proc_spec_list imp_block proc_proof_opt -> proc_decl
+ | visibility "observer" identifier type_params_opt ("(" | _NL_LPAR) proc_param_list ")" "->" type observer_reads_list observer_body_opt -> observer_decl
+ | visibility "resource" identifier type_params_opt ("(" | _NL_LPAR) proc_param_list ")" resource_body_opt -> resource_decl
  | visibility "view" IDENT type_params_opt "{" "source" type "target" type "into" identifier "out" identifier "roundtrip" identifier view_inverse_opt "}" -> view_declaration
  | visibility "concept" IDENT "<" identifier_list ">" "{" concept_member_list "}" -> concept_declaration
  | visibility "model" model_head "{" model_member_list "}" -> model_declaration
@@ -665,8 +665,8 @@ imp_block: "{" imp_stmt_list "}"                   -> imp_block
  | "inductive" type "by" atomic_proof -> inductive_decl
  | "decreasing" type "by" atomic_proof -> decreasing_decl
 
-recursive_fun: identifier type_params_opt "(" type_list ")" "->" type "{" fun_case_list "}" -> recursive_fun
- | identifier "<" identifier_list ">" "where" "{" where_constraints "}" "(" type_list ")" "->" type "{" fun_case_list "}" -> recursive_fun_where
+recursive_fun: identifier type_params_opt ("(" | _NL_LPAR) type_list ")" "->" type "{" fun_case_list "}" -> recursive_fun
+ | identifier "<" identifier_list ">" "where" "{" where_constraints "}" ("(" | _NL_LPAR) type_list ")" "->" type "{" fun_case_list "}" -> recursive_fun_where
 
 // `recursive f ... and g ...`: a group of mutually recursive functions.
 ?mutual_fun_list:                                       -> empty
@@ -714,6 +714,13 @@ model_member: "type" IDENT "=" type                     -> model_type
     | statement statement_list                           -> push
 
 program: statement_list |
+
+// A `(` that starts a line is `_NL_LPAR` (`parser_common.NewlineParen`
+// retypes it): every `("(" | _NL_LPAR)` above takes it, but the arguments of
+// a call do not, so a proof `(., .)` on the line after `choose 0, 0` is not
+// `0(., .)` (#1459 C5a). The alternative is inline, not a rule of its own,
+// so that the contextual lexer still reads the token after it in context.
+%declare _NL_LPAR
 
 %ignore COMMENT
 %ignore LINECOMMENT

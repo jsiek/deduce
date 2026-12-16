@@ -1,0 +1,15 @@
+./test/parse/newline_call.pf:4.1-4.10: while parsing assert
+	statement ::= "assert" formula
+
+./test/parse/newline_call.pf:4.8-5.4: while parsing parenthesized term
+	term ::= "(" term ")"
+
+
+  (true))
+  ^
+
+./test/parse/newline_call.pf:5.3-5.4: expected closing parenthesis ")" , not
+	(
+A `(` at the start of a line is not the start of the arguments of a call; put the `(` of a call on the line of the function, as in
+	f(x,
+	  y)

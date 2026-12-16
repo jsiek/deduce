@@ -1,0 +1,5 @@
+// A `(` at the start of a line does not continue a call (#1459 C5a).
+fun f(x:bool) { x }
+
+assert (f
+  (true))

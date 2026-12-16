@@ -1,0 +1,8 @@
+// A recursive function takes apart only its first argument, also when
+// the pattern in a later position is a literal (#1459 C2).
+import UInt
+
+recursive perm(UInt, UInt) -> UInt {
+  perm(n, 0) = 1
+  perm(n, suc(r)) = n * perm(n ∸ 1, r)
+}

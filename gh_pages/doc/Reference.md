@@ -693,7 +693,9 @@ atomic_term ::= atomic_term "(" term_list ")"
 ```
 
 A term of the form `t0(t1, ..., tn)` calls the function indicated by
-term `t0` on the arguments `t1`,...,`tn`.
+term `t0` on the arguments `t1`,...,`tn`. The `(` must be on the line
+where `t0` ends: a `(` at the start of a line starts something new, so a
+proof `(., .)` on the line after `choose 0, 0` is not the call `0(., .)`.
 
 ```{.deduce^#call_example}
 assert length(list_example) = 3
@@ -2485,6 +2487,22 @@ proof
             ... = 1 + #x# + 1 by replace recall x = 1.
             ... = 1 + 1 + 1   by replace recall x = 1.
             ... = 3           by .
+end
+```
+
+Outside of `equations`, mark the part of the goal to change with
+[`suffices`](#suffices) or [`conclude`](#conclude). For example, to unfold
+only the call on the left of `copies(1 + n, x) = node(x, copies(n, x))`
+(with `copies` from [`recfun`](#recfun)), mark it; a plain `expand copies`
+would also unfold the call `copies(n, x)` on the right.
+
+```{.deduce^#mark_expand_example}
+theorem mark_expand_example: all n:UInt, x:UInt.
+  copies(1 + n, x) = node(x, copies(n, x))
+proof
+  arbitrary n:UInt, x:UInt
+  suffices #copies(1 + n, x)# = node(x, copies(n, x)) by .
+  expand copies.
 end
 ```
 
@@ -5269,6 +5287,7 @@ import Linear
 <<equal_mixed_example>>
 <<numbers_mix_example>>
 <<recfun_replicate_example>>
+<<mark_expand_example>>
 <<suffices_omitted_example>>
 <<trace_example>>
 <<type_alias_example>>

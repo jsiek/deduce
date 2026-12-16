@@ -389,6 +389,8 @@ PARSER_ROUND_TRIP_FILES = (
     "./test/should-validate/mutual_recursion.pf",
     # Unions that mention each other `union A ... and B ...` (#1489).
     "./test/should-validate/mutual_unions.pf",
+    # A `(` at the start of a line is not a call (#1459 C5a, #1499).
+    "./test/should-validate/newline_paren_proof.pf",
     # Broaden coverage to additional small files that already
     # round-trip cleanly under today's pretty-printer. Each one
     # exercises a distinct surface construct so a regression in
@@ -1255,6 +1257,13 @@ SET_BUILDER_REJECTION_CASES = (
     "define t = {x |}",
 )
 
+# A `(` at the start of a line does not continue a call (#1459 C5a).
+NEWLINE_CALL_REJECTION_CASES = (
+    "define t = f\n  (x)",
+    "define t = (f\n  (x))",
+    "define t = g(f\n  (x))",
+)
+
 
 def _expect_both_parsers_reject(
     cases: tuple[str, ...], marker: str, why: str,
@@ -1501,6 +1510,9 @@ def run_parser_equivalence(workers: int) -> list[tuple[str, str, str]]:
         failures.extend(_expect_both_parsers_reject(
             SET_BUILDER_REJECTION_CASES, "<set-builder-rejection>",
             "a misplaced `|` in set-builder notation"))
+        failures.extend(_expect_both_parsers_reject(
+            NEWLINE_CALL_REJECTION_CASES, "<newline-call-rejection>",
+            "a `(` at the start of a line is not a call"))
         stale =(PARSER_EQUIV_EXPECTED_DIVERGENCES
                  - seen_divergences - set(all_files))
         for path in sorted(stale):
