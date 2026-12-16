@@ -880,9 +880,9 @@ def parse_proof_hi() -> Proof:
         + '\tconclusion ::= "contradict" proof "," proof\n'
     with parse_region(while_parsing) as start_token:
       advance()
-      child1 = parse_proof()
-      child2 = child1.copy()
-      return ModusPonens(meta_from_tokens(start_token, previous_token()), child1, child2)
+      child = parse_proof()
+      return ModusPonens(meta_from_tokens(start_token, previous_token()), child, child.copy(),
+                         contradict=True)
 
   elif token.type == 'CASES':
     while_parsing = 'while parsing cases (use a logical or)\n' \

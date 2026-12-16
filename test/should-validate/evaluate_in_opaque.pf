@@ -1,0 +1,24 @@
+// #1447: `evaluate in` keeps opaque definitions folded, as `evaluate` on
+// the goal does, so a hypothesis never exposes a private representation.
+
+import Set
+import Int
+
+// `x ∈ A ∩ D` evaluates to `x ∈ A and x ∈ D`, not to `char_fun` switches.
+theorem evaluate_in_inter: all T:type. all x:T, A:Set<T>, D:Set<T>.
+  if x ∈ A ∩ D then x ∈ A
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, D:Set<T>
+  assume x_AD: x ∈ A ∩ D
+  evaluate in x_AD
+end
+
+// `divides(a, b)` evaluates to `some k:Int. a * k = b`; Int's `*` stays.
+theorem evaluate_in_divides: all a:Int, b:Int.
+  if divides(a, b) then some k:Int. a * k = b
+proof
+  arbitrary a:Int, b:Int
+  assume h
+  evaluate in h
+end

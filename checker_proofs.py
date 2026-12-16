@@ -398,11 +398,14 @@ def _check_proof_and_elim(proof: PAndElim, env: Env) -> CheckedFormula:
 
 def _check_proof_evaluate_fact(proof: EvaluateFact, env: Env) -> CheckedFormula:
   formula = check_proof(proof.subject, env)
+  # Opaque definitions stay folded, as in `evaluate` on the goal (#1447).
   set_reduce_all(True)
+  set_dont_reduce_opaque(True)
   try:
     return formula.reduce(env)
   finally:
     set_reduce_all(False)
+    set_dont_reduce_opaque(False)
 
 def _check_proof_apply_defs_fact(proof: ApplyDefsFact, env: Env) -> CheckedFormula:
   formula = check_proof(proof.subject, env)
