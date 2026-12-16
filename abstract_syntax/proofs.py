@@ -318,13 +318,19 @@ class ModusPonens(Proof):
   doc_entry = 'apply-to'
   implication: Proof
   arg: Proof
+  # Written `contradict p, q`, which checks as `apply (p, q) to (p, q)`.
+  contradict: bool = False
 
   def pretty_print(self, indent: int) -> str:
+      if self.contradict:
+        return indent*' ' + 'contradict ' + _proof_arg_str(self.arg, indent)
       return indent*' ' + 'apply ' \
           + _proof_arg_str(self.implication, indent) \
           + ' to ' + _proof_arg_str(self.arg, indent)
 
   def __str__(self) -> str:
+      if self.contradict:
+        return 'contradict ' + _proof_arg_inline_str(self.arg)
       return 'apply ' + _proof_arg_inline_str(self.implication) \
         + ' to ' + _proof_arg_inline_str(self.arg)
 

@@ -28,4 +28,12 @@ Theorem nested_if
   Statement | Reason
   ----------+-------
   P and R   | h, r
+
+Theorem contra
+  Given: P and not P
+  Prove: false
+
+  Statement | Reason
+  ----------+-------
+  false     | contradict (conjunct 0 of h), (conjunct 1 of h)
 test/should-validate/two_column_render.pf is valid

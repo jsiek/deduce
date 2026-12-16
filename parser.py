@@ -940,9 +940,8 @@ def parse_tree_to_ast(e: ParseNode, parent: ParseParent) -> Any:
         return ModusPonens(e.meta, parse_tree_to_ast(e1, e),
                            parse_tree_to_ast(e2, e))
     elif e.data == 'contradict':
-        child1 = parse_tree_to_ast(e.children[0], e)
-        child2 = parse_tree_to_ast(e.children[0], e)
-        return ModusPonens(e.meta, child1, child2)
+        child = parse_tree_to_ast(e.children[0], e)
+        return ModusPonens(e.meta, child, child.copy(), contradict=True)
     elif e.data == 'true_proof':
         return PTrue(e.meta)
     elif e.data == 'hole_proof':

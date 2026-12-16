@@ -40,3 +40,11 @@ proof
   assume r
   conclude P and R by (h, r)
 end
+
+// `contradict p, q` keeps its spelling in the Reason column (#1451).
+theorem contra: all P:bool. if P and not P then false
+proof
+  arbitrary P:bool
+  assume h
+  contradict conjunct 0 of h, conjunct 1 of h
+end
