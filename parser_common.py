@@ -83,9 +83,26 @@ def make_lark_parser(lalr: bool) -> Lark:
     if lalr:
         return Lark(grammar, start='program', parser='lalr',
                     debug=True, propagate_positions=True,
+                    postlex=NewlineParen(),
                     lexer_callbacks={'ROW_NUMBER': trim_row_number})
     return Lark(grammar, start='program',
                 debug=True, propagate_positions=True)
+
+
+class NewlineParen:
+    """Retype a `(` that starts a line to `_NL_LPAR`, which `Deduce.lark`
+    accepts wherever `(` opens something other than the arguments of a
+    call (#1459 C5a); `rec_desc_parser.parse_postfix_chain` agrees."""
+    always_accept = ()
+
+    def process(self, stream: Iterator[Token]) -> Iterator[Token]:
+        end_line = None
+        for token in stream:
+            if token.type == 'LPAR' and end_line is not None \
+               and token.line != end_line:
+                token = Token.new_borrow_pos('_NL_LPAR', token.value, token)
+            end_line = token.end_line
+            yield token
 
 
 def trim_row_number(token: Token) -> Token:

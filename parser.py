@@ -30,7 +30,7 @@ from lark import Token, Tree, exceptions
 from lark.tree import Meta
 from typing import Any, TypeAlias as TypingTypeAlias, cast
 from flags import VerboseLevel, get_experimental_imperative
-from error import ParseError, lark_unexpected_chars_to_parse_error
+from error import NEWLINE_CALL_HINT, ParseError, lark_unexpected_chars_to_parse_error
 from parser_common import (
     experimental_imperative_keywords, get_experimental_imperative_enabled,
     in_row, keyword_hint, make_lark_parser, row_label, set_experimental_imperative,
@@ -1662,7 +1662,9 @@ def parse(program_text: str,
           # `_format_unstructured_exception` and prints a Python
           # traceback for an ordinary syntax error (issue #933).
           hint = ''
-          if t.token.type == 'LESSTHAN':
+          if t.token.type == '_NL_LPAR':
+              hint = NEWLINE_CALL_HINT
+          elif t.token.type == 'LESSTHAN':
               preceding = program_text[:t.token.start_pos]
               m = re.search(r'\bdefine\s+([^\W\d]\w*)\s*\Z', preceding)
               if m:

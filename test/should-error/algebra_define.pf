@@ -1,0 +1,13 @@
+// `algebra` does not look inside a proof's `define`; the error says to
+// `expand` it first (#1459 C8).
+import UInt
+import Linear
+import Ring
+
+theorem t: all x:UInt. x + x + 1 = 2 * x + 1
+proof
+  arbitrary x:UInt
+  define y = x + x
+  have e: y + 1 = 2 * x + 1 by algebra
+  e
+end

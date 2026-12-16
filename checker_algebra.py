@@ -54,7 +54,7 @@ from typing import Any, Callable, cast
 from abstract_syntax import (
     DISCRETE_DEFS, LINEAR_DEFS, RING_DEFS, AST, AlgebraGoal, AllElim, AllElimTypes, And, Bool, Call,
     ConceptRef, Env, Formula, FunctionType, IfThen, OverloadedVar, PVar, Proof,
-    ResolvedVar, Term, TermInst, Type, Var, VarRef, base_name, full_reduce,
+    ResolvedVar, Term, TermBinding, TermInst, Type, Var, VarRef, base_name, full_reduce,
     get_dont_reduce_opaque, get_reduce_only, get_unfold_depth,
     isUInt, mkEqual,
     mkIntLit, mkNumeral, remove_mark, rewrite_aux,
@@ -629,6 +629,28 @@ def _negation(frm: Formula) -> Formula | None:
 def check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
                   check_proof: Callable[[Proof, Env], Formula],
                   merge: bool = True, monus: bool = True) -> None:
+  try:
+    _check_algebra(proof, goal, env, check_proof, merge, monus)
+  except UserError as e:
+    # `algebra` does not unfold a proof's `define`s (#1459 C8).
+    names = set(goal.free_vars())
+    for g in env.local_proofs():
+      names |= g.free_vars()
+    defined = sorted(base_name(x) for x in names
+                     if (b := env.dict.get(x)) is not None
+                     and isinstance(b, TermBinding) and b.local and b.defn is not None)
+    if not defined:
+      raise
+    user_error(e.location, e.message_body
+               + '\n' + ', '.join(defined)
+               + (' is' if len(defined) == 1 else ' are') + ' defined in this proof, and'
+               ' algebra does not look inside a define; to use its definition,'
+               ' first write\n\texpand ' + ' | '.join(defined))
+
+
+def _check_algebra(proof: AlgebraGoal, goal: Formula, env: Env,
+                   check_proof: Callable[[Proof, Env], Formula],
+                   merge: bool, monus: bool) -> None:
   """Prove ``goal``. If ``merge``, the linear mode first merges the atoms
   that are equal polynomials (``_atom_equations``); if ``monus``, it
   adds what it can prove about the unknowns `n ∸ m`

@@ -103,6 +103,9 @@ def normalize_rhs(rhs: str) -> str:
         rhs = ""
     rhs = re.sub(r"\s*->\s*[A-Za-z_][A-Za-z0-9_]*\s*$", "", rhs).strip()
     rhs = rhs.replace("'", '"')
+    # A `(` that starts a line is `_NL_LPAR` (#1459 C5a); the Reference
+    # writes both as "(".
+    rhs = rhs.replace('("(" | _NL_LPAR)', '"("')
     for old, new in TOKEN_ALIASES.items():
         rhs = re.sub(rf"\b{re.escape(old)}\b", new, rhs)
     rhs = re.sub(r"\s+", " ", rhs)

@@ -471,6 +471,12 @@ BACKSLASH_LAMBDA_HINT = (
     "\tλx{ ... }\n"
     "e.g. `filter(xs, fun x { x % 2 = 0 })`.")
 
+# A `(` that starts a line does not continue a call (#1459 C5a).
+NEWLINE_CALL_HINT = (
+    "\nA `(` at the start of a line is not the start of the arguments of a"
+    " call; put the `(` of a call on the line of the function, as in\n"
+    "\tf(x,\n\t  y)")
+
 
 def lark_unexpected_chars_to_parse_error(exc: object, filename: str) -> 'ParseError':
   """Turn a lark ``UnexpectedCharacters`` into a Deduce ``ParseError``.

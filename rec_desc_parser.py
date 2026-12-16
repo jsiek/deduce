@@ -34,7 +34,8 @@ from abstract_syntax import (
 )
 from lark import Lark, Token, exceptions
 from lark.tree import Meta
-from error import BACKSLASH_LAMBDA_HINT, ParseError, error_header, lark_unexpected_chars_to_parse_error
+from error import (BACKSLASH_LAMBDA_HINT, NEWLINE_CALL_HINT, ParseError,
+                   error_header, lark_unexpected_chars_to_parse_error)
 from flags import VerboseLevel, get_experimental_imperative
 from edit_distance import closest_keyword, edit_distance
 from parser_common import (
@@ -116,6 +117,9 @@ def consume_token(expected: str, display: str, context: str = "", advice: str = 
     expect_msg = display
     if advice:
       advice = "\n" + advice
+    if current_token().type == 'LPAR' \
+       and current_token().line != previous_token().end_line:
+      advice += NEWLINE_CALL_HINT
     raise ParseError(meta_from_tokens(current_token(), current_token()),
                      f'expected {expect_msg} {context}, not\n\t{current_token().value}{advice}')
   else:
@@ -565,10 +569,11 @@ def parse_postfix_chain(term: Term, start_token: Token) -> Term:
   # order. LALR's `?atomic_term` rule already interleaves both via
   # left recursion: `atomic_term "(" term_list ")"` and
   # `atomic_term "[" term "]"`. Mirror that here so `f(a)[0]` and
-  # `array(l)[0]` parse identically under both parsers.
+  # `array(l)[0]` parse identically under both parsers. A `(` that
+  # starts a line is not a call (#1459 C5a), as LALR's `_NL_LPAR`.
   while not end_of_file():
     tt = current_token().type
-    if tt == 'LPAR':
+    if tt == 'LPAR' and current_token().line == previous_token().end_line:
       while_parsing = 'while parsing function call\n' \
           + '\tterm ::= term "(" term_list ")"\n'
       try:
@@ -2836,12 +2841,20 @@ def parse_pattern() -> Pattern:
 
 def parse_pattern_list() -> list[Pattern | str]:
   pat = parse_pattern()
-  if current_token().type == 'COMMA':
+  params: list[Pattern | str] = []
+  while current_token().type == 'COMMA':
     advance()
-    ident_list = parse_ident_list()
-    return [pat] + ident_list
-  else:
-    return [pat]
+    if current_token().type != 'IDENT' or next_token().type == 'LPAR':
+      # A pattern such as `0`, `[]` or `suc(r)` after the first argument
+      # (#1459 C2).
+      raise ParseError(meta_from_tokens(current_token(), current_token()),
+        'expected a variable, not\n\t' + current_token().value + '\n'
+        'A recursive function takes apart only its first argument; the other '
+        'parameters are variables. To recurse on another argument, put it first,\n'
+        'as in f(suc(r), n), and if the order matters to users, add\n'
+        '\tfun g(n : UInt, r : UInt) { f(r, n) }')
+    params.append(parse_identifier())
+  return [pat] + params
 
 def parse_ident_list() -> list[str]:
   ident = parse_identifier()
@@ -2931,12 +2944,7 @@ def parse_fun_case() -> FunCase:
     if current_token().type == 'LPAR':
       advance()
       pat_list = parse_pattern_list()
-      consume_token('RPAR', 'closing parenthesis ")"', advice=
-        'A recursive function takes apart only its first argument; the other '
-        'parameters are variables. To recurse on another argument, put it first,\n'
-        'as in f(suc(r), n), and if the order matters to users, add\n'
-        '\tfun g(n : UInt, r : UInt) { f(r, n) }'
-        if current_token().type == 'LPAR' else '')
+      consume_token('RPAR', 'closing parenthesis ")"')
     consume_token('EQUAL', '"=" and then a term',)
     body = parse_term()
     meta = meta_from_tokens(start_token, previous_token())

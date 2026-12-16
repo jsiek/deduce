@@ -1,0 +1,28 @@
+// A `(` at the start of a line does not continue a call, so the proof
+// `(., .)` after `choose 0, 0` is not the call `0(., .)` (#1459 C5a).
+import UInt
+
+theorem t: some x:UInt, y:UInt. x = 0 and y = 0
+proof
+  choose 0, 0
+  (., .)
+end
+
+// Printed, the comma proof starts a line with `(conjunct 0 of h)`, which
+// reparses as a proof, not as the call `x(conjunct 0 of h)` (#1499).
+theorem t2: all x:UInt. if x = 1 and x = 1 then some w:UInt. w = 1 and w = 1
+proof
+  arbitrary x:UInt
+  assume h
+  choose x
+  conjunct 0 of h, conjunct 1 of h
+end
+
+fun f(x:UInt, y:UInt) { x + y }
+
+// A call may still continue on the next line after its `(`.
+theorem f_call: f(1,
+                  2) = 3
+proof
+  expand f.
+end

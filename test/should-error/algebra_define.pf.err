@@ -1,0 +1,10 @@
+./test/should-error/algebra_define.pf:11.32-11.39: algebra could not prove
+	y + 1 = 2 * x + 1
+by a linear combination of the givens (there are none)
+as polynomials, the two sides are
+	y + 1
+and
+	2·x + 1
+y is defined in this proof, and algebra does not look inside a define; to use its definition, first write
+	expand y
+see ref/algebra.html
