@@ -2741,7 +2741,20 @@ def _check_synthesized_proof_against_goal(
     form = check_proof(proof, env)
     form_red = form.reduce(env)
     formula_red = remove_mark(formula).reduce(env)
-    check_implies(proof.location, form_red, formula_red)
+    try:
+      check_implies(proof.location, form_red, formula_red)
+    except UserError:
+      # Reducing the goal can take apart what an instance of the proof
+      # would match: `x ∈ set_of([1])` becomes `1 = x`, which the premise
+      # `x ∈ B` of `member_equal` does not match. The goal as written
+      # does (#1517).
+      try:
+        check_implies(proof.location, form, remove_mark(formula))
+      except UserError:
+        pass
+      else:
+        return
+      raise
   except IncompleteProof as e:
     raise e
   except UserError as e:

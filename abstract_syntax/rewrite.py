@@ -866,15 +866,84 @@ def call_head_name(term: Term) -> str | None:
       case _:
           return None
     
+def eager_rewrite(term: Call, env: Env) -> Term | None:
+    """``term`` rewritten before its arguments are reduced, by an auto rule
+    whose left side takes an argument apart by a function that has auto
+    rules of its own and that the argument, as written, is a call of:
+    `B ∈ power_set(A)` on `{1} ∈ 𝒫({1, 2, 3, 4, 5, 6})`, before
+    `power_set_insert` expands `𝒫` of the listed set into its 64 subsets
+    (#1518). Not for an associative function such as `+`: its arguments
+    are regrouped as they are reduced, and a rule for `x + y < x + z`
+    would see them as written. None if no such rule applies."""
+    if get_as_written():
+        return None
+    def takes_apart(p: Term, a: Term) -> bool:
+        if not (isinstance(p, Call) and isinstance(a, Call)):
+            return False
+        h = call_head_name(a)
+        name = callable_name(a.rator)
+        return h is not None and name is not None and call_head_name(p) == h \
+            and env.has_auto_rewrites(h) \
+            and not is_associative(a.location, name, a.typeof, env)
+    for eq in env.get_auto_rewrites(call_head_name(term)):
+        if eq.premises and checking_premise:
+            continue
+        lhs = eq.lhs
+        if not (isinstance(lhs, Call) and len(lhs.args) == len(term.args)
+                and any(takes_apart(p, a) for p, a in zip(lhs.args, term.args))):
+            continue
+        current = get_num_rewrites()
+        new = rewrite_aux(term.location, term, eq, env, 1)
+        if current < get_num_rewrites():
+            if eq.name is not None:
+                record_implicit_use(eq.name)
+            return new
+    return None
+
+def literal_member(term: Call, env: Env) -> Bool | None:
+    """``term``, a call of Set's `∈` on a listed set whose comparisons with
+    the element are each decided as `=` decides them, computed: what
+    `member_insert_equal` and `empty_member_false` give, one comparison per
+    listed element, as in `pair(1, 2) ∈ {pair(1, 1), pair(1, 2)}`. Deciding
+    `has_card` of a listed set asks it of each element (#1519). None if a
+    comparison is not decided, or ``term`` is not such a call."""
+    rator = term.rator.subject if isinstance(term.rator, TermInst) else term.rator
+    if not isinstance(rator, VarRef):
+        return None
+    binding = env.dict.get(rator.get_name())
+    if not (isinstance(binding, TermBinding) and binding.module == 'Set'
+            and base_name(rator.get_name()) == '∈' and len(term.args) == 2):
+        return None
+    x, rest = term.args
+    found = False
+    while not found and isinstance(rest, Call) and len(rest.args) == 2 \
+          and call_head_name(rest) == 'insert':
+        if rest.args[0] == x:
+            found = True
+        elif not constructor_conflict(rest.args[0], x, env):
+            return None
+        rest = rest.args[1]
+    if not found and call_head_name(rest) != 'empty_set':
+        return None
+    for eq in env.get_auto_rewrites(call_head_name(term)):
+        if eq.name is not None \
+           and base_name(eq.name) in ('member_insert_equal', 'empty_member_false'):
+            record_implicit_use(eq.name)
+    return Bool(term.location, BoolType(term.location), found)
+
 def auto_rewrites(term: Term, env: Env) -> Term:
     # Iterate until we can't rewrite anymore (to a fixed point)
     while not get_as_written():
         current = get_num_rewrites()
         # Grab all the equations that are applicable to the head constructor
         equations = env.get_auto_rewrites(call_head_name(term))
-        # Rewrite using the first equation that matches 
+        # Rewrite using the first equation that matches
         for eq in equations:
             if eq.premises and checking_premise:
+                continue
+            # A call, such as `cnt(m_one(x))(x)`, matches only a call: not
+            # the variables and literals that every reduction meets.
+            if isinstance(eq.lhs, Call) and not isinstance(term, (Call, TermInst)):
                 continue
             current_eq = get_num_rewrites()
             term = rewrite_aux(term.location, term, eq, env, 1)

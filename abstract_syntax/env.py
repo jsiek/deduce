@@ -274,6 +274,11 @@ class Env:
     else:
       return []
 
+  def has_auto_rewrites(self, head: str) -> bool:
+    """Whether the left side of some auto rule is a call of `head`."""
+    binding = self.dict.get('__auto__')
+    return isinstance(binding, AutoEquationBinding) and head in binding.equations
+
   def declare_inductive(self, loc: Meta, ind_dict: InductiveInfo,
                         thm: Proof | Term) -> Env:
     new_env = Env(self.dict)

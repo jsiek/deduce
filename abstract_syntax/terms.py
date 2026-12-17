@@ -84,7 +84,7 @@ if TYPE_CHECKING:
         flatten_assoc_list,
         is_associative,
     )
-    from .rewrite import auto_rewrites, get_num_rewrites
+    from .rewrite import auto_rewrites, eager_rewrite, get_num_rewrites, literal_member
 
 ################ Types ######################################
 
@@ -1586,6 +1586,11 @@ class Call(Term):
       flat_args = flatten_assoc_list(assoc_name, self.args)
     else:
       flat_args = self.args
+      # A rule such as `B ∈ power_set(A)` applies before the argument
+      # `𝒫({1, 2, 3})` is expanded (#1518).
+      if not get_eval_all() and not as_written \
+         and (early := eager_rewrite(self, env)) is not None:
+        return early
     args = [arg.reduce(env) for arg in flat_args]
     if is_assoc and not as_written:
       # An argument can reduce to a call of the operator, as in
@@ -1610,6 +1615,9 @@ class Call(Term):
       args = uint
     elif uint is not None:
       return uint if get_eval_all() else auto_rewrites(uint, env)
+    if not get_eval_all() and (member := literal_member(
+        Call(self.location, self.typeof, self.rator, args), env)) is not None:
+      return member
     if get_reduce_all() and not get_eval_all():
       # An auto rule about this function applies before its definition
       # is unfolded, as it does when the definition stays folded.

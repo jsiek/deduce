@@ -1,6 +1,7 @@
 // #1457: `∅` takes its type from the other argument, and `member_equal`
 // binds its sets by matching under the `all` of its premise.
 
+import Base
 import UInt
 import Set
 import List
@@ -17,20 +18,55 @@ end
 
 assert ∅ ⊆ {1, 2}
 
-// `set_of(L)` stays as written: `set_of([1])` would reduce to `{1}`.
-define L : List<UInt> = [1]
-define C : Set<UInt> = set_of(L)
+define C : Set<UInt> = set_of([1])
 
-theorem member_equal_type_arg: C = set_of(L)
+theorem member_equal_type_arg: C = set_of([1])
 proof
-  suffices all x:UInt. x ∈ C ⇔ x ∈ set_of(L) by member_equal<UInt>
+  suffices all x:UInt. x ∈ C ⇔ x ∈ set_of([1]) by member_equal<UInt>
   arbitrary x:UInt
   expand C.
 end
 
-theorem member_equal_inferred: C = set_of(L)
+// The instance matches the premise as written, though its memberships
+// simplify: `x ∈ set_of([1])` to `1 = x` (#1517).
+theorem member_equal_inferred: C = set_of([1])
 proof
-  suffices all x:UInt. x ∈ C ⇔ x ∈ set_of(L) by member_equal
+  suffices all x:UInt. x ∈ C ⇔ x ∈ set_of([1]) by member_equal
   arbitrary x:UInt
   expand C.
+end
+
+theorem member_equal_union: all T:type, S:Set<T>, R:Set<T>.
+  S ∪ R = set_of_pred(fun y:T { y ∈ S or y ∈ R })
+proof
+  arbitrary T:type, S:Set<T>, R:Set<T>
+  suffices all x:T. x ∈ S ∪ R ⇔ x ∈ set_of_pred(fun y:T { y ∈ S or y ∈ R })
+    by member_equal
+  arbitrary x:T
+  iff_refl[x ∈ S or x ∈ R]
+end
+
+theorem member_equal_empty: all T:type, S:Set<T>. if (all x:T. not (x ∈ S)) then S = ∅
+proof
+  arbitrary T:type, S:Set<T>
+  assume h
+  suffices all x:T. x ∈ S ⇔ x ∈ ∅ by member_equal
+  arbitrary x:T
+  h[x]
+end
+
+theorem member_equal_intersect: all T:type, S:Set<T>, R:Set<T>. S ∩ R = R ∩ S
+proof
+  arbitrary T:type, S:Set<T>, R:Set<T>
+  suffices all x:T. x ∈ S ∩ R ⇔ x ∈ R ∩ S by member_equal
+  arbitrary x:T
+  have fwd: if x ∈ S and x ∈ R then x ∈ R and x ∈ S by {
+    assume p
+    (conjunct 1 of p, conjunct 0 of p)
+  }
+  have bwd: if x ∈ R and x ∈ S then x ∈ S and x ∈ R by {
+    assume q
+    (conjunct 1 of q, conjunct 0 of q)
+  }
+  (fwd, bwd)
 end

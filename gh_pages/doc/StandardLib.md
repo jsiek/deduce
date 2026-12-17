@@ -168,7 +168,13 @@ Every public name in these files is also listed, with its documentation, in the 
     listed sets, so `has_card({1, 2} ∪ {2, 3}, 3)` and
     `has_card(𝒫({1, 2, 3}), 8)` are proved by `.`. Also
     `has_card_unique` (if `has_card(A, n)` and `has_card(A, m)` then
-    `n = m`), `has_card_empty`, `has_card_insert`, and
+    `n = m`), `has_card_empty`, `has_card_insert`,
+    `has_card_union_disjoint` (disjoint sets with `m` and `n` elements
+    have a union with `m + n`), `has_card_image` (an injective image has
+    as many elements), `has_card_subset` (a subset of a finite set is
+    finite), `has_card_power_set_insert_not_member` (the subsets are
+    counted by halving, so `has_card(𝒫({1, 2, 3, 4, 5}), 32)` is quick),
+    `set_of_map`, `no_dup_map`, and
     `member_set_of_contains` (`(y ∈ set_of(xs)) = contains(xs, y)`).
     `set_of` of a list is the set listing the same elements, so
     `set_of([1, 2, 2]) = {2, 1}` is proved by `.` (auto rules `set_of_nil`

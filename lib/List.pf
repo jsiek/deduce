@@ -2956,6 +2956,302 @@ proof
   apply no_dup_length_equal<T>[xs, ys] to conjunct 0 of hxs, conjunct 0 of hys, same
 end
 
+// The set of a mapped list is the image of the set of the list.
+theorem set_of_map: all T:type, U:type. all xs:List<T>, f:fn T -> U.
+  set_of(map(xs, f)) = image(set_of(xs), f)
+proof
+  arbitrary T:type, U:type
+  induction List<T>
+  case empty {
+    arbitrary f:fn T -> U
+    expand map | set_of.
+  }
+  case node(x, xs') assume IH {
+    arbitrary f:fn T -> U
+    expand map | set_of
+    replace IH[f].
+  }
+end
+
+// Mapping a function that is injective on the elements of a list
+// without duplicates gives a list without duplicates.
+theorem no_dup_map: all T:type, U:type. all xs:List<T>, f:fn T -> U.
+  if no_dup(xs) and (all a:T, b:T. if contains(xs, a) and contains(xs, b) and f(a) = f(b) then a = b)
+  then no_dup(map(xs, f))
+proof
+  arbitrary T:type, U:type
+  induction List<T>
+  case empty {
+    arbitrary f:fn T -> U
+    assume _
+    expand map | no_dup.
+  }
+  case node(x, xs') assume IH {
+    arbitrary f:fn T -> U
+    assume h
+    have nx: not contains(xs', x) by expand no_dup in conjunct 0 of h
+    have nd': no_dup(xs') by expand no_dup in conjunct 0 of h
+    have inj': all a:T, b:T. if contains(xs', a) and contains(xs', b) and f(a) = f(b) then a = b by {
+      arbitrary a:T, b:T
+      assume p
+      have ca: contains(node(x, xs'), a) by { expand contains  conjunct 0 of p }
+      have cb: contains(node(x, xs'), b) by { expand contains  conjunct 1 of p }
+      apply (conjunct 1 of h)[a, b] to ca, cb, conjunct 2 of p
+    }
+    have nfx: not contains(map(xs', f), f(x)) by {
+      replace contains_map<T, U>[f, xs', f(x)]
+      assume ex
+      obtain y where hy: contains(xs', y) and f(y) = f(x) from ex
+      have cy: contains(node(x, xs'), y) by { expand contains  conjunct 0 of hy }
+      have cx: contains(node(x, xs'), x) by { expand contains. }
+      have yx: y = x by apply (conjunct 1 of h)[y, x] to cy, cx, conjunct 1 of hy
+      have cx': contains(xs', x) by replace yx in conjunct 0 of hy
+      conclude false by apply nx to cx'
+    }
+    expand map | no_dup
+    nfx, apply IH[f] to nd', inj'
+  }
+end
+
+// The union of two disjoint finite sets has the sum of their numbers
+// of elements.
+theorem has_card_union_disjoint: all T:type. all A:Set<T>, B:Set<T>, m:UInt, n:UInt.
+  if has_card(A, m) and has_card(B, n) and (all x:T. not (x ∈ A and x ∈ B))
+  then has_card(A ∪ B, m + n)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>, m:UInt, n:UInt
+  assume h
+  obtain xs where hxs: no_dup(xs) and set_of(xs) = A and length(xs) = m
+    from expand has_card in conjunct 0 of h
+  obtain ys where hys: no_dup(ys) and set_of(ys) = B and length(ys) = n
+    from expand has_card in conjunct 1 of h
+  have disj: all x:T. if contains(xs, x) then not contains(ys, x) by {
+    arbitrary x:T
+    assume cx
+    assume cy
+    have xA: x ∈ A by {
+      replace symmetric (conjunct 1 of hxs) | member_set_of_contains<T>[xs, x]
+      cx
+    }
+    have yB: x ∈ B by {
+      replace symmetric (conjunct 1 of hys) | member_set_of_contains<T>[ys, x]
+      cy
+    }
+    apply (conjunct 2 of h)[x] to xA, yB
+  }
+  have nd: no_dup(xs ++ ys)
+    by apply no_dup_append<T>[xs, ys] to conjunct 0 of hxs, conjunct 0 of hys, disj
+  have s: set_of(xs ++ ys) = A ∪ B by {
+    replace set_of_append<T>[xs, ys] | conjunct 1 of hxs | conjunct 1 of hys.
+  }
+  have l: length(xs ++ ys) = m + n by {
+    replace length_append<T>[xs, ys] | conjunct 2 of hxs | conjunct 2 of hys.
+  }
+  expand has_card
+  choose xs ++ ys
+  nd, s, l
+end
+
+// The image of a finite set under a function that is injective on it
+// has as many elements as the set.
+theorem has_card_image: all T:type, U:type. all A:Set<T>, f:fn T -> U, n:UInt.
+  if has_card(A, n) and (all a:T, b:T. if a ∈ A and b ∈ A and f(a) = f(b) then a = b)
+  then has_card(image(A, f), n)
+proof
+  arbitrary T:type, U:type
+  arbitrary A:Set<T>, f:fn T -> U, n:UInt
+  assume h
+  obtain xs where hxs: no_dup(xs) and set_of(xs) = A and length(xs) = n
+    from expand has_card in conjunct 0 of h
+  have inj: all a:T, b:T. if contains(xs, a) and contains(xs, b) and f(a) = f(b) then a = b by {
+    arbitrary a:T, b:T
+    assume p
+    have aA: a ∈ A by {
+      replace symmetric (conjunct 1 of hxs) | member_set_of_contains<T>[xs, a]
+      conjunct 0 of p
+    }
+    have bA: b ∈ A by {
+      replace symmetric (conjunct 1 of hxs) | member_set_of_contains<T>[xs, b]
+      conjunct 1 of p
+    }
+    apply (conjunct 1 of h)[a, b] to aA, bA, conjunct 2 of p
+  }
+  have nd: no_dup(map(xs, f)) by apply no_dup_map<T, U>[xs, f] to conjunct 0 of hxs, inj
+  have s: set_of(map(xs, f)) = image(A, f) by {
+    replace set_of_map<T, U>[xs, f] | conjunct 1 of hxs.
+  }
+  have l: length(map(xs, f)) = n by {
+    replace length_map<T, U>[f, xs] | conjunct 2 of hxs.
+  }
+  expand has_card
+  choose map(xs, f)
+  nd, s, l
+end
+
+// A subset of a finite set is finite.
+theorem has_card_subset: all T:type. all A:Set<T>, B:Set<T>, n:UInt.
+  if has_card(A, n) and B ⊆ A then some m:UInt. has_card(B, m)
+proof
+  arbitrary T:type
+  arbitrary A:Set<T>, B:Set<T>, n:UInt
+  assume h
+  obtain xs where hxs: no_dup(xs) and set_of(xs) = A and length(xs) = n
+    from expand has_card in conjunct 0 of h
+  have nd: no_dup(filter(xs, fun z:T { z ∈ B }))
+    by apply no_dup_filter<T>[xs, fun z:T { z ∈ B }] to conjunct 0 of hxs
+  have s: set_of(filter(xs, fun z:T { z ∈ B })) = B by
+    apply member_equal<T>[set_of(filter(xs, fun z:T { z ∈ B })), B] to {
+      arbitrary y:T
+      replace member_set_of_contains<T>[filter(xs, fun z:T { z ∈ B }), y]
+            | contains_filter<T>[xs, fun z:T { z ∈ B }, y]
+      have fwd: if contains(xs, y) and y ∈ B then y ∈ B by {
+        assume p
+        conjunct 1 of p
+      }
+      have bkwd: if y ∈ B then contains(xs, y) and y ∈ B by {
+        assume yB
+        have yA: y ∈ A by apply (expand operator ⊆ in conjunct 1 of h)[y] to yB
+        have cy: contains(xs, y) by {
+          replace symmetric member_set_of_contains<T>[xs, y] | conjunct 1 of hxs
+          yA
+        }
+        cy, yB
+      }
+      fwd, bkwd
+    }
+  choose length(filter(xs, fun z:T { z ∈ B }))
+  expand has_card
+  choose filter(xs, fun z:T { z ∈ B })
+  nd, s, .
+end
+
+// The number of subsets of a listed set, by halving: if `x ∉ A`, the
+// subsets of `insert(x, A)` are those of `A` and each of them with `x`
+// added, so `has_card(𝒫({1, 2, 3}), 8)` needs no list of the 8 subsets
+// (#1518). Registered `auto`.
+theorem has_card_power_set_insert_not_member: all T:type. all x:T, A:Set<T>, n:UInt.
+  if not (x ∈ A)
+  then has_card(power_set(insert(x, A)), n) = (n % 2 = 0 and has_card(power_set(A), n ÷ 2))
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, n:UInt
+  assume nxA
+  have two: 0 < 2 by evaluate
+  have dbl: all k:UInt. if has_card(power_set(A), k)
+                        then has_card(power_set(insert(x, A)), k + k) by {
+    arbitrary k:UInt
+    assume hk
+    have disj: all C:Set<T>. not (C ∈ power_set(A)
+                                  and C ∈ image(power_set(A), fun S:Set<T> { insert(x, S) })) by {
+      arbitrary C:Set<T>
+      assume p
+      have CA: C ⊆ A by conjunct 0 of p
+      obtain R where hR: R ⊆ A and insert(x, R) = C from conjunct 1 of p
+      have xC: x ∈ C by {
+        replace symmetric (conjunct 1 of hR).
+      }
+      have xA: x ∈ A by apply (expand operator ⊆ in CA)[x] to xC
+      conclude false by apply nxA to xA
+    }
+    have half: all a:Set<T>, b:Set<T>. if a ⊆ A and insert(x, a) = insert(x, b) then a ⊆ b by {
+      arbitrary a:Set<T>, b:Set<T>
+      assume q
+      expand operator ⊆
+      arbitrary y:T
+      assume ya
+      have y1: y ∈ insert(x, a) by ya
+      have y2: y ∈ insert(x, b) by replace conjunct 1 of q in y1
+      cases y2
+      case xy: x = y {
+        have xa: x ∈ a by replace symmetric xy in ya
+        have xA: x ∈ A by apply (expand operator ⊆ in conjunct 0 of q)[x] to xa
+        conclude false by apply nxA to xA
+      }
+      case yb: y ∈ b { yb }
+    }
+    have inj: all a:Set<T>, b:Set<T>. if a ∈ power_set(A) and b ∈ power_set(A)
+                                       and insert(x, a) = insert(x, b) then a = b by {
+      arbitrary a:Set<T>, b:Set<T>
+      assume p
+      have aA: a ⊆ A by conjunct 0 of p
+      have bA: b ⊆ A by conjunct 1 of p
+      have e: insert(x, a) = insert(x, b) by conjunct 2 of p
+      apply subset_equal<T>[a, b] to (apply half[a, b] to aA, e), (apply half[b, a] to bA, symmetric e)
+    }
+    have hI: has_card(image(power_set(A), fun S:Set<T> { insert(x, S) }), k)
+      by apply has_card_image<Set<T>, Set<T>>[power_set(A), fun S:Set<T> { insert(x, S) }, k]
+         to hk, inj
+    replace power_set_insert<T>[x, A]
+    apply has_card_union_disjoint<Set<T>>[power_set(A),
+             image(power_set(A), fun S:Set<T> { insert(x, S) }), k, k] to hk, hI, disj
+  }
+  suffices has_card(power_set(insert(x, A)), n) ⇔ (n % 2 = 0 and has_card(power_set(A), n ÷ 2))
+    by iff_equal[has_card(power_set(insert(x, A)), n), n % 2 = 0 and has_card(power_set(A), n ÷ 2)]
+  have fwd: if has_card(power_set(insert(x, A)), n)
+            then n % 2 = 0 and has_card(power_set(A), n ÷ 2) by {
+    assume h
+    have sub: power_set(A) ⊆ power_set(insert(x, A)) by {
+      expand operator ⊆
+      arbitrary S:Set<T>
+      assume SA: S ∈ power_set(A)
+      have SA': S ⊆ A by SA
+      suffices S ⊆ insert(x, A) by .
+      expand operator ⊆
+      arbitrary y:T
+      assume yS
+      conclude x = y or y ∈ A by apply (expand operator ⊆ in SA')[y] to yS
+    }
+    obtain k where hk: has_card(power_set(A), k)
+      from apply has_card_subset<Set<T>>[power_set(insert(x, A)), power_set(A), n] to h, sub
+    have h2: has_card(power_set(insert(x, A)), k + k) by apply dbl[k] to hk
+    have nk: n = k + k by apply has_card_unique<Set<T>>[power_set(insert(x, A)), n, k + k] to h, h2
+    replace nk | symmetric uint_two_mult[k] | (apply uint_mult_div_left_inverse[k, 2] to two)
+    (apply uint_mult_mod_left_zero[k, 2] to two), hk
+  }
+  have bkwd: if n % 2 = 0 and has_card(power_set(A), n ÷ 2)
+             then has_card(power_set(insert(x, A)), n) by {
+    assume h
+    have d: (n ÷ 2) * 2 + n % 2 = n by apply uint_div_mod[n, 2] to two
+    have nn: n ÷ 2 + n ÷ 2 = n by {
+      replace symmetric uint_two_mult[n ÷ 2] | uint_mult_commute[2, n ÷ 2]
+      replace conjunct 0 of h in d
+    }
+    have r: has_card(power_set(insert(x, A)), n ÷ 2 + n ÷ 2) by apply dbl[n ÷ 2] to conjunct 1 of h
+    replace nn in r
+  }
+  fwd, bkwd
+end
+
+auto has_card_power_set_insert_not_member
+
+// If `x ∈ A`, inserting `x` changes nothing. Registered `auto`.
+theorem has_card_power_set_insert_member: all T:type. all x:T, A:Set<T>, n:UInt.
+  if x ∈ A then has_card(power_set(insert(x, A)), n) = has_card(power_set(A), n)
+proof
+  arbitrary T:type
+  arbitrary x:T, A:Set<T>, n:UInt
+  assume xA
+  have eq: insert(x, A) = A by
+    apply member_equal<T>[insert(x, A), A] to {
+      arbitrary y:T
+      have fwd: if x = y or y ∈ A then y ∈ A by {
+        assume h
+        cases h
+        case xy: x = y { replace xy in xA }
+        case yA: y ∈ A { yA }
+      }
+      have bkwd: if y ∈ A then x = y or y ∈ A by {
+        assume yA
+        yA
+      }
+      fwd, bkwd
+    }
+  replace eq.
+end
+
+auto has_card_power_set_insert_member
+
 /********************** inclusion-exclusion **********************/
 
 // Inclusion-exclusion for two lists without duplicates: if `us` lists
