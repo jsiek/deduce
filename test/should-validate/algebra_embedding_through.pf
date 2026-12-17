@@ -1,0 +1,97 @@
+// `algebra` reads `real(...)` through `+` and `*` also when it combines
+// given equations (#1520), and reads `pos(...)` through `+` and `*` as it
+// does `real` and `rat` (#1524); it folds back `rat` and `real` of UInt,
+// and reads the embeddings through in inequalities too (#1528).
+import UInt
+import Int
+import Rat
+import Real
+import Linear
+import Ring
+
+theorem rat_uint_through: all m:UInt, n:UInt. rat(m + n) = rat(m) + rat(n)
+proof
+  arbitrary m:UInt, n:UInt
+  algebra
+end
+
+theorem real_uint_through: all m:UInt, n:UInt. real(m * n) = real(m) * real(n)
+proof
+  arbitrary m:UInt, n:UInt
+  algebra
+end
+
+theorem rat_uint_nested: all m:UInt, n:UInt. rat(m * (n + 1)) = rat(m) * rat(n) + rat(m)
+proof
+  arbitrary m:UInt, n:UInt
+  algebra
+end
+
+theorem real_ineq_given: all a:Int, M:Real. if M ≤ real(+1 + a) then M ≤ real(a) + real(+1)
+proof
+  arbitrary a:Int, M:Real
+  assume h
+  algebra with h
+end
+
+theorem real_ineq_nested: all a:Int, b:Int, M:Real.
+  if M ≤ real(+1 + a * b) then M ≤ real(a) * real(b) + real(+1)
+proof
+  arbitrary a:Int, b:Int, M:Real
+  assume h
+  algebra with h
+end
+
+theorem rat_uint_ineq_given: all m:UInt, n:UInt, x:Rat. if x < rat(m + n) then x < rat(m) + rat(n)
+proof
+  arbitrary m:UInt, n:UInt, x:Rat
+  assume h
+  algebra with h
+end
+
+theorem pos_ineq: all k:UInt. +2 * pos(k) ≤ pos(2 * k + 1)
+proof
+  arbitrary k:UInt
+  algebra
+end
+
+theorem pos_ineq_given: all k:UInt, t:Int. if pos(1 + k) ≤ t then pos(k) < t
+proof
+  arbitrary k:UInt, t:Int
+  assume h
+  algebra with h
+end
+
+theorem with_given: all y:Int, w:Int, t:Real. if t = real(+2) then
+  real(y) * real(w) * t = real(+2 * y * w)
+proof
+  arbitrary y:Int, w:Int, t:Real
+  assume ht
+  algebra with ht
+end
+
+theorem pos_add_one: all k:UInt. pos(1 + k) = +1 + pos(k)
+proof
+  arbitrary k:UInt
+  algebra
+end
+
+theorem pos_square_step: all k:UInt.
+  pos(1 + k) ^ 2 - +3 * pos(1 + k) = (pos(k) ^ 2 - +3 * pos(k)) + +2 * pos(k) - +2
+proof
+  arbitrary k:UInt
+  algebra
+end
+
+theorem pos_product: all a:UInt, b:UInt. pos((a + 1) * b) = pos(a) * pos(b) + pos(b)
+proof
+  arbitrary a:UInt, b:UInt
+  algebra
+end
+
+theorem pos_with_given: all k:UInt, t:Int. if t = +2 then pos(1 + k) * t = +2 + +2 * pos(k)
+proof
+  arbitrary k:UInt, t:Int
+  assume ht
+  algebra with ht
+end

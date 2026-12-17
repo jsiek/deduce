@@ -52,7 +52,8 @@ from math import gcd, lcm
 from typing import Any, Callable, cast
 
 from abstract_syntax import (
-    DISCRETE_DEFS, LINEAR_DEFS, RING_DEFS, AST, AlgebraGoal, AllElim, AllElimTypes, And, Bool, Call,
+    DISCRETE_DEFS, LINEAR_DEFS, RING_DEFS, AST, AlgebraGoal, AllElim, AllElimTypes, And,
+    AutoRewriteRule, Bool, Call, equation_vars, split_equation,
     ConceptRef, Env, Formula, FunctionType, IfThen, OverloadedVar, PVar, Proof,
     ResolvedVar, Term, TermBinding, TermInst, Type, Var, VarRef, base_name, full_reduce,
     get_dont_reduce_opaque, get_reduce_only, get_unfold_depth,
@@ -248,7 +249,8 @@ class _Reifier:
         e = ('pow', self.ring(a), uintToInt(k), k)
         if all(len(_poly(p, True)) <= _MAX_TERMS for p in _frac(e)):
           return e
-      case ('real' | 'rat', [x]) if self.embed and (through := self.embedded(t, x)) is not None:
+      case ('real' | 'rat' | 'pos', [x]) if self.embed \
+          and (through := self.embedded(t, x)) is not None:
         return through
     return self.atom(t)
 
@@ -751,12 +753,15 @@ def _check_linear(proof: AlgebraGoal, goal: Formula, negated: Formula | None,
                      and r[1].typeof == ty], ty, ring_note, env, check_proof)
     return
 
+  written = goal  # for the message, before the rewriting below
   if merge and (eqs := _atom_equations(proof, sides, env, check_proof)):
     # Rewrite the goal and the givens by the equations, as `replace`
-    # would, and read them again.
-    for eq in eqs:
-      goal = rewrite_aux(loc, goal, eq, env)
-      available = [rewrite_aux(loc, c, eq, env) for c in available]
+    # would, and read them again. As written: reducing would fold
+    # `real(+1) + real(a)` back to `real(+1 + a)` (#1528).
+    with reducing_as_written():
+      for eq in eqs:
+        goal = rewrite_aux(loc, goal, eq, env)
+        available = [rewrite_aux(loc, c, eq, env) for c in available]
     negated = _negation(goal)
     target = _relation(negated if negated is not None else goal)
     relations = [r for c in available if (r := _relation(c)) is not None]
@@ -776,7 +781,7 @@ def _check_linear(proof: AlgebraGoal, goal: Formula, negated: Formula | None,
       cert = certificate([(rel, _plus(form(b), form(a), -1))
                           for (rel, a, b) in [unit_fact] + extra + hyps])
       if cert is None:
-        _fail(loc, goal, [(r, _show(a, reifier.atoms), _show(b, reifier.atoms))
+        _fail(loc, written, [(r, _show(a, reifier.atoms), _show(b, reifier.atoms))
                           for (r, a, b) in hyps], ring_note)
       assert cert is not None
       return _integral(cert)
@@ -959,12 +964,13 @@ def _check_discrete(proof: AlgebraGoal, goal: Formula, negated: Formula | None,
       out += [('le', ('zero',), _rexpr({m: Fraction(1)})) for m in monos]
     return out
 
-  def certify(used: list[tuple[str, Term, Term]]) \
+  def certify(used: list[tuple[str, Term, Term]], embed: bool) \
       -> tuple[_Reifier, DFact | None, list[DFact], list[list[Fraction]]]:
     """Reify ``used`` and the target, and find the certificates: one for
     each refutation, with a coefficient for `0 < 1`, then the negated
-    target's (if any), then each fact's, those of ``used`` last."""
-    semi = _Reifier()
+    target's (if any), then each fact's, those of ``used`` last. If
+    ``embed``, read `pos` through (#1528)."""
+    semi = _Reifier(embed=embed)
     hyps: list[DFact] = [(rel, semi.ring(a), semi.ring(b)) for (rel, a, b) in used]
     g = None if target is None else \
         (target[0], semi.ring(target[1]), semi.ring(target[2]))
@@ -993,12 +999,26 @@ def _check_discrete(proof: AlgebraGoal, goal: Formula, negated: Formula | None,
 
   # Build the instance from only the givens the certificates use, and
   # their atoms, as the rational path does (#1363).
-  semi, g, facts, certs = certify(rels)
+  try:
+    embed = False
+    semi, g, facts, certs = certify(rels, embed)
+  except UserError:
+    # Read `pos` through, as the ring mode does (#1528), if that reads
+    # the facts differently: `pos(2 * k + 1)` as `2·pos(k) + 1`.
+    sides = [s for (_, a, b) in rels + ([target] if target else []) for s in (a, b)]
+    plain, through = _Reifier(), _Reifier(embed=True)
+    for s in sides:
+      plain.ring(s)
+      through.ring(s)
+    if through.atoms == plain.atoms:
+      raise
+    embed = True
+    semi, g, facts, certs = certify(rels, embed)
   k = 0 if target is None else 1
   first = 1 + k + len(facts) - len(rels)
   used = [r for i, r in enumerate(rels) if any(cs[first + i] for cs in certs)]
   if len(used) < len(rels):
-    semi, g, facts, certs = certify(used)
+    semi, g, facts, certs = certify(used, embed)
 
   # Orient each equation by the sign of its coefficients, and drop the
   # facts that no certificate uses.
@@ -1039,7 +1059,8 @@ def _check_discrete(proof: AlgebraGoal, goal: Formula, negated: Formula | None,
   for p in _conjuncts(_reduce(loc, hold, proof.names, DISCRETE_DEFS + RING_DEFS,
                               [], env)):
     if any(isinstance(q, Bool) and q.value is True for q in _forms(p, env)) \
-       or any(_same(p, f) for f in givens):
+       or any(_same(p, f) for f in givens) \
+       or (embed and any(_same_folded(proof, p, f, env) for f in givens)):
       continue
     try:
       identity = ring and _check_ring(proof, p, env, check_proof, False) is None
@@ -1077,6 +1098,15 @@ def _atom_equations(proof: AlgebraGoal, sides: list[Term], env: Env,
            if t is not rep[k]]
   bld = _Builder(proof.location, proof.names, env)
   for t in lin.atoms:
+    # An embedding of a sum or product, such as `real(+1 + a)`, is the
+    # sum or product of the embeddings, `real(+1) + real(a)`, which `lin`
+    # reads (#1528).
+    if (pushed := _pushed(t, proof.names)) is not None:
+      try:
+        pairs.append((t, type_synth_term(pushed, env, None, [])))
+      except UserError:
+        pass
+      continue
     # A constant, such as `real(+5) ^ 2`, is the literal `real(+25)`
     # (#1379).
     k = key(t)
@@ -1126,6 +1156,26 @@ def _atom_equations(proof: AlgebraGoal, sides: list[Term], env: Env,
     except UserError:
       pass
   return sorted(eqs, key=lambda eq: -len(str(cast(Call, eq).args[0])))
+
+
+def _pushed(t: Term, names: dict[str, list[str]]) -> Term | None:
+  """``t``, the embedding `real`, `rat`, or `pos` of a sum or product of
+  terms of one type, with the embedding pushed into the operands, at
+  every level: `real(+1 + a * b)` is `real(+1) + real(a) * real(b)`."""
+  match _call(t):
+    case ('real' | 'rat' | 'pos', [x]) if (c := _call(x)) is not None \
+        and c[0] in ('+', '*') and len(c[1]) >= 2 \
+        and all(a.typeof == x.typeof for a in c[1]):
+      op = OverloadedVar(t.location, None, names.get(c[0], []))
+      args: list[Term] = []
+      for a in c[1]:
+        e = Call(t.location, t.typeof, cast(Call, t).rator, [a])
+        args.append(_pushed(e, names) or e)
+      r = args[0]
+      for a in args[1:]:
+        r = Call(t.location, None, op, [r, a])
+      return r
+  return None
 
 
 def _int_literal(t: Term, q: Fraction, bld: _Builder) -> Term | None:
@@ -1316,53 +1366,67 @@ def _check_combination(proof: AlgebraGoal, goal: Formula, env: Env,
   if not givens:
     return ''
   field = ring and 'field_prove' in proof.names and _has_model(proof, env, 'Field', ty)
+
+  def search(reifier: _Reifier) -> tuple[list[int], list[tuple[int, ...]], list[Fraction] | None]:
+    """The givens used, the monomials of the multipliers, and their
+    coefficients (None if there are none), reading with ``reifier``."""
+    def diff(x: Term, y: Term) -> tuple[Poly, Poly]:
+      """The numerator and denominator of `x - y`."""
+      ex, ey = reifier.ring(x), reifier.ring(y)
+      (nx, dx), (ny, dy) = (_frac(ex), _frac(ey)) if field else ((ex, _ONE), (ey, _ONE))
+      pdx, pdy = _poly(dx), _poly(dy)
+      return _plus(_times(_poly(nx), pdy), _times(_poly(ny), pdx), -1), _times(pdx, pdy)
+
+    gn, gd = diff(lhs, rhs)
+    hs = [diff(l, r) for l, r in givens]
+    # The givens that share an unknown with the goal, or with such a given.
+    def unknowns(*ps: Poly) -> set[int]:
+      return {i for p in ps for m in p for i, k in enumerate(m) if k}
+    atoms = unknowns(gn, gd)
+    used: list[int] = []
+    grown = True
+    while grown:
+      grown = False
+      for i, h in enumerate(hs):
+        if i not in used and unknowns(*h) & atoms:
+          used.append(i)
+          atoms |= unknowns(*h)
+          grown = True
+    # Clear the denominators: `gn / gd = Σ c_i * hn_i / hd_i` holds if
+    # `gn * Π hd = Σ c_i * hn_i * gd * Π_{j ≠ i} hd_j`.
+    target = gn
+    for i in used:
+      target = _times(target, hs[i][1])
+    ks = []
+    for i in used:
+      k = _times(hs[i][0], gd)
+      for j in used:
+        if j != i:
+          k = _times(k, hs[j][1])
+      ks.append(k)
+    monos: list[tuple[int, ...]] = []
+    for degree in range(_MAX_DEGREE + 1):
+      monos = [_mono(c) for d in range(degree + 1)
+               for c in itertools.combinations_with_replacement(sorted(atoms), d)]
+      if len(used) * len(monos) > _MAX_UNKNOWNS:
+        break
+      solution = _solve([_times({m: Fraction(1)}, k) for k in ks for m in monos], target)
+      if solution is not None and (field or all(q.denominator == 1 for q in solution)):
+        return used, monos, solution
+    return used, monos, None
+
   reifier = _Reifier(ring, field)
-
-  def diff(x: Term, y: Term) -> tuple[Poly, Poly]:
-    """The numerator and denominator of `x - y`."""
-    ex, ey = reifier.ring(x), reifier.ring(y)
-    (nx, dx), (ny, dy) = (_frac(ex), _frac(ey)) if field else ((ex, _ONE), (ey, _ONE))
-    pdx, pdy = _poly(dx), _poly(dy)
-    return _plus(_times(_poly(nx), pdy), _times(_poly(ny), pdx), -1), _times(pdx, pdy)
-
-  gn, gd = diff(lhs, rhs)
-  hs = [diff(l, r) for l, r in givens]
-  # The givens that share an unknown with the goal, or with such a given.
-  def unknowns(*ps: Poly) -> set[int]:
-    return {i for p in ps for m in p for i, k in enumerate(m) if k}
-  atoms = unknowns(gn, gd)
-  used: list[int] = []
-  grown = True
-  while grown:
-    grown = False
-    for i, h in enumerate(hs):
-      if i not in used and unknowns(*h) & atoms:
-        used.append(i)
-        atoms |= unknowns(*h)
-        grown = True
-  # Clear the denominators: `gn / gd = Σ c_i * hn_i / hd_i` holds if
-  # `gn * Π hd = Σ c_i * hn_i * gd * Π_{j ≠ i} hd_j`.
-  target = gn
-  for i in used:
-    target = _times(target, hs[i][1])
-  ks = []
-  for i in used:
-    k = _times(hs[i][0], gd)
-    for j in used:
-      if j != i:
-        k = _times(k, hs[j][1])
-    ks.append(k)
-  solution: list[Fraction] | None = None
-  monos: list[tuple[int, ...]] = []
-  for degree in range(_MAX_DEGREE + 1):
-    monos = [_mono(c) for d in range(degree + 1)
-             for c in itertools.combinations_with_replacement(sorted(atoms), d)]
-    if len(used) * len(monos) > _MAX_UNKNOWNS:
-      break
-    solution = _solve([_times({m: Fraction(1)}, k) for k in ks for m in monos], target)
-    if solution is not None and (field or all(q.denominator == 1 for q in solution)):
-      break
-    solution = None
+  used, monos, solution = search(reifier)
+  if solution is None:
+    # Read the embeddings through, as `_check_ring` does (#1504), if
+    # that reads the terms differently: `real(+2 * y * w)` as
+    # `2·real(y)·real(w)` (#1520).
+    through = _Reifier(ring, field, embed=True)
+    for t in [lhs, rhs] + [s for g in givens for s in g]:
+      through.ring(t)
+    if through.atoms != reifier.atoms:
+      reifier = _Reifier(ring, field, embed=True)
+      used, monos, solution = search(reifier)
   if solution is None:
     sym = '\n'.join('\t' + str(l) + ' = ' + str(r) for l, r in givens)
     return ('algebra could not prove\n\t' + str(goal)
@@ -1545,10 +1609,61 @@ def _check_conclusion(proof: AlgebraGoal, frm: Formula, goal: Formula,
     # The goal's Int operations on a UInt, `x - 3` and `- 3`, unfold to
     # the conclusion's `x - pos(3)` and `- pos(3)` (that is, `-3`).
     forms.append(_with_reduce(mixed, goal, env, opaque=True))
-  if not any(_same(frm, g) or (isinstance(g, Bool) and g.value is True)
-             for g in forms):
-    user_error(proof.location, 'algebra proved\n\t' + str(frm)
-               + '\ninstead of\n\t' + str(goal))
+  if any(_same(frm, g) or (isinstance(g, Bool) and g.value is True) for g in forms):
+    return
+  if _same_folded(proof, frm, goal, env):
+    return
+  user_error(proof.location, 'algebra proved\n\t' + str(frm)
+             + '\ninstead of\n\t' + str(goal))
+
+
+# The theorems that fold an embedding read through `+` and `*` back, for
+# the embeddings that have no auto rules to do it: `pos` (#1524), and
+# `rat` and `real` of UInt (#1528), with the constants of Rat and Real,
+# `rat(+1)` and `real(+1)`, as those of UInt, `rat(1)` and `real(1)`.
+# Each with whether it is stated the other way, unfolding: `rat_uint_add`
+# is `rat(m + n) = rat(m) + rat(n)`.
+_FOLDS = (('add_pos_pos', False), ('mult_pos_pos', False),
+          ('rat_uint_add', True), ('rat_uint_mult', True),
+          ('real_uint_add', True), ('real_uint_mult', True),
+          ('rat_uint_int', True), ('real_int_pos', False))
+
+
+def _same_folded(proof: AlgebraGoal, frm: Formula, goal: Formula, env: Env) -> bool:
+  """Whether ``frm`` is ``goal``, or ``goal`` is true, with the
+  embeddings folded back on both (``_FOLDS``)."""
+  rules: list[AutoRewriteRule] = []
+  loc = proof.location
+  for name, unfolding in _FOLDS:
+    if name in proof.names:
+      eq = env.get_formula_of_proof_var(PVar(loc, proof.names[name][0]))
+      lhs, rhs = split_equation(loc, eq, env)
+      rules.append(AutoRewriteRule(eq, equation_vars(eq), [], *((rhs, lhs) if unfolding else (lhs, rhs))))
+  if not rules:
+    return False
+
+  def fold(t: Formula) -> Formula:
+    # As written: reducing would turn `rat(1)` back into `rat(+1)`.
+    with reducing_as_written():
+      while True:
+        new = t
+        for rule in rules:
+          new = rewrite_aux(loc, new, rule, env)
+        if new == t:
+          return t
+        t = new
+
+  folded, folded_goal = fold(frm), fold(goal)
+  reduced_goal = folded_goal.reduce(env)
+  if not (_same(folded, folded_goal) or _same(folded.reduce(env), reduced_goal)
+          or (isinstance(reduced_goal, Bool) and reduced_goal.value is True)):
+    return False
+  # The proof uses the theorems, though the source doesn't name them
+  # (for `--postulates`).
+  for name, _ in _FOLDS:
+    if name in proof.names:
+      record_implicit_use(proof.names[name][0])
+  return True
 
 
 def _mixed_ops(t: AST) -> list[Term]:
