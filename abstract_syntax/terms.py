@@ -629,7 +629,11 @@ class VarRef(Term):
           print('\t var ' + name + ' ===> ' + str(res))
         if isinstance(res, Union):
           return self if get_eval_all() else auto_rewrites(self, env)
-        return res.reduce(env)
+        red = res.reduce(env)
+        if isinstance(red, Lambda) and red.name is None:
+          red = Lambda(red.location, red.typeof, red.vars, red.body, env=red.env,
+                       unreduced=red.unreduced, name=name)
+        return red
       else:
         return self if get_eval_all() else auto_rewrites(self, env)
     else:
@@ -841,6 +845,10 @@ class Lambda(Term):
   # applied to `{2, 3}`, `{2, 3} ⊆ A` is decided by `insert_subset`
   # (#1479).
   unreduced: Optional[Term] = None
+  # The function this lambda is the definition of, as `prime` passed as
+  # a value to `all_of`: a call tries the auto rules about it before
+  # unfolding, as for a call `prime(2)` written out (#1495).
+  name: Optional[str] = None
 
   def substitute(self, sub: Mapping[str, Term | Type | RecFun | GenRecFun]) -> Term | RecFun | GenRecFun:
     return super().substitute(_unshadowed(sub, [x for x, _ in self.vars]))
@@ -879,12 +887,12 @@ class Lambda(Term):
     if get_eval_all():
       return Lambda(self.location, self.typeof, self.vars, self.body,
                     env=self.env if self.env is not None else env,
-                    unreduced=self.unreduced)
+                    unreduced=self.unreduced, name=self.name)
     else:
       return Lambda(self.location, self.typeof, self.vars,
                     self.body.reduce(env),
                     unreduced=(self.body if self.unreduced is None else self.unreduced)
-                    if get_reduce_all() else None)
+                    if get_reduce_all() else None, name=self.name)
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> Lambda:
     body_env = {x:y for (x,y) in env.items()}
@@ -1624,6 +1632,16 @@ class Call(Term):
                    flatten_assoc_list(assoc_name, args))
 
       case Lambda(loc, _, vars, body):
+        if fun.name is not None and not isinstance(self.rator, VarRef) \
+           and get_reduce_all() and not get_eval_all():
+          # A function passed as a value, as `prime` to `all_of`: its
+          # auto rules apply before it is unfolded (#1495).
+          num_rewrites = get_num_rewrites()
+          named = Call(self.location, self.typeof,
+                       ResolvedVar(loc, fun.typeof, fun.name), args)
+          rewritten = auto_rewrites(named, env)
+          if num_rewrites < get_num_rewrites():
+            return rewritten.reduce(env)
         # Note (Phase 5 / Step 22): no debugger hook here.
         # ``do_call`` forwards to ``do_function_call`` which is
         # already hooked; trapping a second time here would
