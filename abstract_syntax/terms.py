@@ -1900,6 +1900,18 @@ class SwitchCase(AST):
       case _:
         return False
 
+def _env_values(names: Iterable[str], env: Env) -> dict[str, Term]:
+  """The values that evaluation bound in ``env`` to those of ``names`` that
+  are parameters or pattern variables: not the functions and constructors
+  of the program, whose definitions are not terms (a `fun` is a lambda)."""
+  sub: dict[str, Term] = {}
+  for x in names:
+    b = env.dict.get(x)
+    if isinstance(b, TermBinding) and isinstance(b.defn, Term) \
+       and (b.value or not isinstance(b.defn, Lambda)):
+      sub[x] = b.defn
+  return sub
+
 @dataclass
 class Switch(Term):
   subject: Term
@@ -1940,8 +1952,17 @@ class Switch(Term):
               ret = new_body.reduce(new_env)
               set_reduce_only(old_defs)
             return ret
-      ret = Switch(self.location, self.typeof, new_subject, self.cases)
-      return ret
+      cases = self.cases
+      if get_eval_all():
+        # Evaluation binds the parameters of the enclosing calls in `env`
+        # instead of substituting them, so the cases, which stay as they
+        # are, get their values here: `2 * m` is not `switch m { … x … }`
+        # with the `x` of `operator*(dub_inc(x), y)` unbound (#1521).
+        cases = [SwitchCase(c.location, c.pattern,
+                            cast(Term, c.body.substitute(_env_values(
+                              c.body.free_vars() - set(c.pattern.bindings()), env))))
+                 for c in self.cases]
+      return Switch(self.location, self.typeof, new_subject, cases)
 
   def __eq__(self, other: object) -> bool:
     if not isinstance(other, Switch):

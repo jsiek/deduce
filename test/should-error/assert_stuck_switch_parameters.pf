@@ -1,0 +1,6 @@
+// The term a failing assert prints has no unbound parameter of the
+// definitions it unfolded: `2 * m` shows `0 + y'`, not the `x + y'` of
+// `operator*(dub_inc(x), y)` (#1521).
+import UInt
+
+assert some m:UInt. 7 = 2 * m + 1

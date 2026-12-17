@@ -1,0 +1,4 @@
+./test/should-error/assert_stuck_switch_parameters.pf:6.1-6.34: assert could not evaluate this to true or false; it evaluated to:
+	some m:UInt. 7 = switch m { case bzero { 0 } case dub_inc(y') { dub(dub_inc(0 + y' + 0 * y')) } case inc_dub(y') { dub_inc(0 + dub(y' + 0 * y')) } } + 1
+It uses a function, something with no definition (such as a `postulate fun`), or an operation that does not apply (such as an out-of-bounds index).
+To reason about it, prove a theorem instead.
