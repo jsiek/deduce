@@ -1052,8 +1052,10 @@ ALGEBRA_NAMES = (
   'field_prove', 'rvar', 'rzero', 'rone', 'rconst', 'radd', 'rsub', 'rneg',
   'rmul', 'rpow', 'rinv', 'rdiv', 'rfrac',
   'ring_eq_combine', 'dlin_eq_combine', '+',
-  # To fold `pos` back after reading it through `+` and `*` (#1524).
-  'add_pos_pos', 'mult_pos_pos',
+  # To fold `pos`, and `rat` and `real` of UInt, back after reading them
+  # through `+` and `*` (#1524, #1528).
+  'add_pos_pos', 'mult_pos_pos', 'rat_uint_add', 'rat_uint_mult',
+  'real_uint_add', 'real_uint_mult', 'rat_uint_int', 'real_int_pos',
 ) + LINEAR_DEFS + RING_DEFS + DISCRETE_DEFS
 
 @dataclass

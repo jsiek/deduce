@@ -1,0 +1,13 @@
+// Reading `rat` of UInt through `+` and `*` (#1528) does not prove a
+// false equation, and the message shows the goal as written.
+import UInt
+import Int
+import Rat
+import Linear
+import Ring
+
+theorem wrong: all m:UInt, n:UInt. rat(m + n) = rat(m) * rat(n)
+proof
+  arbitrary m:UInt, n:UInt
+  algebra
+end

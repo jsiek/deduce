@@ -1,0 +1,8 @@
+./test/should-error/algebra_embedding_false.pf:12.3-12.10: algebra could not prove
+	rat(m + n) = rat(m) * rat(n)
+by a linear combination of the givens (there are none)
+as polynomials, the two sides are
+	rat(m + n)
+and
+	rat(m)·rat(n)
+see ref/algebra.html
