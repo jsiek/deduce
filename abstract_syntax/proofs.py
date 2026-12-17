@@ -1052,6 +1052,8 @@ ALGEBRA_NAMES = (
   'field_prove', 'rvar', 'rzero', 'rone', 'rconst', 'radd', 'rsub', 'rneg',
   'rmul', 'rpow', 'rinv', 'rdiv', 'rfrac',
   'ring_eq_combine', 'dlin_eq_combine', '+',
+  # To fold `pos` back after reading it through `+` and `*` (#1524).
+  'add_pos_pos', 'mult_pos_pos',
 ) + LINEAR_DEFS + RING_DEFS + DISCRETE_DEFS
 
 @dataclass

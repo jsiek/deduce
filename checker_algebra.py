@@ -248,7 +248,8 @@ class _Reifier:
         e = ('pow', self.ring(a), uintToInt(k), k)
         if all(len(_poly(p, True)) <= _MAX_TERMS for p in _frac(e)):
           return e
-      case ('real' | 'rat', [x]) if self.embed and (through := self.embedded(t, x)) is not None:
+      case ('real' | 'rat' | 'pos', [x]) if self.embed \
+          and (through := self.embedded(t, x)) is not None:
         return through
     return self.atom(t)
 
@@ -1316,53 +1317,67 @@ def _check_combination(proof: AlgebraGoal, goal: Formula, env: Env,
   if not givens:
     return ''
   field = ring and 'field_prove' in proof.names and _has_model(proof, env, 'Field', ty)
+
+  def search(reifier: _Reifier) -> tuple[list[int], list[tuple[int, ...]], list[Fraction] | None]:
+    """The givens used, the monomials of the multipliers, and their
+    coefficients (None if there are none), reading with ``reifier``."""
+    def diff(x: Term, y: Term) -> tuple[Poly, Poly]:
+      """The numerator and denominator of `x - y`."""
+      ex, ey = reifier.ring(x), reifier.ring(y)
+      (nx, dx), (ny, dy) = (_frac(ex), _frac(ey)) if field else ((ex, _ONE), (ey, _ONE))
+      pdx, pdy = _poly(dx), _poly(dy)
+      return _plus(_times(_poly(nx), pdy), _times(_poly(ny), pdx), -1), _times(pdx, pdy)
+
+    gn, gd = diff(lhs, rhs)
+    hs = [diff(l, r) for l, r in givens]
+    # The givens that share an unknown with the goal, or with such a given.
+    def unknowns(*ps: Poly) -> set[int]:
+      return {i for p in ps for m in p for i, k in enumerate(m) if k}
+    atoms = unknowns(gn, gd)
+    used: list[int] = []
+    grown = True
+    while grown:
+      grown = False
+      for i, h in enumerate(hs):
+        if i not in used and unknowns(*h) & atoms:
+          used.append(i)
+          atoms |= unknowns(*h)
+          grown = True
+    # Clear the denominators: `gn / gd = Σ c_i * hn_i / hd_i` holds if
+    # `gn * Π hd = Σ c_i * hn_i * gd * Π_{j ≠ i} hd_j`.
+    target = gn
+    for i in used:
+      target = _times(target, hs[i][1])
+    ks = []
+    for i in used:
+      k = _times(hs[i][0], gd)
+      for j in used:
+        if j != i:
+          k = _times(k, hs[j][1])
+      ks.append(k)
+    monos: list[tuple[int, ...]] = []
+    for degree in range(_MAX_DEGREE + 1):
+      monos = [_mono(c) for d in range(degree + 1)
+               for c in itertools.combinations_with_replacement(sorted(atoms), d)]
+      if len(used) * len(monos) > _MAX_UNKNOWNS:
+        break
+      solution = _solve([_times({m: Fraction(1)}, k) for k in ks for m in monos], target)
+      if solution is not None and (field or all(q.denominator == 1 for q in solution)):
+        return used, monos, solution
+    return used, monos, None
+
   reifier = _Reifier(ring, field)
-
-  def diff(x: Term, y: Term) -> tuple[Poly, Poly]:
-    """The numerator and denominator of `x - y`."""
-    ex, ey = reifier.ring(x), reifier.ring(y)
-    (nx, dx), (ny, dy) = (_frac(ex), _frac(ey)) if field else ((ex, _ONE), (ey, _ONE))
-    pdx, pdy = _poly(dx), _poly(dy)
-    return _plus(_times(_poly(nx), pdy), _times(_poly(ny), pdx), -1), _times(pdx, pdy)
-
-  gn, gd = diff(lhs, rhs)
-  hs = [diff(l, r) for l, r in givens]
-  # The givens that share an unknown with the goal, or with such a given.
-  def unknowns(*ps: Poly) -> set[int]:
-    return {i for p in ps for m in p for i, k in enumerate(m) if k}
-  atoms = unknowns(gn, gd)
-  used: list[int] = []
-  grown = True
-  while grown:
-    grown = False
-    for i, h in enumerate(hs):
-      if i not in used and unknowns(*h) & atoms:
-        used.append(i)
-        atoms |= unknowns(*h)
-        grown = True
-  # Clear the denominators: `gn / gd = Σ c_i * hn_i / hd_i` holds if
-  # `gn * Π hd = Σ c_i * hn_i * gd * Π_{j ≠ i} hd_j`.
-  target = gn
-  for i in used:
-    target = _times(target, hs[i][1])
-  ks = []
-  for i in used:
-    k = _times(hs[i][0], gd)
-    for j in used:
-      if j != i:
-        k = _times(k, hs[j][1])
-    ks.append(k)
-  solution: list[Fraction] | None = None
-  monos: list[tuple[int, ...]] = []
-  for degree in range(_MAX_DEGREE + 1):
-    monos = [_mono(c) for d in range(degree + 1)
-             for c in itertools.combinations_with_replacement(sorted(atoms), d)]
-    if len(used) * len(monos) > _MAX_UNKNOWNS:
-      break
-    solution = _solve([_times({m: Fraction(1)}, k) for k in ks for m in monos], target)
-    if solution is not None and (field or all(q.denominator == 1 for q in solution)):
-      break
-    solution = None
+  used, monos, solution = search(reifier)
+  if solution is None:
+    # Read the embeddings through, as `_check_ring` does (#1504), if
+    # that reads the terms differently: `real(+2 * y * w)` as
+    # `2·real(y)·real(w)` (#1520).
+    through = _Reifier(ring, field, embed=True)
+    for t in [lhs, rhs] + [s for g in givens for s in g]:
+      through.ring(t)
+    if through.atoms != reifier.atoms:
+      reifier = _Reifier(ring, field, embed=True)
+      used, monos, solution = search(reifier)
   if solution is None:
     sym = '\n'.join('\t' + str(l) + ' = ' + str(r) for l, r in givens)
     return ('algebra could not prove\n\t' + str(goal)
@@ -1545,10 +1560,39 @@ def _check_conclusion(proof: AlgebraGoal, frm: Formula, goal: Formula,
     # The goal's Int operations on a UInt, `x - 3` and `- 3`, unfold to
     # the conclusion's `x - pos(3)` and `- pos(3)` (that is, `-3`).
     forms.append(_with_reduce(mixed, goal, env, opaque=True))
-  if not any(_same(frm, g) or (isinstance(g, Bool) and g.value is True)
-             for g in forms):
-    user_error(proof.location, 'algebra proved\n\t' + str(frm)
-               + '\ninstead of\n\t' + str(goal))
+  if any(_same(frm, g) or (isinstance(g, Bool) and g.value is True) for g in forms):
+    return
+  # Reading `pos` through `+` and `*` (#1524): fold it back on both sides.
+  if (folded_goal := _fold_pos(proof, goal, env)) is not None:
+    folded_goal = folded_goal.reduce(env)
+    folded = cast(Formula, _fold_pos(proof, frm, env)).reduce(env)
+    if _same(folded, folded_goal) \
+       or (isinstance(folded_goal, Bool) and folded_goal.value is True):
+      return
+  user_error(proof.location, 'algebra proved\n\t' + str(frm)
+             + '\ninstead of\n\t' + str(goal))
+
+
+def _fold_pos(proof: AlgebraGoal, frm: Formula, env: Env) -> Formula | None:
+  """``frm`` with `pos(n) + pos(m)` and `pos(n) * pos(m)` folded to
+  `pos(n + m)` and `pos(n * m)` (lib/IntAddSub.pf's `add_pos_pos` and
+  lib/IntMult.pf's `mult_pos_pos`), or None if they are not in scope.
+  Unlike `real` and `rat`, `pos` has no auto rules that fold it back
+  after `algebra` reads it through `+` and `*` (#1524)."""
+  names = [proof.names[n][0] for n in ('add_pos_pos', 'mult_pos_pos') if n in proof.names]
+  if len(names) < 2:
+    return None
+  loc = proof.location
+  eqs = [env.get_formula_of_proof_var(PVar(loc, n)) for n in names]
+  for n in names:
+    record_implicit_use(n)
+  while True:
+    new = frm
+    for eq in eqs:
+      new = rewrite_aux(loc, new, eq, env)
+    if new == frm:
+      return frm
+    frm = new
 
 
 def _mixed_ops(t: AST) -> list[Term]:
