@@ -1,0 +1,56 @@
+// `algebra` reads `rat(k)` and `real(k)` of a UInt literal `k` as the
+// number `k`, and an operation on numbers of two types, such as `n / 2`
+// with `n : Int`, as that operation on the wider type (#1496).
+import UInt
+import Int
+import Rat
+import Real
+import Linear
+import Ring
+
+theorem bug1: all n:Int. if rat(n) = 2 then 4 = 2 * rat(n)
+proof
+  arbitrary n:Int
+  assume e
+  algebra with e
+end
+
+theorem bug2: all n:Int. if 2/3 = n / 2 then rat(+4) = rat(+3) * rat(n)
+proof
+  arbitrary n:Int
+  assume e
+  algebra with e
+end
+
+theorem t_uint: all M:Real. if M < real(+1) and (real(+1) + M) / 2 ≤ M then false
+proof
+  arbitrary M:Real
+  assume h
+  algebra with (conjunct 0 of h) | (conjunct 1 of h)
+end
+
+theorem b: all s:Real. if s * s = real(5) then (1 + s) * (1 + s) = 6 + 2 * s
+proof
+  arbitrary s:Real
+  assume h
+  algebra with h
+end
+
+theorem g1: all n:Int. n / 2 + n / 2 = rat(n)
+proof
+  arbitrary n:Int
+  algebra
+end
+
+theorem g2: all M:Real. if M < real(+1) then (real(+1) + M) / 2 < real(+1)
+proof
+  arbitrary M:Real
+  assume h
+  algebra with h
+end
+
+theorem g3: all x:Rat. x / 4 * 4 = x
+proof
+  arbitrary x:Rat
+  algebra
+end

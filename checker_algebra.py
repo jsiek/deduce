@@ -56,7 +56,7 @@ from abstract_syntax import (
     ConceptRef, Env, Formula, FunctionType, IfThen, OverloadedVar, PVar, Proof,
     ResolvedVar, Term, TermBinding, TermInst, Type, Var, VarRef, base_name, full_reduce,
     get_dont_reduce_opaque, get_reduce_only, get_unfold_depth,
-    isUInt, mkEqual,
+    isUInt, mkEqual, reducing_as_written,
     mkIntLit, mkNumeral, remove_mark, rewrite_aux,
     set_dont_reduce_opaque, set_reduce_only, set_unfold_depth, uintToInt,
 )
@@ -152,6 +152,10 @@ def _ring_const(t: Term) -> Lin | None:
     case ('rat' | 'real', [i]) if (c := _call(i)) is not None \
         and c[0] in ('pos', 'negsuc', '-'):
       return _ring_const(i)
+    case ('rat' | 'real', [u]) if (v := _uint_lit(u)) is not None:
+      # A UInt literal in Rat or Real, as `rat(4)` where a mixed
+      # equation `rat(n) = 4` has its sides made Rat (#1496).
+      return ('const', v, u)
   match _name(t):
     case 'zero':
       return ('zero',)
@@ -605,11 +609,16 @@ def _relation(frm: Formula) -> tuple[str, Term, Term] | None:
 
 def _unmixed(frm: Formula, env: Env) -> Formula:
   """``frm`` simplified if it compares numbers of two types, as `1 < x`
-  with `x : Rat`, so that both sides have the wider type (#1487)."""
+  with `x : Rat`, so that both sides have the wider type (#1487); and
+  with its operations on numbers of two types unfolded, as written, so
+  that `n / 2` with `n : Int` is `rat(n) / rat(2)` (#1496)."""
   negated = _negation(frm)
   r = _relation(negated if negated is not None else frm)
   if r is not None and r[1].typeof != r[2].typeof:
     return frm.reduce(env)
+  if (ops := _mixed_ops(frm)):
+    with reducing_as_written():
+      return _with_reduce(ops, frm, env)
   return frm
 
 
@@ -1548,7 +1557,7 @@ def _mixed_ops(t: AST) -> list[Term]:
   defined as the Int operation on `pos(m)`."""
   ops: list[Term] = []
   if isinstance(t, Call) and isinstance(t.rator, ResolvedVar) \
-     and base_name(t.rator.name) in ('+', '-', '*') \
+     and base_name(t.rator.name) in ('+', '-', '*', '/') \
      and isinstance(ty := t.rator.typeof, FunctionType) \
      and any(p != ty.return_type for p in ty.param_types) \
      and t.rator not in ops:
