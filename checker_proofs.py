@@ -695,8 +695,8 @@ def _check_proof_injective(proof: PInjective, env: Env) -> CheckedFormula:
       f2 = base_name(name2)
       if f1 != f2:
         user_error(loc, 'in injective, ' + f1 + ' ≠ ' + f2)
-      if str(proof.constr) != f1:
-        user_error(loc, 'in injective, ' + str(proof.constr) + ' ≠ ' + f1)
+      if proof.constr.name != name1:
+        user_error(loc, 'in injective, ' + base_name(proof.constr.name) + ' ≠ ' + f1)
       if not is_constructor(name1, env):
         user_error(loc, 'in injective, ' + name1 + ' not a constructor')
       boolty = BoolType(loc)
