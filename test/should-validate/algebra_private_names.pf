@@ -1,0 +1,48 @@
+// Most certificate names of lib/Linear.pf and lib/Ring.pf are private to
+// them, so they are free for a program's own use: `algebra` finds the
+// modules' own names in their scopes. (Theorems named `lin_prove` and
+// `ring_prove` were errors while Linear's and Ring's were public.)
+
+import Linear
+import Ring
+
+fun lin_check(x : UInt) { x }
+
+union Shape { lvar(UInt) }
+
+theorem lin_prove: true
+proof
+  .
+end
+
+theorem ring_prove: true
+proof
+  .
+end
+
+theorem rat_algebra_own_names: all x:Rat, y:Rat. if x ≤ y then x < y + rat(+1)
+proof
+  arbitrary x:Rat, y:Rat
+  assume h
+  algebra
+end
+
+theorem uint_algebra_own_names: all x:UInt, y:UInt. if x < y then x + 1 ≤ y
+proof
+  arbitrary x:UInt, y:UInt
+  assume h
+  algebra
+end
+
+theorem int_ring_own_names: all x:Int, y:Int. (x - y) * (x + y) = x * x - y * y
+proof
+  arbitrary x:Int, y:Int
+  algebra
+end
+
+theorem rat_field_own_names: all x:Rat. if not (x = rat(+0)) then x / x = rat(+1)
+proof
+  arbitrary x:Rat
+  assume nz
+  algebra
+end

@@ -1706,6 +1706,21 @@ def get_uniquified_modules() -> "dict[str, List[Statement]]":
   global uniquified_modules
   return uniquified_modules
 
+def module_scope(module: str) -> UniquifyEnv:
+  """The names that `module`'s own declarations give a file of `module`,
+  private ones included: the scope the `algebra` tactic finds the
+  certificate theorems of lib/Linear.pf and lib/Ring.pf in."""
+  scope: UniquifyEnv = {'no overload': {}}
+  saved = get_current_module()
+  set_current_module(module)
+  try:
+    for stmt in uniquified_modules.get(module, []):
+      if not isinstance(stmt, Import):
+        stmt.collect_exports(scope, module)
+  finally:
+    set_current_module(saved)
+  return scope
+
 # For each module in `uniquified_modules` that `Import.uniquify` read
 # from its file, a digest of what its uniquified body is made from: its
 # source, the scope its names were made in (see `generate_name`), and

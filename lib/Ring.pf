@@ -28,6 +28,10 @@ module Ring
   `n(b) * d(a)` are equal in the ring, provided each factor that is
   inverted is nonzero (`field_conds`). The checker passes those factors
   to `field_prove` and proves that they are nonzero.
+
+  Only what lib/Linear.pf uses is public (`RExpr`, `Mono`, `ring_norm`,
+  `ring_sdenote`, `semiring_prove`): `algebra` finds the other names it
+  needs in this module's own scope.
 */
 
 // The tactic builds expressions from lists and UInt indices, so their
@@ -53,13 +57,13 @@ union RExpr {
   rfrac(UInt, UInt)
 }
 
-recursive ring_get<T> where { CommSemiring<T> } (List<T>, UInt) -> T {
+private recursive ring_get<T> where { CommSemiring<T> } (List<T>, UInt) -> T {
   ring_get(empty, i) = zero
   ring_get(node(x, xs), i) =
     switch i = 0 { case true { x } case false { ring_get(xs, i ∸ 1) } }
 }
 
-fun ring_tail<T>(xs : List<T>) {
+private fun ring_tail<T>(xs : List<T>) {
   switch xs { case empty { xs } case node(y, ys) { ys } }
 }
 
@@ -81,7 +85,7 @@ recursive ring_sdenote<T> where { CommSemiring<T> } (RExpr, List<T>) -> T {
   ring_sdenote(rfrac(n, d), env) = zero
 }
 
-recursive ring_denote<T> where { CommRing<T> } (RExpr, List<T>) -> T {
+private recursive ring_denote<T> where { CommRing<T> } (RExpr, List<T>) -> T {
   ring_denote(rvar(i), env) = ring_get(env, i)
   ring_denote(rzero, env) = zero
   ring_denote(rone, env) = one
@@ -101,7 +105,7 @@ recursive ring_denote<T> where { CommRing<T> } (RExpr, List<T>) -> T {
 union Mono { mono(UInt, List<UInt>) }
 
 // The product of two monomials adds their exponents.
-recursive ring_vadd(List<UInt>, List<UInt>) -> List<UInt> {
+private recursive ring_vadd(List<UInt>, List<UInt>) -> List<UInt> {
   ring_vadd(empty, ys) = ys
   ring_vadd(node(x, xs), ys) =
     switch ys {
@@ -110,7 +114,7 @@ recursive ring_vadd(List<UInt>, List<UInt>) -> List<UInt> {
     }
 }
 
-recfun ring_vunit(i : UInt) -> List<UInt>
+private recfun ring_vunit(i : UInt) -> List<UInt>
   measure i of UInt
 {
   if i = 0 then [1] else node(0, ring_vunit(i ∸ 1))
@@ -121,7 +125,7 @@ terminates {
   apply uint_monus_one_less[i] to h
 }
 
-recursive ring_mono_less(List<UInt>, List<UInt>) -> bool {
+private recursive ring_mono_less(List<UInt>, List<UInt>) -> bool {
   ring_mono_less(empty, ys) = switch ys { case empty { false } case node(y, ys2) { true } }
   ring_mono_less(node(x, xs), ys) =
     switch ys {
@@ -131,7 +135,7 @@ recursive ring_mono_less(List<UInt>, List<UInt>) -> bool {
 }
 
 // Add the monomial `c` times `m`.
-recursive ring_insert(List<Mono>, UInt, List<UInt>) -> List<Mono> {
+private recursive ring_insert(List<Mono>, UInt, List<UInt>) -> List<Mono> {
   ring_insert(empty, c, m) = [mono(c, m)]
   ring_insert(node(t, ps), c, m) =
     switch t {
@@ -143,14 +147,14 @@ recursive ring_insert(List<Mono>, UInt, List<UInt>) -> List<Mono> {
     }
 }
 
-recursive ring_add(List<Mono>, List<Mono>) -> List<Mono> {
+private recursive ring_add(List<Mono>, List<Mono>) -> List<Mono> {
   ring_add(empty, qs) = qs
   ring_add(node(t, ps), qs) =
     switch t { case mono(c, m) { ring_insert(ring_add(ps, qs), c, m) } }
 }
 
 // Multiply by the monomial `c` times `m`.
-recursive ring_scale(List<Mono>, UInt, List<UInt>) -> List<Mono> {
+private recursive ring_scale(List<Mono>, UInt, List<UInt>) -> List<Mono> {
   ring_scale(empty, c, m) = empty
   ring_scale(node(t, ps), c, m) =
     switch t {
@@ -158,13 +162,13 @@ recursive ring_scale(List<Mono>, UInt, List<UInt>) -> List<Mono> {
     }
 }
 
-recursive ring_mul(List<Mono>, List<Mono>) -> List<Mono> {
+private recursive ring_mul(List<Mono>, List<Mono>) -> List<Mono> {
   ring_mul(empty, qs) = empty
   ring_mul(node(t, ps), qs) =
     switch t { case mono(c, m) { ring_add(ring_scale(qs, c, m), ring_mul(ps, qs)) } }
 }
 
-recfun ring_npow(n : UInt, ps : List<Mono>) -> List<Mono>
+private recfun ring_npow(n : UInt, ps : List<Mono>) -> List<Mono>
   measure n of UInt
 {
   if n = 0 then [mono(1, [])] else ring_mul(ps, ring_npow(n ∸ 1, ps))
@@ -190,13 +194,13 @@ recursive ring_norm(RExpr) -> List<Mono> {
   ring_norm(rfrac(n, d)) = []
 }
 
-recursive ring_mdenote<T> where { CommSemiring<T> } (List<UInt>, List<T>) -> T {
+private recursive ring_mdenote<T> where { CommSemiring<T> } (List<UInt>, List<T>) -> T {
   ring_mdenote(empty, env) = one
   ring_mdenote(node(e, es), env) =
     ring_get(env, 0) ^ e * ring_mdenote(es, ring_tail(env))
 }
 
-recursive ring_pdenote<T> where { CommSemiring<T> } (List<Mono>, List<T>) -> T {
+private recursive ring_pdenote<T> where { CommSemiring<T> } (List<Mono>, List<T>) -> T {
   ring_pdenote(empty, env) = zero
   ring_pdenote(node(t, ps), env) =
     switch t {
@@ -565,23 +569,23 @@ end
 /********************** Soundness in a ring **********************/
 
 // The difference of two polynomials, the value of a ring expression.
-union PN { pn(List<Mono>, List<Mono>) }
+private union PN { pn(List<Mono>, List<Mono>) }
 
-fun pn_pos(x : PN) { switch x { case pn(p, n) { p } } }
-fun pn_neg(x : PN) { switch x { case pn(p, n) { n } } }
+private fun pn_pos(x : PN) { switch x { case pn(p, n) { p } } }
+private fun pn_neg(x : PN) { switch x { case pn(p, n) { n } } }
 
-fun pn_add(x : PN, y : PN) {
+private fun pn_add(x : PN, y : PN) {
   pn(ring_add(pn_pos(x), pn_pos(y)), ring_add(pn_neg(x), pn_neg(y)))
 }
 
-fun pn_swap(x : PN) { pn(pn_neg(x), pn_pos(x)) }
+private fun pn_swap(x : PN) { pn(pn_neg(x), pn_pos(x)) }
 
-fun pn_mul(x : PN, y : PN) {
+private fun pn_mul(x : PN, y : PN) {
   pn(ring_add(ring_mul(pn_pos(x), pn_pos(y)), ring_mul(pn_neg(x), pn_neg(y))),
      ring_add(ring_mul(pn_pos(x), pn_neg(y)), ring_mul(pn_neg(x), pn_pos(y))))
 }
 
-recfun pn_npow(n : UInt, x : PN) -> PN
+private recfun pn_npow(n : UInt, x : PN) -> PN
   measure n of UInt
 {
   if n = 0 then pn(ring_norm(rone), []) else pn_mul(x, pn_npow(n ∸ 1, x))
@@ -592,7 +596,7 @@ terminates {
   apply uint_monus_one_less[n] to h
 }
 
-recursive ring_pn(RExpr) -> PN {
+private recursive ring_pn(RExpr) -> PN {
   ring_pn(rvar(i)) = pn(ring_norm(rvar(i)), [])
   ring_pn(rzero) = pn([], [])
   ring_pn(rone) = pn(ring_norm(rone), [])
@@ -609,7 +613,7 @@ recursive ring_pn(RExpr) -> PN {
 
 // `a - b` is `(P(a) - N(a)) - (P(b) - N(b))`, which is zero when
 // `P(a) + N(b) = P(b) + N(a)`.
-fun ring_pn_eq(a : RExpr, b : RExpr) {
+private fun ring_pn_eq(a : RExpr, b : RExpr) {
   ring_add(pn_pos(ring_pn(a)), pn_neg(ring_pn(b)))
   = ring_add(pn_pos(ring_pn(b)), pn_neg(ring_pn(a)))
 }
@@ -802,7 +806,7 @@ proof
   }
 end
 
-theorem ring_prove: all T:type where { CommRing<T> }.
+lemma ring_prove: all T:type where { CommRing<T> }.
   all env:List<T>, a:RExpr, b:RExpr.
   if ring_pn_eq(a, b)
   then ring_denote(a, env) = ring_denote(b, env)
@@ -818,7 +822,7 @@ end
 
 /********************** Soundness in a field **********************/
 
-recursive field_denote<T> where { Field<T> } (RExpr, List<T>) -> T {
+private recursive field_denote<T> where { Field<T> } (RExpr, List<T>) -> T {
   field_denote(rvar(i), env) = ring_get(env, i)
   field_denote(rzero, env) = zero
   field_denote(rone, env) = one
@@ -834,39 +838,39 @@ recursive field_denote<T> where { Field<T> } (RExpr, List<T>) -> T {
 }
 
 // A fraction: a numerator and a denominator, both ring expressions.
-union FP { fp(RExpr, RExpr) }
+private union FP { fp(RExpr, RExpr) }
 
-fun fp_num(x : FP) { switch x { case fp(n, d) { n } } }
-fun fp_den(x : FP) { switch x { case fp(n, d) { d } } }
+private fun fp_num(x : FP) { switch x { case fp(n, d) { n } } }
+private fun fp_den(x : FP) { switch x { case fp(n, d) { d } } }
 
 // The product, without the factor `rone`, so that side conditions read
 // as the user wrote them.
-fun field_mul(a : RExpr, b : RExpr) {
+private fun field_mul(a : RExpr, b : RExpr) {
   if a = rone then b else if b = rone then a else rmul(a, b)
 }
 
-fun fp_add(x : FP, y : FP) {
+private fun fp_add(x : FP, y : FP) {
   fp(radd(field_mul(fp_num(x), fp_den(y)), field_mul(fp_num(y), fp_den(x))),
      field_mul(fp_den(x), fp_den(y)))
 }
 
-fun fp_sub(x : FP, y : FP) {
+private fun fp_sub(x : FP, y : FP) {
   fp(rsub(field_mul(fp_num(x), fp_den(y)), field_mul(fp_num(y), fp_den(x))),
      field_mul(fp_den(x), fp_den(y)))
 }
 
-fun fp_neg(x : FP) { fp(rneg(fp_num(x)), fp_den(x)) }
+private fun fp_neg(x : FP) { fp(rneg(fp_num(x)), fp_den(x)) }
 
-fun fp_mul(x : FP, y : FP) {
+private fun fp_mul(x : FP, y : FP) {
   fp(field_mul(fp_num(x), fp_num(y)), field_mul(fp_den(x), fp_den(y)))
 }
 
-fun fp_pow(x : FP, k : UInt) { fp(rpow(fp_num(x), k), rpow(fp_den(x), k)) }
+private fun fp_pow(x : FP, k : UInt) { fp(rpow(fp_num(x), k), rpow(fp_den(x), k)) }
 
-fun fp_inv(x : FP) { fp(fp_den(x), fp_num(x)) }
+private fun fp_inv(x : FP) { fp(fp_den(x), fp_num(x)) }
 
 // An expression as a single fraction.
-recursive field_frac(RExpr) -> FP {
+private recursive field_frac(RExpr) -> FP {
   field_frac(rvar(i)) = fp(rvar(i), rone)
   field_frac(rzero) = fp(rzero, rone)
   field_frac(rone) = fp(rone, rone)
@@ -883,7 +887,7 @@ recursive field_frac(RExpr) -> FP {
 
 // The factors of a product, each of which must be nonzero for the
 // product to be.
-recursive field_factors(RExpr) -> List<RExpr> {
+private recursive field_factors(RExpr) -> List<RExpr> {
   field_factors(rvar(i)) = [rvar(i)]
   field_factors(rzero) = [rzero]
   field_factors(rone) = []
@@ -899,7 +903,7 @@ recursive field_factors(RExpr) -> List<RExpr> {
 }
 
 // The side conditions: the factors of each inverted numerator.
-recursive field_conds(RExpr) -> List<RExpr> {
+private recursive field_conds(RExpr) -> List<RExpr> {
   field_conds(rvar(i)) = []
   field_conds(rzero) = []
   field_conds(rone) = []
@@ -915,30 +919,30 @@ recursive field_conds(RExpr) -> List<RExpr> {
   field_conds(rfrac(n, d)) = [rconst(d)]
 }
 
-recursive field_nonzero<T> where { Field<T> } (List<RExpr>, List<T>) -> bool {
+private recursive field_nonzero<T> where { Field<T> } (List<RExpr>, List<T>) -> bool {
   field_nonzero(empty, env) = true
   field_nonzero(node(c, cs), env) =
     not (ring_denote(c, env) = zero) and field_nonzero(cs, env)
 }
 
-recursive field_in(List<RExpr>, RExpr) -> bool {
+private recursive field_in(List<RExpr>, RExpr) -> bool {
   field_in(empty, c) = false
   field_in(node(d, ds), c) = if c = d then true else field_in(ds, c)
 }
 
-recursive field_covers(List<RExpr>, List<RExpr>) -> bool {
+private recursive field_covers(List<RExpr>, List<RExpr>) -> bool {
   field_covers(empty, cs) = true
   field_covers(node(x, xs), cs) = field_in(cs, x) and field_covers(xs, cs)
 }
 
 // The cross products of the two fractions are equal.
-fun field_frac_eq(a : RExpr, b : RExpr) {
+private fun field_frac_eq(a : RExpr, b : RExpr) {
   ring_pn_eq(rmul(fp_num(field_frac(a)), fp_den(field_frac(b))),
              rmul(fp_num(field_frac(b)), fp_den(field_frac(a))))
 }
 
 // `x` is the fraction `X`, whose denominator is nonzero.
-fun fp_holds<T> where { Field<T> } (x : T, X : FP, env : List<T>) {
+private fun fp_holds<T> where { Field<T> } (x : T, X : FP, env : List<T>) {
   x * ring_denote(fp_den(X), env) = ring_denote(fp_num(X), env)
   and not (ring_denote(fp_den(X), env) = zero)
 }
@@ -1515,7 +1519,7 @@ proof
     to (apply field_mult_nonzero<T> to (conjunct 3 of h), (conjunct 4 of h)), e
 end
 
-theorem field_prove: all T:type where { Field<T> }.
+lemma field_prove: all T:type where { Field<T> }.
   all env:List<T>, a:RExpr, b:RExpr, cs:List<RExpr>.
   if field_frac_eq(a, b) and field_covers(field_conds(a) ++ field_conds(b), cs)
   then if field_nonzero(cs, env)
