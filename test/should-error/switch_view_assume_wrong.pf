@@ -1,0 +1,11 @@
+// The equation that `assume` states in a `switch` through a view must
+// be the subject equal to the case pattern (#1523).
+import UInt
+theorem sw_wrong: all j:UInt. j = j
+proof
+  arbitrary j:UInt
+  switch j {
+    case zero { . }
+    case suc(j1) assume e: j = j1 { . }
+  }
+end

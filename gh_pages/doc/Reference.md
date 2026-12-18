@@ -4366,6 +4366,27 @@ proof
 end
 ```
 
+If the subject `t` is a `UInt`, the cases are `zero` and `suc(m)`, and
+the assumptions are `t = 0` and `t = 1 + m`.
+
+Example:
+
+```{.deduce^#switch_proof_uint_example}
+theorem switch_proof_uint: all n:UInt. if 0 < n then some m:UInt. n = 1 + m
+proof
+  arbitrary n:UInt
+  assume h: 0 < n
+  switch n {
+    case zero assume eq: n = 0 {
+      conclude false by evaluate in replace eq in h
+    }
+    case suc(m) {
+      choose m.
+    }
+  }
+end
+```
+
 For case analysis on a member of an inductively-defined predicate
 (rather than a union value), see
 [`rule inversion`](#rule-inversion).
@@ -5262,6 +5283,7 @@ import Linear
 <<switch_example>>
 <<switch_proof_list_example>>
 <<switch_proof_example>>
+<<switch_proof_uint_example>>
 <<suffices_example>>
 <<true_example>>
 <<union_example>>
