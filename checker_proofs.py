@@ -368,7 +368,7 @@ def _check_proof_var(proof: PVar, env: Env) -> CheckedFormula:
     formula = env.get_formula_of_proof_var(proof)
     if formula:
         return formula
-    raise UserError('could not find given: ' + proof.name)
+    raise UserError('could not find given: ' + base_name(proof.name))
   except UserError as e:
     user_error(loc, str(e))
 
@@ -966,17 +966,6 @@ def make_unique(name: str, env: Env) -> str:
     else:
         return name
 
-def is_recursive(name: str, typ: Type | VarRef) -> bool:
-    match typ:
-      case OverloadedVar(_, _, rs):
-        return bool(name == rs[0])
-      case ResolvedVar(_, _, r):
-        return bool(name == r)
-      case TypeInst(_, ty, _):
-        return is_recursive(name, ty)
-      case _:
-        return False
-
 def update_all_head(r: Formula) -> Formula:
     match r:
       case All(loc2, tyof, var, (s, e), frm):
@@ -1440,7 +1429,7 @@ def proof_advice(formula: CheckedFormula, env: Env) -> str:
           pass
 
         match ty:
-          case Union(_, name, _, alts):
+          case Union(_, name, typarams, alts):
             has_custom_ind = env.get_inductive(var_ty)
 
             if ty.visibility == 'opaque':
@@ -1474,11 +1463,12 @@ def proof_advice(formula: CheckedFormula, env: Env) -> str:
                     ind_advice += '\t\tcase ' + base_name(constr_name)
                     if len(param_types) > 0:
                       ind_advice += '(' + ', '.join(params) + ')'
-                    num_recursive = sum([1 if is_recursive(name, ty) else 0 \
-                                         for ty in param_types])
-                    if num_recursive > 0:
-                      rec_params =[(p,ty) for (p,ty) in zip(params,param_types)\
-                                   if is_recursive(name, ty)]
+                    inst_types = alt.instantiate_parameters(
+                      typarams,
+                      var_ty.arg_types if isinstance(var_ty, TypeInst) else [])
+                    rec_params = [(p, ty) for (p, ty) in zip(params, inst_types)
+                                  if ty == var_ty]
+                    if rec_params:
                       ind_advice += ' assume '
                       ind_advice += ',\n\t\t\t'.join(['IH' + str(i+1) + ': ' \
                             + str(update_all_head(body.substitute({var_x: ResolvedVar(loc3, param_ty, param)}))) \
@@ -2339,7 +2329,7 @@ def _check_proof_of_induction(proof: Induction, formula: CheckedFormula, env: En
                                           cases, custom_ind, env)
   else:
     match env.get_def_of_type_var(get_type_name(typ)):
-      case Union(_, name, typarams, alts):
+      case Union(_, _, typarams, alts):
         unlisted = unlisted_part_message([typ], env)
         if unlisted is not None:
           add_diagnostic(loc, unlisted + givens_str(env))
@@ -2352,7 +2342,7 @@ def _check_proof_of_induction(proof: Induction, formula: CheckedFormula, env: En
         for (constr,indcase) in zip(alts, cases):
           _check_induction_case(
             loc, typ, typarams, constr, indcase, cast(All, formula),
-            lambda declared, _: formula if is_recursive(name, declared) else None,
+            lambda _, ty: formula if ty == typ else None,
             cases_present, env)
       case blah:
         add_diagnostic(loc, "induction expected name of union, not " + str(typ)
