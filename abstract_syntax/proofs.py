@@ -1036,8 +1036,9 @@ RING_DEFS = ('ring_get', 'ring_tail', 'ring_sdenote', 'ring_denote',
 # reducing the facts and conclusion of a certificate over the integers
 # unfolds.
 DISCRETE_DEFS = ('dlin_holds', 'dlin_all_hold')
-# The names the `algebra` tactic builds its certificates from (lib/Linear.pf,
-# lib/Ring.pf, and the literals of Int, Rat, and Real), `*`, for a
+# The names the `algebra` tactic builds its certificates from (lib/Linear.pf
+# and lib/Ring.pf, whose are mostly private and looked up in their
+# scopes, and the literals of Int, Rat, and Real), `*`, for a
 # quotient by a constant as a multiple (#1389), and `+` and `*`, for
 # the polynomial multiples of the given equations (#1459).
 ALGEBRA_NAMES = (
@@ -1076,9 +1077,18 @@ class AlgebraGoal(Proof):
         _proof_list_item_str(p) for p in self.givens)
 
   def uniquify(self, env: UniquifyEnv, ctx: UniquifyContext) -> AlgebraGoal:
+    from .declarations import module_scope
+    names = {n: env[n] for n in ALGEBRA_NAMES if n in env}
+    # Most certificate names of lib/Linear.pf and lib/Ring.pf are private
+    # to them: found in the module's own scope, wherever a public name of
+    # it is in scope, so a user's own `lvar` does not stand in for Linear's.
+    for public, module in (('LinearArith', 'Linear'), ('semiring_prove', 'Ring')):
+      if public in env:
+        scope = module_scope(module)
+        names |= {n: scope[n] for n in ALGEBRA_NAMES if n in scope}
     return AlgebraGoal(self.location,
                        [p.uniquify(env, ctx) for p in self.givens],
-                       names={n: env[n] for n in ALGEBRA_NAMES if n in env},
+                       names=names,
                        models=list(env.get(MODELS_KEY, [])))
 
 

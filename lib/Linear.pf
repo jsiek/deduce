@@ -11,6 +11,9 @@ module Linear
   certificate and `lin_denote` on the expressions, so the givens and goal
   reappear as the user wrote them; nothing about the search is trusted.
 
+  Everything but the concepts and their models is private: `algebra`
+  finds the names it needs in this module's own scope.
+
   The theorems hold for every `LinearArith` type: an ordered vector
   space over the rationals with a positive `unit`, which gives meaning
   to constants (the constant `q` is `scale(q, unit)`).
@@ -47,7 +50,7 @@ model LinearArith<Real> {
 }
 
 // Linear expressions over atoms numbered from 0.
-union Lin {
+private union Lin {
   lvar(UInt)
   lconst(Rat)
   lzero
@@ -57,13 +60,13 @@ union Lin {
   lscale(Rat, Lin)
 }
 
-recursive lin_get<T>(List<T>, UInt, T) -> T {
+private recursive lin_get<T>(List<T>, UInt, T) -> T {
   lin_get(empty, i, d) = d
   lin_get(node(x, xs), i, d) =
     switch i = 0 { case true { x } case false { lin_get(xs, i ∸ 1, d) } }
 }
 
-recursive lin_denote<T> where { LinearArith<T> } (Lin, List<T>) -> T {
+private recursive lin_denote<T> where { LinearArith<T> } (Lin, List<T>) -> T {
   lin_denote(lvar(i), env) = lin_get(env, i, zero)
   lin_denote(lconst(q), env) = scale(q, unit)
   lin_denote(lzero, env) = zero
@@ -76,7 +79,7 @@ recursive lin_denote<T> where { LinearArith<T> } (Lin, List<T>) -> T {
 // Coefficient vectors: entry 0 is the coefficient of `unit`, entry
 // i + 1 that of atom i.
 
-recursive lin_vadd(List<Rat>, List<Rat>) -> List<Rat> {
+private recursive lin_vadd(List<Rat>, List<Rat>) -> List<Rat> {
   lin_vadd(empty, ys) = ys
   lin_vadd(node(x, xs), ys) =
     switch ys {
@@ -85,12 +88,12 @@ recursive lin_vadd(List<Rat>, List<Rat>) -> List<Rat> {
     }
 }
 
-recursive lin_vscale(List<Rat>, Rat) -> List<Rat> {
+private recursive lin_vscale(List<Rat>, Rat) -> List<Rat> {
   lin_vscale(empty, q) = empty
   lin_vscale(node(x, xs), q) = node(q * x, lin_vscale(xs, q))
 }
 
-recfun lin_vunit(i : UInt) -> List<Rat>
+private recfun lin_vunit(i : UInt) -> List<Rat>
   measure i of UInt
 {
   if i = 0 then [rat(+1)] else node(rat(+0), lin_vunit(i ∸ 1))
@@ -101,7 +104,7 @@ terminates {
   apply uint_monus_one_less[i] to h
 }
 
-recursive lin_coeffs(Lin) -> List<Rat> {
+private recursive lin_coeffs(Lin) -> List<Rat> {
   lin_coeffs(lvar(i)) = lin_vunit(1 + i)
   lin_coeffs(lconst(q)) = [q]
   lin_coeffs(lzero) = []
@@ -111,18 +114,18 @@ recursive lin_coeffs(Lin) -> List<Rat> {
   lin_coeffs(lscale(q, a)) = lin_vscale(lin_coeffs(a), q)
 }
 
-recursive lin_all_zero(List<Rat>) -> bool {
+private recursive lin_all_zero(List<Rat>) -> bool {
   lin_all_zero(empty) = true
   lin_all_zero(node(x, xs)) = x = rat(+0) and lin_all_zero(xs)
 }
 
 // Facts `a ≤ b`, `a < b`, and `a = b`.
 
-union LinRel { lin_le  lin_lt  lin_eq }
+private union LinRel { lin_le  lin_lt  lin_eq }
 
-union LinFact { lin_fact(LinRel, Lin, Lin) }
+private union LinFact { lin_fact(LinRel, Lin, Lin) }
 
-fun lin_holds<T> where { LinearArith<T> } (f : LinFact, env : List<T>) {
+private fun lin_holds<T> where { LinearArith<T> } (f : LinFact, env : List<T>) {
   switch f {
     case lin_fact(r, a, b) {
       switch r {
@@ -134,7 +137,7 @@ fun lin_holds<T> where { LinearArith<T> } (f : LinFact, env : List<T>) {
   }
 }
 
-recursive lin_all_hold<T> where { LinearArith<T> } (List<LinFact>, List<T>) -> bool {
+private recursive lin_all_hold<T> where { LinearArith<T> } (List<LinFact>, List<T>) -> bool {
   lin_all_hold(empty, env) = true
   lin_all_hold(node(f, fs), env) = lin_holds(f, env) and lin_all_hold(fs, env)
 }
@@ -143,11 +146,11 @@ recursive lin_all_hold<T> where { LinearArith<T> } (List<LinFact>, List<T>) -> b
 // nonnegative, some strict inequality's positive, and the combination
 // of the facts (each as b - a) must be zero.
 
-fun lin_diff(f : LinFact) {
+private fun lin_diff(f : LinFact) {
   switch f { case lin_fact(r, a, b) { lsub(b, a) } }
 }
 
-recursive lin_combine(List<LinFact>, List<Rat>) -> Lin {
+private recursive lin_combine(List<LinFact>, List<Rat>) -> Lin {
   lin_combine(empty, cs) = lzero
   lin_combine(node(f, fs), cs) =
     switch cs {
@@ -156,7 +159,7 @@ recursive lin_combine(List<LinFact>, List<Rat>) -> Lin {
     }
 }
 
-fun lin_sign_ok(f : LinFact, c : Rat) {
+private fun lin_sign_ok(f : LinFact, c : Rat) {
   switch f {
     case lin_fact(r, a, b) {
       switch r {
@@ -168,7 +171,7 @@ fun lin_sign_ok(f : LinFact, c : Rat) {
   }
 }
 
-fun lin_strict_pos(f : LinFact, c : Rat) {
+private fun lin_strict_pos(f : LinFact, c : Rat) {
   switch f {
     case lin_fact(r, a, b) {
       switch r {
@@ -180,7 +183,7 @@ fun lin_strict_pos(f : LinFact, c : Rat) {
   }
 }
 
-recursive lin_signs_ok(List<LinFact>, List<Rat>) -> bool {
+private recursive lin_signs_ok(List<LinFact>, List<Rat>) -> bool {
   lin_signs_ok(empty, cs) = true
   lin_signs_ok(node(f, fs), cs) =
     switch cs {
@@ -189,7 +192,7 @@ recursive lin_signs_ok(List<LinFact>, List<Rat>) -> bool {
     }
 }
 
-recursive lin_some_strict(List<LinFact>, List<Rat>) -> bool {
+private recursive lin_some_strict(List<LinFact>, List<Rat>) -> bool {
   lin_some_strict(empty, cs) = false
   lin_some_strict(node(f, fs), cs) =
     switch cs {
@@ -199,9 +202,9 @@ recursive lin_some_strict(List<LinFact>, List<Rat>) -> bool {
 }
 
 // `0 < unit`, which every certificate may use.
-define lin_unit_fact : LinFact = lin_fact(lin_lt, lzero, lconst(rat(+1)))
+private define lin_unit_fact : LinFact = lin_fact(lin_lt, lzero, lconst(rat(+1)))
 
-fun lin_check(facts : List<LinFact>, cs : List<Rat>) {
+private fun lin_check(facts : List<LinFact>, cs : List<Rat>) {
   lin_all_zero(lin_coeffs(lin_combine(node(lin_unit_fact, facts), cs)))
   and lin_signs_ok(node(lin_unit_fact, facts), cs)
   and lin_some_strict(node(lin_unit_fact, facts), cs)
@@ -209,7 +212,7 @@ fun lin_check(facts : List<LinFact>, cs : List<Rat>) {
 
 // The certificates that prove the goal `g`: by refuting its negation
 // (for an equation, both of the strict inequalities).
-fun lin_check_goal(g : LinFact, facts : List<LinFact>, cs1 : List<Rat>, cs2 : List<Rat>) {
+private fun lin_check_goal(g : LinFact, facts : List<LinFact>, cs1 : List<Rat>, cs2 : List<Rat>) {
   switch g {
     case lin_fact(r, a, b) {
       switch r {
@@ -480,12 +483,12 @@ end
 
 /********************** Coefficient vectors **********************/
 
-fun lin_tail<T>(xs : List<T>) {
+private fun lin_tail<T>(xs : List<T>) {
   switch xs { case empty { xs } case node(y, ys) { ys } }
 }
 
 // The combination of the atoms `env` with the coefficients `cs`.
-recursive lin_combo<T> where { LinearArith<T> } (List<Rat>, List<T>) -> T {
+private recursive lin_combo<T> where { LinearArith<T> } (List<Rat>, List<T>) -> T {
   lin_combo(empty, env) = zero
   lin_combo(node(c, cs), env) =
     scale(c, lin_get(env, 0, zero)) + lin_combo(cs, lin_tail(env))
@@ -885,7 +888,7 @@ proof
   unit_pos, h
 end
 
-theorem lin_refute: all T:type where { LinearArith<T> }.
+lemma lin_refute: all T:type where { LinearArith<T> }.
   all env:List<T>, facts:List<LinFact>, cs:List<Rat>.
   if lin_check(facts, cs)
      and lin_all_hold(facts, env)
@@ -944,7 +947,7 @@ proof
   apply less_equal_antisymmetric[x, y] to xy, yx
 end
 
-theorem lin_disprove: all T:type where { LinearArith<T> }.
+lemma lin_disprove: all T:type where { LinearArith<T> }.
   all env:List<T>, g:LinFact, facts:List<LinFact>, cs:List<Rat>.
   if lin_check(node(g, facts), cs)
      and lin_all_hold(facts, env)
@@ -961,7 +964,7 @@ proof
   apply lin_refute<T>[env, node(g, facts), cs] to (conjunct 0 of prem), hold_all
 end
 
-theorem lin_prove: all T:type where { LinearArith<T> }.
+lemma lin_prove: all T:type where { LinearArith<T> }.
   all env:List<T>, g:LinFact, facts:List<LinFact>, cs1:List<Rat>, cs2:List<Rat>.
   if lin_check_goal(g, facts, cs1, cs2)
      and lin_all_hold(facts, env)
@@ -1150,14 +1153,14 @@ model DiscreteOrderedSemiring<Int> {
 
 // Facts between semiring expressions. `dlin_eq_rev(a, b)` is the
 // equation `a = b`, which the certificate uses as `b ≤ a`.
-union DLinFact {
+private union DLinFact {
   dlin_le(RExpr, RExpr)
   dlin_lt(RExpr, RExpr)
   dlin_eq(RExpr, RExpr)
   dlin_eq_rev(RExpr, RExpr)
 }
 
-fun dlin_holds<T> where { DiscreteOrderedSemiring<T> } (f : DLinFact, env : List<T>) {
+private fun dlin_holds<T> where { DiscreteOrderedSemiring<T> } (f : DLinFact, env : List<T>) {
   switch f {
     case dlin_le(a, b) { ring_sdenote(a, env) ≤ ring_sdenote(b, env) }
     case dlin_lt(a, b) { ring_sdenote(a, env) < ring_sdenote(b, env) }
@@ -1166,13 +1169,13 @@ fun dlin_holds<T> where { DiscreteOrderedSemiring<T> } (f : DLinFact, env : List
   }
 }
 
-recursive dlin_all_hold<T> where { DiscreteOrderedSemiring<T> } (List<DLinFact>, List<T>) -> bool {
+private recursive dlin_all_hold<T> where { DiscreteOrderedSemiring<T> } (List<DLinFact>, List<T>) -> bool {
   dlin_all_hold(empty, env) = true
   dlin_all_hold(node(f, fs), env) = dlin_holds(f, env) and dlin_all_hold(fs, env)
 }
 
 // A fact says `dlin_lo(f) ≤ dlin_hi(f)`.
-fun dlin_lo(f : DLinFact) {
+private fun dlin_lo(f : DLinFact) {
   switch f {
     case dlin_le(a, b) { a }
     case dlin_lt(a, b) { radd(a, rone) }
@@ -1181,7 +1184,7 @@ fun dlin_lo(f : DLinFact) {
   }
 }
 
-fun dlin_hi(f : DLinFact) {
+private fun dlin_hi(f : DLinFact) {
   switch f {
     case dlin_le(a, b) { b }
     case dlin_lt(a, b) { b }
@@ -1191,7 +1194,7 @@ fun dlin_hi(f : DLinFact) {
 }
 
 // The sum of one side of the facts, each times its coefficient.
-recursive dlin_sum(List<DLinFact>, List<UInt>, fn DLinFact -> RExpr) -> RExpr {
+private recursive dlin_sum(List<DLinFact>, List<UInt>, fn DLinFact -> RExpr) -> RExpr {
   dlin_sum(empty, cs, side) = rzero
   dlin_sum(node(f, fs), cs, side) =
     switch cs {
@@ -1202,9 +1205,9 @@ recursive dlin_sum(List<DLinFact>, List<UInt>, fn DLinFact -> RExpr) -> RExpr {
 
 // `0 ≤ 1`, which every certificate may use, to bring the difference of
 // the two sums down to one.
-define dlin_unit_fact : DLinFact = dlin_le(rzero, rone)
+private define dlin_unit_fact : DLinFact = dlin_le(rzero, rone)
 
-fun dlin_check(facts : List<DLinFact>, cs : List<UInt>) {
+private fun dlin_check(facts : List<DLinFact>, cs : List<UInt>) {
   ring_norm(dlin_sum(node(dlin_unit_fact, facts), cs, dlin_lo))
   = ring_norm(radd(dlin_sum(node(dlin_unit_fact, facts), cs, dlin_hi), rone))
 }
@@ -1340,7 +1343,7 @@ proof
   }
 end
 
-theorem dlin_refute: all T:type where { DiscreteOrderedSemiring<T> }.
+lemma dlin_refute: all T:type where { DiscreteOrderedSemiring<T> }.
   all env:List<T>, facts:List<DLinFact>, cs:List<UInt>.
   if dlin_check(facts, cs)
      and dlin_all_hold(facts, env)
@@ -1366,7 +1369,7 @@ proof
   to (expand 2 * ring_sdenote in (replace eq in le))
 end
 
-theorem dlin_disprove: all T:type where { DiscreteOrderedSemiring<T> }.
+lemma dlin_disprove: all T:type where { DiscreteOrderedSemiring<T> }.
   all env:List<T>, g:DLinFact, facts:List<DLinFact>, cs:List<UInt>.
   if dlin_check(node(g, facts), cs)
      and dlin_all_hold(facts, env)
@@ -1382,7 +1385,7 @@ proof
 end
 
 // To prove `a ≤ b`, refute `b < a`.
-theorem dlin_prove_le: all T:type where { DiscreteOrderedSemiring<T> }.
+lemma dlin_prove_le: all T:type where { DiscreteOrderedSemiring<T> }.
   all env:List<T>, a:RExpr, b:RExpr, facts:List<DLinFact>, cs:List<UInt>.
   if dlin_check(node(dlin_lt(b, a), facts), cs)
      and dlin_all_hold(facts, env)
@@ -1410,7 +1413,7 @@ proof
 end
 
 // To prove `a < b`, refute `b ≤ a`.
-theorem dlin_prove_lt: all T:type where { DiscreteOrderedSemiring<T> }.
+lemma dlin_prove_lt: all T:type where { DiscreteOrderedSemiring<T> }.
   all env:List<T>, a:RExpr, b:RExpr, facts:List<DLinFact>, cs:List<UInt>.
   if dlin_check(node(dlin_le(b, a), facts), cs)
      and dlin_all_hold(facts, env)
@@ -1434,7 +1437,7 @@ proof
 end
 
 // To prove `a = b`, prove `b ≤ a` and `a ≤ b`.
-theorem dlin_prove_eq: all T:type where { DiscreteOrderedSemiring<T> }.
+lemma dlin_prove_eq: all T:type where { DiscreteOrderedSemiring<T> }.
   all env:List<T>, a:RExpr, b:RExpr, facts:List<DLinFact>, cs1:List<UInt>, cs2:List<UInt>.
   if dlin_check(node(dlin_lt(a, b), facts), cs1)
      and dlin_check(node(dlin_lt(b, a), facts), cs2)
@@ -1461,7 +1464,7 @@ end
   an identity, by ring normalization.
 */
 
-theorem ring_eq_combine: all T:type where { CommRing<T> }.
+lemma ring_eq_combine: all T:type where { CommRing<T> }.
   all a:T, b:T, p:T, n:T, l:T, r:T.
   if l = r and (a + p * r) + n * l = (b + p * l) + n * r then a = b
 proof
@@ -1476,7 +1479,7 @@ proof
     in e
 end
 
-theorem dlin_eq_combine: all T:type where { DiscreteOrderedSemiring<T> }.
+lemma dlin_eq_combine: all T:type where { DiscreteOrderedSemiring<T> }.
   all a:T, b:T, p:T, n:T, l:T, r:T.
   if l = r and (a + p * r) + n * l = (b + p * l) + n * r then a = b
 proof
