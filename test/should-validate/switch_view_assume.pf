@@ -1,0 +1,48 @@
+// `assume e` in a `switch` through a view binds the case equation (#1523).
+import UInt
+import Linear
+import Ring
+
+// The example of #1523: the given `h` mentions the switched variable.
+theorem sw_given: all j:UInt. if 0 < j then some k:UInt. j = 1 + k
+proof
+  arbitrary j:UInt
+  assume h: 0 < j
+  switch j {
+    case zero assume e { conclude false by evaluate in replace e in h }
+    case suc(j1) { choose j1. }
+  }
+end
+
+// The equation, written out, is the subject equal to the case pattern
+// with the view unfolded.
+theorem sw_written: all j:UInt. if j ≤ 1 then j = 0 or j = 1
+proof
+  arbitrary j:UInt
+  assume h: j ≤ 1
+  switch j {
+    case zero assume e: j = 0 { . }
+    case suc(j1) assume e: j = 1 + j1 {
+      have j1_zero: j1 = 0 by {
+        have: 1 + j1 ≤ 1 by replace e in h
+        algebra
+      }
+      replace j1_zero.
+    }
+  }
+end
+
+// A hypothesis about the subject, as an induction hypothesis of strong
+// induction is, can be used at the case pattern.
+theorem sw_ih: all n:UInt. if (all m:UInt. if m < n then m ≤ m * m) then n ≤ n * n
+proof
+  arbitrary n:UInt
+  assume IH: all m:UInt. if m < n then m ≤ m * m
+  switch n {
+    case zero { . }
+    case suc(m) assume e {
+      have m_le: m ≤ m * m by apply IH[m] to (conclude m < n by replace e. )
+      algebra
+    }
+  }
+end

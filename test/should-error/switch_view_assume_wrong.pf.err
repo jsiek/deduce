@@ -1,0 +1,5 @@
+./test/should-error/switch_view_assume_wrong.pf:9.5-9.40: mismatch in premise:
+j = j1 ≠ j = 1 + j1
+because
+j1 ≠ 1 + j1
+see ref/assume.html

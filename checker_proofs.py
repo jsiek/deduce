@@ -1236,14 +1236,9 @@ def _check_switch_via_view(loc: Meta, new_subject: Term,
           + givens_str(env))
     return
 
-  for scase in cases:
-    if scase.assumptions:
-      add_diagnostic(scase.location, '`switch` on `' + str(ty)
-            + '` via view `' + base_name(view.name) + '` does not bind '
-            + 'case assumptions. The case goal is checked with `'
-            + str(new_subject) + '` replaced by the view out-pattern.'
-            + givens_str(env))
-      return
+  bind_eq = _switch_binds_equation(cases, env)
+  if bind_eq is None:
+    return
 
   view_value_name = generate_proof_name('v')
   view_value = ResolvedVar(loc, target_ty, view_value_name)
@@ -1252,6 +1247,11 @@ def _check_switch_via_view(loc: Meta, new_subject: Term,
       CheckedFormula,
       formula.substitute({new_subject.get_name(): out_value}),
   )
+  if bind_eq:
+    # `assume e` in a case binds `e: n = <out-pattern>` (#1523).
+    view_formula_body = IfThen(loc, BoolType(loc),
+                               mkEqual(loc, new_subject, out_value),
+                               view_formula_body)
   view_formula = All(loc, None, (view_value_name, target_ty), (0, 1),
                      view_formula_body)
 
@@ -1259,19 +1259,27 @@ def _check_switch_via_view(loc: Meta, new_subject: Term,
   # out-pattern with `out` unfolded, `1 + m` rather than
   # `uint_unview(suc(m))` for UInt, so that `expand` of a function
   # defined on the view finds its `suc` clause (#1450).
-  unfold_out = new_subject.get_name() in formula.free_vars()
+  unfold_out = bind_eq or new_subject.get_name() in formula.free_vars()
   ind_cases = [
       IndCase(scase.location, scase.pattern, [],
               ApplyDefsGoal(scase.location,
                             [ResolvedVar(scase.location, None, view.out)],
-                            scase.body)
+                            _switch_case_body(scase, bind_eq))
               if unfold_out else scase.body)
       for scase in cases
   ]
   prove_view_formula = PAnnot(loc, view_formula,
                               Induction(loc, target_ty, ind_cases))
   into_subject = view_call(loc, view.into, new_subject, type_args)
-  prove_out_into = AllElim(loc, prove_view_formula, into_subject, (0, 1))
+  prove_out_into: Proof = AllElim(loc, prove_view_formula, into_subject, (0, 1))
+
+  inverse: Proof = PVar(loc, cast(str, view.inverse))
+  for type_arg in type_args:
+    inverse = AllElimTypes(loc, inverse, type_arg, (0, 1))
+  inverse_eq = AllElim(loc, inverse, new_subject, (0, 1))
+  if bind_eq:
+    prove_out_into = ModusPonens(loc, prove_out_into,
+                                 PSymmetric(loc, inverse_eq))
 
   try:
     with speculative_probe():
@@ -1280,10 +1288,6 @@ def _check_switch_via_view(loc: Meta, new_subject: Term,
   except UserError:
     pass
 
-  inverse: Proof = PVar(loc, cast(str, view.inverse))
-  for type_arg in type_args:
-    inverse = AllElimTypes(loc, inverse, type_arg, (0, 1))
-  inverse_eq = AllElim(loc, inverse, new_subject, (0, 1))
   new_pf = RewriteGoal(loc, [PSymmetric(loc, inverse_eq)], prove_out_into)
 
   if get_verbose():
@@ -1305,12 +1309,13 @@ def _check_switch_via_custom_induction(loc: Meta, new_subject: Term,
   is checked against the goal with the subject replaced by the case
   pattern (matching the ``switch`` semantics for ``Var`` subjects).
   The induction hypothesis is auto-suppressed (named ``_``); the user
-  doesn't write ``assume IH`` and doesn't get an IH in scope. The user
-  also doesn't get the equation ``subject = pattern`` -- for the
-  case-analysis-with-equation idiom, ``cases <T>_zero_or_*[<subject>]``
-  is the right tool. We refuse non-``Var`` subjects on this path
-  because the ``formula[subject -> x]`` substitution only works
-  reliably when the subject is a variable name."""
+  doesn't write ``assume IH`` and doesn't get an IH in scope. If a case
+  writes ``assume e``, the motive is instead
+  ``lambda x. if subject = x then formula[subject -> x]``, so ``e`` is
+  ``subject = <case pattern>``, and the instance at the subject is
+  discharged by reflexivity (#1523). We refuse non-``Var`` subjects on
+  this path because the ``formula[subject -> x]`` substitution only
+  works reliably when the subject is a variable name."""
   if not isinstance(new_subject, VarRef):
     add_diagnostic(loc, '`switch` on `' + str(ty) + '` with a non-variable'
           + ' subject is not supported (would need a case-analysis lemma'
@@ -1320,29 +1325,48 @@ def _check_switch_via_custom_induction(loc: Meta, new_subject: Term,
           + givens_str(env))
     return
 
-  for scase in cases:
-    typed = [asm for asm in scase.assumptions if asm[1] is not None]
-    if typed:
-      add_diagnostic(scase.location, '`switch` on `' + str(ty) + '`'
-            + ' (custom-induction view) does not bind an equation'
-            + ' hypothesis. Use `cases <T>_zero_or_*[' + str(new_subject)
-            + ']` (e.g. `cases uint_zero_or_add_one[' + str(new_subject)
-            + ']` for `UInt`) when you need `' + str(new_subject)
-            + ' = <pattern>` as a labelled hypothesis, or `induction '
-            + str(ty) + '` when you also need the IH.'
-            + givens_str(env))
-      return
+  bind_eq = _switch_binds_equation(cases, env)
+  if bind_eq is None:
+    return
 
   fresh_x = generate_proof_name('x')
   motive_var = ResolvedVar(loc, ty, fresh_x)
-  motive = All(loc, BoolType(loc), (fresh_x, ty), (0, 1),
-               cast(Formula, formula.substitute({new_subject.get_name(): motive_var})))
+  motive_body = cast(Formula, formula.substitute({new_subject.get_name(): motive_var}))
+  if bind_eq:
+    motive_body = IfThen(loc, BoolType(loc), mkEqual(loc, new_subject, motive_var),
+                         motive_body)
+  motive = All(loc, BoolType(loc), (fresh_x, ty), (0, 1), motive_body)
   new_pf = _custom_induction_proof(
       loc, ty, motive,
-      [IndCase(scase.location, scase.pattern, [], scase.body) for scase in cases],
+      [IndCase(scase.location, scase.pattern, [], _switch_case_body(scase, bind_eq))
+       for scase in cases],
       custom_ind, [], env, 'in switch on `' + str(ty) + '`,')
   if new_pf is not None:
-    _try_check_proof_of(AllElim(loc, new_pf, new_subject, (0, 1)), formula, env)
+    pf: Proof = AllElim(loc, new_pf, new_subject, (0, 1))
+    if bind_eq:
+      pf = ModusPonens(loc, pf, PAnnot(loc, mkEqual(loc, new_subject, new_subject),
+                                       PReflexive(loc)))
+    _try_check_proof_of(pf, formula, env)
+
+def _switch_binds_equation(cases: list[SwitchProofCase], env: Env) -> bool | None:
+  """Whether a `switch` through a view or a custom induction theorem
+  binds the case equation: some case writes `assume e` (#1523). None,
+  with a diagnostic, if a case has more than one assumption."""
+  for scase in cases:
+    if len(scase.assumptions) > 1:
+      add_diagnostic(scase.location, 'only one assumption is allowed in a switch case'
+            + givens_str(env))
+      return None
+  return any(scase.assumptions for scase in cases)
+
+def _switch_case_body(scase: SwitchProofCase, bind_eq: bool) -> Proof:
+  """The body of a case, introducing the equation premise of the
+  motive under the case's label (a fresh one if the case has none)."""
+  if not bind_eq:
+    return scase.body
+  label, premise = scase.assumptions[0] if scase.assumptions \
+      else (generate_proof_name('_'), None)
+  return ImpIntro(scase.location, label, premise, scase.body)
 
 def proof_advice(formula: CheckedFormula, env: Env) -> str:
     prefix = style.dark_green('Advice:') + '\n'
