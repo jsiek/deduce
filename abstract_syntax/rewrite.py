@@ -876,9 +876,14 @@ def eager_rewrite(term: Call, env: Env) -> Term | None:
     are regrouped as they are reduced, and a rule for `x + y < x + z`
     would see them as written. The arguments of such a call are reduced
     first, so that `A` in `has_card(𝒫(A), 32)` unfolds to the set it is
-    defined as (#1535). None if no such rule applies."""
+    defined as (#1535). Not for a rule whose right side has a quantifier,
+    which reduction cannot decide: `member_image_equal` would turn
+    `2 ∈ {x + 1 | x ∈ {1, 5}}` into `some x. ...` before `image_insert`
+    lists the image as `{2, 6}` (#1533). None if no such rule applies."""
     if get_as_written():
         return None
+    def quantified(t: AST) -> bool:
+        return isinstance(t, (Some, All)) or any(quantified(c) for c in t._children())
     def takes_apart(p: Term, a: Term) -> bool:
         if not (isinstance(p, Call) and isinstance(a, Call)):
             return False
@@ -900,7 +905,7 @@ def eager_rewrite(term: Call, env: Env) -> Term | None:
         if not (isinstance(lhs, Call) and len(lhs.args) == len(term.args)):
             continue
         apart = [takes_apart(p, a) for p, a in zip(lhs.args, term.args)]
-        if not any(apart):
+        if not any(apart) or quantified(eq.rhs):
             continue
         args = [inner_reduced(i, cast(Call, a)) if apart[i] else a
                 for i, a in enumerate(term.args)]
