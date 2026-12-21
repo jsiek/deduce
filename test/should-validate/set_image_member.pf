@@ -1,0 +1,18 @@
+// #1533: membership in the image of a listed set computes. The image is
+// listed by `image_insert` before `member_image_equal`, whose right side
+// is an existential, could apply; likewise for `union_of`.
+
+import Set
+import UInt
+import String
+import List
+
+assert 2 ∈ {x + 1 | x ∈ {1, 5}}
+assert not (3 ∈ {x + 1 | x ∈ {1, 5}})
+assert 1 ∈ {length(s) | s ∈ {"a", "bc"}}
+
+fun len_in(A : Set<String>, n : UInt) { n ∈ {length(s) | s ∈ A} }
+assert len_in({"a", "bc"}, 1)
+
+assert 3 ∈ union_of({1, 2}, fun x:UInt { {x, x + 1} })
+assert not (4 ∈ union_of({1, 2}, fun x:UInt { {x, x + 1} }))

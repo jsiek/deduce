@@ -874,9 +874,15 @@ def eager_rewrite(term: Call, env: Env) -> Term | None:
     `power_set_insert` expands `𝒫` of the listed set into its 64 subsets
     (#1518). Not for an associative function such as `+`: its arguments
     are regrouped as they are reduced, and a rule for `x + y < x + z`
-    would see them as written. None if no such rule applies."""
+    would see them as written. Not for a rule whose right side has a
+    quantifier, which reduction cannot decide: `member_image_equal` would
+    turn `2 ∈ {x + 1 | x ∈ {1, 5}}` into `some x. ...` before
+    `image_insert` lists the image as `{2, 6}` (#1533). None if no such
+    rule applies."""
     if get_as_written():
         return None
+    def quantified(t: AST) -> bool:
+        return isinstance(t, (Some, All)) or any(quantified(c) for c in t._children())
     def takes_apart(p: Term, a: Term) -> bool:
         if not (isinstance(p, Call) and isinstance(a, Call)):
             return False
@@ -886,7 +892,7 @@ def eager_rewrite(term: Call, env: Env) -> Term | None:
             and env.has_auto_rewrites(h) \
             and not is_associative(a.location, name, a.typeof, env)
     for eq in env.get_auto_rewrites(call_head_name(term)):
-        if eq.premises and checking_premise:
+        if eq.premises and checking_premise or quantified(eq.rhs):
             continue
         lhs = eq.lhs
         if not (isinstance(lhs, Call) and len(lhs.args) == len(term.args)
