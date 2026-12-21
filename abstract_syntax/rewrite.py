@@ -892,11 +892,12 @@ def eager_rewrite(term: Call, env: Env) -> Term | None:
             and env.has_auto_rewrites(h) \
             and not is_associative(a.location, name, a.typeof, env)
     for eq in env.get_auto_rewrites(call_head_name(term)):
-        if eq.premises and checking_premise or quantified(eq.rhs):
+        if eq.premises and checking_premise:
             continue
         lhs = eq.lhs
         if not (isinstance(lhs, Call) and len(lhs.args) == len(term.args)
-                and any(takes_apart(p, a) for p, a in zip(lhs.args, term.args))):
+                and any(takes_apart(p, a) for p, a in zip(lhs.args, term.args))) \
+           or quantified(eq.rhs):
             continue
         current = get_num_rewrites()
         new = rewrite_aux(term.location, term, eq, env, 1)
