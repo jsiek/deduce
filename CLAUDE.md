@@ -39,6 +39,10 @@ Group related defects into one issue with categorized sub-bugs (see #931 for the
 
 Default to filing without asking first. The exception is when the "bug" might be intentional design — in that case, file anyway but lead the body with "Is this intentional? If so, close." Better to over-file with a quick close than to silently drop a real bug.
 
+## Working on an issue
+
+**Before starting work on an issue, mark it as in progress**: comment "In progress." on it (`gh api repos/jsiek/deduce/issues/N/comments -f body="In progress."`). Before doing that, check its comments and `git worktree list` for someone already working on it. When you open the PR, or stop without one, edit that comment to say so (for example, "Fix in #1530 (no longer in progress).").
+
 ## Running and testing
 
 ```sh
