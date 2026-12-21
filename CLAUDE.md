@@ -39,9 +39,19 @@ Group related defects into one issue with categorized sub-bugs (see #931 for the
 
 Default to filing without asking first. The exception is when the "bug" might be intentional design — in that case, file anyway but lead the body with "Is this intentional? If so, close." Better to over-file with a quick close than to silently drop a real bug.
 
-## Working on an issue
+## Branches and issues
 
-**Before starting work on an issue, mark it as in progress**: comment "In progress." on it (`gh api repos/jsiek/deduce/issues/N/comments -f body="In progress."`). Before doing that, check its comments and `git worktree list` for someone already working on it. When you open the PR, or stop without one, edit that comment to say so (for example, "Fix in #1530 (no longer in progress).").
+**Whenever you create a branch, open a draft PR for it at the same time.** GitHub refuses a PR with no commits, so start with an empty one:
+
+```
+git commit --allow-empty -m "Start on #1533"
+git push -u origin fix-1533-image-member
+gh api repos/jsiek/deduce/pulls -f title="..." -f head=fix-1533-image-member -f base=main -F draft=true -f body="Closes #1533"
+```
+
+Mark it ready for review when the work is done, or close it if you stop.
+
+**Before starting work on an issue, mark it as in progress**: comment "In progress in #M." on it, where #M is the draft PR (`gh api repos/jsiek/deduce/issues/N/comments -f body="In progress in #M."`). Before doing that, check its comments, its linked PRs and `git worktree list` for someone already working on it. When the PR is ready, or you stop, edit that comment to say so (for example, "Fix in #1530 (no longer in progress).").
 
 ## Running and testing
 
