@@ -24,6 +24,15 @@ assert has_card(𝒫({0, 1, 2, 3, 4, 5, 6, 7, 8, 9}), 1024)
 assert has_card(𝒫({1, 1}), 2)
 assert not has_card(𝒫({1, 2}), 3)
 
+// The same when the set is a defined name (#1535).
+define digits : Set<UInt> = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
+assert has_card(𝒫(digits), 1024)
+
+theorem card_power_digits: has_card(𝒫(digits), 1024)
+proof
+  expand digits.
+end
+
 // Each element of a listed product is compared with the others
 // directly (#1519).
 assert has_card({1, 2, 3} × {1, 2, 3, 4, 5, 6} × {1, 2}, 36)

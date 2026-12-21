@@ -874,11 +874,12 @@ def eager_rewrite(term: Call, env: Env) -> Term | None:
     `power_set_insert` expands `𝒫` of the listed set into its 64 subsets
     (#1518). Not for an associative function such as `+`: its arguments
     are regrouped as they are reduced, and a rule for `x + y < x + z`
-    would see them as written. Not for a rule whose right side has a
-    quantifier, which reduction cannot decide: `member_image_equal` would
-    turn `2 ∈ {x + 1 | x ∈ {1, 5}}` into `some x. ...` before
-    `image_insert` lists the image as `{2, 6}` (#1533). None if no such
-    rule applies."""
+    would see them as written. The arguments of such a call are reduced
+    first, so that `A` in `has_card(𝒫(A), 32)` unfolds to the set it is
+    defined as (#1535). Not for a rule whose right side has a quantifier,
+    which reduction cannot decide: `member_image_equal` would turn
+    `2 ∈ {x + 1 | x ∈ {1, 5}}` into `some x. ...` before `image_insert`
+    lists the image as `{2, 6}` (#1533). None if no such rule applies."""
     if get_as_written():
         return None
     def quantified(t: AST) -> bool:
@@ -891,16 +892,27 @@ def eager_rewrite(term: Call, env: Env) -> Term | None:
         return h is not None and name is not None and call_head_name(p) == h \
             and env.has_auto_rewrites(h) \
             and not is_associative(a.location, name, a.typeof, env)
+    reduced: dict[int, Term] = {}
+    def inner_reduced(i: int, a: Call) -> Term:
+        if i not in reduced:
+            reduced[i] = Call(a.location, a.typeof, a.rator,
+                              [x.reduce(env) for x in a.args])
+        return reduced[i]
     for eq in env.get_auto_rewrites(call_head_name(term)):
         if eq.premises and checking_premise:
             continue
         lhs = eq.lhs
-        if not (isinstance(lhs, Call) and len(lhs.args) == len(term.args)
-                and any(takes_apart(p, a) for p, a in zip(lhs.args, term.args))) \
-           or quantified(eq.rhs):
+        if not (isinstance(lhs, Call) and len(lhs.args) == len(term.args)):
             continue
+        apart = [takes_apart(p, a) for p, a in zip(lhs.args, term.args)]
+        if not any(apart) or quantified(eq.rhs):
+            continue
+        args = [inner_reduced(i, cast(Call, a)) if apart[i] else a
+                for i, a in enumerate(term.args)]
         current = get_num_rewrites()
-        new = rewrite_aux(term.location, term, eq, env, 1)
+        new = rewrite_aux(term.location,
+                          Call(term.location, term.typeof, term.rator, args),
+                          eq, env, 1)
         if current < get_num_rewrites():
             if eq.name is not None:
                 record_implicit_use(eq.name)
