@@ -1,0 +1,21 @@
+// Plain induction on a non-uniform union gives no induction hypothesis
+// for a part whose type differs from the induction's type (#1494):
+// in `cons(x, rest)`, `rest : Nest<Pair<UInt,UInt>>`, not `Nest<UInt>`.
+import Pair
+import UInt
+
+union Nest<T> { nil_  cons(T, Nest<Pair<T,T>>) }
+
+fun f(n : Nest<UInt>) {
+  switch n {
+    case nil_ { 0 }
+    case cons(x, r) { 1 }
+  }
+}
+
+theorem nest_f: all n:Nest<UInt>. f(n) ≤ 5
+proof
+  induction Nest<UInt>
+  case nil_ { evaluate }
+  case cons(x, rest) assume IH { IH }
+end

@@ -1,0 +1,2 @@
+./test/should-error/induction_nonuniform_union.pf:20.34-20.36: could not find given: IH
+see ref/induction.html
