@@ -1055,7 +1055,7 @@ ALGEBRA_NAMES = (
   'ring_eq_combine', 'dlin_eq_combine', '+',
   # To fold `pos`, and `rat` and `real` of UInt, back after reading them
   # through `+` and `*` (#1524, #1528).
-  'add_pos_pos', 'mult_pos_pos', 'rat_uint_add', 'rat_uint_mult',
+  'add_pos_pos', 'mult_pos_pos', 'int_pow_pos', 'rat_uint_add', 'rat_uint_mult',
   'real_uint_add', 'real_uint_mult', 'rat_uint_int', 'real_int_pos',
 ) + LINEAR_DEFS + RING_DEFS + DISCRETE_DEFS
 
