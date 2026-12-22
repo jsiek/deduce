@@ -1,0 +1,30 @@
+// With a given, `algebra` reads the `k` in a UInt subtraction at Int as
+// `pos(k)`, in the goal and the given alike (#1542).
+import UInt
+import Int
+import Linear
+import Ring
+
+theorem given_mult: all k:UInt, m:Int. if k * k - 3 * k = +2 * m then
+  (1 + k) * (1 + k) - 3 * (1 + k) = +2 * ((m + pos(k)) - +1)
+proof
+  arbitrary k:UInt, m:Int
+  assume hm
+  algebra with hm
+end
+
+theorem given_pow: all k:UInt, m:Int. if k ^ 2 - 3 * k = +2 * m then
+  (1 + k) ^ 2 - 3 * (1 + k) = +2 * ((m + pos(k)) - +1)
+proof
+  arbitrary k:UInt, m:Int
+  assume hm
+  algebra with hm
+end
+
+theorem given_cube: all k:UInt, j:Int. if +3 * j = k ^ 3 - k then
+  +3 * (j + pos(k ^ 2) + pos(k)) = (1 + k) ^ 3 - (1 + k)
+proof
+  arbitrary k:UInt, j:Int
+  assume hj
+  algebra with hj
+end
