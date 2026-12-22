@@ -262,7 +262,8 @@ class _Reifier:
     (#1453). Reducing the instance's conclusion folds the embeddings
     back (by the auto rules of lib/RealLit.pf, such as
     `real(n) * real(m) = real(n * m)`), so it still matches the goal.
-    Nothing folds a power, `real(x) ^ 2`, so a power stays an atom."""
+    Nothing folds a power `real(x) ^ 2`, so it stays an atom; but
+    `int_pow_pos` folds `pos(x) ^ 2`, so `pos(x ^ 2)` is read through."""
     def emb(y: Term) -> Lin:
       return self.ring(Call(t.location, t.typeof, cast(Call, t).rator, [y]))
     ty = _name(x.typeof) if x.typeof is not None else None
@@ -281,6 +282,12 @@ class _Reifier:
         return ('div', emb(a), emb(b))
       case ("inv", [a]) if self.divide and ty == 'Rat' and a.typeof == x.typeof:
         return ('inv', emb(a))
+      case ("^", [a, k]) if _name(cast(Call, t).rator) == 'pos' \
+          and a.typeof == x.typeof and isUInt(k) and uintToInt(k) <= _MAX_EXPONENT:
+        # `pos(a ^ k)` is `pos(a) ^ k`, which `int_pow_pos` folds back (#1534).
+        e = ('pow', emb(a), uintToInt(k), k)
+        if len(_poly(e, True)) <= _MAX_TERMS:
+          return e
     return None
 
 
@@ -1623,7 +1630,7 @@ def _check_conclusion(proof: AlgebraGoal, frm: Formula, goal: Formula,
 # `rat(+1)` and `real(+1)`, as those of UInt, `rat(1)` and `real(1)`.
 # Each with whether it is stated the other way, unfolding: `rat_uint_add`
 # is `rat(m + n) = rat(m) + rat(n)`.
-_FOLDS = (('add_pos_pos', False), ('mult_pos_pos', False),
+_FOLDS = (('add_pos_pos', False), ('mult_pos_pos', False), ('int_pow_pos', False),
           ('rat_uint_add', True), ('rat_uint_mult', True),
           ('real_uint_add', True), ('real_uint_mult', True),
           ('rat_uint_int', True), ('real_int_pos', False))

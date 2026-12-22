@@ -1,0 +1,48 @@
+// `algebra` reads `pos` of a UInt power through, as the power of `pos`,
+// also inside a UInt subtraction at Int (#1534).
+import UInt
+import Int
+import Linear
+import Ring
+
+theorem works_mult: all k:UInt.
+  (1 + k) * (1 + k) - 3 * (1 + k) = pos(k) * pos(k) - pos(k) - +2
+proof
+  arbitrary k:UInt
+  algebra
+end
+
+theorem sub_pow: all k:UInt.
+  (1 + k) ^ 2 - 3 * (1 + k) = pos(k) * pos(k) - pos(k) - +2
+proof
+  arbitrary k:UInt
+  algebra
+end
+
+theorem pos_pow: all k:UInt.
+  pos((1 + k) ^ 2) = pos(k) * pos(k) + +2 * pos(k) + +1
+proof
+  arbitrary k:UInt
+  algebra
+end
+
+theorem sub_zero_pow: all k:UInt.
+  (1 + k) ^ 2 - 0 = pos(k) * pos(k) + +2 * pos(k) + +1
+proof
+  arbitrary k:UInt
+  algebra
+end
+
+theorem sub_poly_pow: all k:UInt.
+  (k ^ 2 + 2 * k + 1) - (3 * k + 3) = pos(k) * pos(k) - pos(k) - +2
+proof
+  arbitrary k:UInt
+  algebra
+end
+
+theorem cube_step: all k:UInt.
+  (1 + k) ^ 3 - (1 + k) = pos(k) ^ 3 + +3 * pos(k) ^ 2 + +2 * pos(k)
+proof
+  arbitrary k:UInt
+  algebra
+end
