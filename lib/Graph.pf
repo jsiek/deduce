@@ -770,3 +770,374 @@ proof
   assume h
   (conjunct 0 of h), (apply no_dup_walk_edges<T>[w] to conjunct 1 of h)
 end
+
+/********************** cycles and different paths **********************/
+
+// Adding a step to the end of a walk adds one edge at the end.
+theorem walk_edges_append_last: all T:type. all r:List<T>, b:T, u:T.
+  if last(r) = just(b) then walk_edges(r ++ [u]) = walk_edges(r) ++ [pair(b, u)]
+proof
+  arbitrary T:type
+  induction List<T>
+  case [] {
+    arbitrary b:T, u:T
+    assume h
+    conclude false by expand last in h
+  }
+  case node(x, r') assume IH {
+    arbitrary b:T, u:T
+    switch r' {
+      case [] {
+        assume h
+        have xb: x = b by injective just expand last in h
+        replace xb
+        evaluate
+      }
+      case node(y, r'') assume re {
+        assume h
+        have h': last(node(y, r'')) = just(b) by expand 1*last in h
+        have ih: walk_edges(node(y, r'') ++ [u]) = walk_edges(node(y, r'')) ++ [pair(b, u)]
+          by apply (replace re in IH)[b, u] to h'
+        expand 2*operator++ | 1*walk_edges | operator++
+        replace symmetric ih
+        expand operator++.
+      }
+    }
+  }
+end
+
+// If two different neighbors of `u` are joined by a walk that avoids
+// `u`, then the graph has a cycle through `u`.
+theorem cycle_from_neighbors: all T:type. all G:Graph<T>, u:T, a:T, b:T, w:List<T>.
+  if adjacent(G, u, a) and adjacent(G, u, b) and not (a = b)
+     and is_walk_from(G, w, a, b) and not contains(w, u)
+  then has_cycle(G)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, u:T, a:T, b:T, w:List<T>
+  assume h
+  have ua: adjacent(G, u, a) by h
+  have ub: adjacent(G, u, b) by h
+  have nab: not (a = b) by h
+  obtain r where hr: is_path_from(G, r, a, b) and (all x:T. if contains(r, x) then contains(w, x))
+    from apply walk_to_path_within<T>[G][w, a, b] to conjunct 3 of h
+  have rp: is_walk_from(G, r, a, b) and no_dup(r) by expand is_path_from in conjunct 0 of hr
+  have nru: not contains(r, u) by {
+    assume k
+    apply (conjunct 4 of h) to apply (conjunct 1 of hr)[u] to k
+  }
+  have uV: contains(vertices(G), u) by conjunct 0 of expand adjacent in ua
+  have nub: not (u = b) by conjunct 2 of expand adjacent in ub
+  // The cycle goes from `u` to `a`, along `r` to `b`, and back to `u`.
+  have back: is_walk_from(G, node(b, [u]), b, u)
+    by apply walk_from_node<T>[G, [u], b, u, u]
+       to (apply adjacent_symmetric<T>[G, u, b] to ub), (apply walk_from_single<T>[G, u] to uV)
+  have ru: is_walk_from(G, r ++ [u], a, u)
+    by apply walk_from_append<T>[G][r, [u], a, b, u] to (conjunct 0 of rp), back
+  have cyc: is_walk(G, node(u, r ++ [u])) and head(node(u, r ++ [u])) = just(u)
+            and last(node(u, r ++ [u])) = just(u)
+    by expand is_walk_from in apply walk_from_node<T>[G, r ++ [u], u, a, u] to ua, ru
+  have nd: no_dup(r ++ [u]) by {
+    have nd1: no_dup([u]) by evaluate
+    have disj: all x:T. if contains(r, x) then not contains([u], x) by {
+      arbitrary x:T
+      assume k
+      assume xu
+      have ux: u = x by expand 2*contains in xu
+      apply nru to replace symmetric ux in k
+    }
+    apply no_dup_append<T>[r, [u]] to (conjunct 1 of rp), nd1, disj
+  }
+  have rlast: last(r) = just(b) by conjunct 2 of expand is_walk_from in conjunct 0 of rp
+  have eds: walk_edges(r ++ [u]) = walk_edges(r) ++ [pair(b, u)]
+    by apply walk_edges_append_last<T>[r, b, u] to rlast
+  have nj: not joins(walk_edges(r ++ [u]), u, a) by {
+    replace eds
+    expand joins
+    replace contains_append
+    assume j
+    cases j
+    case j1: contains(walk_edges(r), pair(u, a)) or contains([pair(b, u)], pair(u, a)) {
+      cases j1
+      case k1 {
+        have j2: joins(walk_edges(r), u, a) by { expand joins k1 }
+        apply nru to conjunct 0 of apply walk_edges_contains<T>[r, u, a] to j2
+      }
+      case k2 {
+        have e: pair(b, u) = pair(u, a) by expand 2*contains in k2
+        have bu: b = u by injective pair e
+        apply nub to symmetric bu
+      }
+    }
+    case j1: contains(walk_edges(r), pair(a, u)) or contains([pair(b, u)], pair(a, u)) {
+      cases j1
+      case k1 {
+        have j2: joins(walk_edges(r), u, a) by { expand joins k1 }
+        apply nru to conjunct 0 of apply walk_edges_contains<T>[r, u, a] to j2
+      }
+      case k2 {
+        have e: pair(b, u) = pair(a, u) by expand 2*contains in k2
+        have ba: b = a by injective pair e
+        apply nab to symmetric ba
+      }
+    }
+  }
+  switch r {
+    case [] assume re {
+      conclude false by apply walk_from_not_empty<T>[G, a, b] to replace re in conjunct 0 of rp
+    }
+    case node(a2, r') assume re {
+      have a2a: a2 = a
+        by conjunct 0 of apply walk_from_cases<T>[G, a2, r', a, b] to replace re in conjunct 0 of rp
+      have re': r = node(a, r') by { replace re | a2a. }
+      expand has_cycle
+      choose node(u, r ++ [u])
+      expand is_cycle | is_circuit | is_trail
+      have tl: no_dup(tail(node(u, r ++ [u]))) by { expand tail nd }
+      have ht: head(node(u, r ++ [u])) = last(node(u, r ++ [u]))
+        by transitive (conjunct 1 of cyc) (symmetric conjunct 2 of cyc)
+      have we: walk_edges(node(u, r ++ [u])) = node(pair(u, a), walk_edges(r ++ [u])) by {
+        replace re'
+        expand 1*operator++
+        walk_edges_node<T>[u, a, r' ++ [u]]
+      }
+      have nde: no_dup_edges(walk_edges(node(u, r ++ [u]))) by {
+        replace we
+        expand no_dup_edges
+        nj, (apply no_dup_walk_edges<T>[r ++ [u]] to nd)
+      }
+      have pos: 0 < walk_length(node(u, r ++ [u])) by {
+        expand walk_length
+        replace we
+        expand length.
+      }
+      ((conjunct 0 of cyc), nde), pos, ht, tl
+    }
+  }
+end
+
+// If there are two different paths from `u` to `v` then the graph has a
+// cycle. (Follow both until they split at some vertex; one continues to
+// `a` and the other to `b`. Going from `a` to `v` along the first path
+// and back to `b` along the second avoids the vertex where they split.)
+theorem two_paths_cycle: all T:type. all G:Graph<T>. all p:List<T>, q:List<T>, u:T, v:T.
+  if is_path_from(G, p, u, v) and is_path_from(G, q, u, v) and not (p = q)
+  then has_cycle(G)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  induction List<T>
+  case [] {
+    arbitrary q:List<T>, u:T, v:T
+    assume h
+    conclude false
+      by apply walk_from_not_empty<T>[G, u, v] to conjunct 0 of expand is_path_from in conjunct 0 of h
+  }
+  case node(x, p') assume IH {
+    arbitrary q:List<T>, u:T, v:T
+    assume h
+    have hp: is_walk_from(G, node(x, p'), u, v) and no_dup(node(x, p'))
+      by expand is_path_from in conjunct 0 of h
+    have hq: is_walk_from(G, q, u, v) and no_dup(q) by expand is_path_from in conjunct 1 of h
+    switch q {
+      case [] assume qe {
+        conclude false by apply walk_from_not_empty<T>[G, u, v] to replace qe in conjunct 0 of hq
+      }
+      case node(y, q') assume qe {
+        have cp: x = u and contains(vertices(G), u)
+             and ((p' = [] and u = v) or (some b:T. adjacent(G, u, b) and is_walk_from(G, p', b, v)))
+          by apply walk_from_cases<T>[G, x, p', u, v] to conjunct 0 of hp
+        have cq: y = u and contains(vertices(G), u)
+             and ((q' = [] and u = v) or (some b:T. adjacent(G, u, b) and is_walk_from(G, q', b, v)))
+          by apply walk_from_cases<T>[G, y, q', u, v] to replace qe in conjunct 0 of hq
+        have ndp: not contains(p', u) and no_dup(p')
+          by replace conjunct 0 of cp in expand no_dup in conjunct 1 of hp
+        have ndq: not contains(q', u) and no_dup(q')
+          by replace conjunct 0 of cq in expand no_dup in replace qe in conjunct 1 of hq
+        have npq: not (p' = q') by {
+          assume e
+          apply (replace qe in conjunct 2 of h) to { replace conjunct 0 of cp | conjunct 0 of cq | e. }
+        }
+        cases conjunct 2 of cp
+        case onep {
+          cases conjunct 2 of cq
+          case oneq {
+            conclude false by apply npq to transitive (conjunct 0 of onep) (symmetric conjunct 0 of oneq)
+          }
+          case stepq {
+            obtain b where hb from stepq
+            have c: contains(q', v) by apply walk_from_contains_last<T>[G][q', b, v] to conjunct 1 of hb
+            conclude false by apply (conjunct 0 of ndq) to replace symmetric conjunct 1 of onep in c
+          }
+        }
+        case stepp {
+          obtain a where ha from stepp
+          cases conjunct 2 of cq
+          case oneq {
+            have c: contains(p', v) by apply walk_from_contains_last<T>[G][p', a, v] to conjunct 1 of ha
+            conclude false by apply (conjunct 0 of ndp) to replace symmetric conjunct 1 of oneq in c
+          }
+          case stepq {
+            obtain b where hb from stepq
+            switch a = b {
+              case true assume ab {
+                have pa: is_path_from(G, p', b, v) by {
+                  expand is_path_from
+                  (replace ab in conjunct 1 of ha), (conjunct 1 of ndp)
+                }
+                have pb: is_path_from(G, q', b, v) by {
+                  expand is_path_from
+                  (conjunct 1 of hb), (conjunct 1 of ndq)
+                }
+                apply IH[q', b, v] to pa, pb, npq
+              }
+              case false assume nab {
+                obtain w where hw: is_walk_from(G, w, a, b)
+                    and (all z:T. if contains(w, z) then contains(p', z) or contains(reverse(q'), z))
+                  from apply walk_from_concat<T>[G, p', reverse(q'), a, v, b]
+                       to (conjunct 1 of ha), (apply walk_from_reverse<T>[G][q', b, v] to conjunct 1 of hb)
+                have nw: not contains(w, u) by {
+                  assume k
+                  cases apply (conjunct 1 of hw)[u] to k
+                  case k1 { apply (conjunct 0 of ndp) to k1 }
+                  case k2 { apply (conjunct 0 of ndq) to replace contains_reverse in k2 }
+                }
+                apply cycle_from_neighbors<T>[G, u, a, b, w]
+                  to (conjunct 0 of ha), (conjunct 0 of hb), nab, (conjunct 0 of hw), nw
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+end
+
+// If the graph has a cycle then some two vertices have two different
+// paths between them: the edge from the first vertex of the cycle to the
+// second one, and the rest of the cycle.
+theorem cycle_two_paths: all T:type. all G:Graph<T>.
+  if has_cycle(G)
+  then some u:T, v:T, p:List<T>, q:List<T>.
+         is_path_from(G, p, u, v) and is_path_from(G, q, u, v) and not (p = q)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  assume h
+  obtain c where hc from expand has_cycle in h
+  have hc2: ((is_walk(G, c) and no_dup_edges(walk_edges(c))) and 0 < walk_length(c)
+             and head(c) = last(c)) and no_dup(tail(c))
+    by expand is_cycle | is_circuit | is_trail in hc
+  have wk: is_walk(G, c) by hc2
+  have nde: no_dup_edges(walk_edges(c)) by hc2
+  have pos: 0 < walk_length(c) by hc2
+  have hl: head(c) = last(c) by hc2
+  have nd: no_dup(tail(c)) by hc2
+  switch c {
+    case [] assume ce {
+      conclude false by expand is_walk in replace ce in wk
+    }
+    case node(u, r) assume ce {
+      have w: is_walk_from(G, node(u, r), u, u) by {
+        expand is_walk_from
+        (replace ce in wk), (expand head.), (symmetric expand head in replace ce in hl)
+      }
+      cases conjunct 2 of apply walk_from_cases<T>[G, u, r, u, u] to w
+      case one {
+        conclude false
+          by expand walk_length | walk_edges | length in replace ce | conjunct 0 of one in pos
+      }
+      case step {
+        obtain b where hb from step
+        choose b, u, r, [b, u]
+        have p1: is_path_from(G, r, b, u) by {
+          expand is_path_from
+          (conjunct 1 of hb), (expand tail in replace ce in nd)
+        }
+        have nub: not (u = b) by conjunct 2 of expand adjacent in conjunct 0 of hb
+        have nbu: not (b = u) by assume e { apply nub to symmetric e }
+        have p2: is_path_from(G, [b, u], b, u) by {
+          have uV: contains(vertices(G), u) by conjunct 0 of apply walk_from_vertices<T>[G, node(u, r), u, u] to w
+          have nd2: no_dup([b, u]) by {
+            expand 3*no_dup | 2*contains
+            assume e
+            apply nub to e
+          }
+          expand is_path_from
+          (apply walk_from_node<T>[G, [u], b, u, u]
+             to (apply adjacent_symmetric<T>[G, u, b] to conjunct 0 of hb),
+                (apply walk_from_single<T>[G, u] to uV)), nd2
+        }
+        have ne: not (r = [b, u]) by {
+          assume e
+          have f: no_dup_edges(walk_edges([u, b, u])) by replace ce | e in nde
+          evaluate in f
+        }
+        p1, p2, ne
+      }
+    }
+  }
+end
+
+/********************** trees **********************/
+
+// A graph is a tree exactly if there is one and only one path from each
+// vertex to each vertex.
+theorem tree_unique_paths: all T:type. all G:Graph<T>.
+  is_tree(G) ⇔ (all u:T, v:T. if contains(vertices(G), u) and contains(vertices(G), v)
+                  then some p:List<T>. is_path_from(G, p, u, v)
+                         and (all q:List<T>. if is_path_from(G, q, u, v) then q = p))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  have fwd: if is_tree(G)
+            then (all u:T, v:T. if contains(vertices(G), u) and contains(vertices(G), v)
+                  then some p:List<T>. is_path_from(G, p, u, v)
+                         and (all q:List<T>. if is_path_from(G, q, u, v) then q = p)) by {
+    assume t
+    have t2: is_connected(G) and not has_cycle(G) by expand is_tree in t
+    arbitrary u:T, v:T
+    assume uv
+    obtain p where hp
+      from expand connected in apply (expand is_connected in conjunct 0 of t2)[u, v] to uv
+    choose p
+    have uniq: all q:List<T>. if is_path_from(G, q, u, v) then q = p by {
+      arbitrary q:List<T>
+      assume hq
+      switch q = p {
+        case true { . }
+        case false assume nqp {
+          apply (conjunct 1 of t2) to apply two_paths_cycle<T>[G][q, p, u, v] to hq, hp, nqp
+        }
+      }
+    }
+    hp, uniq
+  }
+  have bkwd: if (all u:T, v:T. if contains(vertices(G), u) and contains(vertices(G), v)
+                  then some p:List<T>. is_path_from(G, p, u, v)
+                         and (all q:List<T>. if is_path_from(G, q, u, v) then q = p))
+             then is_tree(G) by {
+    assume h
+    expand is_tree
+    have con: is_connected(G) by {
+      expand is_connected | connected
+      arbitrary u:T, v:T
+      assume uv
+      obtain p where hp from apply h[u, v] to uv
+      choose p
+      conjunct 0 of hp
+    }
+    have acyclic: not has_cycle(G) by {
+      assume cyc
+      obtain u, v, p, q where hpq from apply cycle_two_paths<T>[G] to cyc
+      have uv: contains(vertices(G), u) and contains(vertices(G), v)
+        by apply walk_from_vertices<T>[G, p, u, v] to conjunct 0 of expand is_path_from in conjunct 0 of hpq
+      obtain r where hr from apply h[u, v] to uv
+      have pr: p = r by apply (conjunct 1 of hr)[p] to conjunct 0 of hpq
+      have qr: q = r by apply (conjunct 1 of hr)[q] to conjunct 1 of hpq
+      apply (conjunct 2 of hpq) to transitive pr (symmetric qr)
+    }
+    con, acyclic
+  }
+  fwd, bkwd
+end
