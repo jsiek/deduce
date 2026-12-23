@@ -1,6 +1,8 @@
 import UInt
 import Pair
 import List
+import String
+import Option
 import Graph
 
 // The definitions of Graph.pf compute on a listed graph (#1545).

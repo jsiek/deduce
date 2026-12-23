@@ -1,7 +1,9 @@
 // `auto R on literals`: the rule fires only when each of its variables
 // matches a literal.
 
+import Base
 import Int
+import List
 
 union Color { red green }
 
