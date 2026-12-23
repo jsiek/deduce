@@ -298,6 +298,9 @@ class _Reifier:
 _MAX_EXPONENT = 256
 _MAX_TERMS = 16
 
+# The number types.
+_NUMBERS = ('UInt', 'Int', 'Rat', 'Real')
+
 
 # A polynomial: the coefficient of each monomial, a monomial being the
 # exponents of the atoms (without trailing zeros), as in lib/Ring.pf.
@@ -620,14 +623,22 @@ def _unmixed(frm: Formula, env: Env) -> Formula:
   """``frm`` simplified if it compares numbers of two types, as `1 < x`
   with `x : Rat`, so that both sides have the wider type (#1487); and
   with its operations on numbers of two types unfolded, as written, so
-  that `n / 2` with `n : Int` is `rat(n) / rat(2)` (#1496)."""
+  that `n / 2` with `n : Int` is `rat(n) / rat(2)` (#1496). Those on
+  numbers only are unfolded even if opaque, as UInt's `-` is, so that
+  `k * k - 3 * k` is `pos(k * k) - pos(3 * k)` in the goal and the givens
+  alike, and its `k` is read as `pos(k)` (#1542); not `(1/2) * x` on an
+  angle, whose definition `algebra` does not read."""
   negated = _negation(frm)
   r = _relation(negated if negated is not None else frm)
   if r is not None and r[1].typeof != r[2].typeof:
     return frm.reduce(env)
   if (ops := _mixed_ops(frm)):
+    numeric = [op for op in ops
+               if all(str(t) in _NUMBERS for ty in [cast(FunctionType, op.typeof)]
+                      for t in [*ty.param_types, ty.return_type])]
     with reducing_as_written():
-      return _with_reduce(ops, frm, env)
+      frm = _with_reduce(ops, frm, env)
+      return _with_reduce(numeric, frm, env, opaque=True) if numeric else frm
   return frm
 
 
@@ -1358,7 +1369,7 @@ def _check_combination(proof: AlgebraGoal, goal: Formula, env: Env,
       return ''
   ty = lhs.typeof
   assert ty is not None
-  if str(ty) not in ('UInt', 'Int', 'Rat', 'Real'):
+  if str(ty) not in _NUMBERS:
     return ''
   if 'ring_prove' in proof.names and _has_model(proof, env, 'CommRing', ty):
     ring, theorem = True, 'ring_eq_combine'
