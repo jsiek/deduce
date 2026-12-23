@@ -546,6 +546,26 @@ proof
   }
 end
 
+// Reversing a list keeps its elements.
+theorem contains_reverse: all T:type. all xs:List<T>, x:T.
+  contains(reverse(xs), x) = contains(xs, x)
+proof
+  arbitrary T:type
+  induction List<T>
+  case empty {
+    arbitrary x:T
+    expand reverse.
+  }
+  case node(y, xs') assume IH {
+    arbitrary x:T
+    expand reverse
+    replace contains_append | IH[x]
+    expand 2*contains
+    simplify
+    replace or_sym[contains(xs', x), y = x].
+  }
+end
+
 // `map` preserves length: the output has one entry per input.
 theorem length_map: all T:type, U:type, f:fn T->U, xs:List<T>.
   length(map(xs, f)) = length(xs)
