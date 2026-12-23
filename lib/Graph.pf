@@ -13,6 +13,10 @@
   A walk is written as the list of its vertices: `[4, 3, 1]` goes from 4
   to 3 to 1. On a graph that lists its vertices and edges, the definitions
   compute, so `assert is_path(G, [4, 3, 1])` checks.
+
+  Directed graphs are written `digraph(V, E)`, and a rooted tree is a
+  directed graph whose edges go from parent to child. Weights are a
+  function on the edges, such as `fn Pair<UInt,UInt> -> UInt`.
 */
 
 import Base
@@ -3362,3 +3366,150 @@ proof
   expand all_cycles | is_cycle
   replace contains_filter | contains_all_circuits.
 end
+
+/********************** directed graphs **********************/
+
+// A directed graph: `pair(v, w)` is the edge from `v` to `w`. An edge
+// may go from a vertex to itself.
+union Digraph<T> {
+  digraph(List<T>, List< Pair<T,T> >)
+}
+
+// Is there an edge from `v` to `w`?
+fun has_edge<T>(D : Digraph<T>, v : T, w : T) {
+  switch D {
+    case digraph(V, E) { contains(E, pair(v, w)) }
+  }
+}
+
+// The vertices that `v` has an edge to.
+fun successors<T>(D : Digraph<T>, v : T) {
+  switch D {
+    case digraph(V, E) { filter(V, fun w:T { contains(E, pair(v, w)) }) }
+  }
+}
+
+// The vertices that have an edge to `v`.
+fun predecessors<T>(D : Digraph<T>, v : T) {
+  switch D {
+    case digraph(V, E) { filter(V, fun u:T { contains(E, pair(u, v)) }) }
+  }
+}
+
+// The number of edges out of `v`.
+fun out_degree<T>(D : Digraph<T>, v : T) {
+  length(successors(D, v))
+}
+
+// The number of edges into `v`.
+fun in_degree<T>(D : Digraph<T>, v : T) {
+  length(predecessors(D, v))
+}
+
+// `w` is a walk along the edges of the directed graph.
+fun is_directed_walk<T>(D : Digraph<T>, w : List<T>) {
+  switch D {
+    case digraph(V, E) {
+      not (w = []) and all_of(w, fun v:T { contains(V, v) })
+      and all_of(walk_edges(w), fun e:Pair<T,T> { contains(E, e) })
+    }
+  }
+}
+
+// `w` is a directed walk that repeats no vertex.
+fun is_directed_path<T>(D : Digraph<T>, w : List<T>) {
+  is_directed_walk(D, w) and no_dup(w)
+}
+
+/********************** rooted trees **********************/
+
+// A rooted tree is a tree whose edges go from parent to child, so each
+// vertex has at most one parent.
+fun is_rooted_tree<T>(D : Digraph<T>) {
+  switch D {
+    case digraph(V, E) {
+      not (V = []) and is_simple(graph(V, E)) and is_tree(graph(V, E))
+      and all_of(V, fun v:T { in_degree(D, v) ≤ 1 })
+    }
+  }
+}
+
+// The children of `v`, in the order the vertices are listed.
+fun children_of<T>(D : Digraph<T>, v : T) {
+  successors(D, v)
+}
+
+// The parent of `v`, or `none` if `v` is the root.
+fun parent_of<T>(D : Digraph<T>, v : T) {
+  head(predecessors(D, v))
+}
+
+// The root: the vertex with no parent.
+fun root_of<T>(D : Digraph<T>) {
+  switch D {
+    case digraph(V, E) { head(filter(V, fun v:T { predecessors(D, v) = [] })) }
+  }
+}
+
+// The leaves are the vertices with no children.
+fun leaves_of<T>(D : Digraph<T>) {
+  switch D {
+    case digraph(V, E) { filter(V, fun v:T { successors(D, v) = [] }) }
+  }
+}
+
+private recursive steps_up<T>(UInt, Digraph<T>, T) -> UInt {
+  steps_up(zero, D, v) = 0
+  steps_up(suc(n), D, v) =
+    switch parent_of(D, v) {
+      case none { 0 }
+      case just(u) { 1 + steps_up(n, D, u) }
+    }
+}
+
+private fun one_more_if_any(ns : List<UInt>) {
+  if ns = [] then 0 else 1 + maximum(ns)
+}
+
+private recursive steps_down<T>(UInt, Digraph<T>, T) -> UInt {
+  steps_down(zero, D, v) = 0
+  steps_down(suc(n), D, v) =
+    one_more_if_any(map(children_of(D, v), fun c:T { steps_down(n, D, c) }))
+}
+
+// The depth of a vertex of a rooted tree: the number of edges between it
+// and the root.
+fun vertex_depth<T>(D : Digraph<T>, v : T) {
+  switch D {
+    case digraph(V, E) { steps_up(length(V), D, v) }
+  }
+}
+
+// The height of a vertex of a rooted tree: the number of edges on a
+// longest path down to a leaf.
+fun vertex_height<T>(D : Digraph<T>, v : T) {
+  switch D {
+    case digraph(V, E) { steps_down(length(V), D, v) }
+  }
+}
+
+// The depth of a rooted tree: the depth of its deepest vertex.
+fun tree_depth<T>(D : Digraph<T>) {
+  switch D {
+    case digraph(V, E) { maximum(map(V, fun v:T { vertex_depth(D, v) })) }
+  }
+}
+
+// In a full `n`-ary tree every vertex except the leaves has `n` children.
+fun is_full_tree<T>(D : Digraph<T>, n : UInt) {
+  switch D {
+    case digraph(V, E) {
+      is_rooted_tree(D) and all_of(V, fun v:T { successors(D, v) = [] or out_degree(D, v) = n })
+    }
+  }
+}
+
+// In a perfect `n`-ary tree, moreover, all the leaves have the same depth.
+fun is_perfect_tree<T>(D : Digraph<T>, n : UInt) {
+  is_full_tree(D, n) and all_of(leaves_of(D), fun v:T { vertex_depth(D, v) = tree_depth(D) })
+}
