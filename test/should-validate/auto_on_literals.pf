@@ -42,3 +42,25 @@ theorem int_lits: +2 + -5 = -3
 proof
   .
 end
+
+// A generic theorem: the type parameter need not match a literal (#1545).
+fun is_long<T>(xs : List<T>) { some n:UInt. length(xs) = 3 + n }
+
+theorem is_long_three: all T:type. all x:T, y:T, z:T. is_long([x, y, z]) = true
+proof
+  arbitrary T:type
+  arbitrary x:T, y:T, z:T
+  have h: is_long([x, y, z]) by {
+    expand is_long | 4*length
+    choose 0
+    .
+  }
+  apply eq_true[is_long([x, y, z])] to h
+end
+
+auto is_long_three on literals
+
+theorem long_literal: is_long([1, 2, 3])
+proof
+  .
+end

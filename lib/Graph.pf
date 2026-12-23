@@ -20,7 +20,8 @@ import UInt
 import Option
 import Pair
 import List
-import Relation
+import Ring
+import Linear
 
 /********************** graphs **********************/
 
@@ -906,12 +907,12 @@ proof
         expand no_dup_edges
         nj, (apply no_dup_walk_edges<T>[r ++ [u]] to nd)
       }
-      have pos: 0 < walk_length(node(u, r ++ [u])) by {
+      have nonempty: 0 < walk_length(node(u, r ++ [u])) by {
         expand walk_length
         replace we
         expand length.
       }
-      ((conjunct 0 of cyc), nde), pos, ht, tl
+      ((conjunct 0 of cyc), nde), nonempty, ht, tl
     }
   }
 end
@@ -1030,7 +1031,7 @@ proof
     by expand is_cycle | is_circuit | is_trail in hc
   have wk: is_walk(G, c) by hc2
   have nde: no_dup_edges(walk_edges(c)) by hc2
-  have pos: 0 < walk_length(c) by hc2
+  have nonempty: 0 < walk_length(c) by hc2
   have hl: head(c) = last(c) by hc2
   have nd: no_dup(tail(c)) by hc2
   switch c {
@@ -1045,7 +1046,7 @@ proof
       cases conjunct 2 of apply walk_from_cases<T>[G, u, r, u, u] to w
       case one {
         conclude false
-          by expand walk_length | walk_edges | length in replace ce | conjunct 0 of one in pos
+          by expand walk_length | walk_edges | length in replace ce | conjunct 0 of one in nonempty
       }
       case step {
         obtain b where hb from step
@@ -1140,4 +1141,1445 @@ proof
     con, acyclic
   }
   fwd, bkwd
+end
+
+/********************** connected components **********************/
+
+// The components are computed by labeling the vertices so that two of
+// them have the same label exactly if they are connected. Each vertex
+// starts with itself as its label, and each edge merges the labels of its
+// two ends.
+
+// The label of `v` in a table of pairs (vertex, label).
+private recursive label_of<T>(List< Pair<T,T> >, T) -> T {
+  label_of(empty, v) = v
+  label_of(node(p, L), v) = if first(p) = v then second(p) else label_of(L, v)
+}
+
+// Give the label `b` to the vertices labeled `a`.
+private fun relabel<T>(L : List< Pair<T,T> >, a : T, b : T) {
+  map(L, fun p:Pair<T,T> { pair(first(p), if second(p) = a then b else second(p)) })
+}
+
+// Merge the labels of the two ends of the edge `e`. (A function of `L`,
+// so that `L` is computed once.)
+private fun merge_labels<T>(L : List< Pair<T,T> >, e : Pair<T,T>) {
+  relabel(L, label_of(L, first(e)), label_of(L, second(e)))
+}
+
+private recursive labels<T>(List< Pair<T,T> >, List<T>) -> List< Pair<T,T> > {
+  labels(empty, V) = map(V, fun v:T { pair(v, v) })
+  labels(node(e, E), V) = merge_labels(labels(E, V), e)
+}
+
+// The vertices in `V` with the label `l`.
+private fun labeled<T>(L : List< Pair<T,T> >, V : List<T>, l : T) {
+  filter(V, fun w:T { label_of(L, w) = l })
+}
+
+private fun component_in<T>(L : List< Pair<T,T> >, V : List<T>, v : T) {
+  if contains(V, v) then labeled(L, V, label_of(L, v)) else @[]<T>
+}
+
+private fun components_in<T>(L : List< Pair<T,T> >, V : List<T>) {
+  map(dedup(map(V, fun v:T { label_of(L, v) })), fun l:T { labeled(L, V, l) })
+}
+
+// The connected component of the vertex `v`: the vertices connected to
+// `v`, including `v` itself (`contains_component`).
+fun component<T>(G : Graph<T>, v : T) {
+  component_in(labels(edges(G), vertices(G)), vertices(G), v)
+}
+
+// The connected components of a graph, each a list of vertices.
+fun components<T>(G : Graph<T>) {
+  components_in(labels(edges(G), vertices(G)), vertices(G))
+}
+
+/********************** subgraphs **********************/
+
+// A walk in `G` is a walk in every graph with at least the same vertices
+// and adjacencies.
+theorem walk_from_subgraph: all T:type. all G:Graph<T>, H:Graph<T>.
+  if (all x:T. if contains(vertices(G), x) then contains(vertices(H), x))
+     and (all x:T, y:T. if adjacent(G, x, y) then adjacent(H, x, y))
+  then all w:List<T>, u:T, v:T. if is_walk_from(G, w, u, v) then is_walk_from(H, w, u, v)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, H:Graph<T>
+  assume sub
+  induction List<T>
+  case [] {
+    arbitrary u:T, v:T
+    assume h
+    conclude false by apply walk_from_not_empty<T>[G, u, v] to h
+  }
+  case node(a, w') assume IH {
+    arbitrary u:T, v:T
+    assume h
+    have c: a = u and contains(vertices(G), u)
+         and ((w' = [] and u = v) or (some b:T. adjacent(G, u, b) and is_walk_from(G, w', b, v)))
+      by apply walk_from_cases<T>[G, a, w', u, v] to h
+    replace conjunct 0 of c
+    cases conjunct 2 of c
+    case one {
+      replace conjunct 0 of one | symmetric conjunct 1 of one
+      apply walk_from_single<T>[H, u] to apply (conjunct 0 of sub)[u] to conjunct 1 of c
+    }
+    case step {
+      obtain b where hb from step
+      apply walk_from_node<T>[H, w', u, b, v]
+        to (apply (conjunct 1 of sub)[u, b] to conjunct 0 of hb), (apply IH[b, v] to conjunct 1 of hb)
+    }
+  }
+end
+
+// Adding an edge keeps the adjacencies.
+lemma adjacent_add_edge: all T:type. all V:List<T>, E:List< Pair<T,T> >, e:Pair<T,T>, x:T, y:T.
+  if adjacent(graph(V, E), x, y) then adjacent(graph(V, node(e, E)), x, y)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, e:Pair<T,T>, x:T, y:T
+  expand adjacent | vertices | edges | joins | contains
+  assume h
+  have j: (e = pair(x, y) or contains(E, pair(x, y))) or (e = pair(y, x) or contains(E, pair(y, x))) by {
+    cases conjunct 3 of h
+    case a { a }
+    case b { b }
+  }
+  (conjunct 0 of h), (conjunct 1 of h), (conjunct 2 of h), j
+end
+
+lemma walk_from_add_edge: all T:type. all V:List<T>, E:List< Pair<T,T> >, e:Pair<T,T>.
+  all w:List<T>, u:T, v:T.
+  if is_walk_from(graph(V, E), w, u, v) then is_walk_from(graph(V, node(e, E)), w, u, v)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, e:Pair<T,T>
+  have same: all x:T. if contains(vertices(graph(V, E)), x) then contains(vertices(graph(V, node(e, E))), x) by {
+    arbitrary x:T
+    expand vertices
+    assume h
+    h
+  }
+  have adj: all x:T, y:T. if adjacent(graph(V, E), x, y) then adjacent(graph(V, node(e, E)), x, y) by {
+    arbitrary x:T, y:T
+    adjacent_add_edge<T>[V, E, e, x, y]
+  }
+  apply walk_from_subgraph<T>[graph(V, E), graph(V, node(e, E))] to same, adj
+end
+
+lemma connected_add_edge: all T:type. all V:List<T>, E:List< Pair<T,T> >, e:Pair<T,T>, u:T, v:T.
+  if connected(graph(V, E), u, v) then connected(graph(V, node(e, E)), u, v)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, e:Pair<T,T>, u:T, v:T
+  expand connected | is_path_from
+  assume h
+  obtain p where hp from h
+  choose p
+  (apply walk_from_add_edge<T>[V, E, e][p, u, v] to conjunct 0 of hp), (conjunct 1 of hp)
+end
+
+// An adjacency in the bigger graph is an old one or the new edge.
+lemma adjacent_add_edge_cases: all T:type. all V:List<T>, E:List< Pair<T,T> >, a:T, b:T, x:T, y:T.
+  if adjacent(graph(V, node(pair(a, b), E)), x, y)
+  then adjacent(graph(V, E), x, y) or (x = a and y = b) or (x = b and y = a)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, a:T, b:T, x:T, y:T
+  assume h
+  have h2: contains(V, x) and contains(V, y) and not (x = y)
+       and ((pair(a, b) = pair(x, y) or contains(E, pair(x, y)))
+            or (pair(a, b) = pair(y, x) or contains(E, pair(y, x))))
+    by expand adjacent | vertices | edges | joins | contains in h
+  have old: if joins(E, x, y) then adjacent(graph(V, E), x, y) by {
+    assume j
+    expand adjacent | vertices | edges
+    (conjunct 0 of h2), (conjunct 1 of h2), (conjunct 2 of h2), j
+  }
+  cases conjunct 3 of h2
+  case e1: pair(a, b) = pair(x, y) {
+    have ax: a = x by injective pair e1
+    have by': b = y by injective pair e1
+    (symmetric ax), (symmetric by')
+  }
+  case k1: contains(E, pair(x, y)) {
+    have j: joins(E, x, y) by { expand joins k1 }
+    apply old to j
+  }
+  case e2: pair(a, b) = pair(y, x) {
+    have ay: a = y by injective pair e2
+    have bx: b = x by injective pair e2
+    (symmetric bx), (symmetric ay)
+  }
+  case k2: contains(E, pair(y, x)) {
+    have j: joins(E, x, y) by { expand joins k2 }
+    apply old to j
+  }
+end
+
+// What `is_simple` says about the first edge.
+lemma simple_first_edge: all T:type. all V:List<T>, E:List< Pair<T,T> >, a:T, b:T.
+  if is_simple(graph(V, node(pair(a, b), E)))
+  then is_simple(graph(V, E)) and contains(V, a) and contains(V, b)
+       and not (a = b) and not joins(E, a, b)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, a:T, b:T
+  expand is_simple | vertices | edges | 1*no_dup_edges | 1*all_of
+  replace first_pair | second_pair
+  assume h
+  (conjunct 0 of h, conjunct 1 of conjunct 1 of h, conjunct 1 of conjunct 2 of h),
+  (conjunct 0 of conjunct 0 of conjunct 2 of h),
+  (conjunct 1 of conjunct 0 of conjunct 2 of h),
+  (conjunct 2 of conjunct 0 of conjunct 2 of h),
+  (conjunct 0 of conjunct 1 of h)
+end
+
+/********************** correctness of the components **********************/
+
+// Without edges, each vertex is its own label.
+lemma label_of_start: all T:type. all V:List<T>, x:T.
+  label_of(map(V, fun v:T { pair(v, v) }), x) = x
+proof
+  arbitrary T:type
+  induction List<T>
+  case [] {
+    arbitrary x:T
+    expand map | label_of.
+  }
+  case node(u, V') assume IH {
+    arbitrary x:T
+    expand map | label_of
+    replace first_pair | second_pair
+    switch u = x {
+      case true assume e { e }
+      case false { IH[x] }
+    }
+  }
+end
+
+lemma relabel_keys: all T:type. all L:List< Pair<T,T> >, a:T, b:T.
+  map(relabel(L, a, b), fun p:Pair<T,T> { first(p) }) = map(L, fun p:Pair<T,T> { first(p) })
+proof
+  arbitrary T:type
+  induction List< Pair<T,T> >
+  case [] {
+    arbitrary a:T, b:T
+    evaluate
+  }
+  case node(p, L') assume IH {
+    arbitrary a:T, b:T
+    have ih: map(map(L', fun q:Pair<T,T> { pair(first(q), if second(q) = a then b else second(q)) }),
+                 fun q:Pair<T,T> { first(q) }) = map(L', fun q:Pair<T,T> { first(q) })
+      by expand relabel in IH[a, b]
+    expand relabel | map
+    replace ih.
+  }
+end
+
+lemma start_keys: all T:type. all V:List<T>.
+  map(map(V, fun v:T { pair(v, v) }), fun p:Pair<T,T> { first(p) }) = V
+proof
+  arbitrary T:type
+  induction List<T>
+  case [] { expand map. }
+  case node(v, V') assume IH {
+    expand map
+    replace IH.
+  }
+end
+
+// The table of labels has an entry for each vertex.
+lemma labels_keys: all T:type. all E:List< Pair<T,T> >, V:List<T>.
+  map(labels(E, V), fun p:Pair<T,T> { first(p) }) = V
+proof
+  arbitrary T:type
+  induction List< Pair<T,T> >
+  case [] {
+    arbitrary V:List<T>
+    expand labels
+    start_keys<T>[V]
+  }
+  case node(e, E') assume IH {
+    arbitrary V:List<T>
+    expand labels | merge_labels
+    replace relabel_keys<T>[labels(E', V), label_of(labels(E', V), first(e)), label_of(labels(E', V), second(e))]
+    IH[V]
+  }
+end
+
+lemma label_of_relabel: all T:type. all L:List< Pair<T,T> >, a:T, b:T, x:T.
+  if contains(map(L, fun p:Pair<T,T> { first(p) }), x)
+  then label_of(relabel(L, a, b), x) = (if label_of(L, x) = a then b else label_of(L, x))
+proof
+  arbitrary T:type
+  induction List< Pair<T,T> >
+  case [] {
+    arbitrary a:T, b:T, x:T
+    assume h
+    conclude false by expand map | contains in h
+  }
+  case node(p, L') assume IH {
+    arbitrary a:T, b:T, x:T
+    assume h
+    have h2: first(p) = x or contains(map(L', fun q:Pair<T,T> { first(q) }), x)
+      by expand map | contains in h
+    expand relabel | map | label_of
+    replace first_pair | second_pair
+    switch first(p) = x {
+      case true { . }
+      case false assume npx {
+        have k: contains(map(L', fun q:Pair<T,T> { first(q) }), x) by {
+          cases h2
+          case e { conclude false by apply npx to e }
+          case r { r }
+        }
+        expand relabel in apply IH[a, b, x] to k
+      }
+    }
+  }
+end
+
+// Adding an edge merges the labels of its two ends.
+lemma labels_add_edge: all T:type. all E:List< Pair<T,T> >, V:List<T>, a:T, b:T, x:T.
+  if contains(V, x)
+  then label_of(labels(node(pair(a, b), E), V), x)
+       = (if label_of(labels(E, V), x) = label_of(labels(E, V), a) then label_of(labels(E, V), b)
+          else label_of(labels(E, V), x))
+proof
+  arbitrary T:type
+  arbitrary E:List< Pair<T,T> >, V:List<T>, a:T, b:T, x:T
+  assume h
+  expand 1*labels | merge_labels
+  replace first_pair | second_pair
+  have k: contains(map(labels(E, V), fun p:Pair<T,T> { first(p) }), x)
+    by { replace labels_keys<T>[E, V] h }
+  apply label_of_relabel<T>[labels(E, V), label_of(labels(E, V), a), label_of(labels(E, V), b), x] to k
+end
+
+// The two ends of an edge have the same label.
+lemma joins_same_label: all T:type. all E:List< Pair<T,T> >, V:List<T>, x:T, y:T.
+  if joins(E, x, y) and contains(V, x) and contains(V, y)
+  then label_of(labels(E, V), x) = label_of(labels(E, V), y)
+proof
+  arbitrary T:type
+  induction List< Pair<T,T> >
+  case [] {
+    arbitrary V:List<T>, x:T, y:T
+    assume h
+    conclude false by expand joins | contains in conjunct 0 of h
+  }
+  case node(e, E') assume IH {
+    arbitrary V:List<T>, x:T, y:T
+    switch e {
+      case pair(a, b) {
+        assume h
+        have xV: contains(V, x) by h
+        have yV: contains(V, y) by h
+        have j: (pair(a, b) = pair(x, y) or contains(E', pair(x, y)))
+             or (pair(a, b) = pair(y, x) or contains(E', pair(y, x)))
+          by expand joins | contains in conjunct 0 of h
+        replace apply labels_add_edge<T>[E', V, a, b, x] to xV
+              | apply labels_add_edge<T>[E', V, a, b, y] to yV
+        have old: if joins(E', x, y)
+                  then (if label_of(labels(E', V), x) = label_of(labels(E', V), a) then label_of(labels(E', V), b)
+                        else label_of(labels(E', V), x))
+                     = (if label_of(labels(E', V), y) = label_of(labels(E', V), a) then label_of(labels(E', V), b)
+                        else label_of(labels(E', V), y)) by {
+          assume j'
+          replace apply IH[V, x, y] to j', xV, yV.
+        }
+        cases j
+        case e1: pair(a, b) = pair(x, y) {
+          have ax: a = x by injective pair e1
+          have by': b = y by injective pair e1
+          replace ax | by'
+          simplify
+          switch label_of(labels(E', V), y) = label_of(labels(E', V), x) { case true { . } case false { . } }
+        }
+        case k1: contains(E', pair(x, y)) {
+          have j': joins(E', x, y) by { expand joins k1 }
+          apply old to j'
+        }
+        case e2: pair(a, b) = pair(y, x) {
+          have ay: a = y by injective pair e2
+          have bx: b = x by injective pair e2
+          replace ay | bx
+          simplify
+          switch label_of(labels(E', V), x) = label_of(labels(E', V), y) { case true { . } case false { . } }
+        }
+        case k2: contains(E', pair(y, x)) {
+          have j': joins(E', x, y) by { expand joins k2 }
+          apply old to j'
+        }
+      }
+    }
+  }
+end
+
+// Connected vertices have the same label.
+lemma walk_same_label: all T:type. all V:List<T>, E:List< Pair<T,T> >. all w:List<T>, u:T, v:T.
+  if is_walk_from(graph(V, E), w, u, v)
+  then label_of(labels(E, V), u) = label_of(labels(E, V), v)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >
+  induction List<T>
+  case [] {
+    arbitrary u:T, v:T
+    assume h
+    conclude false by apply walk_from_not_empty<T>[graph(V, E), u, v] to h
+  }
+  case node(a, w') assume IH {
+    arbitrary u:T, v:T
+    assume h
+    have c: a = u and contains(vertices(graph(V, E)), u)
+         and ((w' = [] and u = v)
+              or (some b:T. adjacent(graph(V, E), u, b) and is_walk_from(graph(V, E), w', b, v)))
+      by apply walk_from_cases<T>[graph(V, E), a, w', u, v] to h
+    cases conjunct 2 of c
+    case one { replace conjunct 1 of one. }
+    case step {
+      obtain b where hb from step
+      have ad: contains(V, u) and contains(V, b) and not (u = b) and joins(E, u, b)
+        by expand adjacent | vertices | edges in conjunct 0 of hb
+      have ub: label_of(labels(E, V), u) = label_of(labels(E, V), b)
+        by apply joins_same_label<T>[E, V, u, b] to (conjunct 3 of ad), (conjunct 0 of ad), (conjunct 1 of ad)
+      transitive ub (apply IH[b, v] to conjunct 1 of hb)
+    }
+  }
+end
+
+// Every vertex is connected to its label.
+lemma connected_label: all T:type. all V:List<T>. all E:List< Pair<T,T> >.
+  if is_simple(graph(V, E))
+  then all x:T. if contains(V, x) then connected(graph(V, E), x, label_of(labels(E, V), x))
+proof
+  arbitrary T:type
+  arbitrary V:List<T>
+  induction List< Pair<T,T> >
+  case [] {
+    assume _
+    arbitrary x:T
+    assume xV
+    expand labels
+    replace label_of_start<T>[V, x]
+    have xV': contains(vertices(graph(V, @[]<Pair<T,T>>)), x) by { expand vertices xV }
+    apply connected_reflexive<T>[graph(V, []), x] to xV'
+  }
+  case node(e, E') assume IH {
+    switch e {
+      case pair(a, b) {
+        assume s
+        have s2: is_simple(graph(V, E')) and contains(V, a) and contains(V, b)
+             and not (a = b) and not joins(E', a, b)
+          by apply simple_first_edge<T>[V, E', a, b] to s
+        have ih: all x:T. if contains(V, x) then connected(graph(V, E'), x, label_of(labels(E', V), x))
+          by apply IH to conjunct 0 of s2
+        have aV: contains(V, a) by s2
+        have bV: contains(V, b) by s2
+        define H = graph(V, node(pair(a, b), E'))
+        have up: all x:T. if contains(V, x) then connected(H, x, label_of(labels(E', V), x)) by {
+          arbitrary x:T
+          assume xV
+          expand H
+          apply connected_add_edge<T>[V, E', pair(a, b), x, label_of(labels(E', V), x)]
+            to apply ih[x] to xV
+        }
+        have ab: connected(H, a, b) by {
+          apply (conjunct 1 of connected_iff_walk<T>[H, a, b]) to {
+            choose [a, b]
+            have adj: adjacent(H, a, b) by {
+              expand H | adjacent | vertices | edges | joins | contains
+              aV, bV, (conjunct 3 of s2), .
+            }
+            have bV': contains(vertices(H), b) by { expand H | vertices bV }
+            apply walk_from_node<T>[H, [b], a, b, b] to adj, (apply walk_from_single<T>[H, b] to bV')
+          }
+        }
+        arbitrary x:T
+        assume xV
+        replace apply labels_add_edge<T>[E', V, a, b, x] to xV
+        switch label_of(labels(E', V), x) = label_of(labels(E', V), a) {
+          case true assume xa {
+            // x to its old label, which is that of a; then to a, b, and the label of b.
+            have xl: connected(H, x, label_of(labels(E', V), a)) by replace xa in apply up[x] to xV
+            have la: connected(H, label_of(labels(E', V), a), a)
+              by apply connected_symmetric<T>[H, a, label_of(labels(E', V), a)] to apply up[a] to aV
+            have xb: connected(H, x, b)
+              by apply connected_transitive<T>[H, x, a, b]
+                 to (apply connected_transitive<T>[H, x, label_of(labels(E', V), a), a] to xl, la), ab
+            apply connected_transitive<T>[H, x, b, label_of(labels(E', V), b)] to xb, (apply up[b] to bV)
+          }
+          case false {
+            apply up[x] to xV
+          }
+        }
+      }
+    }
+  }
+end
+
+// Two vertices are connected exactly if they have the same label.
+lemma connected_iff_label: all T:type. all V:List<T>, E:List< Pair<T,T> >, x:T, y:T.
+  if is_simple(graph(V, E)) and contains(V, x) and contains(V, y)
+  then (connected(graph(V, E), x, y) ⇔ label_of(labels(E, V), y) = label_of(labels(E, V), x))
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, x:T, y:T
+  assume h
+  have s: is_simple(graph(V, E)) by h
+  have xV: contains(V, x) by h
+  have yV: contains(V, y) by h
+  have fwd: if connected(graph(V, E), x, y)
+            then label_of(labels(E, V), y) = label_of(labels(E, V), x) by {
+    assume c
+    obtain w where hw from apply (conjunct 0 of connected_iff_walk<T>[graph(V, E), x, y]) to c
+    symmetric apply walk_same_label<T>[V, E][w, x, y] to hw
+  }
+  have bkwd: if label_of(labels(E, V), y) = label_of(labels(E, V), x)
+             then connected(graph(V, E), x, y) by {
+    assume e
+    have xl: connected(graph(V, E), x, label_of(labels(E, V), x))
+      by apply (apply connected_label<T>[V][E] to s)[x] to xV
+    have yl: connected(graph(V, E), y, label_of(labels(E, V), x))
+      by replace e in apply (apply connected_label<T>[V][E] to s)[y] to yV
+    apply connected_transitive<T>[graph(V, E), x, label_of(labels(E, V), x), y]
+      to xl, (apply connected_symmetric<T>[graph(V, E), y, label_of(labels(E, V), x)] to yl)
+  }
+  fwd, bkwd
+end
+
+// The component of `u` has the vertices that `u` is connected to.
+theorem contains_component: all T:type. all G:Graph<T>, u:T, v:T.
+  if is_simple(G) then connected(G, u, v) = contains(component(G, u), v)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, u:T, v:T
+  switch G {
+    case graph(V, E) {
+      assume s
+      suffices connected(graph(V, E), u, v) ⇔ contains(component(graph(V, E), u), v)
+        by iff_equal[connected(graph(V, E), u, v), contains(component(graph(V, E), u), v)]
+      expand component | component_in | vertices | edges
+      switch contains(V, u) {
+        case true assume uV {
+          simplify
+          expand labeled
+          replace contains_filter
+          have fwd: if connected(graph(V, E), u, v)
+                    then contains(V, v) and label_of(labels(E, V), v) = label_of(labels(E, V), u) by {
+            assume c
+            obtain w where hw from apply (conjunct 0 of connected_iff_walk<T>[graph(V, E), u, v]) to c
+            have vV: contains(V, v)
+              by expand vertices in conjunct 1 of apply walk_from_vertices<T>[graph(V, E), w, u, v] to hw
+            vV, (apply (conjunct 0 of apply connected_iff_label<T>[V, E, u, v] to s, uV, vV) to c)
+          }
+          have bkwd: if contains(V, v) and label_of(labels(E, V), v) = label_of(labels(E, V), u)
+                     then connected(graph(V, E), u, v) by {
+            assume h
+            apply (conjunct 1 of apply connected_iff_label<T>[V, E, u, v] to s, uV, (conjunct 0 of h))
+              to conjunct 1 of h
+          }
+          fwd, bkwd
+        }
+        case false assume nu {
+          simplify
+          expand contains
+          assume c
+          obtain w where hw from apply (conjunct 0 of connected_iff_walk<T>[graph(V, E), u, v]) to c
+          apply nu to expand vertices in conjunct 0 of apply walk_from_vertices<T>[graph(V, E), w, u, v] to hw
+        }
+      }
+    }
+  }
+end
+
+// On a listed graph, `connected` is decided by computing the component.
+theorem connected_true: all T:type. all G:Graph<T>, u:T, v:T.
+  if is_simple(G) and contains(component(G, u), v) then connected(G, u, v) = true
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, u:T, v:T
+  assume h
+  replace apply contains_component<T>[G, u, v] to conjunct 0 of h
+  apply eq_true[contains(component(G, u), v)] to conjunct 1 of h
+end
+
+auto connected_true on literals
+
+theorem connected_false: all T:type. all G:Graph<T>, u:T, v:T.
+  if is_simple(G) and not (contains(component(G, u), v)) then connected(G, u, v) = false
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, u:T, v:T
+  assume h
+  replace apply contains_component<T>[G, u, v] to conjunct 0 of h
+  apply eq_false[contains(component(G, u), v)] to conjunct 1 of h
+end
+
+auto connected_false on literals
+
+/********************** counting edges and components **********************/
+
+// The number of different labels, which is the number of components.
+private fun num_labels<T>(L : List< Pair<T,T> >, V : List<T>) {
+  length(dedup(map(V, fun v:T { label_of(L, v) })))
+}
+
+lemma length_components: all T:type. all G:Graph<T>.
+  length(components(G)) = num_labels(labels(edges(G), vertices(G)), vertices(G))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  expand components | components_in | num_labels
+  replace length_map.
+end
+
+// Without edges there are as many components as vertices.
+lemma num_labels_start: all T:type. all V:List<T>.
+  if no_dup(V) then num_labels(labels(@[]<Pair<T,T>>, V), V) = length(V)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>
+  assume nd
+  expand num_labels | labels
+  have same: all x:T. contains(dedup(map(V, fun v:T { label_of(map(V, fun u:T { pair(u, u) }), v) })), x)
+                      = contains(V, x) by {
+    arbitrary x:T
+    replace contains_dedup | label_of_start<T>[V]
+    replace apply map_id<T>[fun v:T { v }] to { arbitrary y:T . }.
+  }
+  apply no_dup_length_equal<T>[dedup(map(V, fun v:T { label_of(map(V, fun u:T { pair(u, u) }), v) })), V]
+    to (no_dup_dedup<T>[map(V, fun v:T { label_of(map(V, fun u:T { pair(u, u) }), v) })]), nd, same
+end
+
+// An edge between two vertices with the same label changes no label.
+lemma num_labels_same: all T:type. all V:List<T>, E:List< Pair<T,T> >, a:T, b:T.
+  if label_of(labels(E, V), a) = label_of(labels(E, V), b)
+  then num_labels(labels(node(pair(a, b), E), V), V) = num_labels(labels(E, V), V)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, a:T, b:T
+  assume ab
+  expand num_labels
+  have mem: all x:T.
+      contains(dedup(map(V, fun v:T { label_of(labels(node(pair(a, b), E), V), v) })), x)
+      = contains(dedup(map(V, fun v:T { label_of(labels(E, V), v) })), x) by {
+    arbitrary x:T
+    replace contains_dedup | contains_map
+    suffices (some y:T. contains(V, y) and label_of(labels(node(pair(a, b), E), V), y) = x)
+           ⇔ (some y:T. contains(V, y) and label_of(labels(E, V), y) = x)
+      by iff_equal[(some y:T. contains(V, y) and label_of(labels(node(pair(a, b), E), V), y) = x),
+                   (some y:T. contains(V, y) and label_of(labels(E, V), y) = x)]
+    have eq: all y:T. if contains(V, y)
+             then label_of(labels(node(pair(a, b), E), V), y) = label_of(labels(E, V), y) by {
+      arbitrary y:T
+      assume yV
+      replace apply labels_add_edge<T>[E, V, a, b, y] to yV
+      switch label_of(labels(E, V), y) = label_of(labels(E, V), a) {
+        case true assume ya { symmetric transitive ya ab }
+        case false { . }
+      }
+    }
+    have fwd: if (some y:T. contains(V, y) and label_of(labels(node(pair(a, b), E), V), y) = x)
+              then (some y:T. contains(V, y) and label_of(labels(E, V), y) = x) by {
+      assume h
+      obtain y where hy from h
+      choose y
+      (conjunct 0 of hy), (transitive (symmetric apply eq[y] to conjunct 0 of hy) (conjunct 1 of hy))
+    }
+    have bkwd: if (some y:T. contains(V, y) and label_of(labels(E, V), y) = x)
+               then (some y:T. contains(V, y) and label_of(labels(node(pair(a, b), E), V), y) = x) by {
+      assume h
+      obtain y where hy from h
+      choose y
+      (conjunct 0 of hy), (transitive (apply eq[y] to conjunct 0 of hy) (conjunct 1 of hy))
+    }
+    fwd, bkwd
+  }
+  apply no_dup_length_equal<T>[dedup(map(V, fun v:T { label_of(labels(node(pair(a, b), E), V), v) })),
+                               dedup(map(V, fun v:T { label_of(labels(E, V), v) }))]
+    to (no_dup_dedup<T>[map(V, fun v:T { label_of(labels(node(pair(a, b), E), V), v) })]),
+       (no_dup_dedup<T>[map(V, fun v:T { label_of(labels(E, V), v) })]), mem
+end
+
+// An edge between two vertices with different labels merges two components.
+lemma num_labels_merge: all T:type. all V:List<T>, E:List< Pair<T,T> >, a:T, b:T.
+  if contains(V, a) and contains(V, b)
+     and not (label_of(labels(E, V), a) = label_of(labels(E, V), b))
+  then 1 + num_labels(labels(node(pair(a, b), E), V), V) = num_labels(labels(E, V), V)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, a:T, b:T
+  assume h
+  have aV: contains(V, a) by h
+  have bV: contains(V, b) by h
+  have nab: not (label_of(labels(E, V), a) = label_of(labels(E, V), b)) by h
+  define old = dedup(map(V, fun v:T { label_of(labels(E, V), v) }))
+  define new = dedup(map(V, fun v:T { label_of(labels(node(pair(a, b), E), V), v) }))
+  have in_old: all x:T. contains(old, x) = (some y:T. contains(V, y) and label_of(labels(E, V), y) = x) by {
+    arbitrary x:T
+    expand old
+    replace contains_dedup | contains_map.
+  }
+  have in_new: all x:T. contains(new, x)
+      = (some y:T. contains(V, y) and label_of(labels(node(pair(a, b), E), V), y) = x) by {
+    arbitrary x:T
+    expand new
+    replace contains_dedup | contains_map.
+  }
+  have gone: not contains(new, label_of(labels(E, V), a)) by {
+    replace in_new
+    assume k
+    obtain y where hy from k
+    have e: (if label_of(labels(E, V), y) = label_of(labels(E, V), a) then label_of(labels(E, V), b)
+             else label_of(labels(E, V), y)) = label_of(labels(E, V), a)
+      by replace apply labels_add_edge<T>[E, V, a, b, y] to conjunct 0 of hy in conjunct 1 of hy
+    switch label_of(labels(E, V), y) = label_of(labels(E, V), a) {
+      case true assume t { apply nab to symmetric (simplify with t in e) }
+      case false assume f { apply f to (simplify with f in e) }
+    }
+  }
+  have mem: all x:T. contains(node(label_of(labels(E, V), a), new), x) = contains(old, x) by {
+    arbitrary x:T
+    suffices contains(node(label_of(labels(E, V), a), new), x) ⇔ contains(old, x)
+      by iff_equal[contains(node(label_of(labels(E, V), a), new), x), contains(old, x)]
+    expand contains
+    replace in_old | in_new
+    have fwd: if label_of(labels(E, V), a) = x
+                 or (some y:T. contains(V, y) and label_of(labels(node(pair(a, b), E), V), y) = x)
+              then (some y:T. contains(V, y) and label_of(labels(E, V), y) = x) by {
+      assume k
+      cases k
+      case k1 { choose a
+        aV, k1 }
+      case k2 {
+        obtain y where hy from k2
+        have e: (if label_of(labels(E, V), y) = label_of(labels(E, V), a) then label_of(labels(E, V), b)
+                 else label_of(labels(E, V), y)) = x
+          by replace apply labels_add_edge<T>[E, V, a, b, y] to conjunct 0 of hy in conjunct 1 of hy
+        switch label_of(labels(E, V), y) = label_of(labels(E, V), a) {
+          case true assume t {
+            choose b
+            bV, (simplify with t in e)
+          }
+          case false assume f {
+            choose y
+            (conjunct 0 of hy), (simplify with f in e)
+          }
+        }
+      }
+    }
+    have bkwd: if (some y:T. contains(V, y) and label_of(labels(E, V), y) = x)
+               then label_of(labels(E, V), a) = x
+                    or (some y:T. contains(V, y) and label_of(labels(node(pair(a, b), E), V), y) = x) by {
+      assume k
+      obtain y where hy from k
+      switch label_of(labels(E, V), y) = label_of(labels(E, V), a) {
+        case true assume t {
+          have ax: label_of(labels(E, V), a) = x by transitive (symmetric t) (conjunct 1 of hy)
+          ax
+        }
+        case false assume f {
+          have ex: some z:T. contains(V, z) and label_of(labels(node(pair(a, b), E), V), z) = x by {
+            choose y
+            replace apply labels_add_edge<T>[E, V, a, b, y] to conjunct 0 of hy
+            simplify with f
+            hy
+          }
+          ex
+        }
+      }
+    }
+    fwd, bkwd
+  }
+  have nd: no_dup(node(label_of(labels(E, V), a), new)) by {
+    expand no_dup | new
+    (expand new in gone), (no_dup_dedup<T>[map(V, fun v:T { label_of(labels(node(pair(a, b), E), V), v) })])
+  }
+  have ndo: no_dup(old) by { expand old no_dup_dedup<T>[map(V, fun v:T { label_of(labels(E, V), v) })] }
+  have len: length(node(label_of(labels(E, V), a), new)) = length(old)
+    by apply no_dup_length_equal<T>[node(label_of(labels(E, V), a), new), old] to nd, ndo, mem
+  expand num_labels
+  expand length | old | new in len
+end
+
+/********************** cycles and edges **********************/
+
+// A walk that does not use the new edge is a walk in the smaller graph.
+lemma walk_without_edge: all T:type. all V:List<T>, E:List< Pair<T,T> >, a:T, b:T.
+  all w:List<T>, u:T, v:T.
+  if is_walk_from(graph(V, node(pair(a, b), E)), w, u, v) and not joins(walk_edges(w), a, b)
+  then is_walk_from(graph(V, E), w, u, v)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, a:T, b:T
+  induction List<T>
+  case [] {
+    arbitrary u:T, v:T
+    assume h
+    conclude false
+      by apply walk_from_not_empty<T>[graph(V, node(pair(a, b), E)), u, v] to conjunct 0 of h
+  }
+  case node(x, w') assume IH {
+    arbitrary u:T, v:T
+    assume h
+    have c: x = u and contains(vertices(graph(V, node(pair(a, b), E))), u)
+         and ((w' = [] and u = v)
+              or (some y:T. adjacent(graph(V, node(pair(a, b), E)), u, y)
+                            and is_walk_from(graph(V, node(pair(a, b), E)), w', y, v)))
+      by apply walk_from_cases<T>[graph(V, node(pair(a, b), E)), x, w', u, v] to conjunct 0 of h
+    replace conjunct 0 of c
+    cases conjunct 2 of c
+    case one {
+      replace conjunct 0 of one | symmetric conjunct 1 of one
+      have uV: contains(vertices(graph(V, E)), u) by { expand vertices expand vertices in conjunct 1 of c }
+      apply walk_from_single<T>[graph(V, E), u] to uV
+    }
+    case step {
+      obtain y where hy from step
+      switch w' {
+        case [] assume we {
+          conclude false
+            by apply walk_from_not_empty<T>[graph(V, node(pair(a, b), E)), y, v] to replace we in conjunct 1 of hy
+        }
+        case node(z, r) assume we {
+          have zy: z = y
+            by conjunct 0 of apply walk_from_cases<T>[graph(V, node(pair(a, b), E)), z, r, y, v]
+                             to replace we in conjunct 1 of hy
+          have nj: not joins(node(pair(u, y), walk_edges(node(y, r))), a, b)
+            by replace walk_edges_node in replace we | zy | conjunct 0 of c in conjunct 1 of h
+          have nj': not joins(walk_edges(node(y, r)), a, b) by {
+            assume j
+            apply nj to {
+              expand joins | contains
+              cases expand joins in j
+              case j1 { j1 }
+              case j2 { j2 }
+            }
+          }
+          have ad: adjacent(graph(V, E), u, y) by {
+            cases apply adjacent_add_edge_cases<T>[V, E, a, b, u, y] to conjunct 0 of hy
+            case o { o }
+            case n1 {
+              conclude false by apply nj to {
+                replace conjunct 0 of n1 | conjunct 1 of n1
+                expand joins | contains.
+              }
+            }
+            case n2 {
+              conclude false by apply nj to {
+                replace conjunct 0 of n2 | conjunct 1 of n2
+                expand joins | contains.
+              }
+            }
+          }
+          have rest: is_walk_from(graph(V, E), node(y, r), y, v)
+            by apply (replace we | zy in IH)[y, v] to (replace we | zy in conjunct 1 of hy), nj'
+          replace zy
+          apply walk_from_node<T>[graph(V, E), node(y, r), u, y, v] to ad, rest
+        }
+      }
+    }
+  }
+end
+
+// A trail that uses the new edge splits into two walks without it, one
+// up to an end of the edge and one from the other end on.
+lemma trail_split_at_edge: all T:type. all V:List<T>, E:List< Pair<T,T> >, a:T, b:T.
+  all w:List<T>, u:T, v:T.
+  if is_walk_from(graph(V, node(pair(a, b), E)), w, u, v)
+     and no_dup_edges(walk_edges(w)) and joins(walk_edges(w), a, b)
+  then (connected(graph(V, E), u, a) and connected(graph(V, E), b, v))
+    or (connected(graph(V, E), u, b) and connected(graph(V, E), a, v))
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, a:T, b:T
+  induction List<T>
+  case [] {
+    arbitrary u:T, v:T
+    assume h
+    conclude false
+      by apply walk_from_not_empty<T>[graph(V, node(pair(a, b), E)), u, v] to conjunct 0 of h
+  }
+  case node(x, w') assume IH {
+    arbitrary u:T, v:T
+    assume h
+    have c: x = u and contains(vertices(graph(V, node(pair(a, b), E))), u)
+         and ((w' = [] and u = v)
+              or (some y:T. adjacent(graph(V, node(pair(a, b), E)), u, y)
+                            and is_walk_from(graph(V, node(pair(a, b), E)), w', y, v)))
+      by apply walk_from_cases<T>[graph(V, node(pair(a, b), E)), x, w', u, v] to conjunct 0 of h
+    have uV: contains(vertices(graph(V, E)), u) by { expand vertices expand vertices in conjunct 1 of c }
+    cases conjunct 2 of c
+    case one {
+      conclude false by expand walk_edges | joins | contains in replace conjunct 0 of one in conjunct 2 of h
+    }
+    case step {
+      obtain y where hy from step
+      switch w' {
+        case [] assume we {
+          conclude false
+            by apply walk_from_not_empty<T>[graph(V, node(pair(a, b), E)), y, v] to replace we in conjunct 1 of hy
+        }
+        case node(z, r) assume we {
+          have zy: z = y
+            by conjunct 0 of apply walk_from_cases<T>[graph(V, node(pair(a, b), E)), z, r, y, v]
+                             to replace we in conjunct 1 of hy
+          have wr: is_walk_from(graph(V, node(pair(a, b), E)), node(y, r), y, v)
+            by replace we | zy in conjunct 1 of hy
+          have nde: not joins(walk_edges(node(y, r)), u, y) and no_dup_edges(walk_edges(node(y, r)))
+            by replace first_pair | second_pair in
+               expand no_dup_edges in replace walk_edges_node in replace we | zy | conjunct 0 of c in conjunct 1 of h
+          switch joins(walk_edges(node(y, r)), a, b) {
+            case true assume jr {
+              // The edge is used later, so the first step is an old edge.
+              have ad: adjacent(graph(V, E), u, y) by {
+                cases apply adjacent_add_edge_cases<T>[V, E, a, b, u, y] to conjunct 0 of hy
+                case o { o }
+                case n1 {
+                  conclude false
+                    by apply (replace conjunct 0 of n1 | conjunct 1 of n1 in conjunct 0 of nde)
+                       to replace conjunct 1 of n1 in jr
+                }
+                case n2 {
+                  have jr': joins(walk_edges(node(y, r)), b, a) by {
+                    expand joins
+                    cases expand joins in jr
+                    case j1 { j1 }
+                    case j2 { j2 }
+                  }
+                  conclude false
+                    by apply (replace conjunct 0 of n2 | conjunct 1 of n2 in conjunct 0 of nde)
+                       to replace conjunct 1 of n2 in jr'
+                }
+              }
+              have yV: contains(vertices(graph(V, E)), y) by conjunct 1 of expand adjacent in ad
+              have uy: connected(graph(V, E), u, y)
+                by apply (conjunct 1 of connected_iff_walk<T>[graph(V, E), u, y]) to {
+                  choose [u, y]
+                  apply walk_from_node<T>[graph(V, E), [y], u, y, y]
+                    to ad, (apply walk_from_single<T>[graph(V, E), y] to yV)
+                }
+              cases apply (replace we | zy in IH)[y, v] to wr, (conjunct 1 of nde), jr
+              case i1 {
+                (apply connected_transitive<T>[graph(V, E), u, y, a] to uy, (conjunct 0 of i1)), (conjunct 1 of i1)
+              }
+              case i2 {
+                (apply connected_transitive<T>[graph(V, E), u, y, b] to uy, (conjunct 0 of i2)), (conjunct 1 of i2)
+              }
+            }
+            case false assume njr {
+              // The first step is the new edge.
+              have rest: connected(graph(V, E), y, v)
+                by apply (conjunct 1 of connected_iff_walk<T>[graph(V, E), y, v]) to {
+                  choose node(y, r)
+                  apply walk_without_edge<T>[V, E, a, b][node(y, r), y, v] to wr, njr
+                }
+              have stay: connected(graph(V, E), u, u) by apply connected_reflexive<T>[graph(V, E), u] to uV
+              have j: joins(node(pair(u, y), walk_edges(node(y, r))), a, b)
+                by replace walk_edges_node in replace we | zy | conjunct 0 of c in conjunct 2 of h
+              have j2: (pair(u, y) = pair(a, b) or contains(walk_edges(node(y, r)), pair(a, b)))
+                    or (pair(u, y) = pair(b, a) or contains(walk_edges(node(y, r)), pair(b, a)))
+                by expand joins | contains in j
+              cases j2
+              case e1: pair(u, y) = pair(a, b) {
+                have ua: u = a by injective pair e1
+                have yb: y = b by injective pair e1
+                have l: connected(graph(V, E), u, a) by { replace symmetric ua stay }
+                have m: connected(graph(V, E), b, v) by replace yb in rest
+                l, m
+              }
+              case k1: contains(walk_edges(node(y, r)), pair(a, b)) {
+                conclude false by apply njr to { expand joins k1 }
+              }
+              case e2: pair(u, y) = pair(b, a) {
+                have ub: u = b by injective pair e2
+                have ya: y = a by injective pair e2
+                have l: connected(graph(V, E), u, b) by { replace symmetric ub stay }
+                have m: connected(graph(V, E), a, v) by replace ya in rest
+                l, m
+              }
+              case k2: contains(walk_edges(node(y, r)), pair(b, a)) {
+                conclude false by apply njr to { expand joins k2 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+end
+
+lemma cycle_walk_from: all T:type. all G:Graph<T>, c:List<T>.
+  if is_cycle(G, c) then some u:T. is_walk_from(G, c, u, u)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, c:List<T>
+  assume h
+  have h2: ((is_walk(G, c) and no_dup_edges(walk_edges(c))) and 0 < walk_length(c)
+            and head(c) = last(c)) and no_dup(tail(c))
+    by expand is_cycle | is_circuit | is_trail in h
+  have wk: is_walk(G, c) by h2
+  have hl: head(c) = last(c) by h2
+  switch c {
+    case [] assume ce { conclude false by expand is_walk in replace ce in wk }
+    case node(u, r) assume ce {
+      choose u
+      expand is_walk_from
+      (replace ce in wk), (expand head.), (symmetric expand head in replace ce in hl)
+    }
+  }
+end
+
+// Being a cycle depends on the graph only through being a walk.
+lemma cycle_in_graph: all T:type. all G:Graph<T>, H:Graph<T>, c:List<T>, u:T.
+  if is_cycle(G, c) and is_walk_from(H, c, u, u) then is_cycle(H, c)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, H:Graph<T>, c:List<T>, u:T
+  expand is_cycle | is_circuit | is_trail | is_walk_from
+  assume h
+  h
+end
+
+// Adding an edge between two connected vertices that it does not already
+// join makes a cycle; adding any other edge makes none.
+lemma has_cycle_add_edge: all T:type. all V:List<T>, E:List< Pair<T,T> >, a:T, b:T.
+  if contains(V, a) and contains(V, b) and not (a = b) and not joins(E, a, b)
+  then (has_cycle(graph(V, node(pair(a, b), E)))
+        ⇔ has_cycle(graph(V, E)) or connected(graph(V, E), a, b))
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, a:T, b:T
+  assume h
+  have fwd: if has_cycle(graph(V, node(pair(a, b), E)))
+            then has_cycle(graph(V, E)) or connected(graph(V, E), a, b) by {
+    assume cyc
+    obtain c where hc from expand has_cycle in cyc
+    obtain u where hu from apply cycle_walk_from<T>[graph(V, node(pair(a, b), E)), c] to hc
+    switch joins(walk_edges(c), a, b) {
+      case true assume j {
+        have nde: no_dup_edges(walk_edges(c)) by expand is_cycle | is_circuit | is_trail in hc
+        have ab: connected(graph(V, E), a, b) by {
+          cases apply trail_split_at_edge<T>[V, E, a, b][c, u, u] to hu, nde, j
+          case s1 {
+            apply connected_symmetric<T>[graph(V, E), b, a]
+              to apply connected_transitive<T>[graph(V, E), b, u, a] to (conjunct 1 of s1), (conjunct 0 of s1)
+          }
+          case s2 {
+            apply connected_transitive<T>[graph(V, E), a, u, b] to (conjunct 1 of s2), (conjunct 0 of s2)
+          }
+        }
+        ab
+      }
+      case false assume nj {
+        have hE: has_cycle(graph(V, E)) by {
+          expand has_cycle
+          choose c
+          apply cycle_in_graph<T>[graph(V, node(pair(a, b), E)), graph(V, E), c, u]
+            to hc, (apply walk_without_edge<T>[V, E, a, b][c, u, u] to hu, nj)
+        }
+        hE
+      }
+    }
+  }
+  have bkwd: if has_cycle(graph(V, E)) or connected(graph(V, E), a, b)
+             then has_cycle(graph(V, node(pair(a, b), E))) by {
+    assume k
+    cases k
+    case cyc {
+      obtain c where hc from expand has_cycle in cyc
+      obtain u where hu from apply cycle_walk_from<T>[graph(V, E), c] to hc
+      expand has_cycle
+      choose c
+      apply cycle_in_graph<T>[graph(V, E), graph(V, node(pair(a, b), E)), c, u]
+        to hc, (apply walk_from_add_edge<T>[V, E, pair(a, b)][c, u, u] to hu)
+    }
+    case con {
+      obtain p where hp from expand connected | is_path_from in con
+      have p1: is_path_from(graph(V, node(pair(a, b), E)), p, a, b) by {
+        expand is_path_from
+        (apply walk_from_add_edge<T>[V, E, pair(a, b)][p, a, b] to conjunct 0 of hp), (conjunct 1 of hp)
+      }
+      have p2: is_path_from(graph(V, node(pair(a, b), E)), [a, b], a, b) by {
+        expand is_path_from
+        have adj: adjacent(graph(V, node(pair(a, b), E)), a, b) by {
+          expand adjacent | vertices | edges | joins | contains
+          (conjunct 0 of h), (conjunct 1 of h), (conjunct 2 of h), .
+        }
+        have bV: contains(vertices(graph(V, node(pair(a, b), E))), b) by { expand vertices conjunct 1 of h }
+        have nd: no_dup([a, b]) by {
+          expand 3*no_dup | 2*contains
+          assume e
+          apply (conjunct 2 of h) to symmetric e
+        }
+        (apply walk_from_node<T>[graph(V, node(pair(a, b), E)), [b], a, b, b]
+          to adj, (apply walk_from_single<T>[graph(V, node(pair(a, b), E)), b] to bV)), nd
+      }
+      have ne: not (p = [a, b]) by {
+        assume e
+        have w: is_walk(graph(V, E), [a, b])
+          by conjunct 0 of expand is_walk_from in replace e in conjunct 0 of hp
+        have ad: adjacent(graph(V, E), a, b) by conjunct 0 of expand 1*is_walk in w
+        apply (conjunct 3 of h) to conjunct 3 of expand adjacent | edges in ad
+      }
+      apply two_paths_cycle<T>[graph(V, node(pair(a, b), E))][p, [a, b], a, b] to p1, p2, ne
+    }
+  }
+  fwd, bkwd
+end
+
+lemma no_edges_no_cycle: all T:type. all V:List<T>. not has_cycle(graph(V, @[]<Pair<T,T>>))
+proof
+  arbitrary T:type
+  arbitrary V:List<T>
+  assume cyc
+  obtain u, v, p, q where hpq from apply cycle_two_paths<T>[graph(V, [])] to cyc
+  have stay: all w:List<T>. if is_path_from(graph(V, @[]<Pair<T,T>>), w, u, v) then w = [u] by {
+    arbitrary w:List<T>
+    assume hw
+    have wk: is_walk_from(graph(V, @[]<Pair<T,T>>), w, u, v) by conjunct 0 of expand is_path_from in hw
+    switch w {
+      case [] assume we {
+        conclude false by apply walk_from_not_empty<T>[graph(V, []), u, v] to replace we in wk
+      }
+      case node(x, w') assume we {
+        have c: x = u and contains(vertices(graph(V, @[]<Pair<T,T>>)), u)
+             and ((w' = [] and u = v)
+                  or (some b:T. adjacent(graph(V, @[]<Pair<T,T>>), u, b)
+                                and is_walk_from(graph(V, @[]<Pair<T,T>>), w', b, v)))
+          by apply walk_from_cases<T>[graph(V, []), x, w', u, v] to replace we in wk
+        cases conjunct 2 of c
+        case one { replace conjunct 0 of c | conjunct 0 of one. }
+        case step {
+          obtain b where hb from step
+          conclude false by expand adjacent | edges | joins | contains in conjunct 0 of hb
+        }
+      }
+    }
+  }
+  apply (conjunct 2 of hpq) to
+    transitive (apply stay[p] to conjunct 0 of hpq) (symmetric apply stay[q] to conjunct 1 of hpq)
+end
+
+// Each new edge either merges two components or makes a cycle.
+lemma count_edges_labels: all T:type. all V:List<T>. all E:List< Pair<T,T> >.
+  if is_simple(graph(V, E))
+  then length(V) ≤ length(E) + num_labels(labels(E, V), V)
+       and (has_cycle(graph(V, E)) ⇔ length(V) < length(E) + num_labels(labels(E, V), V))
+proof
+  arbitrary T:type
+  arbitrary V:List<T>
+  induction List< Pair<T,T> >
+  case [] {
+    assume s
+    have nd: no_dup(V) by expand is_simple | vertices in s
+    have n: num_labels(labels(@[]<Pair<T,T>>, V), V) = length(V) by apply num_labels_start<T>[V] to nd
+    replace n
+    expand length
+    have fwd: if has_cycle(graph(V, @[]<Pair<T,T>>)) then length(V) < 0 + length(V) by {
+      assume c
+      conclude false by apply no_edges_no_cycle<T>[V] to c
+    }
+    have bkwd: if length(V) < 0 + length(V) then has_cycle(graph(V, @[]<Pair<T,T>>)) by {
+      assume l
+      conclude false by algebra with l
+    }
+    (.), fwd, bkwd
+  }
+  case node(e, E') assume IH {
+    switch e {
+      case pair(a, b) {
+        assume s
+        have s2: is_simple(graph(V, E')) and contains(V, a) and contains(V, b)
+             and not (a = b) and not joins(E', a, b)
+          by apply simple_first_edge<T>[V, E', a, b] to s
+        have sE: is_simple(graph(V, E')) by s2
+        have aV: contains(V, a) by s2
+        have bV: contains(V, b) by s2
+        have ih: length(V) ≤ length(E') + num_labels(labels(E', V), V)
+             and (has_cycle(graph(V, E')) ⇔ length(V) < length(E') + num_labels(labels(E', V), V))
+          by apply IH to sE
+        have cyc: has_cycle(graph(V, node(pair(a, b), E')))
+                  ⇔ has_cycle(graph(V, E')) or connected(graph(V, E'), a, b)
+          by apply has_cycle_add_edge<T>[V, E', a, b] to aV, bV, (conjunct 3 of s2), (conjunct 4 of s2)
+        have ab: connected(graph(V, E'), a, b) ⇔ label_of(labels(E', V), b) = label_of(labels(E', V), a)
+          by apply connected_iff_label<T>[V, E', a, b] to sE, aV, bV
+        have len: length(node(pair(a, b), E')) = 1 + length(E') by expand length.
+        replace len
+        switch label_of(labels(E', V), a) = label_of(labels(E', V), b) {
+          case true assume same {
+            replace apply num_labels_same<T>[V, E', a, b] to same
+            have le: length(V) ≤ (1 + length(E')) + num_labels(labels(E', V), V) by algebra with conjunct 0 of ih
+            have lt: length(V) < (1 + length(E')) + num_labels(labels(E', V), V) by algebra with conjunct 0 of ih
+            have con: connected(graph(V, E'), a, b) by apply (conjunct 1 of ab) to symmetric same
+            have hc: has_cycle(graph(V, node(pair(a, b), E'))) by apply (conjunct 1 of cyc) to con
+            le, (assume _ lt), (assume _ hc)
+          }
+          case false assume diff {
+            have m: 1 + num_labels(labels(node(pair(a, b), E'), V), V) = num_labels(labels(E', V), V)
+              by apply num_labels_merge<T>[V, E', a, b] to aV, bV, diff
+            have le: length(V) ≤ (1 + length(E')) + num_labels(labels(node(pair(a, b), E'), V), V)
+              by algebra with (conjunct 0 of ih) | m
+            have fwd: if has_cycle(graph(V, node(pair(a, b), E')))
+                      then length(V) < (1 + length(E')) + num_labels(labels(node(pair(a, b), E'), V), V) by {
+              assume c
+              cases apply (conjunct 0 of cyc) to c
+              case c1 {
+                have lt: length(V) < length(E') + num_labels(labels(E', V), V)
+                  by apply (conjunct 0 of conjunct 1 of ih) to c1
+                algebra with lt | m
+              }
+              case c2 { conclude false by apply diff to symmetric apply (conjunct 0 of ab) to c2 }
+            }
+            have bkwd: if length(V) < (1 + length(E')) + num_labels(labels(node(pair(a, b), E'), V), V)
+                       then has_cycle(graph(V, node(pair(a, b), E'))) by {
+              assume l
+              have lt: length(V) < length(E') + num_labels(labels(E', V), V) by algebra with l | m
+              have c1: has_cycle(graph(V, E')) by apply (conjunct 1 of conjunct 1 of ih) to lt
+              apply (conjunct 1 of cyc) to c1
+            }
+            le, fwd, bkwd
+          }
+        }
+      }
+    }
+  }
+end
+
+// The number of vertices is at most the number of edges plus the number
+// of components.
+theorem vertices_less_equal_edges_components: all T:type. all G:Graph<T>.
+  if is_simple(G) then length(vertices(G)) ≤ length(edges(G)) + length(components(G))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  switch G {
+    case graph(V, E) {
+      assume s
+      replace length_components
+      expand vertices | edges
+      conjunct 0 of apply count_edges_labels<T>[V][E] to s
+    }
+  }
+end
+
+// A graph has a cycle exactly if it has more edges than are needed to
+// connect its components.
+theorem has_cycle_count: all T:type. all G:Graph<T>.
+  if is_simple(G)
+  then has_cycle(G) = (length(vertices(G)) < length(edges(G)) + length(components(G)))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  switch G {
+    case graph(V, E) {
+      assume s
+      replace length_components
+      expand vertices | edges
+      apply iff_equal[has_cycle(graph(V, E)), length(V) < length(E) + num_labels(labels(E, V), V)]
+        to conjunct 1 of apply count_edges_labels<T>[V][E] to s
+    }
+  }
+end
+
+// On a listed graph, `has_cycle` is decided by counting.
+theorem has_cycle_true: all T:type. all G:Graph<T>.
+  if is_simple(G) and length(vertices(G)) < length(edges(G)) + length(components(G)) then has_cycle(G) = true
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  assume h
+  replace apply has_cycle_count<T>[G] to conjunct 0 of h
+  apply eq_true[length(vertices(G)) < length(edges(G)) + length(components(G))] to conjunct 1 of h
+end
+
+auto has_cycle_true on literals
+
+theorem has_cycle_false: all T:type. all G:Graph<T>.
+  if is_simple(G) and not (length(vertices(G)) < length(edges(G)) + length(components(G))) then has_cycle(G) = false
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  assume h
+  replace apply has_cycle_count<T>[G] to conjunct 0 of h
+  apply eq_false[length(vertices(G)) < length(edges(G)) + length(components(G))] to conjunct 1 of h
+end
+
+auto has_cycle_false on literals
+
+// A graph is connected exactly if it has at most one component.
+theorem is_connected_count: all T:type. all G:Graph<T>.
+  if is_simple(G) then is_connected(G) = (length(components(G)) ≤ 1)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  switch G {
+    case graph(V, E) {
+      assume s
+      replace length_components
+      expand vertices | edges | num_labels
+      define D = dedup(map(V, fun v:T { label_of(labels(E, V), v) }))
+      have inD: all v:T. if contains(V, v) then contains(D, label_of(labels(E, V), v)) by {
+        arbitrary v:T
+        assume vV
+        expand D
+        replace contains_dedup | contains_map
+        choose v
+        vV, .
+      }
+      have fwd: if is_connected(graph(V, E)) then length(D) ≤ 1 by {
+        assume c
+        have c2: all u:T, v:T. if contains(V, u) and contains(V, v) then connected(graph(V, E), u, v)
+          by expand is_connected | vertices in c
+        switch V {
+          case [] assume Ve {
+            expand D
+            replace Ve
+            evaluate
+          }
+          case node(v0, V') assume Ve {
+            have v0V: contains(V, v0) by { replace Ve expand contains. }
+            have sub: all x:T. if contains(D, x) then contains([label_of(labels(E, V), v0)], x) by {
+              arbitrary x:T
+              expand D
+              replace contains_dedup | contains_map
+              assume k
+              obtain v where hv from k
+              have e: label_of(labels(E, V), v) = label_of(labels(E, V), v0)
+                by apply (conjunct 0 of apply connected_iff_label<T>[V, E, v0, v] to s, v0V, (conjunct 0 of hv))
+                   to apply c2[v0, v] to v0V, (conjunct 0 of hv)
+              have e2: label_of(labels(E, V), v0) = x by transitive (symmetric e) (conjunct 1 of hv)
+              expand contains
+              e2
+            }
+            have ndD: no_dup(D) by { expand D no_dup_dedup<T>[map(V, fun v:T { label_of(labels(E, V), v) })] }
+            expand 2*length in
+              apply no_dup_length_less_equal<T>[D, [label_of(labels(E, V), v0)]] to ndD, sub
+          }
+        }
+      }
+      have bkwd: if length(D) ≤ 1 then is_connected(graph(V, E)) by {
+        assume l
+        expand is_connected | vertices
+        arbitrary u:T, v:T
+        assume uv
+        have uD: contains(D, label_of(labels(E, V), u)) by apply inD[u] to conjunct 0 of uv
+        have vD: contains(D, label_of(labels(E, V), v)) by apply inD[v] to conjunct 1 of uv
+        have e: label_of(labels(E, V), v) = label_of(labels(E, V), u) by {
+          switch D {
+            case [] assume De { conclude false by expand contains in replace De in uD }
+            case node(d, D') assume De {
+              switch D' {
+                case [] assume De' {
+                  have du: d = label_of(labels(E, V), u) by expand 2*contains in replace De | De' in uD
+                  have dv: d = label_of(labels(E, V), v) by expand 2*contains in replace De | De' in vD
+                  transitive (symmetric dv) du
+                }
+                case node(d2, D'') assume De' {
+                  have l2: 1 + (1 + length(D'')) ≤ 1 by expand 2*length in replace De | De' in l
+                  conclude false by algebra with l2
+                }
+              }
+            }
+          }
+        }
+        apply (conjunct 1 of apply connected_iff_label<T>[V, E, u, v] to s, (conjunct 0 of uv), (conjunct 1 of uv)) to e
+      }
+      apply iff_equal[is_connected(graph(V, E)), length(D) ≤ 1] to fwd, bkwd
+    }
+  }
+end
+
+// On a listed graph, `is_connected` is decided by counting its components.
+theorem is_connected_true: all T:type. all G:Graph<T>.
+  if is_simple(G) and length(components(G)) ≤ 1 then is_connected(G) = true
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  assume h
+  replace apply is_connected_count<T>[G] to conjunct 0 of h
+  apply eq_true[length(components(G)) ≤ 1] to conjunct 1 of h
+end
+
+auto is_connected_true on literals
+
+theorem is_connected_false: all T:type. all G:Graph<T>.
+  if is_simple(G) and not (length(components(G)) ≤ 1) then is_connected(G) = false
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  assume h
+  replace apply is_connected_count<T>[G] to conjunct 0 of h
+  apply eq_false[length(components(G)) ≤ 1] to conjunct 1 of h
+end
+
+auto is_connected_false on literals
+
+// A graph with a vertex has a component.
+lemma components_pos: all T:type. all G:Graph<T>.
+  if 0 < length(vertices(G)) then 0 < length(components(G))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  replace length_components
+  switch G {
+    case graph(V, E) {
+      expand vertices | edges
+      switch V {
+        case [] { expand length. }
+        case node(v, V') {
+          assume _
+          expand num_labels | map | dedup | length.
+        }
+      }
+    }
+  }
+end
+
+// A tree with `n` vertices, at least one, has `n - 1` edges.
+theorem tree_edges: all T:type. all G:Graph<T>.
+  if is_simple(G) and is_tree(G) and 0 < length(vertices(G))
+  then length(vertices(G)) = 1 + length(edges(G))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  assume h
+  have s: is_simple(G) by h
+  have t: is_connected(G) and not has_cycle(G) by expand is_tree in conjunct 1 of h
+  have c1: length(components(G)) ≤ 1 by replace apply is_connected_count<T>[G] to s in conjunct 0 of t
+  have c2: 0 < length(components(G)) by apply components_pos<T>[G] to conjunct 2 of h
+  have c: length(components(G)) = 1 by algebra with c1 | c2
+  have le: length(vertices(G)) ≤ length(edges(G)) + 1
+    by replace c in apply vertices_less_equal_edges_components<T>[G] to s
+  have nlt: not (length(vertices(G)) < length(edges(G)) + 1)
+    by replace c in replace apply has_cycle_count<T>[G] to s in conjunct 1 of t
+  have ge: length(edges(G)) + 1 ≤ length(vertices(G))
+    by apply uint_not_less_implies_less_equal[length(vertices(G)), length(edges(G)) + 1] to nlt
+  have e: length(vertices(G)) = length(edges(G)) + 1
+    by apply uint_less_equal_antisymmetric to le, ge
+  algebra with e
+end
+
+// A connected graph with `n` vertices and `n - 1` edges is a tree.
+theorem connected_edges_tree: all T:type. all G:Graph<T>.
+  if is_simple(G) and is_connected(G) and length(vertices(G)) = 1 + length(edges(G))
+  then is_tree(G)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  assume h
+  have s: is_simple(G) by h
+  have c1: length(components(G)) ≤ 1 by replace apply is_connected_count<T>[G] to s in conjunct 1 of h
+  expand is_tree
+  have nc: not has_cycle(G) by {
+    replace apply has_cycle_count<T>[G] to s
+    assume l
+    conclude false by algebra with l | c1 | conjunct 2 of h
+  }
+  (conjunct 1 of h), nc
 end

@@ -55,3 +55,30 @@ proof
   choose [1, 2, 3, 4, 1]
   evaluate
 end
+
+// Components, connectivity and trees are decided by computing (#1545).
+assert components(G) = [[1, 2, 3, 4, 5, 6], [7, 8]]
+assert component(G, 7) = [7, 8]
+assert connected(G, 6, 2)
+assert not connected(G, 6, 7)
+assert not connected(G, 6, 9)
+assert not is_connected(G)
+assert has_cycle(G)
+assert not is_tree(G)
+assert is_connected(bowtie) and not is_tree(bowtie)
+
+define T0 : Graph<Char> =
+  graph(['a', 'b', 'c', 'd', 'e'], [pair('a', 'b'), pair('a', 'c'), pair('c', 'd'), pair('c', 'e')])
+assert is_tree(T0)
+assert not has_cycle(T0)
+assert length(vertices(T0)) = 1 + length(edges(T0))
+
+theorem T0_is_tree: is_tree(T0)
+proof
+  evaluate
+end
+
+theorem T0_acyclic: not has_cycle(T0)
+proof
+  expand T0.
+end

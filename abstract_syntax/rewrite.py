@@ -527,7 +527,8 @@ def try_rewrite(
   if rule.on_literals:
       for v in rule.variables:
           t = matching.get(cast(VarRef, v).get_name())
-          if isinstance(t, Term) and not is_literal(t, env):
+          if isinstance(t, Term) and not isinstance(v.typeof, TypeType) \
+             and not is_literal(t, env):
               match_failed(loc, lambda: 'not a literal: ' + str(t))
   for premise in rule.premises:
       instantiated = premise.substitute(matching)
