@@ -1,0 +1,26 @@
+import UInt
+import Rat
+import Set
+import List
+
+// `has_card` computes on listed sets of fractions (#1541): `assert` and
+// `evaluate` tell the elements apart as `=` does.
+
+assert has_card({rat(1), rat(2)}, 2)
+assert has_card({4/3, rat(2)}, 2)
+assert has_card({4/3, 4/5}, 2)
+assert not has_card({4/3, 4/5}, 1)
+assert has_card({4/3, 8/6}, 1)
+assert has_card({-1/2, 1/2, 2/4}, 2)
+assert has_card({x / y | x ∈ {0, 4}, y ∈ {1, 2, 3, 5}}, 5)
+assert has_card(𝒫({4/3, 4/5}), 4)
+
+theorem card_fractions: has_card({4/3, 4/5}, 2)
+proof
+  .
+end
+
+theorem card_fractions_evaluate: has_card({4/3, 4/5}, 2)
+proof
+  evaluate
+end

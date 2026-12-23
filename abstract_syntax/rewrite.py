@@ -594,6 +594,10 @@ def premise_holds(premise: Formula, env: Env) -> bool:
     checking_premise = True
     try:
         with reducing_as_written(False):
+            # Evaluate opaque functions here even when the caller keeps them
+            # folded, as `assert` and `evaluate` do: `4/3 = 2` needs `frac`
+            # (#1541).
+            set_dont_reduce_opaque(False)
             result = full_reduce(premise, env)
             if not isinstance(result, Bool):
                 # Evaluation is stuck, as on a membership in a set, which is
