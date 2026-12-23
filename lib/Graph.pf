@@ -3367,6 +3367,322 @@ proof
   replace contains_filter | contains_all_circuits.
 end
 
+/********************** the handshake theorem **********************/
+
+private recursive sum_over<T>(List<T>, fn T -> UInt) -> UInt {
+  sum_over(empty, f) = 0
+  sum_over(node(x, xs), f) = f(x) + sum_over(xs, f)
+}
+
+// The sum of the degrees of the vertices.
+fun degree_sum<T>(G : Graph<T>) {
+  sum_over(vertices(G), fun v:T { degree(G, v) })
+}
+
+lemma sum_over_same: all T:type. all f:fn T -> UInt, g:fn T -> UInt. all V:List<T>.
+  if (all x:T. if contains(V, x) then f(x) = g(x)) then sum_over(V, f) = sum_over(V, g)
+proof
+  arbitrary T:type
+  arbitrary f:fn T -> UInt, g:fn T -> UInt
+  induction List<T>
+  case [] { expand sum_over. }
+  case node(y, V') assume IH {
+    assume h
+    have hy: f(y) = g(y) by apply h[y] to { expand contains. }
+    have ht: all x:T. if contains(V', x) then f(x) = g(x) by {
+      arbitrary x:T
+      assume k
+      apply h[x] to { expand contains k }
+    }
+    expand sum_over
+    replace hy | apply IH to ht.
+  }
+end
+
+// Adding one at one element adds one to the sum.
+lemma sum_over_add_one: all T:type. all f:fn T -> UInt, g:fn T -> UInt, a:T. all V:List<T>.
+  if no_dup(V) and contains(V, a) and f(a) = 1 + g(a) and (all x:T. if not (x = a) then f(x) = g(x))
+  then sum_over(V, f) = 1 + sum_over(V, g)
+proof
+  arbitrary T:type
+  arbitrary f:fn T -> UInt, g:fn T -> UInt, a:T
+  induction List<T>
+  case [] {
+    assume h
+    conclude false by expand contains in conjunct 1 of h
+  }
+  case node(y, V') assume IH {
+    assume h
+    have nd: not contains(V', y) and no_dup(V') by expand no_dup in conjunct 0 of h
+    have c: y = a or contains(V', a) by expand contains in conjunct 1 of h
+    expand sum_over
+    switch y = a {
+      case true assume ya {
+        have rest: sum_over(V', f) = sum_over(V', g) by apply sum_over_same<T>[f, g][V'] to {
+          arbitrary x:T
+          assume k
+          apply (conjunct 3 of h)[x] to {
+            assume xa
+            apply (conjunct 0 of nd) to replace xa | symmetric ya in k
+          }
+        }
+        replace ya | rest | conjunct 2 of h.
+      }
+      case false assume ny {
+        have k: contains(V', a) by {
+          cases c
+          case e { conclude false by apply ny to e }
+          case r { r }
+        }
+        have fy: f(y) = g(y) by apply (conjunct 3 of h)[y] to ny
+        have ih: sum_over(V', f) = 1 + sum_over(V', g)
+          by apply IH to (conjunct 1 of nd), k, (conjunct 2 of h), (conjunct 3 of h)
+        replace fy | ih
+        algebra
+      }
+    }
+  }
+end
+
+// The new edge gives `a` one more neighbor, `b`.
+lemma degree_new_edge: all T:type. all V:List<T>, E:List< Pair<T,T> >, e:Pair<T,T>, a:T, b:T.
+  if no_dup(V) and contains(V, a) and contains(V, b) and not (a = b) and not joins(E, a, b)
+     and (e = pair(a, b) or e = pair(b, a))
+  then degree(graph(V, node(e, E)), a) = 1 + degree(graph(V, E), a)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, e:Pair<T,T>, a:T, b:T
+  assume h
+  have nd: no_dup(V) by h
+  have aV: contains(V, a) by h
+  have bV: contains(V, b) by h
+  have nab: not (a = b) by h
+  have nj: not joins(E, a, b) by h
+  have he: e = pair(a, b) or e = pair(b, a) by h
+  have newb: adjacent(graph(V, node(e, E)), a, b) by {
+    expand adjacent | vertices | edges | joins | contains
+    have j: (e = pair(a, b) or contains(E, pair(a, b))) or (e = pair(b, a) or contains(E, pair(b, a))) by {
+      cases he
+      case h1 { h1 }
+      case h2 { h2 }
+    }
+    aV, bV, nab, j
+  }
+  have cases_adj: all x:T. if adjacent(graph(V, node(e, E)), a, x) then b = x or adjacent(graph(V, E), a, x) by {
+    arbitrary x:T
+    assume k
+    cases he
+    case h1 {
+      cases apply adjacent_add_edge_cases<T>[V, E, a, b, a, x] to replace h1 in k
+      case o { o }
+      case n1 {
+        have bx: b = x by symmetric conjunct 1 of n1
+        bx
+      }
+      case n2 { conclude false by apply nab to conjunct 0 of n2 }
+    }
+    case h2 {
+      cases apply adjacent_add_edge_cases<T>[V, E, b, a, a, x] to replace h2 in k
+      case o { o }
+      case n1 { conclude false by apply nab to conjunct 0 of n1 }
+      case n2 {
+        have bx: b = x by symmetric conjunct 1 of n2
+        bx
+      }
+    }
+  }
+  have mem: all x:T. contains(node(b, neighbors(graph(V, E), a)), x)
+                     = contains(neighbors(graph(V, node(e, E)), a), x) by {
+    arbitrary x:T
+    expand 1*contains | neighbors | vertices
+    replace contains_filter
+    have fwd: if b = x or (contains(V, x) and adjacent(graph(V, E), a, x))
+              then contains(V, x) and adjacent(graph(V, node(e, E)), a, x) by {
+      assume k
+      cases k
+      case k1 { replace symmetric k1 bV, newb }
+      case k2 { (conjunct 0 of k2), (apply adjacent_add_edge<T>[V, E, e, a, x] to conjunct 1 of k2) }
+    }
+    have bkwd: if contains(V, x) and adjacent(graph(V, node(e, E)), a, x)
+               then b = x or (contains(V, x) and adjacent(graph(V, E), a, x)) by {
+      assume k
+      cases apply cases_adj[x] to conjunct 1 of k
+      case k1 { k1 }
+      case k2 { (conjunct 0 of k), k2 }
+    }
+    apply iff_equal[b = x or (contains(V, x) and adjacent(graph(V, E), a, x)),
+                    contains(V, x) and adjacent(graph(V, node(e, E)), a, x)] to fwd, bkwd
+  }
+  have nd1: no_dup(node(b, neighbors(graph(V, E), a))) by {
+    expand 1*no_dup
+    have nb: not contains(neighbors(graph(V, E), a), b) by {
+      expand neighbors
+      replace contains_filter
+      assume k
+      apply nj to conjunct 3 of expand adjacent | edges in conjunct 1 of k
+    }
+    have r: no_dup(neighbors(graph(V, E), a)) by {
+      expand neighbors | vertices
+      apply no_dup_filter<T>[V, fun w:T { adjacent(graph(V, E), a, w) }] to nd
+    }
+    nb, r
+  }
+  have nd2: no_dup(neighbors(graph(V, node(e, E)), a)) by {
+    expand neighbors | vertices
+    apply no_dup_filter<T>[V, fun w:T { adjacent(graph(V, node(e, E)), a, w) }] to nd
+  }
+  have len: length(node(b, neighbors(graph(V, E), a))) = length(neighbors(graph(V, node(e, E)), a))
+    by apply no_dup_length_equal<T>[node(b, neighbors(graph(V, E), a)), neighbors(graph(V, node(e, E)), a)]
+       to nd1, nd2, mem
+  expand degree
+  symmetric expand 1*length in len
+end
+
+// The new edge changes no other degree.
+lemma degree_other: all T:type. all V:List<T>, E:List< Pair<T,T> >, a:T, b:T, x:T.
+  if not (x = a) and not (x = b)
+  then degree(graph(V, node(pair(a, b), E)), x) = degree(graph(V, E), x)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>, E:List< Pair<T,T> >, a:T, b:T, x:T
+  assume h
+  have same: all w:T. adjacent(graph(V, node(pair(a, b), E)), x, w) = adjacent(graph(V, E), x, w) by {
+    arbitrary w:T
+    have fwd: if adjacent(graph(V, node(pair(a, b), E)), x, w) then adjacent(graph(V, E), x, w) by {
+      assume k
+      cases apply adjacent_add_edge_cases<T>[V, E, a, b, x, w] to k
+      case o { o }
+      case n1 { conclude false by apply (conjunct 0 of h) to conjunct 0 of n1 }
+      case n2 { conclude false by apply (conjunct 1 of h) to conjunct 0 of n2 }
+    }
+    apply iff_equal[adjacent(graph(V, node(pair(a, b), E)), x, w), adjacent(graph(V, E), x, w)]
+      to fwd, adjacent_add_edge<T>[V, E, pair(a, b), x, w]
+  }
+  expand degree | neighbors | vertices
+  replace same.
+end
+
+lemma sum_over_zero: all T:type. all V:List<T>. sum_over(V, fun v:T { 0 }) = 0
+proof
+  arbitrary T:type
+  induction List<T>
+  case [] { expand sum_over. }
+  case node(x, V') assume IH {
+    expand sum_over
+    IH
+  }
+end
+
+lemma filter_none: all T:type. all V:List<T>. filter(V, fun v:T { false }) = []
+proof
+  arbitrary T:type
+  induction List<T>
+  case [] { expand filter. }
+  case node(x, V') assume IH {
+    expand filter
+    IH
+  }
+end
+
+lemma degree_sum_edges: all T:type. all V:List<T>. all E:List< Pair<T,T> >.
+  if is_simple(graph(V, E))
+  then sum_over(V, fun v:T { degree(graph(V, E), v) }) = 2 * length(E)
+proof
+  arbitrary T:type
+  arbitrary V:List<T>
+  induction List< Pair<T,T> >
+  case [] {
+    assume _
+    have zero_deg: all x:T. if contains(V, x)
+        then (fun v:T { degree(graph(V, @[]<Pair<T,T>>), v) })(x) = (fun v:T { 0 })(x) by {
+      arbitrary x:T
+      assume _
+      have none_adj: all w:T. adjacent(graph(V, @[]<Pair<T,T>>), x, w) = false by {
+        arbitrary w:T
+        expand adjacent | edges | joins | contains.
+      }
+      expand degree | neighbors
+      replace none_adj | filter_none<T>[vertices(graph(V, @[]<Pair<T,T>>))]
+      expand length.
+    }
+    replace apply sum_over_same<T>[fun v:T { degree(graph(V, @[]<Pair<T,T>>), v) }, fun v:T { 0 }][V] to zero_deg
+    expand length
+    sum_over_zero<T>[V]
+  }
+  case node(e, E') assume IH {
+    switch e {
+      case pair(a, b) {
+        assume s
+        have s2: is_simple(graph(V, E')) and contains(V, a) and contains(V, b)
+             and not (a = b) and not joins(E', a, b)
+          by apply simple_first_edge<T>[V, E', a, b] to s
+        have nd: no_dup(V) by expand is_simple | vertices in conjunct 0 of s2
+        have aV: contains(V, a) by s2
+        have bV: contains(V, b) by s2
+        have nab: not (a = b) by s2
+        have nba: not (b = a) by assume q { apply nab to symmetric q }
+        have njab: not joins(E', a, b) by s2
+        have njba: not joins(E', b, a) by {
+          assume q
+          apply njab to {
+            expand joins
+            cases expand joins in q
+            case q1 { q1 }
+            case q2 { q2 }
+          }
+        }
+        have ih: sum_over(V, fun v:T { degree(graph(V, E'), v) }) = 2 * length(E')
+          by apply IH to conjunct 0 of s2
+        have da: degree(graph(V, node(pair(a, b), E')), a) = 1 + degree(graph(V, E'), a)
+          by apply degree_new_edge<T>[V, E', pair(a, b), a, b] to nd, aV, bV, nab, njab, .
+        have db: degree(graph(V, node(pair(a, b), E')), b) = 1 + degree(graph(V, E'), b)
+          by apply degree_new_edge<T>[V, E', pair(a, b), b, a] to nd, bV, aV, nba, njba, .
+        // First count the new edge at `a` only, then also at `b`.
+        have s_a: sum_over(V, fun v:T { if v = a then 1 + degree(graph(V, E'), v) else degree(graph(V, E'), v) })
+                  = 1 + sum_over(V, fun v:T { degree(graph(V, E'), v) })
+          by apply sum_over_add_one<T>[
+                 fun v:T { if v = a then 1 + degree(graph(V, E'), v) else degree(graph(V, E'), v) },
+                 fun v:T { degree(graph(V, E'), v) }, a][V] to nd, aV, (.), {
+               arbitrary x:T
+               assume nx
+               simplify with nx.
+             }
+        have s_b: sum_over(V, fun v:T { degree(graph(V, node(pair(a, b), E')), v) })
+                  = 1 + sum_over(V, fun v:T { if v = a then 1 + degree(graph(V, E'), v) else degree(graph(V, E'), v) })
+          by apply sum_over_add_one<T>[
+                 fun v:T { degree(graph(V, node(pair(a, b), E')), v) },
+                 fun v:T { if v = a then 1 + degree(graph(V, E'), v) else degree(graph(V, E'), v) }, b][V]
+             to nd, bV, { simplify with nba db }, {
+               arbitrary x:T
+               assume nx
+               switch x = a {
+                 case true assume xa { replace xa da }
+                 case false assume nxa { apply degree_other<T>[V, E', a, b, x] to nxa, nx }
+               }
+             }
+        replace s_b | s_a | ih
+        expand length
+        algebra
+      }
+    }
+  }
+end
+
+// The handshake theorem: each edge adds one to the degree of both its ends.
+theorem handshake: all T:type. all G:Graph<T>.
+  if is_simple(G) then degree_sum(G) = 2 * length(edges(G))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  switch G {
+    case graph(V, E) {
+      assume s
+      expand degree_sum | vertices | edges
+      apply degree_sum_edges<T>[V][E] to s
+    }
+  }
+end
+
 /********************** directed graphs **********************/
 
 // A directed graph: `pair(v, w)` is the edge from `v` to `w`. An edge
@@ -3422,17 +3738,6 @@ fun is_directed_path<T>(D : Digraph<T>, w : List<T>) {
 }
 
 /********************** rooted trees **********************/
-
-// A rooted tree is a tree whose edges go from parent to child, so each
-// vertex has at most one parent.
-fun is_rooted_tree<T>(D : Digraph<T>) {
-  switch D {
-    case digraph(V, E) {
-      not (V = []) and is_simple(graph(V, E)) and is_tree(graph(V, E))
-      and all_of(V, fun v:T { in_degree(D, v) ≤ 1 })
-    }
-  }
-}
 
 // The children of `v`, in the order the vertices are listed.
 fun children_of<T>(D : Digraph<T>, v : T) {
@@ -3497,6 +3802,20 @@ fun vertex_height<T>(D : Digraph<T>, v : T) {
 fun tree_depth<T>(D : Digraph<T>) {
   switch D {
     case digraph(V, E) { maximum(map(V, fun v:T { vertex_depth(D, v) })) }
+  }
+}
+
+// In a rooted tree the edges go from parent to child: one vertex, the
+// root, has no parent, every other vertex has one parent, and going from
+// parent to parent always leads to the root.
+fun is_rooted_tree<T>(D : Digraph<T>) {
+  switch D {
+    case digraph(V, E) {
+      no_dup(V) and no_dup(E)
+      and all_of(E, fun e:Pair<T,T> { contains(V, first(e)) and contains(V, second(e)) })
+      and length(filter(V, fun v:T { in_degree(D, v) = 0 })) = 1
+      and all_of(V, fun v:T { in_degree(D, v) ≤ 1 and vertex_depth(D, v) < length(V) })
+    }
   }
 }
 

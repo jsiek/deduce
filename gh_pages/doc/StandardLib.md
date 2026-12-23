@@ -251,6 +251,29 @@ Every public name in these files is also listed, with its documentation, in the 
   `fib_zero`, `fib_one` and `fib_add_two` (`fib(2 + k) = fib(1 + k) + fib(k)`),
   and likewise `lucas_zero`, `lucas_one` and `lucas_add_two`; prove
   facts about them with these theorems, by (strong) induction.
+- ([`Graph.thm`](../lib/Graph.thm), [`Graph.pf`](../lib/Graph.pf)):
+  Finite graphs. `graph([1, 2, 3], [pair(1, 2), pair(2, 3)])` lists the
+  vertices and the undirected edges; a walk is the list of its vertices,
+  such as `[1, 2, 3]`. Definitions: `adjacent`, `neighbors`, `degree`,
+  `is_simple`, `is_walk`, `is_trail`, `is_path`, `is_path_from(G, p, u, v)`,
+  `is_circuit`, `is_cycle`, `has_cycle`, `connected(G, u, v)`,
+  `is_connected`, `components` and `is_tree`. They all compute on a
+  simple graph that lists its vertices and edges, so
+  `assert is_tree(G)` works. `all_paths`, `paths_between`, `all_trails`,
+  `all_circuits` and `all_cycles` list the walks of each kind, for
+  example to find a longest one; `contains_all_paths` and the like say
+  that the lists are complete.
+  Theorems: `walk_to_path`, `path_is_trail`, `connected_reflexive`,
+  `connected_symmetric`, `connected_transitive`, `two_paths_cycle`,
+  `cycle_two_paths`, `tree_unique_paths`, `tree_edges` (a tree with `n`
+  vertices has `n - 1` edges), `connected_edges_tree` and `handshake`
+  (the degrees add up to twice the number of edges).
+  A directed graph is `digraph(V, E)`, with `successors`, `predecessors`,
+  `in_degree`, `out_degree`, `is_directed_walk` and `is_directed_path`. A
+  rooted tree is a directed graph with edges from parent to child, with
+  `is_rooted_tree`, `root_of`, `parent_of`, `children_of`, `leaves_of`,
+  `vertex_depth`, `vertex_height`, `tree_depth`, `is_full_tree` and
+  `is_perfect_tree`.
 - ([`WellFounded.thm`](../lib/WellFounded.thm), [`WellFounded.pf`](../lib/WellFounded.pf)):
   The concept `WellFounded` of well-founded orders, whose `<` admits
   strong induction. A [`recfun`](./Reference.md#recfun)'s
