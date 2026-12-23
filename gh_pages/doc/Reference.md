@@ -582,8 +582,8 @@ substituting the matched terms, reduces to `true` using the unconditional
 while checking those premises.
 
 An `auto` statement may end with the words `on literals`. Deduce then
-uses the equation only when each of the theorem's variables matches a
-literal. For example,
+uses the equation only when each of the theorem's variables, other than
+its type parameters, matches a literal. For example,
 `Int.pf` proves that adding two nonnegative integers adds their
 magnitudes, and uses the equation only to compute with literals:
 
