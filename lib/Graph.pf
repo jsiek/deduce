@@ -2583,3 +2583,782 @@ proof
   }
   (conjunct 1 of h), nc
 end
+
+/********************** listing paths, trails and cycles **********************/
+
+// The entry for `v` in a table that lists the neighbors of each vertex.
+private recursive neighbors_in<T>(List< Pair<T, List<T> > >, T) -> List<T> {
+  neighbors_in(empty, v) = []
+  neighbors_in(node(p, A), v) = if first(p) = v then second(p) else neighbors_in(A, v)
+}
+
+private fun neighbor_table<T>(G : Graph<T>, V : List<T>) {
+  map(V, fun v:T { pair(v, neighbors(G, v)) })
+}
+
+// The walks that take one step to a neighbor `u` allowed by `ok` and
+// then follow `w`.
+private fun step_before<T>(A : List< Pair<T, List<T> > >, ok : fn T, List<T> -> bool, w : List<T>) {
+  switch w {
+    case [] { @[]< List<T> > }
+    case node(v, r) {
+      map(filter(neighbors_in(A, v), fun u:T { ok(u, w) }), fun u:T { node(u, w) })
+    }
+  }
+}
+
+// The walks in `ws` and those that take up to `n` allowed steps before one.
+private recursive extend_walks<T>(UInt, List< Pair<T, List<T> > >, fn T, List<T> -> bool,
+                                  List< List<T> >) -> List< List<T> > {
+  extend_walks(zero, A, ok, ws) = ws
+  extend_walks(suc(n), A, ok, ws) =
+    ws ++ extend_walks(n, A, ok, concat_map(ws, fun w:List<T> { step_before(A, ok, w) }))
+}
+
+private fun new_vertex<T>(u : T, w : List<T>) {
+  not contains(w, u)
+}
+
+private fun new_edge<T>(u : T, w : List<T>) {
+  switch w {
+    case [] { true }
+    case node(v, r) { not joins(walk_edges(w), u, v) }
+  }
+}
+
+// All the paths of the graph, shortest first.
+fun all_paths<T>(G : Graph<T>) {
+  extend_walks(length(vertices(G)), neighbor_table(G, vertices(G)), fun u:T, w:List<T> { new_vertex(u, w) },
+               map(vertices(G), fun v:T { [v] }))
+}
+
+// All the paths from `u` to `v`, shortest first.
+fun paths_between<T>(G : Graph<T>, u : T, v : T) {
+  filter(all_paths(G), fun w:List<T> { head(w) = just(u) and last(w) = just(v) })
+}
+
+// All the trails of the graph, shortest first.
+fun all_trails<T>(G : Graph<T>) {
+  extend_walks(length(edges(G)), neighbor_table(G, vertices(G)), fun u:T, w:List<T> { new_edge(u, w) },
+               map(vertices(G), fun v:T { [v] }))
+}
+
+// All the circuits of the graph, shortest first.
+fun all_circuits<T>(G : Graph<T>) {
+  filter(all_trails(G), fun w:List<T> { 0 < walk_length(w) and head(w) = last(w) })
+}
+
+// All the cycles of the graph, shortest first.
+fun all_cycles<T>(G : Graph<T>) {
+  filter(all_circuits(G), fun w:List<T> { no_dup(tail(w)) })
+}
+
+lemma neighbors_in_table: all T:type. all G:Graph<T>. all V:List<T>, v:T.
+  if contains(V, v) then neighbors_in(neighbor_table(G, V), v) = neighbors(G, v)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  induction List<T>
+  case [] {
+    arbitrary v:T
+    assume h
+    conclude false by expand contains in h
+  }
+  case node(x, V') assume IH {
+    arbitrary v:T
+    assume h
+    have c: x = v or contains(V', v) by expand contains in h
+    expand neighbor_table | map | neighbors_in
+    replace first_pair | second_pair
+    switch x = v {
+      case true assume e { replace e. }
+      case false assume ne {
+        have k: contains(V', v) by {
+          cases c
+          case e { conclude false by apply ne to e }
+          case r { r }
+        }
+        expand neighbor_table in apply IH[v] to k
+      }
+    }
+  }
+end
+
+// Every vertex of a walk is a vertex of the graph.
+theorem walk_vertices: all T:type. all G:Graph<T>. all w:List<T>, x:T.
+  if is_walk(G, w) and contains(w, x) then contains(vertices(G), x)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  induction List<T>
+  case [] {
+    arbitrary x:T
+    assume h
+    conclude false by expand contains in conjunct 1 of h
+  }
+  case node(u, r) assume IH {
+    arbitrary x:T
+    assume h
+    have c: u = x or contains(r, x) by expand contains in conjunct 1 of h
+    switch r {
+      case [] assume re {
+        have uV: contains(vertices(G), u) by expand is_walk in replace re in conjunct 0 of h
+        cases c
+        case e { replace e in uV }
+        case k { conclude false by expand contains in replace re in k }
+      }
+      case node(v, r') assume re {
+        have s: adjacent(G, u, v) and is_walk(G, node(v, r'))
+          by expand 1*is_walk in replace re in conjunct 0 of h
+        cases c
+        case e {
+          have uV: contains(vertices(G), u) by conjunct 0 of expand adjacent in conjunct 0 of s
+          replace e in uV
+        }
+        case k { apply (replace re in IH)[x] to (conjunct 1 of s), (replace re in k) }
+      }
+    }
+  }
+end
+
+// The steps before a walk that starts at `v`.
+lemma contains_step_before: all T:type. all G:Graph<T>, ok:fn T, List<T> -> bool, v:T, r:List<T>, z:List<T>.
+  if is_walk(G, node(v, r))
+  then (contains(step_before(neighbor_table(G, vertices(G)), ok, node(v, r)), z)
+        ⇔ (some u:T. z = node(u, node(v, r)) and adjacent(G, u, v) and ok(u, node(v, r))))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, ok:fn T, List<T> -> bool, v:T, r:List<T>, z:List<T>
+  assume wk
+  have vV: contains(vertices(G), v) by {
+    apply walk_vertices<T>[G][node(v, r), v] to wk, (expand contains.)
+  }
+  expand step_before
+  replace (apply neighbors_in_table<T>[G][vertices(G), v] to vV) | contains_map | contains_filter
+  expand neighbors
+  replace contains_filter
+  have fwd: if (some u:T. ((contains(vertices(G), u) and adjacent(G, v, u)) and ok(u, node(v, r)))
+                          and node(u, node(v, r)) = z)
+            then (some u:T. z = node(u, node(v, r)) and adjacent(G, u, v) and ok(u, node(v, r))) by {
+    assume h
+    obtain u where hu from h
+    choose u
+    (symmetric conjunct 1 of hu),
+    (apply adjacent_symmetric<T>[G, v, u] to conjunct 1 of conjunct 0 of conjunct 0 of hu),
+    (conjunct 1 of conjunct 0 of hu)
+  }
+  have bkwd: if (some u:T. z = node(u, node(v, r)) and adjacent(G, u, v) and ok(u, node(v, r)))
+             then (some u:T. ((contains(vertices(G), u) and adjacent(G, v, u)) and ok(u, node(v, r)))
+                          and node(u, node(v, r)) = z) by {
+    assume h
+    obtain u where hu from h
+    choose u
+    (conjunct 0 of expand adjacent in conjunct 1 of hu),
+    (apply adjacent_symmetric<T>[G, u, v] to conjunct 1 of hu),
+    (conjunct 2 of hu), (symmetric conjunct 0 of hu)
+  }
+  fwd, bkwd
+end
+
+// From the allowed walks with `1 + k` vertices, one step gives those with `2 + k`.
+lemma contains_next_walks: all T:type. all G:Graph<T>, ok:fn T, List<T> -> bool, P:fn List<T> -> bool,
+    k:UInt, ws:List< List<T> >.
+  if (all u:T, v:T, r:List<T>. P(node(u, node(v, r))) = (P(node(v, r)) and ok(u, node(v, r))))
+     and (all w:List<T>. contains(ws, w) = (is_walk(G, w) and P(w) and length(w) = 1 + k))
+  then all w:List<T>.
+    contains(concat_map(ws, fun w':List<T> { step_before(neighbor_table(G, vertices(G)), ok, w') }), w)
+    = (is_walk(G, w) and P(w) and length(w) = 1 + (1 + k))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, ok:fn T, List<T> -> bool, P:fn List<T> -> bool, k:UInt, ws:List< List<T> >
+  assume h
+  arbitrary z:List<T>
+  replace contains_concat_map
+  have fwd: if (some w:List<T>. contains(ws, w)
+                  and contains(step_before(neighbor_table(G, vertices(G)), ok, w), z))
+            then is_walk(G, z) and P(z) and length(z) = 1 + (1 + k) by {
+    assume a
+    obtain w where hw from a
+    have gw: is_walk(G, w) and P(w) and length(w) = 1 + k by replace (conjunct 1 of h)[w] in conjunct 0 of hw
+    switch w {
+      case [] assume we { conclude false by expand is_walk in replace we in conjunct 0 of gw }
+      case node(v, r) assume we {
+        have wk: is_walk(G, node(v, r)) by replace we in conjunct 0 of gw
+        obtain u where hu from apply (conjunct 0 of apply contains_step_before<T>[G, ok, v, r, z] to wk)
+                               to replace we in conjunct 1 of hw
+        replace conjunct 0 of hu
+        have g1: is_walk(G, node(u, node(v, r))) by {
+          expand 1*is_walk
+          (conjunct 1 of hu), wk
+        }
+        have g2: P(node(u, node(v, r))) by {
+          replace (conjunct 0 of h)[u, v, r]
+          (replace we in conjunct 1 of gw), (conjunct 2 of hu)
+        }
+        have len: length(node(v, r)) = 1 + k by replace we in conjunct 2 of gw
+        have g3: length(node(u, node(v, r))) = 1 + (1 + k) by {
+          expand 1*length
+          replace len.
+        }
+        g1, g2, g3
+      }
+    }
+  }
+  have bkwd: if is_walk(G, z) and P(z) and length(z) = 1 + (1 + k)
+             then (some w:List<T>. contains(ws, w)
+                    and contains(step_before(neighbor_table(G, vertices(G)), ok, w), z)) by {
+    assume g
+    switch z {
+      case [] assume ze { conclude false by expand is_walk in replace ze in conjunct 0 of g }
+      case node(u, z') assume ze {
+        switch z' {
+          case [] assume ze' {
+            have len: 1 + 0 = 1 + (1 + k) by expand 2*length in replace ze | ze' in conjunct 2 of g
+            conclude false by algebra with len
+          }
+          case node(v, r) assume ze' {
+            have s: adjacent(G, u, v) and is_walk(G, node(v, r))
+              by expand 1*is_walk in replace ze | ze' in conjunct 0 of g
+            have p: P(node(v, r)) and ok(u, node(v, r))
+              by replace (conjunct 0 of h)[u, v, r] in replace ze | ze' in conjunct 1 of g
+            have len: 1 + length(node(v, r)) = 1 + (1 + k)
+              by expand 1*length in replace ze | ze' in conjunct 2 of g
+            have len': length(node(v, r)) = 1 + k by algebra with len
+            choose node(v, r)
+            have c1: contains(ws, node(v, r)) by {
+              replace (conjunct 1 of h)[node(v, r)]
+              (conjunct 1 of s), (conjunct 0 of p), len'
+            }
+            have c2: contains(step_before(neighbor_table(G, vertices(G)), ok, node(v, r)), node(u, node(v, r)))
+              by apply (conjunct 1 of apply contains_step_before<T>[G, ok, v, r, node(u, node(v, r))]
+                                      to conjunct 1 of s) to {
+                choose u
+                (.), (conjunct 0 of s), (conjunct 1 of p)
+              }
+            c1, c2
+          }
+        }
+      }
+    }
+  }
+  apply iff_equal[(some w:List<T>. contains(ws, w)
+                     and contains(step_before(neighbor_table(G, vertices(G)), ok, w), z)),
+                  is_walk(G, z) and P(z) and length(z) = 1 + (1 + k)] to fwd, bkwd
+end
+
+lemma contains_extend_walks: all T:type. all G:Graph<T>, ok:fn T, List<T> -> bool, P:fn List<T> -> bool.
+  if (all u:T, v:T, r:List<T>. P(node(u, node(v, r))) = (P(node(v, r)) and ok(u, node(v, r))))
+  then all n:UInt, k:UInt, ws:List< List<T> >.
+    if (all w:List<T>. contains(ws, w) = (is_walk(G, w) and P(w) and length(w) = 1 + k))
+    then all w:List<T>.
+      contains(extend_walks(n, neighbor_table(G, vertices(G)), ok, ws), w)
+      ⇔ is_walk(G, w) and P(w) and 1 + k ≤ length(w) and length(w) ≤ (1 + k) + n
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, ok:fn T, List<T> -> bool, P:fn List<T> -> bool
+  assume step
+  induction UInt
+  case zero {
+    arbitrary k:UInt, ws:List< List<T> >
+    assume h
+    arbitrary w:List<T>
+    expand extend_walks
+    replace h[w]
+    have fwd: if is_walk(G, w) and P(w) and length(w) = 1 + k
+              then is_walk(G, w) and P(w) and 1 + k ≤ length(w) and length(w) ≤ 1 + k by {
+      assume a
+      have l1: 1 + k ≤ length(w) by { replace conjunct 2 of a. }
+      have l2: length(w) ≤ 1 + k by { replace conjunct 2 of a. }
+      (conjunct 0 of a), (conjunct 1 of a), l1, l2
+    }
+    have bkwd: if is_walk(G, w) and P(w) and 1 + k ≤ length(w) and length(w) ≤ 1 + k
+               then is_walk(G, w) and P(w) and length(w) = 1 + k by {
+      assume a
+      (conjunct 0 of a), (conjunct 1 of a),
+      (apply uint_less_equal_antisymmetric[length(w), 1 + k] to (conjunct 3 of a), (conjunct 2 of a))
+    }
+    fwd, bkwd
+  }
+  case suc(n) assume IH {
+    arbitrary k:UInt, ws:List< List<T> >
+    assume h
+    arbitrary w:List<T>
+    define next = concat_map(ws, fun w':List<T> { step_before(neighbor_table(G, vertices(G)), ok, w') })
+    have ih: contains(extend_walks(n, neighbor_table(G, vertices(G)), ok, next), w)
+             ⇔ is_walk(G, w) and P(w) and 1 + (1 + k) ≤ length(w) and length(w) ≤ (1 + (1 + k)) + n
+      by apply IH[1 + k, next] to {
+        expand next
+        apply contains_next_walks<T>[G, ok, P, k, ws] to step, h
+      }
+    have eq: extend_walks(1 + n, neighbor_table(G, vertices(G)), ok, ws)
+             = ws ++ extend_walks(n, neighbor_table(G, vertices(G)), ok, next) by {
+      expand 1*extend_walks | next.
+    }
+    replace eq | contains_append | h[w]
+    have fwd: if (is_walk(G, w) and P(w) and length(w) = 1 + k)
+                 or contains(extend_walks(n, neighbor_table(G, vertices(G)), ok, next), w)
+              then is_walk(G, w) and P(w) and 1 + k ≤ length(w) and length(w) ≤ (1 + k) + (1 + n) by {
+      assume a
+      cases a
+      case a1 {
+        have l1: 1 + k ≤ length(w) by algebra with conjunct 2 of a1
+        have l2: length(w) ≤ (1 + k) + (1 + n) by algebra with conjunct 2 of a1
+        (conjunct 0 of a1), (conjunct 1 of a1), l1, l2
+      }
+      case a2 {
+        have b: is_walk(G, w) and P(w) and 1 + (1 + k) ≤ length(w) and length(w) ≤ (1 + (1 + k)) + n
+          by apply (conjunct 0 of ih) to a2
+        have l1: 1 + k ≤ length(w) by algebra with conjunct 2 of b
+        have l2: length(w) ≤ (1 + k) + (1 + n) by algebra with conjunct 3 of b
+        (conjunct 0 of b), (conjunct 1 of b), l1, l2
+      }
+    }
+    have bkwd: if is_walk(G, w) and P(w) and 1 + k ≤ length(w) and length(w) ≤ (1 + k) + (1 + n)
+               then (is_walk(G, w) and P(w) and length(w) = 1 + k)
+                    or contains(extend_walks(n, neighbor_table(G, vertices(G)), ok, next), w) by {
+      assume a
+      switch length(w) = 1 + k {
+        case true assume e { (conjunct 0 of a), (conjunct 1 of a) }
+        case false assume ne {
+          have lt: 1 + k < length(w) by {
+            switch 1 + k < length(w) {
+              case true { . }
+              case false assume nl {
+                have ge: length(w) ≤ 1 + k by apply uint_not_less_implies_less_equal[1 + k, length(w)] to nl
+                conclude false by apply ne to
+                  apply uint_less_equal_antisymmetric[length(w), 1 + k] to ge, (conjunct 2 of a)
+              }
+            }
+          }
+          have l1: 1 + (1 + k) ≤ length(w) by algebra with lt
+          have l2: length(w) ≤ (1 + (1 + k)) + n by algebra with conjunct 3 of a
+          have r: contains(extend_walks(n, neighbor_table(G, vertices(G)), ok, next), w)
+            by apply (conjunct 1 of ih) to (conjunct 0 of a), (conjunct 1 of a), l1, l2
+          r
+        }
+      }
+    }
+    fwd, bkwd
+  }
+end
+
+// The walks with one vertex.
+lemma contains_single_walks: all T:type. all G:Graph<T>, P:fn List<T> -> bool.
+  if (all v:T. P([v]))
+  then all w:List<T>. contains(map(vertices(G), fun v:T { [v] }), w)
+                      = (is_walk(G, w) and P(w) and length(w) = 1 + 0)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, P:fn List<T> -> bool
+  assume h
+  arbitrary w:List<T>
+  replace contains_map
+  have fwd: if (some v:T. contains(vertices(G), v) and [v] = w)
+            then is_walk(G, w) and P(w) and length(w) = 1 + 0 by {
+    assume a
+    obtain v where hv from a
+    replace symmetric conjunct 1 of hv
+    expand is_walk | 2*length
+    (conjunct 0 of hv), h[v]
+  }
+  have bkwd: if is_walk(G, w) and P(w) and length(w) = 1 + 0
+             then (some v:T. contains(vertices(G), v) and [v] = w) by {
+    assume a
+    switch w {
+      case [] assume we { conclude false by expand is_walk in replace we in conjunct 0 of a }
+      case node(v, r) assume we {
+        switch r {
+          case [] assume re {
+            choose v
+            (expand is_walk in replace we | re in conjunct 0 of a), .
+          }
+          case node(v2, r') assume re {
+            have l: 1 + (1 + length(r')) = 1 + 0 by expand 2*length in replace we | re in conjunct 2 of a
+            conclude false by algebra with l
+          }
+        }
+      }
+    }
+  }
+  apply iff_equal[(some v:T. contains(vertices(G), v) and [v] = w),
+                  is_walk(G, w) and P(w) and length(w) = 1 + 0] to fwd, bkwd
+end
+
+lemma walk_nonempty_length: all T:type. all G:Graph<T>, w:List<T>.
+  if is_walk(G, w) then 1 ≤ length(w)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, w:List<T>
+  switch w {
+    case [] { expand is_walk. }
+    case node(v, r) {
+      assume _
+      expand length
+      uint_less_equal_add[1, length(r)]
+    }
+  }
+end
+
+// A path has at most as many vertices as the graph.
+theorem path_length_bound: all T:type. all G:Graph<T>, w:List<T>.
+  if is_path(G, w) then length(w) ≤ length(vertices(G))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, w:List<T>
+  expand is_path
+  assume h
+  have sub: all x:T. if contains(w, x) then contains(vertices(G), x) by {
+    arbitrary x:T
+    assume k
+    apply walk_vertices<T>[G][w, x] to (conjunct 0 of h), k
+  }
+  apply no_dup_length_less_equal<T>[w, vertices(G)] to (conjunct 1 of h), sub
+end
+
+// If the allowed walks have at most `1 + n` vertices, then `n` steps
+// from the single vertices list them all.
+lemma contains_listed_walks: all T:type. all G:Graph<T>, ok:fn T, List<T> -> bool, P:fn List<T> -> bool, n:UInt.
+  if (all u:T, v:T, r:List<T>. P(node(u, node(v, r))) = (P(node(v, r)) and ok(u, node(v, r))))
+     and (all v:T. P([v]))
+     and (all w:List<T>. if is_walk(G, w) and P(w) then length(w) ≤ 1 + n)
+  then all w:List<T>.
+    contains(extend_walks(n, neighbor_table(G, vertices(G)), ok, map(vertices(G), fun v:T { [v] })), w)
+    = (is_walk(G, w) and P(w))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, ok:fn T, List<T> -> bool, P:fn List<T> -> bool, n:UInt
+  assume h
+  arbitrary w:List<T>
+  have e: contains(extend_walks(n, neighbor_table(G, vertices(G)), ok, map(vertices(G), fun v:T { [v] })), w)
+          ⇔ is_walk(G, w) and P(w) and 1 + 0 ≤ length(w) and length(w) ≤ (1 + 0) + n
+    by apply (apply contains_extend_walks<T>[G, ok, P] to conjunct 0 of h)
+               [n, 0, map(vertices(G), fun v:T { [v] })]
+         to apply contains_single_walks<T>[G, P] to conjunct 1 of h
+  have fwd: if contains(extend_walks(n, neighbor_table(G, vertices(G)), ok,
+                                     map(vertices(G), fun v:T { [v] })), w)
+            then is_walk(G, w) and P(w) by {
+    assume a
+    apply (conjunct 0 of e) to a
+  }
+  have bkwd: if is_walk(G, w) and P(w)
+             then contains(extend_walks(n, neighbor_table(G, vertices(G)), ok,
+                                        map(vertices(G), fun v:T { [v] })), w) by {
+    assume a
+    apply (conjunct 1 of e) to
+      (conjunct 0 of a), (conjunct 1 of a),
+      (apply walk_nonempty_length<T>[G, w] to conjunct 0 of a),
+      (apply (conjunct 2 of h)[w] to a)
+  }
+  apply iff_equal[contains(extend_walks(n, neighbor_table(G, vertices(G)), ok,
+                                        map(vertices(G), fun v:T { [v] })), w),
+                  is_walk(G, w) and P(w)] to fwd, bkwd
+end
+
+lemma swap_and: all A:bool, B:bool. (A and B) = (B and A)
+proof
+  arbitrary A:bool, B:bool
+  switch A {
+    case true { switch B { case true { . } case false { . } } }
+    case false { switch B { case true { . } case false { . } } }
+  }
+end
+
+// `all_paths` lists exactly the paths.
+theorem contains_all_paths: all T:type. all G:Graph<T>, w:List<T>.
+  contains(all_paths(G), w) = is_path(G, w)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, w:List<T>
+  expand all_paths | is_path
+  have step: all u:T, v:T, r:List<T>.
+      no_dup(node(u, node(v, r))) = (no_dup(node(v, r)) and new_vertex(u, node(v, r))) by {
+    arbitrary u:T, v:T, r:List<T>
+    equations
+          no_dup(node(u, node(v, r)))
+        = (not contains(node(v, r), u) and no_dup(node(v, r)))       by expand 1*no_dup.
+    ... = (no_dup(node(v, r)) and not contains(node(v, r), u))
+            by swap_and[not contains(node(v, r), u), no_dup(node(v, r))]
+    ... = # no_dup(node(v, r)) and new_vertex(u, node(v, r)) #       by expand new_vertex.
+  }
+  have single: all v:T. no_dup([v]) by {
+    arbitrary v:T
+    expand 2*no_dup | contains.
+  }
+  have bound: all p:List<T>. if is_walk(G, p) and no_dup(p) then length(p) ≤ 1 + length(vertices(G)) by {
+    arbitrary p:List<T>
+    assume h
+    have pp: is_path(G, p) by { expand is_path h }
+    have le: length(p) ≤ length(vertices(G)) by apply path_length_bound<T>[G, p] to pp
+    algebra with le
+  }
+  (apply contains_listed_walks<T>[G, fun u:T, p:List<T> { new_vertex(u, p) },
+                                  fun p:List<T> { no_dup(p) }, length(vertices(G))]
+     to step, single, bound)[w]
+end
+
+// `paths_between` lists exactly the paths from `u` to `v`.
+theorem contains_paths_between: all T:type. all G:Graph<T>, u:T, v:T, w:List<T>.
+  contains(paths_between(G, u, v), w) = is_path_from(G, w, u, v)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, u:T, v:T, w:List<T>
+  expand paths_between
+  replace contains_filter | contains_all_paths
+  expand is_path | is_path_from | is_walk_from
+  have fwd: if (is_walk(G, w) and no_dup(w)) and (head(w) = just(u) and last(w) = just(v))
+            then (is_walk(G, w) and head(w) = just(u) and last(w) = just(v)) and no_dup(w) by { assume h h }
+  have bkwd: if (is_walk(G, w) and head(w) = just(u) and last(w) = just(v)) and no_dup(w)
+             then (is_walk(G, w) and no_dup(w)) and (head(w) = just(u) and last(w) = just(v)) by { assume h h }
+  apply iff_equal[(is_walk(G, w) and no_dup(w)) and (head(w) = just(u) and last(w) = just(v)),
+                  (is_walk(G, w) and head(w) = just(u) and last(w) = just(v)) and no_dup(w)] to fwd, bkwd
+end
+
+lemma walk_edges_joined: all T:type. all G:Graph<T>. all w:List<T>, x:T, y:T.
+  if is_walk(G, w) and contains(walk_edges(w), pair(x, y)) then joins(edges(G), x, y)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>
+  induction List<T>
+  case [] {
+    arbitrary x:T, y:T
+    assume h
+    conclude false by expand is_walk in conjunct 0 of h
+  }
+  case node(u, r) assume IH {
+    arbitrary x:T, y:T
+    assume h
+    switch r {
+      case [] assume re {
+        conclude false by expand walk_edges | contains in replace re in conjunct 1 of h
+      }
+      case node(v, r') assume re {
+        have s: adjacent(G, u, v) and is_walk(G, node(v, r'))
+          by expand 1*is_walk in replace re in conjunct 0 of h
+        have c: pair(u, v) = pair(x, y) or contains(walk_edges(node(v, r')), pair(x, y))
+          by expand 1*contains in replace walk_edges_node in replace re in conjunct 1 of h
+        cases c
+        case e: pair(u, v) = pair(x, y) {
+          have ux: u = x by injective pair e
+          have vy: v = y by injective pair e
+          replace ux | vy in conjunct 3 of expand adjacent in conjunct 0 of s
+        }
+        case k { apply (replace re in IH)[x, y] to (conjunct 1 of s), k }
+      }
+    }
+  }
+end
+
+// `e`, written in the direction in which `E` lists it.
+private fun as_listed<T>(E : List< Pair<T,T> >, e : Pair<T,T>) {
+  if contains(E, e) then e else pair(second(e), first(e))
+}
+
+lemma as_listed_cases: all T:type. all E:List< Pair<T,T> >, a:T, b:T.
+  as_listed(E, pair(a, b)) = pair(a, b) or as_listed(E, pair(a, b)) = pair(b, a)
+proof
+  arbitrary T:type
+  arbitrary E:List< Pair<T,T> >, a:T, b:T
+  expand as_listed
+  switch contains(E, pair(a, b)) {
+    case true { . }
+    case false { . }
+  }
+end
+
+lemma joins_as_listed: all T:type. all E:List< Pair<T,T> >. all A:List< Pair<T,T> >, a:T, b:T.
+  if contains(map(A, fun e:Pair<T,T> { as_listed(E, e) }), as_listed(E, pair(a, b)))
+  then joins(A, a, b)
+proof
+  arbitrary T:type
+  arbitrary E:List< Pair<T,T> >, A:List< Pair<T,T> >, a:T, b:T
+  replace contains_map
+  assume h
+  obtain e where he from h
+  switch e {
+    case pair(c, d) assume ee {
+      have k: contains(A, pair(c, d)) by replace ee in conjunct 0 of he
+      have q: as_listed(E, pair(c, d)) = as_listed(E, pair(a, b)) by replace ee in conjunct 1 of he
+      have cd: pair(c, d) = pair(a, b) or pair(c, d) = pair(b, a) by {
+        cases as_listed_cases<T>[E, c, d]
+        case c1 {
+          cases as_listed_cases<T>[E, a, b]
+          case a1 {
+            have z: pair(c, d) = pair(a, b) by transitive (symmetric c1) (transitive q a1)
+            z
+          }
+          case a2 {
+            have z: pair(c, d) = pair(b, a) by transitive (symmetric c1) (transitive q a2)
+            z
+          }
+        }
+        case c2 {
+          cases as_listed_cases<T>[E, a, b]
+          case a1 {
+            have z: pair(d, c) = pair(a, b) by transitive (symmetric c2) (transitive q a1)
+            have da: d = a by injective pair z
+            have cb: c = b by injective pair z
+            replace da | cb.
+          }
+          case a2 {
+            have z: pair(d, c) = pair(b, a) by transitive (symmetric c2) (transitive q a2)
+            have db: d = b by injective pair z
+            have ca: c = a by injective pair z
+            replace db | ca.
+          }
+        }
+      }
+      expand joins
+      cases cd
+      case o1 { replace o1 in k }
+      case o2 { replace o2 in k }
+    }
+  }
+end
+
+lemma no_dup_as_listed: all T:type. all E:List< Pair<T,T> >. all A:List< Pair<T,T> >.
+  if no_dup_edges(A) then no_dup(map(A, fun e:Pair<T,T> { as_listed(E, e) }))
+proof
+  arbitrary T:type
+  arbitrary E:List< Pair<T,T> >
+  induction List< Pair<T,T> >
+  case [] { expand map | no_dup. }
+  case node(e, A') assume IH {
+    switch e {
+      case pair(a, b) {
+        assume h
+        have h2: not joins(A', a, b) and no_dup_edges(A')
+          by replace first_pair | second_pair in expand no_dup_edges in h
+        expand map | no_dup
+        have n1: not contains(map(A', fun e':Pair<T,T> { as_listed(E, e') }), as_listed(E, pair(a, b))) by {
+          assume k
+          apply (conjunct 0 of h2) to apply joins_as_listed<T>[E][A', a, b] to k
+        }
+        n1, (apply IH to conjunct 1 of h2)
+      }
+    }
+  }
+end
+
+// A trail has at most as many edges as the graph.
+theorem trail_length_bound: all T:type. all G:Graph<T>, w:List<T>.
+  if is_trail(G, w) then walk_length(w) ≤ length(edges(G))
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, w:List<T>
+  expand is_trail | walk_length
+  assume h
+  have nd: no_dup(map(walk_edges(w), fun e:Pair<T,T> { as_listed(edges(G), e) }))
+    by apply no_dup_as_listed<T>[edges(G)][walk_edges(w)] to conjunct 1 of h
+  have sub: all x:Pair<T,T>. if contains(map(walk_edges(w), fun e:Pair<T,T> { as_listed(edges(G), e) }), x)
+            then contains(edges(G), x) by {
+    arbitrary x:Pair<T,T>
+    replace contains_map
+    assume k
+    obtain e where he from k
+    replace symmetric conjunct 1 of he
+    switch e {
+      case pair(a, b) assume ee {
+        have j: joins(edges(G), a, b)
+          by apply walk_edges_joined<T>[G][w, a, b] to (conjunct 0 of h), (replace ee in conjunct 0 of he)
+        expand as_listed
+        switch contains(edges(G), pair(a, b)) {
+          case true assume t { t }
+          case false assume f {
+            cases expand joins in j
+            case j1 { conclude false by apply f to j1 }
+            case j2 { j2 }
+          }
+        }
+      }
+    }
+  }
+  replace length_map in
+    apply no_dup_length_less_equal<Pair<T,T>>[map(walk_edges(w), fun e:Pair<T,T> { as_listed(edges(G), e) }),
+                                              edges(G)] to nd, sub
+end
+
+// A walk has one more vertex than edges.
+theorem walk_vertices_edges: all T:type. all w:List<T>, u:T.
+  length(node(u, w)) = 1 + walk_length(node(u, w))
+proof
+  arbitrary T:type
+  induction List<T>
+  case [] {
+    arbitrary u:T
+    expand walk_length | walk_edges | 2*length.
+  }
+  case node(v, r) assume IH {
+    arbitrary u:T
+    have ih: length(node(v, r)) = 1 + length(walk_edges(node(v, r))) by expand walk_length in IH[v]
+    expand walk_length
+    replace walk_edges_node
+    equations
+          length(node(u, node(v, r)))
+        = 1 + length(node(v, r))                                    by expand 1*length.
+    ... = 1 + (1 + length(walk_edges(node(v, r))))                  by replace ih.
+    ... = # 1 + length(node(pair(u, v), walk_edges(node(v, r)))) #  by expand 1*length.
+  }
+end
+
+// `all_trails` lists exactly the trails.
+theorem contains_all_trails: all T:type. all G:Graph<T>, w:List<T>.
+  contains(all_trails(G), w) = is_trail(G, w)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, w:List<T>
+  have step: all u:T, v:T, r:List<T>.
+      no_dup_edges(walk_edges(node(u, node(v, r))))
+      = (no_dup_edges(walk_edges(node(v, r))) and new_edge(u, node(v, r))) by {
+    arbitrary u:T, v:T, r:List<T>
+    equations
+          no_dup_edges(walk_edges(node(u, node(v, r))))
+        = no_dup_edges(node(pair(u, v), walk_edges(node(v, r))))       by replace walk_edges_node.
+    ... = (not joins(walk_edges(node(v, r)), u, v) and no_dup_edges(walk_edges(node(v, r))))
+            by expand 1*no_dup_edges.
+    ... = (no_dup_edges(walk_edges(node(v, r))) and not joins(walk_edges(node(v, r)), u, v))
+            by swap_and[not joins(walk_edges(node(v, r)), u, v), no_dup_edges(walk_edges(node(v, r)))]
+    ... = # no_dup_edges(walk_edges(node(v, r))) and new_edge(u, node(v, r)) #    by expand new_edge.
+  }
+  have single: all v:T. no_dup_edges(walk_edges([v])) by {
+    arbitrary v:T
+    expand walk_edges | no_dup_edges.
+  }
+  have bound: all p:List<T>. if is_walk(G, p) and no_dup_edges(walk_edges(p))
+              then length(p) ≤ 1 + length(edges(G)) by {
+    arbitrary p:List<T>
+    assume h
+    have tr: is_trail(G, p) by { expand is_trail h }
+    have le: walk_length(p) ≤ length(edges(G)) by apply trail_length_bound<T>[G, p] to tr
+    switch p {
+      case [] assume pe { conclude false by expand is_walk in replace pe in conjunct 0 of h }
+      case node(u, r) assume pe {
+        replace walk_vertices_edges<T>[r, u]
+        replace pe in le
+      }
+    }
+  }
+  expand all_trails | is_trail
+  (apply contains_listed_walks<T>[G, fun u:T, p:List<T> { new_edge(u, p) },
+                                  fun p:List<T> { no_dup_edges(walk_edges(p)) }, length(edges(G))]
+     to step, single, bound)[w]
+end
+
+// `all_circuits` lists exactly the circuits.
+theorem contains_all_circuits: all T:type. all G:Graph<T>, w:List<T>.
+  contains(all_circuits(G), w) = is_circuit(G, w)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, w:List<T>
+  expand all_circuits | is_circuit
+  replace contains_filter | contains_all_trails.
+end
+
+// `all_cycles` lists exactly the cycles.
+theorem contains_all_cycles: all T:type. all G:Graph<T>, w:List<T>.
+  contains(all_cycles(G), w) = is_cycle(G, w)
+proof
+  arbitrary T:type
+  arbitrary G:Graph<T>, w:List<T>
+  expand all_cycles | is_cycle
+  replace contains_filter | contains_all_circuits.
+end

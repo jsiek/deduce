@@ -82,3 +82,22 @@ theorem T0_acyclic: not has_cycle(T0)
 proof
   expand T0.
 end
+
+// Listing the paths, trails, circuits and cycles (#1545).
+define C4 : Graph<UInt> = graph([1, 2, 3, 4], [pair(1, 2), pair(2, 3), pair(3, 4), pair(4, 1)])
+assert paths_between(C4, 1, 3) = [[1, 2, 3], [1, 4, 3]] or paths_between(C4, 1, 3) = [[1, 4, 3], [1, 2, 3]]
+assert length(all_paths(C4)) = 28
+assert maximum(map(all_paths(C4), fun p:List<UInt> { walk_length(p) })) = 3
+assert maximum(map(all_trails(C4), fun p:List<UInt> { walk_length(p) })) = 4
+assert length(all_cycles(C4)) = 8
+assert maximum(map(all_cycles(bowtie), fun p:List<UInt> { walk_length(p) })) = 3
+assert maximum(map(all_circuits(bowtie), fun p:List<UInt> { walk_length(p) })) = 6
+
+// No path of `C4` has more than 3 edges.
+theorem C4_longest_path: all p:List<UInt>. if is_path(C4, p) then walk_length(p) ≤ 3
+proof
+  arbitrary p:List<UInt>
+  replace symmetric contains_all_paths<UInt>[C4, p]
+  have listed: all_of(all_paths(C4), fun q:List<UInt> { walk_length(q) ≤ 3 }) by evaluate
+  (replace all_of_contains in listed)[p]
+end
