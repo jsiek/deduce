@@ -9,13 +9,13 @@ concept Iter<I> {
   fun deref : fn I -> Elem
 }
 
-concept Graph<G> {
+concept BaseGraph<G> {
   type Vertex
   fun some_vertex : fn G -> Vertex
 }
 
 concept VertexList<G> {
-  refines Graph<G>
+  refines BaseGraph<G>
   type VIter
   require Iter<VIter>
   @Iter<VIter>.Elem = Vertex
@@ -25,7 +25,7 @@ concept VertexList<G> {
   theorem first_vertex: all g:G. deref(vertices(g)) = some_vertex(g)
 }
 
-model Graph<bool> {
+model BaseGraph<bool> {
   type Vertex = bool
   fun some_vertex = fun g:bool { g }
 }
@@ -51,7 +51,7 @@ proof
 end
 
 theorem deref_first_bool: all g:bool.
-  @Graph<bool>.some_vertex(g) = @Iter<List<bool>>.deref(@VertexList<bool>.vertices(g))
+  @BaseGraph<bool>.some_vertex(g) = @Iter<List<bool>>.deref(@VertexList<bool>.vertices(g))
 proof
   deref_first<bool>
 end

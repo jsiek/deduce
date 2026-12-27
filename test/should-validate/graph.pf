@@ -1,0 +1,153 @@
+import UInt
+import Pair
+import List
+import String
+import Option
+import Graph
+
+// The definitions of Graph.pf compute on a listed graph (#1545).
+
+// A square 1-2-3-4 with a tail 4-5-6, and 7-8 on the side.
+define G : Graph<UInt> =
+  graph([1, 2, 3, 4, 5, 6, 7, 8],
+        [pair(1, 2), pair(2, 3), pair(3, 4), pair(4, 1), pair(4, 5), pair(6, 5), pair(7, 8)])
+
+assert is_simple(G)
+assert adjacent(G, 1, 4) and adjacent(G, 4, 1)
+assert not adjacent(G, 1, 3)
+assert not adjacent(G, 1, 1)
+assert neighbors(G, 4) = [1, 3, 5]
+assert degree(G, 4) = 3
+assert graph_degree(G) = 3
+
+assert is_walk(G, [1, 2, 1, 4])
+assert not is_walk(G, [1, 3])
+assert not is_walk(G, [9])
+assert not is_trail(G, [1, 2, 1, 4])
+assert is_trail(G, [5, 4, 1, 2, 3, 4])
+assert not is_path(G, [5, 4, 1, 2, 3, 4])
+assert is_path(G, [6, 5, 4, 1])
+assert is_path_from(G, [6, 5, 4, 1], 6, 1)
+assert is_path(G, [7])
+assert walk_length([6, 5, 4, 1]) = 3
+
+assert is_closed_walk(G, [1, 2, 1])
+assert not is_circuit(G, [1, 2, 1])
+assert is_closed_walk(G, [1]) and not is_circuit(G, [1])
+assert is_circuit(G, [1, 2, 3, 4, 1])
+assert is_cycle(G, [1, 2, 3, 4, 1])
+
+// Two triangles that share the vertex 0: once around both is a circuit
+// that is not a cycle.
+define bowtie : Graph<UInt> =
+  graph([0, 1, 2, 3, 4],
+        [pair(0, 1), pair(1, 2), pair(2, 0), pair(0, 3), pair(3, 4), pair(4, 0)])
+assert is_circuit(bowtie, [0, 1, 2, 0, 3, 4, 0])
+assert not is_cycle(bowtie, [0, 1, 2, 0, 3, 4, 0])
+
+// Loops, repeated edges, and unknown vertices make a graph not simple.
+assert not is_simple(graph([1, 2], [pair(1, 1)]))
+assert not is_simple(graph([1, 2], [pair(1, 2), pair(2, 1)]))
+assert not is_simple(graph([1, 2], [pair(1, 3)]))
+assert not is_simple(graph([1, 1], @[]<Pair<UInt, UInt>>))
+
+theorem G_has_cycle: has_cycle(G)
+proof
+  expand has_cycle
+  choose [1, 2, 3, 4, 1]
+  evaluate
+end
+
+// Components, connectivity and trees are decided by computing (#1545).
+assert components(G) = [[1, 2, 3, 4, 5, 6], [7, 8]]
+assert component(G, 7) = [7, 8]
+assert connected(G, 6, 2)
+assert not connected(G, 6, 7)
+assert not connected(G, 6, 9)
+assert not is_connected(G)
+assert has_cycle(G)
+assert not is_tree(G)
+assert is_connected(bowtie) and not is_tree(bowtie)
+
+define T0 : Graph<Char> =
+  graph(['a', 'b', 'c', 'd', 'e'], [pair('a', 'b'), pair('a', 'c'), pair('c', 'd'), pair('c', 'e')])
+assert is_tree(T0)
+assert not has_cycle(T0)
+assert length(vertices(T0)) = 1 + length(edges(T0))
+
+theorem T0_is_tree: is_tree(T0)
+proof
+  evaluate
+end
+
+theorem T0_acyclic: not has_cycle(T0)
+proof
+  expand T0.
+end
+
+// Listing the paths, trails, circuits and cycles (#1545).
+define C4 : Graph<UInt> = graph([1, 2, 3, 4], [pair(1, 2), pair(2, 3), pair(3, 4), pair(4, 1)])
+assert paths_between(C4, 1, 3) = [[1, 2, 3], [1, 4, 3]] or paths_between(C4, 1, 3) = [[1, 4, 3], [1, 2, 3]]
+assert length(all_paths(C4)) = 28
+assert maximum(map(all_paths(C4), fun p:List<UInt> { walk_length(p) })) = 3
+assert maximum(map(all_trails(C4), fun p:List<UInt> { walk_length(p) })) = 4
+assert length(all_cycles(C4)) = 8
+assert maximum(map(all_cycles(bowtie), fun p:List<UInt> { walk_length(p) })) = 3
+assert maximum(map(all_circuits(bowtie), fun p:List<UInt> { walk_length(p) })) = 6
+
+// No path of `C4` has more than 3 edges.
+theorem C4_longest_path: all p:List<UInt>. if is_path(C4, p) then walk_length(p) ≤ 3
+proof
+  arbitrary p:List<UInt>
+  replace symmetric contains_all_paths<UInt>[C4, p]
+  have listed: all_of(all_paths(C4), fun q:List<UInt> { walk_length(q) ≤ 3 }) by evaluate
+  (replace all_of_contains in listed)[p]
+end
+
+// Directed graphs (#1545).
+define D : Digraph<UInt> = digraph([1, 2, 3, 4], [pair(1, 2), pair(2, 3), pair(3, 1), pair(3, 3), pair(4, 3)])
+assert has_edge(D, 1, 2) and not has_edge(D, 2, 1)
+assert successors(D, 3) = [1, 3]
+assert predecessors(D, 3) = [2, 3, 4]
+assert out_degree(D, 3) = 2 and in_degree(D, 3) = 3
+assert in_degree(D, 4) = 0
+assert is_directed_walk(D, [4, 3, 3, 1, 2]) and not is_directed_path(D, [4, 3, 3, 1, 2])
+assert is_directed_path(D, [4, 3, 1, 2]) and not is_directed_walk(D, [2, 1])
+assert not is_rooted_tree(D)
+
+// Weights are a function on the edges.
+define wt : fn Pair<UInt,UInt> -> UInt = fun e:Pair<UInt,UInt> { 10 * first(e) + second(e) }
+assert map(walk_edges([4, 3, 1]), wt) = [43, 31]
+
+// Rooted trees: the edges go from parent to child.
+define R : Digraph<Char> =
+  digraph(['r', 's', 't', 'u', 'v'], [pair('r', 's'), pair('r', 't'), pair('t', 'u'), pair('t', 'v')])
+assert is_rooted_tree(R)
+assert root_of(R) = just('r')
+assert parent_of(R, 'u') = just('t') and parent_of(R, 'r') = none
+assert children_of(R, 't') = ['u', 'v'] and children_of(R, 's') = []
+assert leaves_of(R) = ['s', 'u', 'v']
+assert vertex_depth(R, 'v') = 2 and vertex_height(R, 'v') = 0
+assert vertex_depth(R, 'r') = 0 and vertex_height(R, 'r') = 2
+assert tree_depth(R) = 2
+assert is_full_tree(R, 2) and not is_full_tree(R, 3) and not is_perfect_tree(R, 2)
+assert not is_rooted_tree(digraph([1, 2, 3], [pair(1, 3), pair(2, 3)]))
+
+// The handshake theorem, and the number of edges of a tree.
+assert degree_sum(G) = 14
+theorem G_handshake: degree_sum(G) = 2 * length(edges(G))
+proof
+  apply handshake<UInt>[G] to evaluate
+end
+
+theorem T0_edges: length(vertices(T0)) = 1 + length(edges(T0))
+proof
+  have s: is_simple(T0) by evaluate
+  have ne: 0 < length(vertices(T0)) by evaluate
+  apply tree_edges<Char>[T0] to s, T0_is_tree, ne
+end
+
+// Not rooted trees: a cycle beside the root, two roots, no vertices.
+assert not is_rooted_tree(digraph([1, 2, 3], [pair(2, 3), pair(3, 2)]))
+assert not is_rooted_tree(digraph([1, 2], []))
+assert not is_rooted_tree(digraph(@[]<UInt>, []))
