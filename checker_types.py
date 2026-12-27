@@ -1255,14 +1255,15 @@ def type_synth_term(
           user_error(loc, 'Cannot infer type arguments for\n' \
                 + '\t' + base_name(rs[0]) + '\nPlease make them explicit.')
 
-      if len(rs) == 1:
-          # No real overload — promote to ResolvedVar so downstream
-          # code can rely on the type-system narrowing.
-          ret = ResolvedVar(loc, ty, rs[0])
-      else:
+      if isinstance(ty, OverloadType):
           if get_verbose():
               print('type_synth_term(' + str(term) + ') waiting to resolve name')
           ret = OverloadedVar(loc, ty, rs)
+      else:
+          # Only one candidate is in scope. Keep just that one: the body of
+          # a `fun` is checked again once the function itself, which may be
+          # another candidate, is in scope (#1553).
+          ret = ResolvedVar(loc, ty, env.names_in_scope(term)[0])
 
     case ResolvedVar(loc, _, name):
       ty = env.get_type_of_term_var(term)
@@ -1623,8 +1624,8 @@ def type_check_term(
           print('var_typ = ' + str(var_typ))
       if var_typ == None:
         user_error(loc, 'variable ' + str(term) + ' is not defined')
-      match (var_typ, typ):
-        case (OverloadType(loc2, overloads), _):
+      match var_typ:
+        case OverloadType(_, overloads):
           if _has_overload_type(typ):
             _ambiguous_overload_error(loc, term, var_typ)
           for (x, ty) in overloads:
@@ -1634,31 +1635,10 @@ def type_check_term(
                   return ResolvedVar(loc, typ, x)
           user_error(loc, 'could not find an overload of ' + base_name(rs[0]) \
                 + ' of type ' + str(typ) + '\nin: ' + str(var_typ))
-        case (GenericUnknownInst(loc2, union1), TypeInst(_, union2, tyargs)):
-          if union1 == union2:
-              return TermInst(loc, typ, ResolvedVar(loc, typ, rs[0]),
-                              tyargs, True)
-        case (FunctionType(_, typarams, param_types1, ret_type1),
-              FunctionType(loc2, [], param_types2, ret_type2)):
-          if len(typarams) > 0:
-            overloaded_matching: TypeMatching = {}
-            type_params = type_names(loc, typarams)
-            try:
-              type_match(loc, type_params, ret_type1, ret_type2, overloaded_matching)
-              for (p1, p2) in zip(param_types1, param_types2):
-                  type_match(loc, type_params, p1, p2, overloaded_matching)
-              type_args = [cast(Type, overloaded_matching[x]) for x in typarams]
-              return instantiate_term(loc, ResolvedVar(loc, var_typ, rs[0]),
-                                      var_typ, type_args, True, term.models,
-                                      env)
-            except UserError:
-              pass
-      if var_typ != typ:
-        user_error(loc, 'expected a term of type ' + str(typ) \
-                   + '\nbut got term ' + str(term) \
-                   + ' of type ' + str(var_typ))
-      return ResolvedVar(loc, typ, rs[0])
-  
+      narrowed = ResolvedVar(loc, None, env.names_in_scope(term)[0],
+                             models=term.models)
+      return type_check_term(narrowed, typ, env, recfun, subterms)
+
     case Lambda(loc, _, params, body):
       match typ:
         case FunctionType(loc2, [], param_types, return_type):

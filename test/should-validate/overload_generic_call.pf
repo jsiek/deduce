@@ -1,0 +1,48 @@
+// A generic function may call another overload of its own name (#1553).
+import UInt
+import List
+
+fun f1<T>(x : List<T>) { length(x) = 0 }
+fun f1<T>(x : List<T>, y : T) { f1(x) }
+
+assert f1(@[]<UInt>, 1)
+assert not f1([1], 2)
+
+theorem f1_f1: all T:type, x:List<T>, y:T. f1(x, y) = f1(x)
+proof
+  arbitrary T:type, x:List<T>, y:T
+  expand 2*f1.
+end
+
+// Three overloads, each calling the one before.
+fun f1<T>(x : List<T>, y : T, z : T) { f1(x, y) and y = z }
+
+assert f1(@[]<UInt>, 1, 1)
+assert not f1(@[]<UInt>, 1, 2)
+
+// Passing the other overload as a function.
+fun call_on<T>(p : fn List<T> -> bool, x : List<T>) { p(x) }
+fun f2<T>(x : List<T>) { length(x) = 0 }
+fun f2<T>(x : List<T>, y : T) { @call_on<T>(f2, x) }
+
+assert f2(@[]<UInt>, 1)
+assert not f2([1], 2)
+
+// The other overload is a `recfun`.
+recfun f3<T>(x : List<T>) -> UInt
+  measure length(x) of UInt
+{
+  switch x {
+    case [] { 0 }
+    case node(a, r) { 1 + f3(r) }
+  }
+}
+terminates {
+  arbitrary x:List<T>, a:T, r:List<T>
+  assume eq
+  replace eq
+  expand length.
+}
+fun f3<T>(x : List<T>, y : T) { 1 + f3(x) }
+
+assert f3([1, 2], 3) = 3
