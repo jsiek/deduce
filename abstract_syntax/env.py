@@ -530,13 +530,17 @@ class Env:
       case _:
         raise Exception('get_formula_of_proof_var: expected PVar, not ' + str(pvar))
           
+  def names_in_scope(self, var: OverloadedVar) -> list[str]:
+    """The candidates of ``var`` in env, dropping, for example, overloads
+    from modules that haven't been imported here."""
+    return [x for x in var.resolved_names
+            if self._type_of_term_var(self.dict, x) is not None]
+
   def get_type_of_term_var(self, tvar: Term) -> Type | None:
     match tvar:
-      case OverloadedVar(loc, _, resolved_names):
-        looked_up = [(x, self._type_of_term_var(self.dict, x)) for x in resolved_names]
-        # Drop candidates not in env (e.g., overloads from modules
-        # that haven't been imported here).
-        overloads = [(x, ty) for (x, ty) in looked_up if ty is not None]
+      case OverloadedVar(loc):
+        overloads = [(x, cast(Type, self._type_of_term_var(self.dict, x)))
+                     for x in self.names_in_scope(tvar)]
         if len(overloads) == 0:
           return None
         if len(overloads) > 1:
